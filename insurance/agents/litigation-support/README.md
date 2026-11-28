@@ -9,7 +9,7 @@ For a disputed claim, sorts every document of the set into the insurer's numbere
 | How people meet it | Its schedule is sent to the lawyers. There is no desk. It answers in a chat |
 | Reads from | The insurer's conduct system: the disputed claim with the people in the matter and every document as text, the document categories and the privilege guide |
 | Changes | Saves a draft document schedule. The draft decides nothing about privilege, changes no document and discloses nothing |
-| State | Written. Not yet built on a cluster. No test has been run |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: five of nine met every machine check. Not passed |
 
 ## What it does
 

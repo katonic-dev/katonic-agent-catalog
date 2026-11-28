@@ -9,7 +9,7 @@ Reads a broker's submission and prepares the underwriting file: each guideline o
 | How people meet it | An application: the Underwriting desk |
 | Reads from | The insurer's underwriting system: one submission with the broker's form, every document as text, the guidelines of its class, and the system's measure of the form against each guideline |
 | Changes | Saves the underwriting file as a draft. The draft accepts nothing, declines nothing, quotes nothing and contacts nobody |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: four of ten met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 9 tests met every check, once each |
 

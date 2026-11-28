@@ -9,7 +9,7 @@ Takes a proposed product change, by its id or described in words, and says what 
 | How people meet it | Chat |
 | Reads from | The insurer's portfolio system: the proposed product changes with what each one touches, a search of the product catalogue by words, and what refers to one clause or rating factor |
 | Changes | Nothing in a product, a wording, a rate or a record. On request it saves a question for a person as a draft note. The note is not sent and promises no answer |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: six of nine met every machine check. Not passed |
 
 ## Where the dependencies come from
 

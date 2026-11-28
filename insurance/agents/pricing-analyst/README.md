@@ -9,7 +9,7 @@ Answers a pricing question on a segment with the pricing system's own calculatio
 | How people meet it | Chat |
 | Reads from | The insurer's portfolio system: the pricing method, the pricing segments, the experience and loss ratios of a segment, and the system's calculation of the premium change that holds a target loss ratio |
 | Changes | Nothing in a rate, the method or the experience. On request it saves a question for a person as a draft note. The note is not sent and promises no answer |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: one of nine met every machine check. Not passed |
 
 ## Where the figures come from
 
