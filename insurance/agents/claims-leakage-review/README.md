@@ -9,7 +9,7 @@ Reviews closed claims against the insurer's numbered handling standards. For eac
 | How people meet it | Its findings are sent to the claims quality team. There is no desk. It answers in a chat |
 | Reads from | The insurer's investigations system: the handling standards, the closed claims of a period with their payment files, and the system's test of one claim against every standard |
 | Changes | Saves one finding for each claim as a draft. The draft reopens no claim, asks nobody for money back and changes nothing on the claim |
-| State | Written. Not yet built on a cluster. No test has been run |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of nine met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 9 tests met every check, once each |
 

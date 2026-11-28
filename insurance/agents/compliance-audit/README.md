@@ -9,7 +9,7 @@ Checks each file of an audit sample against the insurer's own numbered conduct r
 | How people meet it | Its record is sent to compliance. There is no desk. It answers in a chat |
 | Reads from | The insurer's conduct system: the audit samples, and one sample with the conduct rules, every file and the system's measure of each file |
 | Changes | Saves one audit record for a whole sample as a draft. The draft changes no file, reports nothing and contacts nobody |
-| State | Written. Not yet built on a cluster. No test has been run |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of nine met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 2 of 8 tests met every check, once each |
 

@@ -9,7 +9,7 @@ Answers a question on portfolio exposure by running one structured query on the 
 | How people meet it | Chat |
 | Reads from | The insurer's portfolio system: the guide to the exposure warehouse, one structured query on it, and the system's measure of the portfolio against the concentration limits |
 | Changes | Nothing in the warehouse, a limit or a policy. On request it saves a question for a person as a draft note. The note is not sent and promises no answer |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: three of ten met every machine check. Not passed |
 
 ## Where the figures come from
 

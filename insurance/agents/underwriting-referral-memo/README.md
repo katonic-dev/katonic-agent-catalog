@@ -9,7 +9,7 @@ Drafts the referral memo for a risk an underwriter has raised: the risk, the ter
 | How people meet it | An application: the Underwriting desk |
 | Reads from | The insurer's underwriting system: one referral with the system's authority check, and the earlier referred risks with the decisions taken |
 | Changes | Saves the memo as a draft. The draft refers nothing, decides nothing and contacts nobody |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: two of nine met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 8 tests met every check, once each |
 
