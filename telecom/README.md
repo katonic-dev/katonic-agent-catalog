@@ -5,7 +5,7 @@
 **Status: the first group is written, and nothing is built on a cluster.** The design is written for the whole pack. For the first group, network operations, the invented operator's four systems are built with their tests ([demo-operator](../demo-operator/README.md)), the runbooks are written as documents ([library/runbooks](library/runbooks/README.md)), the six agent folders are written, and the two desks are built and tested against a stand-in agent. No agent is built on a cluster yet, and no workflow has been started from Automations: that is step 5 of the [build plan](BUILD-PLAN.md). The other six groups are specified and not written. The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `09` give one area each, and [spec/10-desks.md](spec/10-desks.md) gives the desks.
-- To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md): the order of the work, how each piece is checked, and what "done" means.
+- To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md): the order of the work, how each piece is checked, and what "done" means. To build the first group on a cluster, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 - To see what open source was read first, and what was taken from it, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
 
 Every agent follows one rule: it prepares the work, and an engineer or a named member of staff decides. No agent changes the network, a bill or a customer's account. A tool that changes something waits for approval unless the operator has decided otherwise for that tool.
