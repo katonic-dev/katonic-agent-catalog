@@ -1,0 +1,127 @@
+# Larkstone Telecom (invented)
+
+Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket and record in this service. Nothing here describes a real operator, a real network or a real customer.
+
+This is one small service that plays the systems of a telecom operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real operator keeps separate systems. It is built on the same skeleton as [the invented bank](../demo-bank/README.md) and [the invented insurer](../demo-insurer/README.md).
+
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+
+Licence: Apache-2.0.
+
+**Status: work in progress.** Four of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance and change. They serve the six network operations agents of the [telecom pack](../telecom/README.md). The other ten systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+
+## The systems
+
+| System | Path | What it holds | Operations |
+|---|---|---|---|
+| inventory | `/inventory` | Twelve sites in three regions, the equipment at each site, the links between the equipment, eighteen services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines | 8 |
+| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format | 16 |
+| performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
+| change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
+
+Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
+
+The systems use the words of public standards for their records: TM Forum's Open APIs for a trouble ticket, an alarm, a service, a resource and a change request. The operator is not an implementation of those standards and claims no conformance. [The open-source review](../telecom/OPEN-SOURCE-REVIEW.md) lists the values as read from the standards' files.
+
+[SCENARIOS.md](SCENARIOS.md) lists every case with its right answer.
+
+## Things to know
+
+For the whole service:
+
+- **The system does the sums.** Every count of minutes, hours, days and working days, every percentage, total and difference comes back as a figure, with a sentence where a rule turns on it. A value exactly on a limit falls one way everywhere, and the operation's description says which way.
+- **The operator has a date and no clock.** A time in the data is a day counted from the operator date and a time of day. No text in the data says "yesterday" or names a weekday. A note or a status change made through a change operation carries the operator date and no time of day.
+- **A saved draft is not part of a record's read.** A read gives only `drafts_on_file`. A separate read lists the drafts. So a second run does not see the first run's answer.
+- **A draft changes nothing else.** A POST whose summary ends in "(draft)" stores a version with who wrote it and a time. One whose summary ends in "(change)" is for a named person and is refused with 409 when a precondition fails. One that ends in "(reads only)" saves nothing.
+- **Nothing found is an answer.** A record the system does not hold answers 404 with the id written out. A list or a search that finds nothing answers 200 with an empty list and a sentence. A reading that is absent is "cannot be told", never zero.
+- **What the operator added is kept apart from what a source sent**, under a name that says so.
+- **No operation changes the network.** Nothing here configures, restarts, reroutes or tests equipment.
+
+Inventory:
+
+- To depend on equipment is not to be affected by a fault on it. The inventory says what rests on what. Whether a service is down is for the alarms, the outages and the tickets to show.
+- A block of home lines gives a count of lines, never a list of people.
+- The region of a link is the region of its end farther from the core.
+- Every operation of the inventory reads.
+
+Assurance:
+
+- `get_trouble_ticket` gives the whole case in one call: the ticket, what depends on its equipment, every alarm of the whole network in the window (120 minutes before the ticket was created to 60 minutes after, edges included), the changes on the same equipment, the other open tickets and the similar past tickets.
+- Each alarm is marked with exactly one of `on_this_resource`, `at_an_end_of_this_link`, `downstream`, `at_same_site`, `elsewhere`. The marking says where the alarm sits. The system never says which alarm is the cause.
+- An alarm raised while a change was being carried out on its own equipment is labelled `in_planned_work` with the change's id. It is labelled, not hidden. An alarm that fired again and again is one record with a count.
+- A change was carried out only when it has an actual start. Changes that are approved and have no actual start are listed apart: an approved change is not a change that happened.
+- What depends on the equipment comes in four groups with the proof: `affected` needs an alarm, an outage or an open ticket that names the service. A block of home lines is `not checked`: the operator has no test for each line.
+- `get_incident` orders the timeline from alarm times, ticket status changes and bridge note lines, and does not interpret. `get_incident_gaps` gives four waits. A wait longer than the review format's 30 minutes is a gap; exactly 30 is not. A step with no recorded time is "cannot be told".
+- The two changes (`add_trouble_ticket_note`, `update_trouble_ticket_status`) need a named person and are given to no agent.
+
+Performance:
+
+- `search_runbooks` returns runbooks and manuals whole. Any one word matches. An alarm's specific problem is matched exactly against the problems a runbook is written for, never by its words.
+- The library is silent on purpose on a few ordinary things, and one runbook and one manual disagree on purpose. SCENARIOS.md says which.
+- The busy hour is the hour from 20:00 to 21:00. The busy-hour average is the mean of the busy-hour readings of the last seven days, leaving out an hour that carries an outage mark.
+- A busy-hour average of exactly 80.0 percent is not over the threshold. A link with a reading absent in the last seven days is `cannot be told`: every figure is null.
+- No operation raises a change request or moves traffic.
+- The documents in [telecom/library/runbooks](../telecom/library/runbooks/README.md) are written from this data by `tools/make_runbook_documents.py`, and a test keeps the two in step. The PDF files need the reportlab package; without it the script writes the Markdown only.
+
+Change:
+
+- `get_change_request` gives the whole request in one call: the request as received, its documents as text, and what the operator added: what depends on the equipment, the window, the freeze and the system's measure of CR-3, CR-5, CR-7, CR-8 and CR-9. CR-1, CR-2, CR-4 and CR-6 are read from the documents: the system measures nothing for them and says so.
+- Work that ends exactly at the end of the window is inside. Exactly 5 working days meets CR-7, exactly 10 for equipment at a core site. The first and last day of a freeze are in the freeze. A notice sent on its last day is in time.
+- Two changes are "in the same window" when their planned starts fall on the same date.
+- `get_planned_work` answers 200 for a change that is not approved, and says that no notice is due before approval.
+- The two changes (`record_change_decision`, `send_planned_work_notice`) need a named person and are given to no agent. Nothing real is sent.
+- The notice terms are keyed by contract id (CTR-4811 to CTR-4819). The contracts of the business customers area are added when that area is built.
+
+## Quick start
+
+```
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8080
+```
+
+The first start prints a key on the terminal, because `OPERATOR_API_KEY` was not set. Use it:
+
+```
+curl -H "X-API-Key: <key>" http://localhost:8080/assurance/trouble-tickets/TT-6001
+curl -H "Authorization: Bearer <key>" "http://localhost:8080/inventory/resources?text=Kestrel"
+```
+
+For play on your own laptop only, `OPERATOR_AUTH=off` turns the key check off. The landing page then shows a warning.
+
+Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`). `tests/test_agent_folders.py` checks every agent folder in `../telecom/agents` against the operator: each operation an agent names must exist in a system it lists, each operation that writes must be listed under the agent's `changes`, and a workflow file must wrap its agent with the message the agent's tests send.
+
+## Sign-in
+
+Data operations, the MCP addresses and the admin routes need the key, as the header `X-API-Key: <key>` or as `Authorization: Bearer <key>`. Open without a key: `/`, `/health`, `/healthz`, the docs pages and the OpenAPI documents.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `OPERATOR_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `OPERATOR_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
+| `OPERATOR_TODAY` | The operator date, `YYYY-MM-DD`. Default is today. Dates in the data are relative to it. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-28`. |
+| `DATA_DIR` | A writable folder. State is written there as one JSON file. |
+| `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-operator-state`. |
+| `OPERATOR_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `OPERATOR_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address, never to one inside the cluster or on a private network; on a laptop it sends anywhere. A redirect is never followed. |
+| `OPERATOR_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
+
+With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.
+
+## Events
+
+These routes need the key.
+
+- `POST /admin/reset` puts the data back to the start.
+- `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
+- `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the three below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
+- `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
+- `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
+- `GET /admin/events` shows what was sent and the outcome.
+
+## Connecting it to a platform
+
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-operator/main.py` and the settings `OPERATOR_API_KEY` and `OPERATOR_TODAY`. [The build plan](../telecom/BUILD-PLAN.md), step 5, says how the agents are then built and tested.
