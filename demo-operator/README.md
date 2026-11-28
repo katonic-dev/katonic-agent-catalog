@@ -8,16 +8,18 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Four of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance and change. They serve the six network operations agents of the [telecom pack](../telecom/README.md). The other ten systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Six of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer and fraud. They serve the six network operations agents and the four fraud and security agents of the [telecom pack](../telecom/README.md). The customer system is a small first part. The other eight systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | inventory | `/inventory` | Twelve sites in three regions, the equipment at each site, the links between the equipment, eighteen services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines | 8 |
-| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format | 16 |
+| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them | 20 |
 | performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
 | change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
+| customer | `/customer` | A small first part: customers, their accounts with notes and changes, and their lines with the record of how each was opened and the SIM with the time it last changed | 4 |
+| fraud | `/fraud` | The fraud patterns FP-1 to FP-7 and the eight accounts the night's screening put up, each measured; eight SIM swap requests with the identity procedure ID-1 to ID-7 and the network's record of the last SIM change; thirty-eight scam reports with the categories SC-1 to SC-7 and the blocking procedure BP-1 to BP-7 | 19 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -53,6 +55,12 @@ Assurance:
 - What depends on the equipment comes in four groups with the proof: `affected` needs an alarm, an outage or an open ticket that names the service. A block of home lines is `not checked`: the operator has no test for each line.
 - `get_incident` orders the timeline from alarm times, ticket status changes and bridge note lines, and does not interpret. `get_incident_gaps` gives four waits. A wait longer than the review format's 30 minutes is a gap; exactly 30 is not. A step with no recorded time is "cannot be told".
 - The two changes (`add_trouble_ticket_note`, `update_trouble_ticket_status`) need a named person and are given to no agent.
+- `get_security_alert` gives the whole case in one call: the alert, the window (60 minutes before the alert was raised to 60 minutes after, edges included), the log lines, the readings worked out from them, the coverage of each log with every gap, the alarmed equipment with what depends on it, and at most three past incidents.
+- The log lines are numbered log by log: the firewall log first, then the device's own sign-in log, then the flow records, each in the order of its times. Lines that are the same in one minute are one record with a count.
+- A past incident is given when its kind is the kind of the alert. Those on equipment of the same role come first, then the newest. What a past incident turned out to be is that incident's outcome, not a finding on the alert.
+- A reading whose log is not kept for the alert is "cannot be told", never zero. The system gives no reason for a gap, and it never says what an alert is.
+- A write-up (`save_security_writeup`) is a draft. This part has no change for a named person: nothing blocks an address, changes a configuration or closes an alert.
+- One case is tied to the operator date: SEC-1902 matches the planned scan only for `2026-11-28`.
 
 Performance:
 
@@ -71,6 +79,29 @@ Change:
 - `get_planned_work` answers 200 for a change that is not approved, and says that no notice is due before approval.
 - The two changes (`record_change_decision`, `send_planned_work_notice`) need a named person and are given to no agent. Nothing real is sent.
 - The notice terms are keyed by contract id (CTR-4811 to CTR-4819). The contracts of the business customers area are added when that area is built.
+
+Customer:
+
+- `get_account` gives one account with its customer and every line whole, in one call. `get_customer` and `get_line` do the same from the other two ends. `search_customers` matches any one word of a name, or a whole phone number.
+- A note on an account is text as a member of staff wrote it. The system does not read it.
+- The record of how a line was opened may differ from what the account holds. Both are returned, each under its own name, and neither is corrected.
+- Every operation of this part reads. The fraud parts give their people to this system, and each fraud read returns the account, the customer and the lines it concerns, so no fraud agent needs an operation of the customer system.
+
+Fraud:
+
+- Nobody is accused. The system measures, compares and counts. It reads no note and no document, and it says of no person that they did anything.
+- Patterns: every count "in the period" takes the 7 days up to and including the operator date. A value exactly on a threshold always meets the pattern: 50 km and 20 minutes, 4 lines, 5 lines, 200 calls, 10 calls, 5.0 times, 60 minutes.
+- Patterns: `list_flagged_accounts` gives the eight accounts in a short form, each already measured. `run_fraud_patterns` is a GET on one account and is fuller. The customer system holds the whole account, customer and lines.
+- Patterns: an account is on the list because the night's screening put it up. That is not the same as a pattern being met. A pattern stays "met" with a note beside it: setting the note against the measure is the reading.
+- Patterns: where no two registrations of a line are 50 km or more apart, FP-1 is "no pair". With fewer than three earlier bills FP-6 is "cannot be told", never zero.
+- SIM swaps: `get_sim_swap_request` gives the whole request in one call. A match of name, date of birth or document number is `same`, `different`, `not given` or `not held`. The system does not read a document's text and does not say whether a step is met.
+- SIM swaps: the read of a request counts no hours. Only the look-up `check_recent_sim_change` does. It is sent as a POST and only reads: it saves nothing.
+- SIM swaps: a SIM change exactly 24 hours before the request is outside the limit of ID-5. A change on the account exactly 14 days before the request is inside the 14 days of ID-6.
+- Scam reports: a period is named by its last day and is the 7 days up to and including it. One group for each sender, compared character for character. The list gives the customer who reported as id and name.
+- Scam reports: exactly 5 reports from 5 different customers reaches the minimum of BP-2. Reaching the minimum is a count and nothing else. The system classes no report and compares no wording.
+- Scam reports: a sender number that is a Larkstone line is given with the line's id. The record says whose line the number is. It says nothing on who placed a call or sent a message.
+- The three changes (`record_fraud_decision`, `decide_sim_swap`, `submit_blocking_request`) need a named person and are given to no agent. The first asks for a suspension and suspends no line, the second changes no SIM, the third blocks nothing.
+- The fraud desk's documents in [telecom/library/fraud](../telecom/library/fraud/README.md) are written from this data by `tools/make_fraud_documents.py`.
 
 ## Quick start
 
@@ -116,10 +147,11 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the three below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the four below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
+- `POST /admin/simulate/sim-swap-request` makes one new SIM swap request arrive in the fraud system, received on the operator date and waiting for a decision.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

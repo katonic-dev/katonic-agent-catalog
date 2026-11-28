@@ -1,0 +1,112 @@
+"""Seed data for the customer system: customers, accounts and lines.
+
+The customer system holds the people. Each area that needs people for its cases gives them here, through a
+function customer_records(today) in its own seed file, built with the three makers below. So a person is
+written once, beside the case they belong to, and every system reads the same record.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from .seed_common import d_ago
+
+
+def customer(cid: str, name: str, *, kind: str = "person", date_of_birth: str | None = None, document_kind: str | None = "identity card",
+             document_number: str | None = None, marketing_contact: bool = True) -> dict:
+    """One customer. kind is person or business. A business has no date of birth and its document is its registration."""
+    return {"id": cid, "name": name, "kind": kind, "status": "active", "date_of_birth": date_of_birth,
+            "identity_document": {"kind": document_kind, "number": document_number} if document_number else None,
+            "marketing_contact": marketing_contact}
+
+
+def account(aid: str, customer_id: str, *, opened: str, service_address: str, contact_number: str, kind: str = "consumer",
+            billing_address: str | None = None, security_answer_set: bool = True, authorised_people: list | None = None,
+            notes: list | None = None, changes: list | None = None, number_block: dict | None = None) -> dict:
+    """One account. notes are {author_role, date, text}. changes are {what, channel, date, changed_from, changed_to}.
+    authorised_people are {name, relation}. number_block is {first, last, purpose} for a business's own block of numbers."""
+    return {"id": aid, "customer_id": customer_id, "kind": kind, "status": "active", "opened": opened,
+            "service_address": service_address, "billing_address": billing_address or service_address,
+            "contact_number": contact_number, "security_answer_set": security_answer_set,
+            "authorised_people": list(authorised_people or []), "notes": list(notes or []), "changes": list(changes or []),
+            "number_block": number_block}
+
+
+def line(lid: str, account_id: str, number: str, *, opened: str, kind: str = "mobile postpaid", plan_name: str = "Larkstone Everyday",
+         sim_id: str | None = None, sim_last_changed: str | None = None, opened_with_document_number: str | None = None,
+         opened_at_address: str | None = None, status: str = "active") -> dict:
+    """One line. opened_with is the line-opening record: the identity document number and the service address given when
+    the line was opened, which may differ from what the account holds. sim.last_changed is a date and a time."""
+    return {"id": lid, "account_id": account_id, "number": number, "kind": kind, "plan_name": plan_name, "status": status,
+            "opened": opened,
+            "opened_with": {"identity_document_number": opened_with_document_number, "service_address": opened_at_address},
+            "sim": {"id": sim_id or f"LKS-SIM-{lid[4:]}", "last_changed": sim_last_changed}}
+
+
+def _contributors():
+    from . import seed_fraud_patterns, seed_fraud_scams, seed_fraud_swaps
+    return [seed_fraud_patterns.customer_records, seed_fraud_swaps.customer_records, seed_fraud_scams.customer_records]
+
+
+def _own(today: date) -> dict:
+    """Two plain customers of the operator's own, so that the system is never empty and a search has something to miss."""
+    return {
+        "customers": [customer("CUS-1190", "Hollis Brightwater", date_of_birth="1979-04-02", document_number="MID-440-218-77"),
+                      customer("CUS-1191", "Petra Lindqvist-Shaw", date_of_birth="1991-10-19", document_number="MID-518-903-12")],
+        "accounts": [account("ACC-1190", "CUS-1190", opened=d_ago(today, 1400), service_address="3 Weavers Yard, Port Ilvane, Meridia",
+                             contact_number="+999 555 1190"),
+                     account("ACC-1191", "CUS-1191", opened=d_ago(today, 610), service_address="27 Kiln Street, Tallowby, Meridia",
+                             contact_number="+999 555 1191")],
+        "lines": [line("LIN-1290", "ACC-1190", "+999 555 1190", opened=d_ago(today, 1400), sim_last_changed=f"{d_ago(today, 1400)}T10:00"),
+                  line("LIN-1291", "ACC-1191", "+999 555 1191", opened=d_ago(today, 610), sim_last_changed=f"{d_ago(today, 610)}T15:30")],
+    }
+
+
+def build_customer(today: date) -> dict:
+    customers, accounts, lines = {}, {}, {}
+    for part in [_own(today)] + [give(today) for give in _contributors()]:
+        for target, key in ((customers, "customers"), (accounts, "accounts"), (lines, "lines")):
+            for record in part.get(key, []):
+                if record["id"] in target:
+                    raise ValueError(f"{record['id']} is given twice to the customer system")
+                target[record["id"]] = record
+    for acc in accounts.values():
+        if acc["customer_id"] not in customers:
+            raise ValueError(f"{acc['id']} names the customer {acc['customer_id']}, which nobody gave")
+    numbers: dict = {}
+    for ln in lines.values():
+        if ln["account_id"] not in accounts:
+            raise ValueError(f"{ln['id']} names the account {ln['account_id']}, which nobody gave")
+        if ln["number"] in numbers:
+            raise ValueError(f"{ln['id']} and {numbers[ln['number']]} hold the same number {ln['number']}")
+        numbers[ln["number"]] = ln["id"]
+    return {"cu_customers": dict(sorted(customers.items())), "cu_accounts": dict(sorted(accounts.items())),
+            "cu_lines": dict(sorted(lines.items()))}
+
+
+def counts(d: dict) -> dict:
+    return {"customers": len(d.get("cu_customers", {})), "accounts": len(d.get("cu_accounts", {})), "lines": len(d.get("cu_lines", {}))}
+
+
+# ------------------------------------------------------------------ whole records, for every system
+
+def lines_of(d: dict, account_id: str) -> list[dict]:
+    return [ln for ln in d["cu_lines"].values() if ln["account_id"] == account_id]
+
+
+def account_whole(d: dict, account_id: str) -> dict | None:
+    """One account with its customer and every line whole, as get_account gives it. None when the system does not hold it."""
+    acc = d["cu_accounts"].get(account_id)
+    if acc is None:
+        return None
+    lines = lines_of(d, account_id)
+    return {**acc, "customer": d["cu_customers"][acc["customer_id"]], "lines": lines, "line_count": len(lines)}
+
+
+def line_by_number(d: dict, number: str) -> dict | None:
+    """The line that holds a phone number, compared without spaces. None when no Larkstone line holds it."""
+    want = "".join(number.split())
+    for ln in d["cu_lines"].values():
+        if "".join(ln["number"].split()) == want:
+            return ln
+    return None

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_assurance_security
 from .seed_common import at, clock, long_date, long_time, minutes_between
 
 OPEN_STATUSES = ("acknowledged", "pending", "held", "inProgress")
@@ -440,6 +441,7 @@ def build_assurance(today: date) -> dict:
         "as_incidents": _incidents(today, ids),
         "as_alarm_reference": _alarm_reference(),
         "as_review_format": _review_format(),
+        **seed_assurance_security.build_part(today),
     }
 
 
@@ -450,6 +452,7 @@ def counts(d: dict) -> dict:
         "alarms_not_cleared": sum(1 for a in d.get("as_alarms", {}).values() if a.get("alarmClearedTime") is None),
         "outages": len(d.get("as_outages", {})),
         "incidents": len(d.get("as_incidents", {})),
+        **seed_assurance_security.counts(d),
     }
 
 
@@ -482,4 +485,4 @@ def _new_trouble_ticket(store, n: int):
     return ticket_id, f"A new trouble ticket, {ticket_id}, was opened: {customer} {said} (service {service_id})."
 
 
-EVENTS = {"trouble-ticket": _new_trouble_ticket}
+EVENTS = {"trouble-ticket": _new_trouble_ticket, **getattr(seed_assurance_security, "EVENTS", {})}

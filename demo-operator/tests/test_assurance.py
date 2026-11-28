@@ -696,8 +696,9 @@ def test_the_operations_of_the_document(client):
     assert sorted(ops) == sorted([
         "get_alarm_reference", "list_alarms_for_resource", "list_trouble_tickets", "get_trouble_ticket", "list_ticket_enrichments",
         "save_ticket_enrichment", "add_trouble_ticket_note", "update_trouble_ticket_status", "list_outages", "get_outage",
-        "list_incidents", "get_incident", "get_incident_gaps", "get_review_format", "list_incident_reviews", "save_incident_review"])
-    endings = {"save_ticket_enrichment": "(draft)", "save_incident_review": "(draft)", "add_trouble_ticket_note": "(change)",
+        "list_incidents", "get_incident", "get_incident_gaps", "get_review_format", "list_incident_reviews", "save_incident_review",
+        "list_security_alerts", "get_security_alert", "list_security_writeups", "save_security_writeup"])
+    endings = {"save_security_writeup": "(draft)", "save_ticket_enrichment": "(draft)", "save_incident_review": "(draft)", "add_trouble_ticket_note": "(change)",
                "update_trouble_ticket_status": "(change)"}
     for name, (method, op) in ops.items():
         if name in endings:

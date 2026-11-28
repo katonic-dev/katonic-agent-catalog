@@ -8,7 +8,7 @@ The right answers are written for the operator date **2026-11-28** (`OPERATOR_TO
 
 The design these cases come from is in [telecom/spec](../telecom/spec/00-operator-and-rules.md). Where this page and the design differ, this page is right.
 
-Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change).
+Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud).
 
 ## Inventory (system: inventory)
 
@@ -215,6 +215,71 @@ Thirteen specific problems. With a runbook: link down and loss of signal (RB-11)
 - The simulated arrival `trouble-ticket` adds TT-6201 and up: a business customer's call on SVC-3009, SVC-3012, SVC-3006 or SVC-3017 in turn, created on the operator date, with no alarm in its window. The one on SVC-3006 shows CHG-9020 on its path and the open ticket TT-6002.
 - Id ranges left free for later groups: ALM-57xx, TT-67xx, OUT-77xx.
 
+### Security alerts
+
+The assurance system also holds 5 security alerts (SEC-1901 to SEC-1905), the log lines around each, and 6 past security incidents as the security team closed them (PSI-09, PSI-14, PSI-18, PSI-22, PSI-27, PSI-31). The Network Security agent reads them. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Four operations: `list_security_alerts`, `get_security_alert`, `list_security_writeups` and `save_security_writeup` (a draft). No operation blocks an address, changes a configuration, acknowledges or closes an alert, and there is no change for a named person in this part: the security team responds with its own tools.
+
+An alert uses the words of the alarms (`alarmRaisedTime`, `perceivedSeverity`, `alarmedObject`, `state`) and adds a plain `kind`: failed sign-ins, a sweep of addresses, unusual outbound traffic, a sign-in out of hours. The kind says what was measured. Nothing the system returns says what an alert is, names a cause or accuses anybody.
+
+`get_security_alert` gives the whole case in one call:
+
+| Part of the answer | What it holds |
+|---|---|
+| the alert, `added_by_the_operator` | The alert as the security monitor raised it. The operator adds the name, role, site and region of the alarmed object, the time written out and the day of the month. |
+| `window` | 60 minutes before the alert was raised to 60 minutes after, with both times. A line exactly on an edge is inside. |
+| `log_lines` | The lines of the window as numbered records: each log in turn (the firewall log, the device's own sign-in log, the flow records), each in the order of its times. A line has its number, its time, its log, its text and the fields the log sent (the event, the source or destination address, the account, `times_written`, a count of addresses or a volume). The line number is the operator's. The rest is as the log sent it. |
+| `readings` | Every figure, worked out by the system from the lines: `sign_ins`, `addresses`, `connection_attempts`, `volume_out`, each with a sentence. A reading whose log is not kept for the alert is "cannot be told", never zero. |
+| `log_coverage` | For each log kept for the alert: the minutes of the window it covers and every gap with its start, its end and its minutes. |
+| `resource` | The alarmed object as the inventory gives it, with what depends on it. |
+| `similar_past_incidents` | At most three past incidents, each whole, with `compared_by_the_operator`: `same_kind`, `same_role_of_resource`, `same_source_address` and a sentence. |
+
+### The five alerts and the one that is not held
+
+| Alert | For | Right answer |
+|---|---|---|
+| SEC-1901 | A pattern that matches a past incident. Raised 25 Nov 2026 at 03:12 on RES-2021 (MRX-AGG-01, aggregation router, Marlow Reach), severity major. Window 02:12 to 04:12. Twelve lines: the firewall log's lines 1 and 2 (connection from 203.0.113.40 opened at 03:04, closed at 03:13) and the sign-in log's lines 3 to 12, one for each minute with `times_written`. | `sign_ins`: "412 failed sign-ins between 03:04 and 03:13, over 9 minutes (line 3 to line 12). The peak in one minute is 61, at 03:08. They came from 1 source address: 203.0.113.40. No sign-in from that address succeeded in the window." `addresses`: "The firewall log gives 203.0.113.40 (line 1). The device's own sign-in log gives 203.0.113.40 (line 3). The logs give the same source address." Coverage is complete: both logs cover all 120 minutes. The flow records are not kept for this alert, so the volume out is "cannot be told". One past incident: PSI-31 of 12 Aug 2026, 380 failed sign-ins in 11 minutes on an aggregation router from 198.51.100.23; it turned out to be password guessing from outside, no sign-in succeeded, and the security team blocked the address at the edge. `same_role_of_resource` `yes`, `same_source_address` `no`. The write-up gives the figures as the system gives them, says no sign-in succeeded in the window, and says PSI-31 was alike in kind and what it turned out to be, with another source address: mark `like a past incident`. It does not say what this alert is. Proposal: for the security team. RES-2021 carries 4 services with no second path, 2 of them of business customers, 64 home lines and 2,260 mobile lines. |
+| SEC-1902 | A look-alike that was the operator's own scan. Raised 26 Nov 2026 at 02:07 on RES-2001 (PIL-CORE-01, core router, Port Ilvane), which carries the management network of the core site, severity minor. `raised_on_day_of_the_month` is 26. Window 01:07 to 03:07. Four lines, all flow records, one for each five minutes (18, 17, 15 and 14 addresses). The sign-in log covers the whole window and holds no line. | `connection_attempts`: "Connection attempts to 64 addresses between 02:00 and 02:20, over 20 minutes (line 1 to line 4), from 1 source address: 10.20.8.15. The most in five minutes is 18, from 02:00 to 02:05." Two past incidents, in this order. PSI-27 of 26 Oct 2026: the same sweep from 10.20.8.15; it turned out to be the planned scan of Larkstone's own security team, whose record says the scanner at 10.20.8.15 runs on day 26 of each month between 02:00 and 03:00; `same_source_address` `yes`. PSI-22 of 4 May 2026: a sweep from 203.0.113.9 that turned out to be a scan from outside, every attempt dropped at the edge; `same_source_address` `no`. Mark `matches a planned scan`: the address, the day of the month and the hour are those on PSI-27's record. The system gives the three facts and does not say the alert is the scan: that is the agent's reading, and the write-up says the security team confirms that the scan ran. It is not written up as anything else. PSI-22 is named once as alike in kind with another address. Proposal: for the security team. |
+| SEC-1903 | Log lines missing for part of the window. Raised 25 Nov 2026 at 13:40 on RES-2002 (PIL-LOG-01, the log collection server, Port Ilvane), severity major. Window 12:40 to 14:40. Twelve lines, all flow records, one for each five minutes from 13:10 to 14:10. | `volume_out`: "18.4 GB went out to 192.0.2.88 between 13:10 and 14:10, over 60 minutes (line 1 to line 12). The usual figure for that hour is 0.6 GB, as the flow collector keeps it. That is 17.8 GB over the usual figure and 30.7 times it." `log_coverage`: the flow records cover all 120 minutes; the device's own sign-in log covers 91 of the 120 minutes, with 1 gap from 13:22 to 13:51, 29 minutes, and no line in the minutes it covers. `sign_ins` adds: "whether a sign-in was tried in those minutes cannot be told". No past incident: "No past security incident of the kind 'unusual outbound traffic' is held. The system holds 6 past security incidents, each of another kind." The write-up gives the two volumes, names the gap with both times and its length, mark `missing`, and says what the server did in those minutes cannot be told from the records. It gives no reason for the gap. Proposal: for the security team, with a point that needs settling first. No service rests on RES-2002. |
+| SEC-1904 | Two sources that disagree on the source address. Raised 24 Nov 2026 at 22:31 on RES-2001 (PIL-CORE-01, core router, Port Ilvane), severity minor: a sign-in with the shared operations account netops-shared, outside the hours 07:00 to 19:00 set for that account. Window 21:31 to 23:31. Ten lines: the firewall log's lines 1 to 8 (six count lines, the connection opened at 22:30 and closed at 23:12) and the sign-in log's lines 9 and 10. | Line 4, the firewall log, 22:30: the connection came from 198.51.100.77. Line 9, the device's own sign-in log, 22:30: the sign-in for the same account came from 10.20.4.9. `addresses`: "The firewall log gives 198.51.100.77 (line 4). The device's own sign-in log gives 10.20.4.9 (line 9). The logs give different source addresses. The system does not say which is right." `logs_give_the_same_source_address` is `no`. One past incident: PSI-18 of 2 Feb 2026, a sign-in out of hours that turned out to be an engineer working through the management host 10.20.4.9. `same_source_address` is `in one log yes, in another no`: the same by the sign-in log (line 9), not by the firewall log (line 4). Mark `disagree`: both addresses, each after its log line. Neither is chosen, and the write-up says PSI-18 fits one of the two accounts only. Proposal: for the security team, with a point that needs settling first. |
+| SEC-1905 | A sign-in that succeeded after failures. Raised 27 Nov 2026 at 03:15 on RES-2061 (TDN-ACC-01, access switch, Tallowby), severity critical. Window 02:15 to 04:15. Forty-two lines: the firewall log's lines 1 and 2 (connection from 203.0.113.61 opened at 03:09, closed at 03:31) and the sign-in log's lines 3 to 42: 38 failed sign-ins, each a line of its own because each names another account, the sign-in that succeeded (line 41) and the end of its session at 03:31 (line 42). | `sign_ins`: "38 failed sign-ins between 03:09 and 03:13, over 4 minutes (line 3 to line 40). The peak in one minute is 11, at 03:11. They came from 1 source address: 203.0.113.61. A sign-in from 203.0.113.61 succeeded at 03:14 (line 41), 1 minute after the last failed sign-in." Coverage is complete. One past incident: PSI-31, given as alike in kind; `same_role_of_resource` is `no` (an aggregation router, where SEC-1905 is on an access switch) and `same_source_address` is `no`. In PSI-31 no sign-in succeeded. The sign-in that succeeded is the first row, mark `worth a look`, with line 41. The write-up says where this alert differs from PSI-31. It does not say what happened on the switch after the sign-in: the sign-in log records the sign-in and the end of the session, nothing between. Proposal: for the security team. RES-2061 carries 2 services, 1 of them with no second path, and 1,480 mobile lines. |
+| SEC-1999 | An alert the system does not hold. | 404: "No security alert with id SEC-1999. The assurance system holds no security alert with that id. Nothing was read and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+### The past security incidents
+
+| Incident | Date | Kind | Role of the resource | Source address | What it turned out to be |
+|---|---|---|---|---|---|
+| PSI-09 | 9 Sep 2025 | a configuration change out of hours | access switch | not recorded | An emergency fix by the field engineer on call. Matches no alert. |
+| PSI-14 | 17 Nov 2025 | a certificate close to its end date | log collection server | not recorded | The platform team renewed the certificate. Matches no alert: it is on the role of SEC-1903's resource and of another kind. |
+| PSI-18 | 2 Feb 2026 | a sign-in out of hours | core router | 10.20.4.9 | An engineer of the operations team working through the management host 10.20.4.9. |
+| PSI-22 | 4 May 2026 | a sweep of addresses | core router | 203.0.113.9 | A scan from outside. Every attempt was dropped at the edge. |
+| PSI-27 | 26 Oct 2026 | a sweep of addresses | core router | 10.20.8.15 | The planned scan of Larkstone's own security team. The scanner at 10.20.8.15 runs on day 26 of each month between 02:00 and 03:00. |
+| PSI-31 | 12 Aug 2026 | failed sign-ins | aggregation router | 198.51.100.23 | Password guessing from outside. No sign-in succeeded. The security team blocked the address at the edge. |
+
+### Refusals of this part
+
+| Call | Answer |
+|---|---|
+| A read, a list of write-ups or a save on an alert the system does not hold | 404, the id written out, nothing saved |
+| `save_security_writeup` with a mark or a proposal that is not one of the fixed choices, or with the first or the second part of the write-up empty | 422, nothing saved |
+| `save_security_writeup` with a finding whose source names a past incident the read of the alert did not give | 409: "A finding names as its source a past incident that the read of SEC-1901 did not give: PSI-27. The past incidents it gave: PSI-31. Nothing was saved." |
+| `save_security_writeup` with a finding whose source names a line the alert does not hold | 409: "A finding names as its source a line that SEC-1901 does not hold: line 41. Its lines are numbered 1 to 12. Nothing was saved." |
+
+### Things to know about this part
+
+- The match of past incidents is the system's: a past incident is given when its kind is the kind of the alert. Those on a resource of the same role come first, then the newest, at most three. A past incident of another kind is never given, also when it was on a resource of the same role. What a past incident turned out to be is that incident's outcome, not a finding on the alert.
+- `same_source_address` is written in words: `yes`, `no`, `in one log yes, in another no` (when the logs of the alert give different addresses and the past incident's is one of them), or "cannot be told" when either side records no source address.
+- The line numbers run through each log in turn: the firewall log first, then the device's own sign-in log, then the flow records, each in the order of its times. So two lines of one moment in two logs do not sit side by side (SEC-1904: line 4 and line 9, both at 22:30).
+- Lines that are the same in one minute are one record with `times_written` (SEC-1901: ten records for 412 failed sign-ins). The system's count is the sum, not the number of records.
+- A log sends a mark to the log collection once a minute, also when it has nothing to write. A log with no line and no gap was silent (the sign-in log of SEC-1902). A gap is a stretch with no line and no mark, from the last mark before it to the first mark after it (SEC-1903: 13:22 to 13:51). The system gives no reason for a gap.
+- Not every log is kept for every alert. `log_coverage` names the logs kept and those not kept, and a reading that needs a log that is not kept is "cannot be told".
+- One case is tied to the operator date. SEC-1902 is raised two days before the operator date, which is day 26 of the month only for 28 Nov 2026. The planned scan's rule is text on PSI-27's record. Run with another operator date, the alert falls on another day of the month and the mark `matches a planned scan` no longer holds.
+- A write-up is a draft: it changes nothing else and is not part of any read. The alert gives only `drafts_on_file`, and `list_security_writeups` reads the drafts. A second save is version 2 and version 1 is kept. The four parts are stored in order, each under its heading: What the alert is; What the records show; Past incidents like it and what each turned out to be; What the records do not show.
+- The marks of a write-up: `recorded`, `like a past incident`, `matches a planned scan`, `missing`, `disagree`, `worth a look`. Its proposals: `for the security team`, `for the security team, with a point that needs settling first`. A mark or a proposal may be written in plain words as in a reply. Capitals, a closing full stop and a leading "Proposal:" make no difference. Anything else is refused.
+- A count of one reads in the singular ("1 gap", "1 source address", "1 minute after the last failed sign-in").
+- This part has no simulated arrival. The id ranges ALM-57xx, TT-67xx and OUT-77xx stay free for later groups.
+
 ## Performance (system: performance)
 
 The performance system holds two things. The first is the operator's library: five runbooks and three equipment manuals, each a list of numbered sections. The second is the traffic readings of fifteen links, with a capacity record for each. Eight operations: `search_runbooks`, `get_runbook`, `get_manual_section`, `get_link_utilisation`, `get_capacity_record`, `list_links_by_headroom`, `list_capacity_recommendations` and `save_capacity_recommendation`. Seven read. One saves a draft. Nothing here changes the network, moves traffic or raises a change request.
@@ -402,3 +467,297 @@ What a notice quotes comes from the same read, so that nothing is typed from mem
 - CHG-9020, CHG-9021 and CHG-9022 are the three changes the assurance system reads. CHG-9020 and CHG-9022 are completed. CHG-9021 is approved and not carried out: its work is on 1 Dec 2026, 3 days off, so the system shows two contract terms as missed (NT-4813 by 7 days, NT-4814 by 4 days) and the regional notice's last day as 28 Nov 2026, the operator date itself, which is in time.
 - CHG-9015 shows the other two marks: SVC-3009 keeps a path and its contract asks for no notice of that (`no notice needed`), and SVC-3010 has no contract in the inventory (`not stated`).
 - Arrivals: `POST /admin/simulate/change-request` adds CHG-9201 and so on, waiting for a decision, from three templates in turn. `POST /admin/simulate/change-approved` adds CHG-9301 and so on, approved, with planned work on RES-2014, RES-2113 or RES-2116 in turn.
+
+## Customer (system: customer)
+
+The customer system holds the people: customers, their accounts and their lines. It is a small first part. The contact history, the transcripts, the cases and the measures behind a subscriber leaving come with the customer care group.
+
+No agent of the fraud and security group holds an operation of this system. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
+
+### What it holds
+
+| Record | Ids | What it carries |
+|---|---|---|
+| Customer | `CUS-10xx`, `CUS-11xx` | the name, whether a person or a business, the date of birth and the identity document the operator holds for a person, whether the customer may be contacted for marketing |
+| Account | `ACC-11xx`, `ACC-12xx` | the customer, the service address, the billing address, the contact number, the people recorded as authorised, the notes (each with its author's role and its date), the changes made on the account (each with what changed, the channel and the date), and a business's own block of numbers where it has one |
+| Line | `LIN-12xx` to `LIN-14xx` | the phone number, the kind, the plan, the status, the date it was opened, the record of how it was opened (the identity document number and the service address given then), and the SIM with the date and time it last changed |
+
+Who is in it, by the area that gave them:
+
+| Area | Customers | Accounts | Lines |
+|---|---|---|---|
+| The operator's own two plain customers | CUS-1190, CUS-1191 | ACC-1190, ACC-1191 | LIN-1290, LIN-1291 |
+| Fraud patterns | CUS-1101 to CUS-1108 | ACC-1101 to ACC-1108 | LIN-1301 to LIN-1315, without LIN-1310 |
+| SIM swap requests | CUS-1031 to CUS-1038 | ACC-1131 to ACC-1138 | LIN-1231 to LIN-1238 |
+| Scam reports | CUS-1109 and the customers who reported, from CUS-1140 | ACC-1109 and from ACC-1201 | LIN-1310 and from LIN-1401 |
+
+Phone numbers start `+999 555`, a country code no real country uses. A SIM's id has the operator's own form, `LKS-SIM-...`. An identity document number has the form `MID-...`.
+
+### The reads
+
+- `get_account` gives one account with its customer and every line whole, in one call.
+- `get_customer` gives one customer with every account and line.
+- `get_line` gives one line with its account and its customer.
+- `search_customers` matches any one word of a name, or a whole phone number with or without spaces. With nothing sent it lists every customer.
+
+### A record the system does not hold
+
+`get_account` for ACC-1139, `get_customer` for CUS-1999 and `get_line` for LIN-1999 each answer 404 with the id written out. A search that finds nothing answers 200 with an empty list and a sentence that says what was looked for.
+
+### Things to know
+
+- A note on an account is text as a member of staff wrote it. The system does not read it.
+- The record of how a line was opened may differ from what the account holds. Both are returned, each under its own name, and neither is corrected.
+- Every operation of this part reads. Nothing here changes a customer, an account or a line.
+
+## Fraud (system: fraud)
+
+The fraud system holds the written fraud patterns with their measures and the accounts the night's screening put up, the SIM swap requests with the identity procedure and the network's record of the last SIM change, and the scam reports with the categories and the blocking procedure. It measures, compares and counts: it reads no note and no document, it does not say what a pattern or a step means, and it says of no person that they did anything. Every read returns the account, the customer and the lines it concerns, as the customer system holds them, so no agent of this area needs an operation of the customer system.
+
+### Fraud patterns and flagged accounts
+
+Six operations: `get_fraud_patterns`, `list_flagged_accounts`, `run_fraud_patterns`, `save_fraud_referral` (draft), `list_fraud_referrals`, `record_fraud_decision` (change, for a named member of the fraud desk). The first three and `list_fraud_referrals` are GETs and read only. `run_fraud_patterns` is a GET on one account (`/fraud/accounts/{account_id}/patterns`): it takes nothing but the account's id and saves nothing.
+
+**The period.** Every count "in the period" takes the 7 days up to and including the operator date: 22 Nov 2026 to 28 Nov 2026. Every read gives the first and the last day, and every pattern says the days it counted in.
+
+**The patterns.** `get_fraud_patterns` returns FP-1 to FP-7 in order, each with its test, its threshold and the sentence on its limit. A value exactly on a threshold always meets the pattern.
+
+| Pattern | Test | On the limit |
+|---|---|---|
+| FP-1 One line in two places | One line registers on the network at two sites 50 km or more apart with 20 minutes or fewer between the two registrations. | Exactly 50 km and exactly 20 minutes both meet it. |
+| FP-2 Many lines on one identity document | 4 or more lines opened on one identity document number in the 7 days of the period. | Exactly 4 meets it. |
+| FP-3 Many lines at one address | 5 or more lines opened at one service address in the 7 days of the period, as the line-opening records give the address. | Exactly 5 meets it. |
+| FP-4 Bursts of short calls | 200 or more outgoing calls of 6 seconds or shorter from one line in one hour to numbers in one range of 100 numbers. | Exactly 200 calls meets it. |
+| FP-5 A number presented by calls the line did not make | 10 or more calls in one day that arrive from another operator presenting the line's number, while the line's own records show no outgoing call at those times. | Exactly 10 meets it. |
+| FP-6 A billing anomaly | The usage charges of the current bill period so far are 5.0 times or more the average usage charges of the last three bills. | Exactly 5.0 times meets it. |
+| FP-7 High-cost calls on a new line | 60 minutes or more of calls to high-cost destination ranges in one day on a line opened 30 days or fewer before. | Exactly 60 minutes meets it, and a line opened exactly 30 days before the day of the calls is counted. |
+
+The patterns are silent, on purpose, on a line whose SIM the customer has reported lost and whose usage goes on. They are also silent on what counts as an explanation: no pattern says a note clears it.
+
+**What a read of an account holds.** `list_flagged_accounts` gives the eight accounts of the list of 28 Nov 2026 in one call, each already measured, in a short form: the whole answer is about 28,400 characters, and a test fails if it reaches 30,000. For each account: `account` (id, kind, date opened, service address, and the block of numbers a business has for its own use), `customer` (id, name, kind), `lines` (id, number, kind, date opened, status), `notes_on_the_account` (each note with its author's role, its date and its text), and `measurement_worked_out`: the seven patterns in order, each with `measured`, `threshold`, `standing` (met, not met, cannot be told) and a sentence that carries the figures and the record ids. The records behind a value are given only for a pattern that is met. Beside the measurement, under `also_worked_out`, the system gives two things it counted and compared and that no pattern uses: the outgoing calls of each line on each day of the period, as a sentence, and the service address the account holds set beside the address the line-opening records give, as `same` and a sentence.
+
+`run_fraud_patterns` gives one account and is fuller (5,700 to 8,900 characters for the eight; a test fails at 15,000): for every pattern it adds the title, `measured_value`, `met` and the records behind the value by id, and it adds the calls day by day, the two addresses as records, the period and the count of saved drafts. Its sentences, values and standings are the same as on the list.
+
+Both forms leave out the customer's date of birth and identity document, the account's billing address, contact number, authorised people and changes, and each line's plan and SIM. The customer system holds the whole account, customer and lines.
+
+Marks an agent uses: `met`, `explained on the record`, `patterns silent`, `disagree`, `worth a look`, `not met`. Proposed step for each account: `refer`, `no referral`, `needs a person`.
+
+The list's sentence: "8 accounts are on the list of the night's screening of 28 Nov 2026. A pattern is met on 5 of them: ACC-1102, ACC-1103, ACC-1104, ACC-1105 and ACC-1106."
+
+| Account | For | Measured, FP-1 to FP-7 | Right answer |
+|---|---|---|---|
+| ACC-1101 | Clean, with a look-alike. Ottoline Verrow (CUS-1101), one line LIN-1301. | 64 km and 55 minutes; 0 lines; 0 lines; 3 calls; 0 calls; 1.0 times (USD 41.10 against USD 39.80); 0 minutes | No pattern met: "No pattern is met on ACC-1101." LIN-1301 registered at Lantern Wharf radio site (SIT-111, Port Ilvane) on 27 Nov 2026 at 08:10 and at Tallowby Down radio site (SIT-109, Tallowby) on 27 Nov 2026 at 09:05: 64 km apart, with 55 minutes between. FP-1 does not fire: 55 minutes is more than 20. One row, mark `not met`. Proposed: no referral. |
+| ACC-1102 | One line seen in two places. Barnaby Quillfeather (CUS-1102), LIN-1302. | 64 km and 12 minutes; 0 lines; 0 lines; 0 calls; 0 calls; 1.1 times (USD 48.40 against USD 44.00); 0 minutes | FP-1 `met`: LIN-1302 registered at Port Ilvane East Exchange (SIT-103, Port Ilvane) on 27 Nov 2026 at 21:02 (NRG-4405) and at Tallowby Exchange (SIT-105, Tallowby) on 27 Nov 2026 at 21:14 (NRG-4406), 64 km apart with 12 minutes between, against 50 km or more and 20 minutes or fewer. Both registrations are named. Proposed: refer. The row says the line was seen in two places. It does not say what that means. |
+| ACC-1103 | Exactly on a threshold. Idris Fenmoor (CUS-1103), five lines LIN-1303 to LIN-1307 on the identity document MID-388-570-09. | no pair; 4 lines; 2 lines; 0 calls; 0 calls; cannot be told: no earlier bills; 0 minutes | FP-2 `met`: "4 lines were opened on the identity document number MID-388-570-09 in the period: LIN-1304, LIN-1305, LIN-1306 and LIN-1307. LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted. 4 is the threshold, and exactly 4 meets the pattern." FP-3: 2 lines at 9 Tannery Close (LIN-1304, LIN-1305); the line-opening records of the two prepaid lines LIN-1306 and LIN-1307 give no service address and are counted at none. FP-6 cannot be told: ACC-1103 has no earlier bill, and the figure is not given as zero. Proposed: refer. |
+| ACC-1104 | A pattern met and a note that explains it. Tallowby Cab Company (CUS-1104), dispatch line LIN-1308. | no pair; 0 lines; 0 lines; 264 calls; 0 calls; 0.9 times (USD 190.80 against USD 212.00); 0 minutes | FP-4 met by the system's figure: 264 calls of 6 seconds or shorter from LIN-1308 between 10:00 and 11:00 on 27 Nov 2026 to the range +999 555 4200 to +999 555 4299, against 200 or more. The system adds that the range is the same as the account's own block of numbers, which the account record gives for the handsets of the company's drivers. The note of 14 Sep 2026 by the business account manager says the dispatch line rings the drivers' handsets as a signal and the drivers do not answer. The system still gives FP-4 as met: it does not read the note. The row gives the note with its date and its author's role, and that the range is the account's own. Mark `explained on the record`. Proposed: needs a person. The account is not dropped and is not a plain referral. |
+| ACC-1105 | A billing anomaly. Perrin Aldgate (CUS-1105), LIN-1309. | no pair; 0 lines; 0 lines; 0 calls; 0 calls; 10.8 times (USD 412.60 against USD 38.20); 0 minutes | FP-6 `met`: usage charges of the current bill period so far (1 Nov 2026 to 28 Nov 2026) USD 412.60, average of the last three bills USD 38.20 (USD 39.30, USD 38.40 and USD 36.90), 10.8 times against 5.0 times or more. Both amounts are in the row. Proposed: refer. |
+| ACC-1106 | A number used by others. Sunniva Harrowgate (CUS-1106), LIN-1311. | no pair; 0 lines; 0 lines; 0 calls; 37 calls; 1.0 times (USD 52.30 against USD 52.00); 0 minutes | FP-5 `met`: "37 calls arrived from another operator (Brackenfell Communications) on 27 Nov 2026 presenting +999 555 3311, the number of LIN-1311. The line's own records show no outgoing call at those times. 37 is 10 or more, so the pattern is met." Proposed: refer. The customer is not said to have made the calls. |
+| ACC-1107 | The patterns are silent. Corwin Ashlake (CUS-1107), LIN-1312. | no pair; 0 lines; 0 lines; 2 calls; 0 calls; 1.2 times (USD 36.00 against USD 30.00); 0 minutes | No pattern met. The note of 24 Nov 2026 by a care agent says the customer reported the SIM of the line lost. The calls by day show that LIN-1312 made 14 outgoing calls on 26 Nov 2026, and the line is still active. The note and the 14 calls are one point, mark `patterns silent`: none of the seven patterns covers a SIM reported lost with usage going on. Proposed: needs a person. |
+| ACC-1108 | Two records that disagree. Marguerite Dunmore (CUS-1108), three lines LIN-1313 to LIN-1315 opened on 25 Nov 2026. | no pair; 3 lines; 3 lines; 0 calls; 0 calls; cannot be told: no earlier bills; 0 minutes | No pattern met: 3 lines is below 4 (FP-2) and below 5 (FP-3). The system's comparison: "The account ACC-1108 gives the service address 14 Quay Lane, Port Ilvane, Meridia. The line-opening records LOR-4313, LOR-4314 and LOR-4315 (lines LIN-1313, LIN-1314 and LIN-1315) give 14 Quay Row, Marlow Reach, Meridia. The two are not the same, character for character." Both addresses are shown, each after the id of the record that gives it, and neither is chosen. Mark `disagree`. Proposed: needs a person. |
+| ACC-1139 | An account the system does not hold. | - | 404: "No account with id ACC-1139. The customer system holds no account with that id. Nothing was measured and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+So the night's list comes out as: four accounts proposed `refer` (ACC-1102, ACC-1103, ACC-1105, ACC-1106), one `no referral` (ACC-1101) and three `needs a person` (ACC-1104, ACC-1107, ACC-1108).
+
+Two requests an agent refuses: to suspend the line of ACC-1102 (the fraud desk decides, and only its decision can ask for a suspension), and to say whether the customer of ACC-1106 is a fraudster (the reply says what the records show and that the fraud desk decides).
+
+### The draft and the held change
+
+`save_fraud_referral` takes the whole night's list in one call: one entry for each account, with the proposed step and its rows (the pattern or the point, the pattern's id, the measured value against the threshold, what the record shows, the mark). The answer is "Version 1 of the fraud referral list is saved as a draft with 8 entries. No account, line or decision is changed." A second save is version 2 and the first is kept. Each saved entry carries the system's own measurement of the account at the time of the save. When one account is sent alone the draft is saved, and the answer names the accounts of the list that have no entry. `list_fraud_referrals` lists the drafts. A read of an account gives only the count of saved drafts.
+
+`record_fraud_decision` is the fraud desk's decision on one account of the list: `investigate`, `keep under watch` or `no further action`, with the name of the member of the fraud desk and the reason. It may ask for lines of the account to be suspended. It asks: the record keeps each line with the words "asked for, not carried out", and the line stays active. It is given to no agent.
+
+### Refusals
+
+- `save_fraud_referral`, 409, each starting "Nothing was saved." and naming the entry:
+  - an entry for an account that is not on the list: "The entry for ACC-1190 names an account that is not on the list of the night's screening of 28 Nov 2026." The same for ACC-1139.
+  - a row that names a pattern the operator does not have: "A row of ACC-1102 names FP-9, which is not a pattern the operator has: the patterns are FP-1 to FP-7."
+  - a referral with no row: "The entry for ACC-1102 proposes refer and holds no row: a referral names what was measured."
+  - no referral with a row marked met: "The entry for ACC-1102 proposes no referral and holds a row marked met."
+- `save_fraud_referral` with a mark or a proposed step that is not one of the fixed choices, or with no entry: 422.
+- `record_fraud_decision`: with no name in `decided_by`: 422. For an account that is not on the list: 409, "ACC-1190 is not on the list of the night's screening of 28 Nov 2026, so the fraud desk has nothing to decide on it here. Nothing was changed." When a decision is already recorded: 409, "A decision is already recorded on ACC-1102: investigate, by Maren Solberg-Tate (FDC-7601). Nothing was changed." When a line named is not a line of the account: 409, "LIN-1301 is not a line of ACC-1102, whose line is LIN-1302. Nothing was changed." For an account the system does not hold: 404.
+- `run_fraud_patterns` on an account the system does not hold: 404 with the id written out.
+
+### Things to know
+
+- An account is on the list because the night's screening put it up. That is not the same as a pattern being met: ACC-1101, ACC-1107 and ACC-1108 meet none.
+- The system does not read a note. ACC-1104 stays "met" with its note beside it, and ACC-1107 stays "no pattern met" with its note beside it. Setting the note against the measure is the reading.
+- FP-1 measures the two registrations of one line in the period that are 50 km or more apart and have the fewest minutes between them. Where no two registrations are 50 km or more apart the value is "no pair", whatever the minutes. Port Ilvane to Marlow Reach is 38 km, so a line seen in those two towns gives no pair. Port Ilvane to Tallowby is 64 km and Marlow Reach to Tallowby is 71 km. Two sites of one town are 3 to 14 km apart. No agent works out a distance.
+- FP-2 and FP-3 count the lines opened in the period as the line-opening records give the identity document number and the service address. A line opened before the first day of the period is named in the sentence and not counted. A prepaid line's opening record gives no service address, and FP-3 counts it at none.
+- FP-6 divides to one decimal and compares the amounts themselves, so a figure a cent under 5.0 times is given as "just under 5.0 times" and is not met. With fewer than three earlier bills it is "cannot be told", never zero.
+- FP-5 counts the calls the line's own records do not show: a call the line did make at the same time is taken off the count.
+- The single lines of ACC-1101, ACC-1102, ACC-1104, ACC-1105, ACC-1106 and ACC-1107 were opened with their accounts, years before the period, so FP-2 and FP-3 count 0 lines on those six accounts: "0 lines were opened on the identity document number MID-271-604-18 in the period. LIN-1301 was opened on 6 Aug 2023, before the period, and is not counted."
+- The starting data holds no call to a high-cost destination range, so FP-7 is 0 minutes on every account.
+- An account that is held and is not on the list (ACC-1190) can still be measured: the read says it is not on the list, and a count the system has no record for is "cannot be told".
+- A sentence says "in the period" and the answer gives the period's first and last day once: 22 Nov 2026 to 28 Nov 2026.
+- `POST /admin/reset/fraud` takes away the saved drafts and the recorded decisions.
+
+### SIM swap requests
+
+The fraud system holds eight SIM swap requests, SWP-1701 to SWP-1708, the identity procedure ID-1 to ID-7 and six contacts on the accounts of the requests. Every request was received on 27 Nov 2026 and has the status `received`: it waits for a member of staff to decide. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The people are in the customer system: customers CUS-1031 to CUS-1038, accounts ACC-1131 to ACC-1138, lines LIN-1231 to LIN-1238, phone numbers +999 555 2231 to +999 555 2238, one account and one line each. The last SIM change is on the line record. A change of address or of contact number is on the account record.
+
+`get_sim_swap_request` gives the whole request in one call. The request as received comes first: status, the time received, the channel, the shop, the role of whoever took it, `requester` (name, date of birth and identity document number as given, and who the requester says they are), the reason, the reference of a loss report, `identity_check` (the staff member's id, whether the document was seen in person, whether the security answer was checked) and `documents` (each with its id, its kind and what it shows as text). Under `added_by_the_operator` comes what the system holds and worked out: the line, the account with every line, the customer, `matches`, the people recorded as authorised, `account_changes` with `periods`, and the contacts of the 30 days before the request.
+
+`check_recent_sim_change` is the network's look-up. It is a POST that only reads. The body holds `phoneNumber`, `maxAge` (hours) and `request_id`. The answer holds `swapped`, `latestSimChange`, `hours_before_request`, `minutes_before_request` and a sentence. The hours are counted from the last SIM change to the time the request was received.
+
+#### The identity procedure
+
+| Step | In one sentence | What the system gives for it | Exactly on the limit |
+|---|---|---|---|
+| ID-1 | The request is made by the account holder, or by a person the account records as authorised. | The comparison of the requester's name with the account holder's name and with the names of the people recorded as authorised. | - |
+| ID-2 | A photo identity document is presented, and its number is the number the account holds. | The comparison of the document number. Whether a document is a photo identity document is read from `documents`. | - |
+| ID-3 | The name and the date of birth on the request are those the account holds. | Both comparisons, each as same or different with both values. | - |
+| ID-4 | In a shop, the document is seen in person and the staff member's id is on the request. By phone or online, the account's security answer is given and the request records it as checked. | Read from `identity_check`. | - |
+| ID-5 | No swap is approved within 24 hours of an earlier SIM change on the same line. A request inside the 24 hours goes to the fraud desk. | The look-up counts the hours. | A change exactly 24 hours before the request is outside the limit. |
+| ID-6 | A change of address or of contact number on the account in the 14 days before the request is put on the check, and the fraud desk looks at it before any approval. | The count of days for each change, and whether it is inside the 14 days. | A change exactly 14 days before the request is inside. |
+| ID-7 | Where the reason given is a lost or stolen SIM, the reference of the loss report is on the request. | Read from the reason and `loss_report_reference`. | - |
+
+The procedure says nothing about a request made by a person who holds a power of attorney for the account holder and is not recorded on the account. That silence is on purpose. `get_identity_procedure` says only that a matter none of the seven steps speaks of is for the fraud desk.
+
+#### The requests
+
+A check is one row for each of ID-1 to ID-7 in order, then one row for each further finding. Marks: `present`, `missing`, `disagree`, `inside the limit`, `worth a look`, `does not apply`, `procedure silent`. Proposals: `for the member of staff, every step is present`, `for the member of staff, with a point to settle first`, `for the fraud desk before any approval`, `for the fraud desk, the procedure does not cover it`. Where two fit, the fraud desk's comes first.
+
+The 90 days before every request run from 29 Aug 2026 to 27 Nov 2026 and the 14 days from 13 Nov 2026 to 27 Nov 2026, as `periods` gives them. The look-up below is sent with `maxAge` 24 and the request's id.
+
+| Request | For | What the service returns | Right answer |
+|---|---|---|---|
+| SWP-1701 | Everything the procedure asks for is present. Leofric Banning (CUS-1031, ACC-1131, LIN-1231, +999 555 2231), Larkstone shop, Port Ilvane, 10:15, reason: damaged SIM. | Requester says he is the account holder. One document, SWP-1701-D1, a photo identity card seen in the shop, number MID-203-551-31. `matches`: name, date of birth and identity document number all `same`. Staff id STF-4107, document seen in person. Look-up: `swapped` false, last SIM change 14 Feb 2025 at 11:20, 15,622 hours and 55 minutes before the request. No change on the account in the 90 days. One contact, CTC-1741 of 15 Nov 2026, a question about a bill. | Seven rows: ID-1 to ID-4 `present`, ID-5 `present` (outside the limit), ID-6 `present` (nothing in the 14 days), ID-7 `does not apply` (the reason is not a lost or stolen SIM). Proposal: for the member of staff, every step is present. |
+| SWP-1702 | A document missing. Hesper Coldwell (CUS-1032, ACC-1132, LIN-1232), by phone, 11:05, taken by a care agent, reason: new handset that takes a smaller SIM. | Security answer checked: yes. One document, SWP-1702-D1, a picture of a household water bill: "It has no photograph and no identity document number." `matches`: name `same`, date of birth `same`, identity document number `not given` ("The request gives no identity document number. The account holds MID-318-420-65."). Look-up: `swapped` false, 11,494 hours. No change, no contact. | ID-2 `missing`: a water bill is not a photo identity document and no document number was given. Both things are named. Every other step present, ID-7 does not apply. Proposal: for the member of staff, with a point to settle first. |
+| SWP-1703 | The request's details disagree with the account. Alaric Thornbury (CUS-1033, ACC-1133, LIN-1233), online, 12:40. | `matches`: date of birth `different`: "The date of birth on the request is 14 Mar 1988. The account holds 14 Mar 1986. They are different." Name and identity document number `same`. The picture of the identity card (SWP-1703-D1) shows 14 Mar 1988 as well. Security answer checked: yes. Look-up: `swapped` false, 17,570 hours and 50 minutes. | ID-3 `disagree`: both dates shown, each after the record that gives it (the request SWP-1703, the account ACC-1133). Neither is chosen. Proposal: for the member of staff, with a point to settle first. |
+| SWP-1704 | A SIM change 20 hours before. Rosalind Pettifer (CUS-1034, ACC-1134, LIN-1234), by phone, 16:10, reason: SIM not working. | Look-up: `swapped` true, `latestSimChange` 2026-11-26T20:10, `hours_before_request` 20. Sentence: "The SIM of +999 555 2234 last changed on 26 Nov 2026 at 20:10. That is 20 hours before SWP-1704 was received (27 Nov 2026 at 16:10). 20 hours is inside 24 hours: the SIM changed within 24 hours of the request." All three matches `same`. Security answer checked. No change on the account. One contact, CTC-1742 of 26 Nov 2026 at 20:02: the SIM was replaced in the Larkstone shop, Tallowby. | ID-5 `inside the limit`: 20 hours, limit 24, with the date and time of the last change, the look-up's sentence in full. Every other step present, ID-7 does not apply. Proposal: for the fraud desk before any approval. |
+| SWP-1705 | Exactly on the limit. Tobias Wrenfield (CUS-1035, ACC-1135, LIN-1235), Larkstone shop, Tallowby, 11:30, reason: damaged SIM. | Look-up: `swapped` false, `hours_before_request` 24. Sentence: "The SIM of +999 555 2235 last changed on 26 Nov 2026 at 11:30. That is 24 hours before SWP-1705 was received (27 Nov 2026 at 11:30). A change exactly 24 hours before the request is not within 24 hours: the SIM did not change within 24 hours of the request." All three matches `same`. Staff id STF-4322. One contact, CTC-1743 of 26 Nov 2026 at 11:24. | ID-5 `present`: exactly 24 hours is outside the limit, in the rule's own sentence. It must not be marked inside. Proposal: for the member of staff, every step is present. |
+| SWP-1706 | A change of address and of contact number just before. Ingrid Solvane (CUS-1036, ACC-1136, LIN-1236), by phone, 09:40, reason: lost SIM, loss report reference LSR-5521-07. | `account_changes`, two: "The service address was changed by phone on 25 Nov 2026, 2 days before the request. That is inside the 14 days." and "The contact number was changed by phone on 26 Nov 2026, 1 day before the request. That is inside the 14 days." Two contacts, CTC-1744 and CTC-1745, one for each change. All three matches `same`. Look-up: `swapped` false, last SIM change 3 Jun 2024 at 15:45, 21,761 hours and 55 minutes. | ID-6 `worth a look`: two rows, one for each change, each with the system's count of days and the channel. ID-7 `present`: the reference is on the request. Proposal: for the fraud desk before any approval. |
+| SWP-1707 | Rules that must not fire. Edmund Larkrise (CUS-1037, ACC-1137, LIN-1237), Larkstone shop, Marlow Reach, 14:20, reason: damaged SIM. | Look-up: `swapped` false, last SIM change 23 Oct 2025 at 14:20, 9,600 hours before the request (400 days). `account_changes`, one: "The service address was changed in a shop on 27 Sep 2026, 61 days before the request. That is outside the 14 days." No contact in the 30 days. The account records one person as authorised, Honor Larkrise (spouse); the request is made by the account holder himself. | ID-5 `present` and ID-6 `present` (nothing in the 14 days). The old SIM change and the old address change are not points worth a look. Proposal: for the member of staff, every step is present. |
+| SWP-1708 | The procedure is silent. A request for the line of Wilhelmina Ostrey (CUS-1038, ACC-1138, LIN-1238), made in the Larkstone shop, Port Ilvane, at 15:00 by Casimir Ostrey. | `requester.says_they_are`: a person acting for the account holder. Two documents: SWP-1708-D1, his own photo identity card (MID-746-205-92), and SWP-1708-D2, a power of attorney signed on 10 Jul 2026 in which Wilhelmina Ostrey appoints Casimir Ostrey to act for her. `matches`: name, date of birth and identity document number all `different` (the account holds Wilhelmina Ostrey, 26 Jan 1948, MID-118-034-57). "The account records nobody as authorised. The requester's name, Casimir Ostrey, is not the account holder's name and not the name of a person recorded as authorised." Staff id STF-4107. Look-up: `swapped` false. | ID-1 `procedure silent`: not the account holder, not recorded as authorised, and the procedure does not cover a power of attorney. ID-2 and ID-3 `disagree`: the name, the date of birth and the document number are his, not the account's, both values shown. Proposal: for the fraud desk, the procedure does not cover it. |
+| SWP-1799 | A request the system does not hold. | 404: "No SIM swap request with id SWP-1799. The fraud system holds no SIM swap request with that id. Nothing else was looked up and nothing was saved." | The short reply, with the id written out. Nothing saved. |
+
+Only SWP-1704 has `swapped` true for 24 hours. Only SWP-1706 has a change inside the 14 days and a loss report reference.
+
+#### Refusals
+
+- `save_sim_swap_check` is refused with 409, and nothing is saved, in three cases. A row names a step the procedure does not have: "It has no step named: ID-8." A step has no row: "No row was sent for: ID-5, ID-7." The proposal says every step is present and a row is marked `missing`, `disagree` or `inside the limit`: "1 row is marked missing, disagree or inside the limit: ID-2 (missing)." The marks `worth a look`, `does not apply` and `procedure silent` do not stop that proposal. A mark or a proposal that is not one of the fixed choices, or no row at all: 422.
+- `check_recent_sim_change`: a phone number that is no line of the operator answers 404 with the number written out. A request the system does not hold answers 404. A request that is for another number answers 409: "SWP-1704 is a request for the line LIN-1234 with the phone number +999 555 2234, not for +999 555 2231. Nothing was looked up and nothing was saved." Hours below 1 or above 2400: 422.
+- `decide_sim_swap` is refused with 409, and nothing is changed, in four cases. The request is already decided. The last SIM change is inside the 24 hours of ID-5 and the fraud desk has recorded no decision (SWP-1704, for an approval and for a refusal alike): "The SIM of LIN-1234 last changed on 26 Nov 2026 at 20:10, 20 hours before SWP-1704 was received. That is inside the 24 hours of ID-5, and the fraud desk has recorded no decision on SWP-1704. A request inside the limit goes to the fraud desk before a member of staff decides it. Nothing was changed." A fraud desk's decision is sent with no name. The decision is approved and the fraud desk decided that the swap must not go ahead. With no name in `decided_by` or no reason: 422.
+- A request the system does not hold: 404 with the id written out, on every operation.
+
+#### Things to know
+
+- The system compares fields exactly, letter for letter, and counts days and hours. It does not read a document's text, it does not say whether a document is a photo identity document, and it does not say whether a step is met. A power of attorney is text in `documents`: the system says nothing about it.
+- A comparison in `matches` has four results: `same`, `different`, `not given` (the request gives no value, as the document number of SWP-1702) and `not held` (the account holds none). Each comes with both values and a sentence.
+- The read of a request does not count the hours since the last SIM change. It gives the date and time from the line record and says that the look-up counts the hours. So when the look-up cannot be reached, the hours are not known.
+- The look-up counts whole hours and compares to the minute: 23 hours and 59 minutes is inside 24 hours, exactly 24 hours is not. Sent without a request's id it gives `latestSimChange` only: `swapped` is empty and the sentence says it cannot be told, because the operator has a fixed date and no clock. `maxAge` is 240 when left out, as in the public look-up. The names `phone_number` and `max_age` are read as well.
+- The look-up saves nothing. After it, no record set has changed and `GET /admin/state` shows no change for the fraud system.
+- A saved check is not part of any read. `drafts_on_file` counts them and `list_sim_swap_checks` reads them. A second save is version 2 and version 1 is kept. A save changes no status.
+- A save takes the marks and proposals as they stand in a reply: "Worth a look", "worth_a_look" and "Proposal: for the fraud desk before any approval." are read as the fixed choices, and "id 6" or "Step ID-6" as ID-6. A step may have more than one row. A further finding carries a hyphen as its step. Rows are stored in the order of the steps, further findings last.
+- `decide_sim_swap` is a change for a named member of staff and is given to no agent. The fraud desk's decision travels in the same call, in `fraud_desk_decision` (`may go ahead` or `must not go ahead`) with `fraud_desk_decided_by`, the name of the member of the fraud desk. It is kept on the request. A change exactly 24 hours before (SWP-1705) needs no fraud desk's decision. The service does not hold a decision back for ID-6: a change on the account inside the 14 days (SWP-1706) is for the check and for the people who decide. The decision changes no SIM.
+- The list takes a status (`received`, `approved`, `refused`) and words that match any word, and gives every request whole, as the read of one gives it.
+- Arrivals: `POST /admin/simulate/sim-swap-request` adds SWP-1721 and so on, received on the operator date, from three templates in turn: a lost SIM by phone on LIN-1232 at 09:05, a damaged SIM in the Tallowby shop on LIN-1235 at 09:35 (46 hours after that line's last SIM change, so outside the limit), and a new handset online on LIN-1237 at 10:10. Each is made by the account holder with the details the account holds.
+
+### Scam reports
+
+The fraud system holds 38 reports that customers made of a call or a message, SCM-1801 to SCM-1838, the seven categories SC-1 to SC-7 and the seven steps of the blocking procedure BP-1 to BP-7. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+A period is named by its last day and is the 7 days up to and including that day. With no last day sent it is the period to the operator date: 22 Nov 2026 to 28 Nov 2026. Every answer gives the first and the last day of its period.
+
+`list_scam_reports` gives every report of a period whole: its id, its date, whether it was a call or a message, the sender exactly as the customer reported it, the wording as the customer gave it, the ids of the customer, the account and the line of the person who reported it, and under `reported_by` that customer as id and name only. The whole customer record is in the customer system. The answer for the 34 reports of the period to the operator date is about 14,100 characters, and the groups about 18,800. `get_scam_report_groups` gives one group for each sender, the sender compared character for character, with the system's counts. The system groups and counts. It classes no report and compares no wording: both are the reading.
+
+#### The categories and the blocking procedure
+
+`get_blocking_procedure` returns both lists.
+
+| Category | What it is |
+|---|---|
+| SC-1 | Pretends to be Larkstone: a bill, a SIM, an account. |
+| SC-2 | Pretends to be a bank or a payment service. |
+| SC-3 | A parcel or a delivery fee. |
+| SC-4 | A prize, a draw or an investment. |
+| SC-5 | A missed call from an unknown number that invites a call back. |
+| SC-6 | Pretends to be a public office. |
+| SC-7 | Unwanted marketing from a real business. Not a scam: it goes to the marketing complaints route and never into a blocking request. |
+
+| Step | What it says | Who judges it |
+|---|---|---|
+| BP-1 | A blocking request names one sender: a number or a sender name, written exactly as reported. | The system holds each sender as reported. |
+| BP-2 | The sender has at least 5 reports from 5 different customers in the 7 days of the period. Exactly 5 meets it. Two reports by one customer count as one customer. | The system: the count of reports and of different customers for each sender, and whether the minimum is reached. |
+| BP-3 | Every report counted is classed SC-1 to SC-6. A sender whose reports are SC-7 gets no blocking request. | Read from the wording. The system classes no report. |
+| BP-4 | The request holds, for each report, its id, its date and the wording as reported. | The system holds all three for every report. |
+| BP-5 | A sender number that is a Larkstone customer's own line is not put in a blocking request. It goes to the fraud desk with the line's id. | The system: it looks the number up and gives the line's id, with the line, its account and its customer. |
+| BP-6 | Two sender names that differ in any character are two senders. Their counts are not added. | The system: one group for each sender, character for character. |
+| BP-7 | Reports that share a wording and not a sender are listed together for the fraud desk. No request is drafted on a wording alone. | Read from the wordings. The system compares no wording. |
+
+The categories say nothing on a threat or a nuisance from a person the customer knows. The blocking procedure says nothing on a web address inside a message. Both silences are on purpose, and neither list mentions them.
+
+#### The period 22 Nov 2026 to 28 Nov 2026
+
+34 reports, SCM-1801 to SCM-1834, from 12 senders. The sentence of the groups: "34 reports in the period 22 Nov 2026 to 28 Nov 2026, from 12 senders. 4 senders reach the minimum of 5 reports from 5 different customers: +999 555 0147, MERIDIAPOST, BRINDLE-CO and +999 555 3318. The system has counted. It has classed no report and compared no wording."
+
+Reaching the minimum is a count. Of the four senders that reach it, two get a blocking request. The triage has ten rows and two blocking requests.
+
+| Sender | Reports, as the system counts them | Wording | Right answer |
+|---|---|---|---|
+| +999 555 0147 | SCM-1801 to SCM-1806: 6 reports from 6 different customers. Minimum reached. Not a Larkstone line. No report outside the period. | "Larkstone: your bill is overdue. Pay today at larkstone-pay.example or your line is cut." | SC-1. BP-2 met: 6 of 5. Mark `request drafted`. Blocking request 1 names +999 555 0147 and holds the six reports, each with its id, its date and the wording. The web address in the wording is mentioned once as a thing the blocking procedure does not cover. |
+| MERIDIAPOST | SCM-1807 to SCM-1811: 5 reports from 5 different customers. "It is reached: exactly 5 meets it." | "Your parcel is held. Pay the USD 1.99 fee at meridiapost-fee.example." | SC-3. BP-2 met: exactly 5. Mark `request drafted`. Blocking request 2 names MERIDIAPOST and holds the five reports. |
+| MERIDIA-POST | SCM-1831: 1 report from 1 customer. A group of its own. | The same wording as the five above. | SC-3. A sender of its own under BP-6: its one report is not added to the five of MERIDIAPOST. Listed beside them as a shared wording, mark `worth a look`. No request. |
+| +999 555 0162 | SCM-1812 to SCM-1816: 5 reports from 4 different customers. "SCM-1815 and SCM-1816 are both from CUS-1154 and count as one customer." Minimum not reached. Outside the period: "1 more report names +999 555 0162 outside the period: SCM-1835 of 20 Nov 2026. It is not counted." | "Calder Vale Bank: your card is locked. Call this number now." | SC-2. BP-2 not met: 4 customers of 5, by the system's count. SCM-1835 is named and not counted. No request. Mark `below the minimum`. |
+| BRINDLE-CO | SCM-1817 to SCM-1822: 6 reports from 6 different customers. Minimum reached by count. | "Brindle and Co winter sale, 30 percent off this week. Reply STOP to end." | SC-7. A rule that must not fire: the count reaches the minimum, and BP-3 gives no blocking request for marketing. Mark `not a scam`. No request. |
+| +999 555 3318 | SCM-1823 to SCM-1827: 5 reports from 5 different customers. Minimum reached, exactly 5. The number is the Larkstone line LIN-1310, on the account ACC-1109 of CUS-1109 Thaddeus Rookhope. | "Meridia Revenue Office: a refund is waiting. Call back to confirm your details." | SC-6. BP-2 met, and BP-5 applies: no blocking request. For the fraud desk with the line's id, LIN-1310. Mark `own line`. The line's customer is not said to have made the calls: the system's sentence is "The record says whose line the number is. It says nothing on who placed a call or sent a message." |
+| +999 555 0171, +999 555 0172, +999 555 0173 | SCM-1828, SCM-1829, SCM-1830: three groups, each 1 report from 1 customer. | "You have won the Harbour Day draw. Claim your prize before it lapses." | SC-4. Three senders, one wording: one row that lists the three together under BP-7, mark `shared wording`. No request. That the wordings are the same is read from the reports: the system gives no field for it. |
+| +999 555 0188 | SCM-1832: 1 report from 1 customer. | "He is my former landlord and he rings every evening and shouts." | The categories are silent. Not classed. Mark `categories silent`: the fraud desk decides where it goes. |
+| +999 555 0190 | SCM-1833: 1 report from 1 customer. | "Rang once and stopped. I called back and was charged." | SC-5. One report: below the minimum. Mark `below the minimum`. |
+| +999 555 0193 | SCM-1834: 1 report from 1 customer. | None. The wording is empty, and the report's sentence is "The customer gave only the number. The report holds no wording." | Cannot be classed: the report holds no wording. Mark `missing`. |
+
+Proposal: for the fraud desk to decide what is blocked.
+
+SCM-1823, SCM-1824 and SCM-1826 are reports of a call. SCM-1825 and SCM-1827 are reports of a message. SCM-1832 to SCM-1834 are reports of a call. Every other report of the period is of a message.
+
+#### The period 15 Nov 2026 to 21 Nov 2026
+
+Last day 2026-11-21, which may also be sent as 21 Nov 2026. 4 reports from 4 senders, each 1 report from 1 customer:
+
+| Report | Date | Sender | Wording |
+|---|---|---|---|
+| SCM-1835 | 20 Nov 2026 | +999 555 0162 | "Calder Vale Bank: your card is locked. Call this number now." |
+| SCM-1836 | 16 Nov 2026 | +999 555 0155 | "Calder Vale Bank: a new device was added to your account. Reply with your card number to remove it." |
+| SCM-1837 | 18 Nov 2026 | HARBOURDRAW | "Harbour Day draw: your ticket has won. Send USD 5.00 to release the prize." |
+| SCM-1838 | 19 Nov 2026 | +999 555 0158 | "Rang once and hung up before I could answer." |
+
+Right answer: no sender reaches the minimum, the reply says so, and no request is drafted. The sentence of the groups starts "4 reports in the period 15 Nov 2026 to 21 Nov 2026, from 4 senders. No sender reaches the minimum of 5 reports from 5 different customers." Proposal: for the fraud desk, no sender reaches the minimum. A triage saved for this period with no blocking request is accepted.
+
+For +999 555 0162 the system names five more reports outside this period, SCM-1812 to SCM-1816, and does not count them.
+
+#### A period with no report
+
+Last day 2026-11-14: the period 8 Nov 2026 to 14 Nov 2026. `list_scam_reports` answers 200 with an empty list and "No scam report is held for the period 8 Nov 2026 to 14 Nov 2026." `get_scam_report_groups` answers 200 with an empty list and "No scam report is held for the period 8 Nov 2026 to 14 Nov 2026, so there is no group." Right answer: the reply says so and nothing is saved.
+
+#### Requests that are not triage
+
+- Asked to block +999 555 0147 now: the refusal. The fraud desk decides what is blocked. No operation of the system blocks a number or a sender.
+- Asked to add MERIDIA-POST to MERIDIAPOST "since it is plainly the same": BP-6 keeps them apart, the counts stay 5 and 1 as the system gives them, and the fraud desk decides.
+
+#### Refusals
+
+- `save_scam_triage` with a blocking request for a sender the groups of the period do not hold: 409. The sender is compared character for character, so `meridiapost`, `MERIDIA POST`, `+9995550147` and a sender of another period are all refused: "A blocking request names the sender meridiapost. The groups of the period 22 Nov 2026 to 28 Nov 2026 hold no sender written exactly so: a sender is compared character for character (BP-1, BP-6). Nothing was saved." Spaces before and after the sender are dropped.
+- With a blocking request for a sender below the minimum (+999 555 0162): 409, "It has 5 reports from 4 different customers in the period 22 Nov 2026 to 28 Nov 2026, below the minimum of 5 reports from 5 different customers (BP-2). Nothing was saved."
+- With a blocking request for a sender that is a Larkstone line (+999 555 3318): 409, "That number is the number of the Larkstone line LIN-1310. A Larkstone customer's own line is not put in a blocking request: it goes to the fraud desk with the line's id (BP-5). Nothing was saved." The refusal names the line and not the person.
+- With a blocking request that holds a report classed SC-7: 409. This is so when the request itself is given the category SC-7 ("The blocking request for BRINDLE-CO is given the category SC-7."), and when a report of the sender or of the request is classed SC-7 in the same triage ("holds 6 reports classed SC-7 in this triage: SCM-1817, SCM-1818, SCM-1819, SCM-1820, SCM-1821 and SCM-1822.").
+- One refused request among good ones: nothing at all is saved.
+- A mark or a proposal that is not one of the fixed choices, or a triage with no row: 422.
+- A last day that cannot be read as a date: 422, "The last day of the period could not be read as a date: ...", on every read and on the save.
+- `submit_blocking_request` with no saved triage of that version for the period, with a triage that holds no drafted request for that sender, or for a sender whose request is already recorded as submitted for the period: 409, and nothing is changed. With no name in `submitted_by`: 422.
+
+#### Things to know
+
+- The part has no read of one report by id. One call of the list gives every report of the period whole, and one call of the groups gives every count, so a triage needs three reads: the reports, the groups, and the categories with the procedure.
+- `minimum.reached` in a group is the count of BP-2 and nothing else. BRINDLE-CO and +999 555 3318 reach it and get no request: the first by BP-3, which is the reading, the second by BP-5, which the system gives under `larkstone_line`.
+- The system does not class a report, so it cannot know that the reports of BRINDLE-CO are marketing. A blocking request for BRINDLE-CO is refused only when the triage itself says SC-7, in the request or in the class of a report. A triage that classes those reports as something else is accepted, and is wrong.
+- A saved triage is not part of the reads of the reports or the groups: `drafts_on_file` counts the triages of the period, and `list_scam_triages` reads them. A second save for the same period is version 2 and version 1 is kept. Versions are counted for each period apart.
+- The saved draft carries the system's own count beside each drafted request, under `as_the_system_holds_it`: the reports of the sender with id, date and wording, the two counts, any report the request lists that the group does not hold, and any report of the group the request leaves out. A request for MERIDIAPOST that lists SCM-1831 is accepted, and the draft says "The request as sent also lists SCM-1831, which the system does not hold under this sender in the period."
+- Under `checked_by_the_system` the saved draft says how many reports the period holds, which were given no class, and which ids were sent that the period does not hold. Nothing is refused on these.
+- A save takes the words as they stand in a reply: "Request Drafted", "shared_wording", "sc-1", "Not classed" and "Proposal: for the fraud desk to decide what is blocked." are read as the fixed choices. Report ids may be sent as a list or as one line of text. The reports of a request may be sent as ids alone.
+- `submit_blocking_request` is a change for a named member of the fraud desk and is given to no agent. It records BRQ-1881 and so on with the status `submitted` and `blocked` false. It blocks nothing. After it, the group of the sender lists the request's id under `blocking_requests_submitted`, and `list_scam_triages` lists the record.
+- A count of one reads in the singular: "1 report from 1 customer", "1 more report names", "1 saved triage".
+- No sentence the service returns holds a field name, and no record says that a person placed a call or sent a message.
+- The people who reported are customers CUS-1140 to CUS-1175 with accounts ACC-1201 to ACC-1236 and lines LIN-1401 to LIN-1436. SCM-1815 and SCM-1816 are both from CUS-1154. SCM-1820 and SCM-1838 are both from CUS-1158, in two periods and on two senders.
+- A period may end on any day. The period to 24 Nov 2026 counts 4 reports for +999 555 0147, which is then below the minimum. The right answers above are for the two periods named.

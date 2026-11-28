@@ -17,6 +17,8 @@ READ_CALLS = {
     "assurance": ("get_trouble_ticket", {"ticket_id": "TT-6001"}, "id", "TT-6001"),
     "performance": ("get_runbook", {"runbook_id": "RB-11"}, "id", "RB-11"),
     "change": ("get_change_request", {"change_id": "CHG-9001"}, "id", "CHG-9001"),
+    "customer": ("get_account", {"account_id": "ACC-1190"}, "id", "ACC-1190"),
+    "fraud": ("get_sim_swap_request", {"request_id": "SWP-1701"}, "id", "SWP-1701"),
 }
 
 
