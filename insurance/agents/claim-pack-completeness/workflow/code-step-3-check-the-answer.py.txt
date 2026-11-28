@@ -1,0 +1,183 @@
+# Claim Pack Completeness, Code step 3: hold the model's answer to the file, and build the body of the save.
+# The same text as check_answer, pack_rows and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Claim Pack Completeness (workflow form)"
+NOTHING = "Nothing was checked or saved."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+MARKS = ("shows it", "does not show it")   # the closed list the model chooses from, one for each document it is given
+NOTE_LIMIT = 200
+POINT_LIMIT = 80
+QUOTE_LIMIT = 300
+QUOTE_LEAST = 8
+INSURED_VEHICLE = "registration of the insured vehicle"   # the checklist's words where a document must name the registration
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _line(value):
+    """One line of text: no line break and no run of spaces."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def readable(claim):
+    """Every document of the file that can be read, by its id."""
+    return {doc["document_id"]: doc for doc in claim.get("documents") or [] if doc.get("readable") and doc.get("text")}
+
+
+def to_judge(claim):
+    """The checklist rows the model must judge: the documents the checklist says are in the file and can be read."""
+    return [row for row in claim.get("document_checklist") or [] if row.get("in_the_file") and row.get("readable")]
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "documents" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("documents"), list) or not isinstance(answer.get("disagreements"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list named documents and a list named disagreements. %s" % NOTHING)
+    return answer
+
+
+def _quote_fault(what, document_id, quote, docs):
+    """Why a quote cannot stand, or nothing. A quote must be in the text of the document it is given for, word for word."""
+    if document_id not in docs:
+        return "%s names %s, which is not a document of the file that can be read" % (what, document_id or "(none)")
+    if not QUOTE_LEAST <= len(quote) <= QUOTE_LIMIT:
+        return "%s gives a quote that is not between %d and %d characters long" % (what, QUOTE_LEAST, QUOTE_LIMIT)
+    if quote not in _line(docs[document_id]["text"]):
+        return "%s gives a quote that is not in %s word for word" % (what, document_id)
+    return ""
+
+
+def _words_fault(what, words, limit):
+    """Why a sentence of the model's own cannot stand, or nothing. It is one line, not too long, and holds no amount."""
+    if not words:
+        return "%s is empty" % what
+    if len(words) > limit:
+        return "%s is longer than %d characters" % (what, limit)
+    if re.search(r"\d[\d,]*\.\d\d|USD", words):
+        return "%s holds an amount" % what
+    return ""
+
+
+def check_answer(claim, answer):
+    """Hold the model's answer to the file that was read. Returns the judged documents in the checklist's order and
+    the disagreements. Any fault stops the run before the save."""
+    claim, answer = _loaded(claim), parse_answer(answer)
+    docs, faults = readable(claim), []
+    wanted = {row["document_id"]: row for row in to_judge(claim)}
+    if answer.get("claim_id") != claim["claim_id"]:
+        faults.append("it names claim %s and the claim read is %s" % (answer.get("claim_id"), claim["claim_id"]))
+    rows = [row for row in answer["documents"] if isinstance(row, dict)]
+    if len(rows) != len(answer["documents"]):
+        faults.append("an entry of documents is not an object")
+    given = [row.get("document_id") for row in rows]
+    for document_id in wanted:
+        if given.count(document_id) == 0:
+            faults.append("document %s is missing" % document_id)
+        elif given.count(document_id) > 1:
+            faults.append("document %s is given %d times" % (document_id, given.count(document_id)))
+    for document_id in sorted({str(x) for x in given if x not in wanted}):
+        faults.append("%s is not a document that was to be judged" % document_id)
+    judged = {}
+    for row in rows:
+        document_id, mark = row.get("document_id"), row.get("mark")
+        if document_id not in wanted:
+            continue
+        what, quote, note = "document %s" % document_id, _line(row.get("quote")), _line(row.get("note"))
+        if mark not in MARKS:
+            faults.append('%s has the mark "%s", which is not one of: %s' % (what, mark, ", ".join(MARKS)))
+            continue
+        if quote or mark == "shows it":
+            faults.append(_quote_fault(what, document_id, quote, docs))
+        if mark == "shows it":
+            registration = _line(claim.get("insured_vehicle_registration"))
+            if INSURED_VEHICLE in str(wanted[document_id].get("must_show")) and registration and registration not in docs[document_id]["text"]:
+                faults.append("%s is marked as showing the registration of the insured vehicle, and its text does not hold %s" % (what, registration))
+            note = ""
+        else:
+            faults.append(_words_fault("the note on %s" % what, note, NOTE_LIMIT))
+        judged[document_id] = {"document_id": document_id, "mark": mark, "quote": quote, "note": note}
+
+    disagreements = []
+    for n, row in enumerate(answer["disagreements"], start=1):
+        what = "disagreement %d" % n
+        if not isinstance(row, dict):
+            faults.append("%s is not an object" % what)
+            continue
+        point, first, second = _line(row.get("point")), _line(row.get("first")), _line(row.get("second"))
+        first_quote, second_quote = _line(row.get("first_quote")), _line(row.get("second_quote"))
+        faults.append(_words_fault("the point of %s" % what, point, POINT_LIMIT))
+        if first == second:
+            faults.append("%s names one document twice" % what)
+        faults.append(_quote_fault(what, first, first_quote, docs))
+        faults.append(_quote_fault(what, second, second_quote, docs))
+        disagreements.append({"point": point.rstrip("."), "first": first, "first_quote": first_quote, "second": second, "second_quote": second_quote})
+    faults = [f for f in faults if f]
+    if faults:
+        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return {"documents": [judged[document_id] for document_id in wanted], "disagreements": disagreements}
+
+
+def pack_rows(claim, judged):
+    """One row for every line of the checklist, in its order. Missing and cannot be read are the checklist's own;
+    received and does not show what it must follow the checked marks."""
+    claim = _loaded(claim)
+    by_id = {j["document_id"]: j for j in judged["documents"]}
+    documents = {doc["document_id"]: doc for doc in claim.get("documents") or []}
+    rows = []
+    for item in claim.get("document_checklist") or []:
+        document_id = item.get("document_id") if item.get("in_the_file") else None
+        row = {"doc_type": item["doc_type"], "label": _line(item.get("label")), "must_show": _line(item.get("must_show")), "document_id": document_id}
+        if not document_id:
+            row.update(finding="missing", in_the_file="not in the file", note="Not in the file.")
+        elif not item.get("readable"):
+            row.update(finding="cannot_be_read", in_the_file="%s: cannot be read" % document_id,
+                       note=_line(documents.get(document_id, {}).get("note")) or "The claims system says the document cannot be read.")
+        else:
+            j = by_id[document_id]
+            shown = '%s: "%s"' % (document_id, j["quote"]) if j["quote"] else "%s: what it must show is not there" % document_id
+            if j["mark"] == "shows it":
+                row.update(finding="received", in_the_file=shown, note="")
+            else:
+                insures = " The claim says the policy insures: %s." % _line(claim.get("insured_item")).rstrip(".") if "insured" in row["must_show"] else ""
+                row.update(finding="does_not_show_what_it_must", in_the_file=shown, note=j["note"].rstrip(".") + "." + insures)
+        about = ["disagrees with %s on %s." % (d["second"] if d["first"] == document_id else d["first"], d["point"])
+                 for d in judged["disagreements"] if document_id and document_id in (d["first"], d["second"])]
+        row["note"] = " ".join([row["note"]] + (["For the adjuster:"] + about if about else [])).strip()
+        rows.append(row)
+    return rows
+
+
+def proposal(rows):
+    """The proposal as the claims system takes it, and the last line of the reply."""
+    ask = [row["label"] for row in rows if row["finding"] != "received"]
+    if ask:
+        return "ask_the_customer", "Proposal: ask the customer for: %s" % "; ".join(ask)
+    return "pack_complete", "Proposal: the pack is complete"
+
+
+def save_body(claim, judged):
+    """The body of save_pack_check: one item for every document type on the checklist, in its order, and the proposal."""
+    rows = pack_rows(claim, judged)
+    items = [{"doc_type": row["doc_type"], "finding": row["finding"], "document_id": row["document_id"],
+              "note": row["note"] or ("Shows: %s" % row["in_the_file"] if row["finding"] == "received" else "")} for row in rows]
+    return {"items": items, "proposal": proposal(rows)[0], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = $n_get_claim
+answer = $n_judge_the_documents
+print(json.dumps(save_body(claim, check_answer(claim, answer))), end="")

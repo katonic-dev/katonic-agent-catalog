@@ -1,0 +1,124 @@
+# First Notice of Loss Intake, Code step 4: print the date of the loss as the policy system takes it.
+# The same text as check_answer and loss_date in step.py. The date is read by code in the words the model quoted from the report.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+A_DATE = r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b"
+NOTHING = "Nothing was saved or registered."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+QUOTE_LIMIT = 300
+QUOTE_LEAST = 8
+CLAIM_TYPES = {"motor, damage to the insured vehicle": "motor_own_damage", "motor, theft of the insured vehicle": "motor_theft",
+               "motor, accident involving another party": "motor_third_party", "home, escape of water": "home_escape_of_water",
+               "home, theft": "home_theft", "home, fire": "home_fire"}
+ITEMS = {"claim type": tuple(CLAIM_TYPES) + ("not stated",),
+         "date of the loss": ("given", "not given"),
+         "place": ("given", "not given"),
+         "what happened": ("given", "not given"),
+         "a person injured": ("yes", "no", "not stated"),
+         "another party involved": ("yes", "no", "not stated"),
+         "address of the reporter": ("given", "not given")}
+NO_QUOTE = ("not stated", "not given")   # with these marks the quote is empty
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _line(value):
+    """One line of text: no line break and no run of spaces."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "items" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("items"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list named items. %s" % NOTHING)
+    return answer
+
+
+def check_answer(report, answer):
+    """Hold the model's answer to the report that was read. Returns each item with its mark and its quote, and the date
+    of the loss as code takes it from the quoted words. Any fault stops the run before anything is asked or saved."""
+    report, answer = _loaded(report), parse_answer(answer)
+    text, faults = _line(report["text"]), []
+    if answer.get("loss_report_id") != report["loss_report_id"]:
+        faults.append("it names loss report %s and the report read is %s" % (answer.get("loss_report_id"), report["loss_report_id"]))
+    rows = [row for row in answer["items"] if isinstance(row, dict)]
+    if len(rows) != len(answer["items"]):
+        faults.append("an entry of items is not an object")
+    given = [row.get("item") for row in rows]
+    for item in ITEMS:
+        if given.count(item) == 0:
+            faults.append('the item "%s" is missing' % item)
+        elif given.count(item) > 1:
+            faults.append('the item "%s" is given %d times' % (item, given.count(item)))
+    for item in sorted({str(x) for x in given if x not in ITEMS}):
+        faults.append('"%s" is not an item of the claim file' % item)
+    judged = {}
+    for row in rows:
+        item, mark, quote = row.get("item"), row.get("mark"), _line(row.get("quote"))
+        if item not in ITEMS:
+            continue
+        if mark not in ITEMS[item]:
+            faults.append('the item "%s" has the mark "%s", which is not one of: %s' % (item, mark, "; ".join(ITEMS[item])))
+            continue
+        needed = mark not in NO_QUOTE and not (item == "another party involved" and mark == "no")
+        if mark in NO_QUOTE and quote:
+            faults.append('the item "%s" has the mark "%s" and still gives a quote' % (item, mark))
+        elif (quote or needed) and not QUOTE_LEAST <= len(quote) <= QUOTE_LIMIT:
+            faults.append('the item "%s" gives a quote that is not between %d and %d characters long' % (item, QUOTE_LEAST, QUOTE_LIMIT))
+        elif quote and quote not in text:
+            faults.append('the item "%s" gives a quote that is not in the report word for word' % item)
+        judged[item] = {"mark": mark, "quote": quote}
+
+    when = judged.get("date of the loss", {})
+    if when.get("mark") == "given":
+        dates = re.findall(A_DATE, when["quote"])
+        try:
+            day = date(int(dates[0][2]), MONTHS.index(dates[0][1]) + 1, int(dates[0][0])) if len(dates) == 1 else None
+        except ValueError:
+            day = None
+        if day is None:
+            faults.append("the quote for the date of the loss must hold one date, written like 25 Nov 2026")
+        elif report.get("received") and day.isoformat() > str(report["received"]):
+            faults.append("the date of the loss it quotes, %s, is after the date the report was received" % long_date(day.isoformat()))
+        else:
+            when["date"] = day.isoformat()
+    kind, party = judged.get("claim type", {}).get("mark"), judged.get("another party involved", {}).get("mark")
+    if (kind == "motor, damage to the insured vehicle" and party == "yes") or (kind == "motor, accident involving another party" and party == "no"):
+        faults.append('the claim type "%s" does not go with the mark "%s" for another party involved' % (kind, party))
+    if faults:
+        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return {item: judged[item] for item in ITEMS}
+
+
+def loss_date(judged):
+    """The date of the loss as the policy system takes it. It is the date code read in the words the model quoted."""
+    when = judged["date of the loss"].get("date")
+    if not when:
+        raise SystemExit("The report gives no date of the loss, so cover on that date was not checked. %s" % NOTHING)
+    return when
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+report = $n_get_loss_report
+answer = $n_read_the_report
+print(loss_date(check_answer(report, answer)), end="")
