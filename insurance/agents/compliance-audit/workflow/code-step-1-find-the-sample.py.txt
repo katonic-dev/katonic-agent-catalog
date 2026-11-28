@@ -1,0 +1,46 @@
+# Compliance Audit, Code step 1: the one audit sample to check. The same text as find_sample_id in step.py.
+# The name of the other step is a placeholder: put the id of your own step in its place.
+import json
+import re
+
+SAMPLE_ID = r"\bAUD-\d{4}\b"
+FILE_ID = r"\bAF-\d{4}\b"
+TO_BE_CHECKED = "to_be_checked"
+NOTHING = "Nothing was checked or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def find_sample_id(message, samples):
+    """The one audit sample to check: the one the message names, or the only one the system lists as to be checked.
+    A message that names a file, two samples, or a sample the system does not list stops the run."""
+    samples = _loaded(samples)
+    listed = samples.get("items") if isinstance(samples, dict) else None
+    if not isinstance(listed, list):
+        raise SystemExit("The list of audit samples was not read. %s" % NOTHING)
+    files = sorted(set(re.findall(FILE_ID, message or "")))
+    if files:
+        raise SystemExit("The message names the file %s. This form checks a whole audit sample and saves one record for it. %s"
+                         % (", ".join(files), NOTHING))
+    named = sorted(set(re.findall(SAMPLE_ID, message or "")))
+    if len(named) > 1:
+        raise SystemExit("The message must name one audit sample by its id, or none. It names %s. %s" % (", ".join(named), NOTHING))
+    known = [s.get("sample_id") for s in listed if isinstance(s, dict)]
+    if named:
+        if named[0] not in known:
+            raise SystemExit("The conduct system holds no audit sample with the id %s. %s" % (named[0], NOTHING))
+        return named[0]
+    waiting = [s["sample_id"] for s in listed if isinstance(s, dict) and s.get("status") == TO_BE_CHECKED]
+    if len(waiting) != 1:
+        raise SystemExit("The message names no audit sample, and the conduct system lists %s that %s to be checked. %s"
+                         % (", ".join(waiting) if waiting else "none", "are" if len(waiting) > 1 else "is", NOTHING))
+    return waiting[0]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+message = r'''$trigger.message'''
+samples = $n_list_audit_samples
+print(find_sample_id(message, samples), end="")
