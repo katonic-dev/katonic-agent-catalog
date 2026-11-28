@@ -4,8 +4,9 @@
 #
 # To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
 # put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Claims Leakage Review agent as its specialist. Pasting a canvas in this way has not been tried yet: if it
-# does not take, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says. They are the same.
+# Claims Leakage Review agent as its specialist. This was done once on a development cluster, on
+# 28 November 2026, for Claim Summary: the builder took the canvas, the agent was picked, and the workflow ran.
+# If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
 #
 # The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
 # (an event, a clock or a call): set that as the source in the Request step's Config.

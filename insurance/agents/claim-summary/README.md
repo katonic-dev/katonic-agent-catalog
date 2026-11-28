@@ -10,7 +10,7 @@ Writes the summary an adjuster reads first: the loss, the policy and whether it 
 | Reads from | The insurer's claims system (the claim with its whole file, and the claims handling guide) and the policy system (the policy) |
 | Changes | Saves a draft summary. The draft changes no status and sends nothing |
 | State | Built on a development cluster on 26 November 2026. All eight tests pass five runs in a row. Not on the Catalog shelf |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Built on a development cluster on 28 November 2026 from [`workflow.canvas.yaml`](workflow.canvas.yaml); one test run gave the summary. The rest of its checks are not run yet |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
