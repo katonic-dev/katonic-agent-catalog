@@ -289,6 +289,6 @@ def save_body(submission, judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-submission = $n_get_submission
+submission = {{n_get_submission}}
 answer = $n_read_the_documents
 print(json.dumps(save_body(submission, check_answer(submission, answer))), end="")

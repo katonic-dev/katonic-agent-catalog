@@ -98,6 +98,6 @@ def prepare(referral, search, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-referral = $n_get_underwriting_referral
-search = $n_search_referral_precedents
+referral = {{n_get_underwriting_referral}}
+search = {{n_search_referral_precedents}}
 print(json.dumps(prepare(referral, search, "$n_find_the_referral.result")), end="")

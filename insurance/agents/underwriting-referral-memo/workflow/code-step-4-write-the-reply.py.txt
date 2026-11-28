@@ -295,8 +295,8 @@ def render_reply(referral, search, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-referral = $n_get_underwriting_referral
-search = $n_search_referral_precedents
+referral = {{n_get_underwriting_referral}}
+search = {{n_search_referral_precedents}}
 answer = $n_judge_the_precedents
-saved = $n_save_referral_memo
+saved = {{n_save_referral_memo}}
 print(render_reply(referral, search, check_answer(referral, search, answer), saved), end="")

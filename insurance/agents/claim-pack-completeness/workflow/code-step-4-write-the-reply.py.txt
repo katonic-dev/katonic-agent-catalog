@@ -232,7 +232,7 @@ def render_reply(claim, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
+claim = {{n_get_claim}}
 answer = $n_judge_the_documents
-saved = $n_save_pack_check
+saved = {{n_save_pack_check}}
 print(render_reply(claim, check_answer(claim, answer), saved), end="")

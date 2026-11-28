@@ -119,6 +119,6 @@ def loss_date(judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = $n_get_loss_report
+report = {{n_get_loss_report}}
 answer = $n_read_the_report
 print(loss_date(check_answer(report, answer)), end="")

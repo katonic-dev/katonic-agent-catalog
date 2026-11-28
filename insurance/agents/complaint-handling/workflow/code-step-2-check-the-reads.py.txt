@@ -106,6 +106,6 @@ def prepare(complaint, procedure, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-complaint = $n_get_complaint
-procedure = $n_get_complaints_procedure
+complaint = {{n_get_complaint}}
+procedure = {{n_get_complaints_procedure}}
 print(json.dumps(prepare(complaint, procedure, "$n_find_the_complaint.result")), end="")

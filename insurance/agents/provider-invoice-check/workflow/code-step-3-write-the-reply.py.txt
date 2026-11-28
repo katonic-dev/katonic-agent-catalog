@@ -214,6 +214,6 @@ def render_reply(read, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_provider_invoice
-saved = $n_save_invoice_differences
+read = {{n_get_provider_invoice}}
+saved = {{n_save_invoice_differences}}
 print(render_reply(read, saved), end="")

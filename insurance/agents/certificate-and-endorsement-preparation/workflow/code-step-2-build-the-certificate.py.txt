@@ -190,6 +190,6 @@ def certificate_body(read, template, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_certificate_request
-template = $n_get_certificate_template
+read = {{n_get_certificate_request}}
+template = {{n_get_certificate_template}}
 print(json.dumps(certificate_body(read, template, "$n_find_the_certificate_request.result")), end="")

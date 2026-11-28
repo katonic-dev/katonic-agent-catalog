@@ -88,7 +88,7 @@ def prepare(report, by_number, by_name, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = $n_get_loss_report
-by_number = $n_search_by_number
-by_name = $n_search_by_name
+report = {{n_get_loss_report}}
+by_number = {{n_search_by_number}}
+by_name = {{n_search_by_name}}
 print(json.dumps(prepare(report, by_number, by_name, "$n_find_the_report.result")), end="")

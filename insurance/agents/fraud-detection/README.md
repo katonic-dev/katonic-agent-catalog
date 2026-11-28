@@ -11,7 +11,7 @@ Before anything is paid, checks a new claim against the insurer's own numbered i
 | Changes | Saves a draft referral. The draft does not change the claim's status, holds no payment and tells nobody anything |
 | State | Written. Not yet built on a cluster. Not on the Catalog shelf |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does
 

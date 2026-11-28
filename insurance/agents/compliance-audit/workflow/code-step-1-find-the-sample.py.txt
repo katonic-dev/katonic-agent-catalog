@@ -42,5 +42,5 @@ def find_sample_id(message, samples):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 message = r'''$trigger.message'''
-samples = $n_list_audit_samples
+samples = {{n_list_audit_samples}}
 print(find_sample_id(message, samples), end="")

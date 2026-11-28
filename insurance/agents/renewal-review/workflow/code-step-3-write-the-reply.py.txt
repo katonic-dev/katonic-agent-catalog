@@ -292,6 +292,6 @@ def render_reply(renewal, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-renewal = $n_get_renewal
-saved = $n_save_renewal_review
+renewal = {{n_get_renewal}}
+saved = {{n_save_renewal_review}}
 print(render_reply(renewal, saved), end="")

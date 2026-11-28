@@ -286,8 +286,8 @@ def save_body(feed, register, judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-feed = $n_list_regulatory_publications
-register = $n_get_obligations_register
+feed = {{n_list_regulatory_publications}}
+register = {{n_get_obligations_register}}
 answer = $n_map_the_publication
 judged = check_answer(feed, register, "$n_find_the_publication.result", answer)
 print(json.dumps(save_body(feed, register, judged)), end="")

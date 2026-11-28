@@ -245,9 +245,9 @@ def save_body(report, by_number, by_name, judged, cover):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = $n_get_loss_report
-by_number = $n_search_by_number
-by_name = $n_search_by_name
+report = {{n_get_loss_report}}
+by_number = {{n_search_by_number}}
+by_name = {{n_search_by_name}}
 answer = $n_read_the_report
-cover = $n_check_policy_cover_on_date
+cover = {{n_check_policy_cover_on_date}}
 print(json.dumps(save_body(report, by_number, by_name, check_answer(report, answer), cover)), end="")

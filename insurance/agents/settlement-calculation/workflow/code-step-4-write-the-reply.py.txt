@@ -214,9 +214,9 @@ def render_reply(claim, judged, calculation, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-wording = $n_get_policy_wording
+claim = {{n_get_claim}}
+wording = {{n_get_policy_wording}}
 answer = $n_judge_the_lines
-calculation = $n_calculate_settlement
-saved = $n_save_settlement_calculation
+calculation = {{n_calculate_settlement}}
+saved = {{n_save_settlement_calculation}}
 print(render_reply(claim, check_answer(claim, wording, answer), calculation, saved), end="")

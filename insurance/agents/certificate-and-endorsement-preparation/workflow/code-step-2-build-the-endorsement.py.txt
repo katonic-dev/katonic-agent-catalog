@@ -183,6 +183,6 @@ def endorsement_body(read, templates, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_change_request
-templates = $n_get_endorsement_templates
+read = {{n_get_change_request}}
+templates = {{n_get_endorsement_templates}}
 print(json.dumps(endorsement_body(read, templates, "$n_find_the_change_request.result")), end="")

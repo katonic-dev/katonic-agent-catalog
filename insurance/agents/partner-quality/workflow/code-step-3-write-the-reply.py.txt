@@ -197,6 +197,6 @@ def render_reply(partner, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-partner = $n_get_partner
-saved = $n_save_partner_review
+partner = {{n_get_partner}}
+saved = {{n_save_partner_review}}
 print(render_reply(partner, saved), end="")
