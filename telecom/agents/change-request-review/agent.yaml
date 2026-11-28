@@ -1,0 +1,53 @@
+id: change-request-review
+name: Change Request Review
+pack: telecom
+area: Network operations
+summary: >
+  Sets a change request against the operator's change rules, one row for each
+  rule: what the request, its documents and the system's own measures show,
+  and whether the rule is met. It prepares the review for the change board.
+  It approves nothing, rejects nothing and moves no window.
+
+type: workflow
+form: event-triggered
+started_by: A change request being submitted
+
+meets_people_through: application
+application: Change desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# change request's id and reads the reply. One read gives the whole request:
+# its documents as text, what depends on the equipment, the window, the freeze
+# and the system's measure of every rule that turns on a figure or a date.
+needs:
+  - id: change-system
+    kind: api
+    required: true
+    label: The operator's change system, to read a change request with its documents and the system's measures, to read the change rules, and to save a draft review
+    operations:
+      - get_change_request
+      - get_change_rules
+      - save_change_review
+
+demo_operator_systems: [change]
+
+stops_for_a_person:
+  - The change board reads the review and approves or rejects the request. The agent approves nothing and rejects nothing, whatever the review shows.
+  - An engineer makes the change. The agent moves no window, changes no request and touches no equipment.
+  - Where the change rules do not cover a request, such as a change a partner operator makes on shared equipment, the agent says so and refers it to the change manager.
+  - Where a document and the request disagree, the agent shows both and chooses neither. The requester settles it.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves the status of the request as it was.
+changes:
+  - {tool: save_change_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

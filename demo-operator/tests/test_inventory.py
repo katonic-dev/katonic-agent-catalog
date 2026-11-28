@@ -67,7 +67,7 @@ def test_the_link_to_lantern_wharf_carries_two_sites_and_four_services(client):
     assert r["downstream_resources"] == ["RES-2012", "RES-2013", "RES-2014", "RES-2115"]
     assert r["downstream_sites"] == ["SIT-111", "SIT-112"]
     assert r["sentence"] == ("Services that rest on RES-2114: 4. With no second path: 3. With a second path: 1. Services of business "
-                             "customers among them: 2. Home lines carried: 96. Mobile lines carried: 1840. Other sites that lose every "
+                             "customers among them: 2. Home lines carried: 96. Mobile lines carried: 1,840. Other sites that lose every "
                              "way to the core if it fails: 2 (SIT-111, SIT-112).")
 
 
@@ -213,5 +213,5 @@ def test_the_scenarios_page_holds_every_figure_the_other_systems_cases_rest_on()
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Inventory (system: inventory)")
     for needle in ("RES-2001", "RES-2002", "RES-2021", "RES-2061", "RES-2114", "RES-2044", "RES-2063", "RES-2117", "SVC-3001",
-                   "SVC-3002", "SVC-3007", "SVC-3015", "SIT-111", "SIT-112", "212", "140", "96", "1840", "RES-2999"):
+                   "SVC-3002", "SVC-3007", "SVC-3015", "SIT-111", "SIT-112", "212", "140", "96", "1,840", "RES-2999"):
         assert needle in text, needle

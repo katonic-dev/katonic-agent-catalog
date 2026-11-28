@@ -261,6 +261,7 @@ def test_tt_6005_no_alarm_no_change_no_similar_ticket(client):
 def test_tt_6006_many_home_lines_and_no_business_customer(client):
     t = ticket(client, "TT-6006")
     assert markings(t) == {"ALM-5030": "on_this_resource"}
+    assert t["alarm_figures_worked_out"]["sentence"].startswith("The window holds 1 alarm of the whole network. On the ticket's equipment: 1.")
     customers = t["resources_named"][0]["depends_on_it_worked_out"]["customers_depending"]
     assert customers["home_lines"] == 212 and customers["business_customer_count"] == 0 and customers["mobile_lines"] == 0
     row = t["services_depending_worked_out"]["items"][0]
@@ -374,6 +375,64 @@ def test_an_enrichment_that_is_not_exact_is_refused_and_nothing_is_saved(client)
     assert little["draft"]["version"] == 1 and little["draft"]["affected"] == []
 
 
+def test_a_service_the_read_gives_as_affected_may_be_a_finding_marked_related(client):
+    saved = post(client, f"{A}/tickets/TT-6001/enrichments", enrichment(
+        findings=[{"what": "SVC-3003 is affected", "record_shows": "node unreachable on RES-2013 names the service", "source": "ALM-5037", "mark": "related"},
+                  {"what": "SVC-3001 is affected", "record_shows": "the customer's own open ticket", "source": "TT-6001", "mark": "related"}],
+        affected=["SVC-3001", "SVC-3003"]))
+    assert [f["mark"] for f in saved["draft"]["findings"]] == ["related", "related"]
+    doc = client.get(f"{A}/openapi.json").json()
+    assert "related also marks a service or customer" in doc["components"]["schemas"]["Finding"]["properties"]["mark"]["description"]
+
+
+# ---------------------------------------------------------------- what a sentence may hold
+def prose(value, at=""):
+    """Every text of an answer that is written for a person: a string with a space in it, with where it sits."""
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            yield from prose(inner, f"{at}.{key}")
+    elif isinstance(value, list):
+        for i, inner in enumerate(value):
+            yield from prose(inner, f"{at}[{i}]")
+    elif isinstance(value, str) and " " in value:
+        yield at, value
+
+
+def test_no_sentence_of_an_answer_shows_a_code_or_a_wrong_singular(client):
+    """An agent quotes what it reads. No text the service returns holds a name with an underscore or a status written
+    as the standard's code (two words run together with a capital inside), and a count of one reads in the singular."""
+    import re
+    answers = []
+    for n in range(6001, 6015):
+        answers.append(get(client, f"{A}/tickets/TT-{n}"))
+        answers.append(get(client, f"{A}/tickets/TT-{n}/enrichments"))
+    for n in range(8001, 8005):
+        answers += [get(client, f"{A}/incidents/INC-{n}"), get(client, f"{A}/incidents/INC-{n}/gaps"),
+                    get(client, f"{A}/incidents/INC-{n}/reviews")]
+    for n in range(7001, 7007):
+        answers.append(get(client, f"{A}/outages/OUT-{n}"))
+    answers += [get(client, f"{A}/tickets"), get(client, f"{A}/tickets?status=inProgress"), get(client, f"{A}/tickets?status=inProgress&text=zebra"),
+                get(client, f"{A}/outages"), get(client, f"{A}/incidents"), get(client, f"{A}/incidents?status=inProgress"),
+                get(client, f"{A}/alarm-reference"), get(client, f"{A}/review-format")]
+    for rid in build_all(TODAY_D)["inv_resources"]:
+        answers.append(get(client, f"{A}/resources/{rid}/alarms"))
+    answers += [get(client, f"{A}/tickets/TT-6999", 404), get(client, f"{A}/incidents/INC-8999", 404), get(client, f"{A}/outages/OUT-7999", 404),
+                get(client, f"{A}/resources/RES-2999/alarms", 404),
+                post(client, f"{A}/tickets/TT-6001/status", {"status": "closed", "changed_by": "Maren Ostrell", "reason": "x"}, 409),
+                post(client, f"{A}/tickets/TT-6002/status", {"status": "inProgress", "changed_by": "Maren Ostrell", "reason": "x"}, 409),
+                post(client, f"{A}/tickets/TT-6012/notes", {"text": "Late note.", "added_by": "Maren Ostrell"}, 409),
+                post(client, f"{A}/tickets/TT-6001/status", {"status": "inProgress", "changed_by": "Maren Ostrell", "reason": "Taken."}),
+                post(client, f"{A}/tickets/TT-6001/notes", {"text": "A note.", "added_by": "Maren Ostrell"})]
+    seen = 0
+    for answer in answers:
+        for where, text in prose(answer):
+            seen += 1
+            assert "_" not in text, (where, text)
+            assert not re.search(r"[a-z][A-Z]", text), (where, text)
+            assert not re.search(r"(?<![\d,.:])1 (alarms|tickets|services|lines|changes|minutes|hours|whole hours|times|sections|problems)\b", text), (where, text)
+    assert seen > 2000
+
+
 # ---------------------------------------------------------------- the two held changes
 def test_a_note_needs_a_named_person_and_an_open_ticket(client):
     path = f"{A}/tickets/TT-6001/notes"
@@ -395,8 +454,10 @@ def test_a_status_change_needs_a_named_person_and_an_allowed_move(client):
     assert "already has the status acknowledged" in same["detail"]
     jump = post(client, path, {"status": "closed", "changed_by": "Maren Ostrell", "reason": "x"}, 409)
     assert "cannot move to closed" in jump["detail"] and "Nothing was changed" in jump["detail"]
+    assert "From acknowledged it may move to: in progress, pending, held, cancelled, rejected." in jump["detail"]
     moved = post(client, path, {"status": "in progress", "changed_by": "Maren Ostrell", "reason": "Taken."})
     assert moved["kind"] == "change" and (moved["status_before"], moved["status"]) == ("acknowledged", "inProgress")
+    assert moved["message"] == "TT-6001 moved from acknowledged to in progress, by Maren Ostrell."
     resolved = post(client, path, {"status": "resolved", "changed_by": "Maren Ostrell", "reason": "Link up."})
     assert resolved["status"] == "resolved"
     t = ticket(client, "TT-6001")
@@ -438,6 +499,9 @@ def test_inc_8001_a_complete_record(client):
     assert [(s["step"], s["accounts"][0]["source"], s["accounts"][0]["clock"]) for s in out["steps"]] == [
         ("first alarm", "ALM-5012", "14:02"), ("detection", "TT-6012", "14:09"), ("first action", "TT-6012", "14:15"),
         ("restore", "OUT-7001", "17:26"), ("close", "INC-8001", "18:10")]
+    assert out["steps"][2]["sentence"] == "First action: 19 Nov 2026 at 14:15, from TT-6012 (the first ticket was set to in progress)."
+    assert [e["what"] for e in line if e["source"] == "TT-6012"][1] == "TT-6012 set to in progress. Taken by the transmission engineer on duty."
+    assert inc["outage"]["added_by_the_operator"]["sentence"].startswith("OUT-7001 ran from 19 Nov 2026 at 14:02 to 19 Nov 2026 at 17:26: 204 minutes.")
     assert w["first alarm to detection"]["sources"] == ["ALM-5012", "TT-6012"]
 
 

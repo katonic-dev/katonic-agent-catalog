@@ -1,0 +1,57 @@
+id: planned-work-notification
+name: Planned Work Notification
+pack: telecom
+area: Network operations
+summary: >
+  For an approved change, lists everyone a notice of planned work is owed to,
+  with the notice term of each contract and the last day each notice may go,
+  and writes each notice from the template the system names. It prepares the
+  notices for the service manager. It sends nothing and moves no work.
+
+type: workflow
+form: event-triggered
+started_by: A change being approved
+
+meets_people_through: application
+application: Change desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# change's id and reads the reply. One read gives the planned work with every
+# party a notice is owed to, each party's notice term and the last day to send.
+# A second read gives the text of a notice template.
+# The agent never holds the operation that records notices as sent. In the
+# workflow that wraps the agent, that step comes after an approval step.
+needs:
+  - id: change-system
+    kind: api
+    required: true
+    label: The operator's change system, to read the planned work of a change with who is to be told and each notice term, to read a notice template, and to save the notices as a draft
+    operations:
+      - get_planned_work
+      - get_notice_template
+      - save_planned_work_notices
+
+demo_operator_systems: [change]
+
+stops_for_a_person:
+  - The service manager checks the list and every notice, and sends them. The agent sends nothing and tells no customer.
+  - Where a notice term is already missed, the agent still writes the notice, says by how many days the term is missed in the system's figure, and refers it to the service manager. It moves no work and proposes no new date.
+  - Where no contract or no notice term is held for a service, the agent says so and the service manager decides whether and how that customer is told.
+  - No notice is written for a change that is not approved. A notice follows the approval of the change board.
+
+# Saving the notices is a draft kept with its author, a time and a version
+# number. It sends nothing and changes no status. Recording the notices as
+# sent is a change for the service manager and is not an operation of the
+# agent: see workflow.yaml.
+changes:
+  - {tool: save_planned_work_notices, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

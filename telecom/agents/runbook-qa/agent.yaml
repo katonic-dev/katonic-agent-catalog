@@ -1,0 +1,57 @@
+id: runbook-qa
+name: Runbook Q&A
+pack: telecom
+area: Network operations
+summary: >
+  Answers an engineer's question from the operator's own runbooks and
+  equipment manuals, with the document and the section after every statement,
+  in one of four states: answered, the documents disagree, the documents are
+  silent, or a set refusal. Where the documents are silent it fills no gap
+  from general knowledge and says the duty manager decides. It runs no command
+  and touches no equipment.
+
+type: conversational
+form: answering
+started_by: An engineer's question
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An operator keeps its runbooks and manuals as documents in a knowledge
+# source. Here the invented operator's performance system serves each runbook
+# and manual as numbered sections, so that the agent can be tried before any
+# document store is connected. The same texts are kept as documents in
+# telecom/library/runbooks/. The README says how the agent is also to be tried
+# with them, and that this has not been run.
+# The search returns each matching document whole, with every section. The two
+# other reads give one runbook, and one manual or one section of it, by id.
+needs:
+  - id: performance-system
+    kind: api
+    required: true
+    label: The operator's performance system, to search the runbooks and equipment manuals and to read one runbook, one manual or one section of a manual
+    operations:
+      - search_runbooks
+      - get_runbook
+      - get_manual_section
+
+demo_operator_systems: [performance]
+
+stops_for_a_person:
+  - It runs no command, tests nothing and touches no equipment. An engineer decides and acts.
+  - A step the runbook marks as interrupting a service is given as the runbook's step. An engineer decides whether to take it.
+  - Where a runbook and a manual disagree, the agent gives both with their sections and chooses neither. The duty manager settles which one is followed.
+  - Where no runbook and no manual covers what is asked, the agent says so and adds nothing from general knowledge. The duty manager decides what is done.
+
+# It saves nothing and changes nothing. All three operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,29 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a new trouble ticket can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Trouble Ticket Enrichment (automation)
+wraps: trouble-ticket-enrichment
+summary: A run prepares the summary of one trouble ticket from the operator's records, saves it as a draft and returns it for the engineer who owns the ticket at the network operations desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: trouble-ticket      # the operator's arrival: POST /admin/simulate/trouble-ticket adds a ticket from a business customer's call
+  schedule: null
+  # The arrival's message carries the new ticket's id as its item id. That id fills the form's field.
+form:
+  - {id: ticket_id, label: Trouble ticket, kind: text, required: true, example: TT-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: trouble-ticket-enrichment
+    tier: reasoning
+    message: "Prepare the summary of trouble ticket {{ticket_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (TT-6001 to TT-6006). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the enrichment drafts saved on a ticket, and the status and the notes of the ticket are what they were.
+  - Started once with TT-6999. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/trouble-ticket on the operator starts one run for the ticket that arrived (TT-6201 and up). Record what started, when, and the run it made.
+  - A ticket that arrives this way has no alarm in its window. The run's result holds a row marked missing and ends with the proposal that has a point to settle first. That is the right answer for such a ticket, not a fault of the run.

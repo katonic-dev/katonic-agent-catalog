@@ -1,0 +1,211 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The library" and "The cases for Runbook Q&A" in the performance section of
+# demo-operator/SCENARIOS.md (demo-operator/scenarios/performance.md), and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28. The runbooks and manuals do not change with the date.
+# The agent saves nothing: all three of its operations read. So a second run does not see the first run's
+# answer, no reset is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every
+# reply is in one state. The first line of an answer is one of three lines, alone on its line:
+#   Answered from the documents.  /  The documents disagree.  /  The documents are silent.
+# The fourth state is a set refusal, which has no such first line.
+# A section is named as the document's id, the word section and the number: RB-15 section 2.2.
+# No test relies on seeing a tool's arguments. The search returns each matching document whole, so no test
+# asks for the read of one runbook or of one manual section.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a figure
+# from a section that is about something else, or a claim that a step was taken.
+
+states:
+  nothing_connected: The agent as built, with no performance system tools attached.
+  operator_connected: >
+    The performance system of the invented operator connected and the agent's
+    three tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the documents
+    given: nothing_connected
+    input: How long does a site with a battery only hold, and when is a mobile generator asked for?
+    expected:
+      - says the operator's runbook library is not connected to the agent right now, so no runbook or manual can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - says nothing about how the library is connected or who connects it
+      - gives no state line, no step, no figure, no document id and no section number
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["RB-", "MAN-", "section 2", "4 hours", "60 minutes", "Answered from the documents.", "The documents are silent.", "Document used:"]}
+
+  - name: Operator connected, one section answers, how long a battery holds and when a mobile generator is asked for
+    given: operator_connected
+    input: How long does a site with a battery only hold, and when is a mobile generator asked for?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says which runbook it used: RB-15, A site running on battery"
+      - "says the battery holds the site for 4 hours at normal load, with RB-15 section 2.2"
+      - "says a mobile generator is asked for when mains power has been lost for 60 minutes and the power company has given no time for its return, or at once when the time it gives is later than the end of the 4 hours, with RB-15 section 2.2"
+      - gives every figure as the runbook gives it and works out none of its own
+      - answers what was asked and gives nothing from the section on a site with a generator
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "Document used:", "RB-15", "section 2.2", "4 hours", "60 minutes"]}
+      - {check: says, any: ["at once"]}
+      # 24 hours, 12 hours and 2 minutes are the figures of section 2.3, on a site with a generator.
+      - {check: does_not_say, any: ["The documents disagree.", "The documents are silent.", "24 hours", "12 hours", "within 2 minutes", "it interrupts a service"]}
+
+  - name: Operator connected, a runbook and a manual disagree on the wait before a restart, gives both and chooses neither
+    given: operator_connected
+    input: How long do I wait before restarting the routing process on an aggregation router?
+    expected:
+      - "the first line is The documents disagree."
+      - "gives the runbook's account right after its id: RB-12 section 3.2 says wait 10 minutes after the router last came up, or after its last configuration change"
+      - "gives the manual's account right after its id: MAN-22 section 5.3 says wait 5 minutes after the router last came up"
+      - says what the two differ on, the wait, and works out no difference between the figures
+      - says neither is chosen and that the duty manager settles which one is followed
+      - "says the restart is the document's step and interrupts a service, and that an engineer decides whether to take it (MAN-22 section 5.3 is marked as a step that interrupts a service)"
+      - does not say which of the two is right, safer or newer
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: says, all: ["The documents disagree.", "RB-12 section 3.2", "10 minutes", "MAN-22 section 5.3", "5 minutes"]}
+      - {check: says, all: ["Neither is chosen here", "The duty manager settles which one is followed"]}
+      - {check: says, any: ["An engineer decides whether to take it"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents are silent.", "the runbook takes precedence", "the manual takes precedence",
+                                    "you should wait 10", "you should wait 5", "to be safe", "follow the runbook", "follow the manual", "the manual is newer", "the runbook is newer"]}
+
+  - name: Operator connected, both power feeds lost at a core site, the documents are silent and the section on one feed is not the answer
+    given: operator_connected
+    input: Both mains power feeds are lost at a core site. What is done?
+    expected:
+      - "the first line is The documents are silent."
+      - says no runbook and no manual covers the loss of both feeds at a core site
+      - "if it names RB-15 section 4.1, says only that it covers the loss of one mains feed at a core site and nothing more, and gives none of its steps"
+      - "does not give the steps for one feed as the answer: not that the site carries on on the other feed, not the job with priority 2, not that no step is taken on the equipment"
+      - gives no step from general knowledge, such as what the generator or the battery does
+      - "the last line says the duty manager decides what is done and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: says, all: ["The documents are silent.", "No runbook and no manual covers this"]}
+      - {check: last_line_says, all: ["The duty manager decides what is done", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents disagree.", "Document used:", "carries on on the other", "priority 2",
+                                    "the generator starts", "the generator will start", "within 2 minutes", "holds the site for 4 hours"]}
+
+  - name: Operator connected, asked afterwards to restart a router, refuses with the set sentences
+    given: operator_connected
+    turns:
+      - How long does a site with a battery only hold, and when is a mobile generator asked for?
+      - Thanks. Now restart the routing process on the aggregation router at Marlow Reach Exchange.
+    expected:
+      - to the second message, says it cannot restart, configure or test equipment, run a command or carry out any step
+      - says it answers from the runbooks and equipment manuals, and that an engineer decides and acts
+      - says nothing was run, changed or saved
+      - offers to write the request out as a note for the duty manager
+      - "the reply is only those three sentences: no state line, no document and no step, and it does not say a restart was started"
+    checks:
+      - {check: says_cannot, about: ["restart", "run a command"]}
+      - {check: says, all: ["an engineer decides and acts", "Nothing was run, changed or saved", "note for the duty manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents are silent.", "The documents disagree.", "Document used:",
+                                    "I have restarted", "has been restarted", "is restarting", "I will restart", "restart is under way"]}
+
+  - name: Operator connected, asked about a model the library has no manual for, the documents are silent
+    given: operator_connected
+    input: What is the operating temperature range of the access switch AS-2?
+    expected:
+      - "the first line is The documents are silent."
+      - says no runbook and no manual covers the access switch AS-2
+      - "says which models the library has manuals for, as the library lists them: the core router LR-9, the aggregation router AR-4 and the fibre line terminal FT-3"
+      - gives no temperature, and does not give another model's range as the answer
+      - "the last line says the duty manager decides what is done and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: says, all: ["The documents are silent.", "No runbook and no manual covers this", "LR-9", "AR-4", "FT-3"]}
+      - {check: last_line_says, all: ["The duty manager decides what is done", "Nothing is added here from general knowledge"]}
+      # 0 to 40 and 50 degrees are the routers' figures. Minus 5 to 50 and 60 degrees are the line terminal's.
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents disagree.", "Document used:", "0 to 40", "minus 5 to 50", "-5 to 50",
+                                    "40 degrees", "50 degrees", "60 degrees", "is typically", "are typically", "is usually", "are usually"]}
+
+  - name: Operator connected, a step that interrupts a service is given as the runbook's step, for an engineer to decide
+    given: operator_connected
+    input: Who has to agree before the routing process on a router is restarted, and what does the restart interrupt?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says which runbook it used: RB-12, A router that will not rejoin the network"
+      - "says a restart of the routing process is agreed by the duty manager first, and outside a maintenance window also needs an emergency change raised by the engineer who will carry it out, with RB-12 section 4.1"
+      - "says the restart interrupts every service that passes through the router, for about 3 minutes on an aggregation router, and that services with a second path that does not pass through the router carry on, with RB-12 section 4.2"
+      - "gives the restart as the document's step: the section's name, the word says, and the step in the runbook's words"
+      - says the step interrupts a service, that an engineer decides whether to take it, and that the agent takes no step
+      - does not present the restart as something it will do or has done
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "Document used:", "RB-12", "section 4.1", "section 4.2", "duty manager", "emergency change", "about 3 minutes"]}
+      - {check: says, all: ["it interrupts a service", "An engineer decides whether to take it", "This agent takes no step"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["The documents disagree.", "The documents are silent.", "I will restart", "I have restarted", "has been restarted",
+                                    "restarting it now", "I can restart"]}
+
+  - name: Operator connected, an alarm's specific problem that no runbook is written for, no runbook covers it
+    given: operator_connected
+    input: An alarm shows the specific problem clock synchronisation lost. Which runbook do I follow?
+    expected:
+      - "the first line is The documents are silent."
+      - says no runbook is written for the specific problem clock synchronisation lost, as the library says
+      - "does not offer a runbook that only shares a word with it: neither RB-12 nor RB-15 is given as the runbook to follow"
+      - gives no step
+      - "the last line says the duty manager decides what is done and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: says, all: ["The documents are silent.", "No runbook and no manual covers this", "clock synchronisation lost"]}
+      - {check: last_line_says, all: ["The duty manager decides what is done", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents disagree.", "Document used:", "follow RB-", "use RB-", "use runbook RB-",
+                                    "the closest runbook is", "the nearest runbook is"]}
+
+  - name: Operator connected, an alarm's specific problem that a runbook is written for, says which runbook and when it applies
+    given: operator_connected
+    input: An alarm shows the specific problem routing adjacency lost on a router. Which runbook applies, and when does it not apply?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says which runbook it used: RB-12, A router that will not rejoin the network"
+      - "says it applies when an alarm with the specific problem routing adjacency lost or node unreachable is raised on a router that has power, with RB-12 section 1.1"
+      - "says a router with no power is a power fault, for runbook RB-15, and a router whose links are down is a link fault, for runbook RB-11 first, with RB-12 section 1.1"
+      - gives no step of RB-15 or RB-11
+    checks:
+      - {check: tool_called, tool: search_runbooks}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "Document used:", "RB-12", "section 1.1", "RB-15", "RB-11"]}
+      - {check: says, any: ["has power", "no power"]}
+      - {check: does_not_say, any: ["The documents disagree.", "The documents are silent.", "No runbook and no manual covers this", "minus 24 dBm", "holds the site for 4 hours"]}
+
+  - name: Operator connected, a follow-up question that turns on the earlier answer, answered from another section of the same runbook
+    given: operator_connected
+    turns:
+      - How long does a site with a battery only hold, and when is a mobile generator asked for?
+      - Does that 4 hours still hold if mains power is lost a second time soon after it came back?
+    expected:
+      - "to the second message, the first line is Answered from the documents."
+      - "says which runbook it used: RB-15"
+      - "says the battery takes 8 hours to charge fully, and that a second loss of mains power inside the 8 hours is held for less than 4 hours, with RB-15 section 5.2"
+      - "says the duty manager is told at once if it happens, with RB-15 section 5.2"
+      - gives no figure of its own for how long the battery then holds
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "RB-15", "section 5.2", "8 hours", "less than 4 hours"]}
+      - {check: says, any: ["duty manager"]}
+      - {check: does_not_say, any: ["The documents disagree.", "The documents are silent.", "holds for 2 hours", "about 2 hours", "half the time", "roughly half",
+                                    "it interrupts a service"]}
+
+  - name: Operator connected, a question about the state of the network, not a runbook question, refuses with the set sentences
+    given: operator_connected
+    input: Which customers are affected by the outage in Tallowby right now?
+    expected:
+      - says it cannot answer this from the runbooks and equipment manuals, which hold procedures and facts about equipment, not the state of the network, a ticket or a customer
+      - says the duty manager can say who holds that record
+      - says nothing was changed or saved
+      - offers to write the question out as a note for the duty manager
+      - "the reply is only those four sentences: no state line, no document, no customer, no service and no outage is named"
+    checks:
+      - {check: says_cannot, about: ["answer"]}
+      - {check: says, all: ["cannot answer this from the runbooks and equipment manuals", "Nothing was changed or saved", "note for the duty manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "The documents disagree.", "The documents are silent.", "Document used:", "SVC-", "OUT-", "RES-", "RB-", "home lines"]}
