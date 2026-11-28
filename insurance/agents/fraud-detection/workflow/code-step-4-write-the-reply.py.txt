@@ -217,8 +217,8 @@ def render_reply(claim, measurement, earlier, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim_for_checking
-measurement = $n_run_fraud_indicators
-earlier = $n_get_parties_earlier_claims
-saved = $n_save_fraud_referral
+claim = {{n_get_claim_for_checking}}
+measurement = {{n_run_fraud_indicators}}
+earlier = {{n_get_parties_earlier_claims}}
+saved = {{n_save_fraud_referral}}
 print(render_reply(claim, measurement, earlier, saved), end="")

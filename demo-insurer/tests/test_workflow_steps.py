@@ -33,7 +33,11 @@ if "settlement-calculation" not in FORMS:
 
 SCENARIOS = (Path(__file__).resolve().parents[1] / "SCENARIOS.md").read_text(encoding="utf-8")
 STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
-PLACEHOLDER = re.compile(r"\$n_([a-z_]+)(\.result)?")
+# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's or a Code
+# step's, and "$n_<step>.result" for a Code step's printed text. On a cluster a bare $n_ of a Tool step gives only the
+# text field of its output, so a Tool step is always written with the braces.
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 
 # ---------------------------------------------------------------- helpers for every form
@@ -73,13 +77,13 @@ def pasted(text: str, message: str, values: dict, as_json: bool = False) -> str:
     """The text of a Code step with its variables filled in, as the builder is recorded to do it: the message as bare
     text, a step's output as a Python value (or, with as_json, as JSON), and a .result as bare text."""
     def value(found):
-        given = values[found.group(1)]
-        if found.group(2):
+        given = values[found.group(1) or found.group(2)]
+        if found.group(3):
             return str(given)
         return json.dumps(given) if as_json else repr(given)
 
     out = PLACEHOLDER.sub(value, text.replace("$trigger.message", message))
-    assert "$n_" not in out and "$trigger" not in out
+    assert "$n_" not in out and "{{n_" not in out and "$trigger" not in out
     return out
 
 
@@ -137,11 +141,26 @@ def test_every_code_step_holds_the_functions_of_the_step_file_unchanged(agent):
 
 
 @pytest.mark.parametrize("agent", FORMS)
-def test_the_readme_names_every_code_step_and_claims_no_run(agent):
+def test_a_code_step_takes_a_tool_steps_output_whole(agent):
+    """On a cluster a bare $n_<tool step> in a Code step gives only the text field of the tool's output, and the form
+    then fails to read it. A Tool step's output must be written {{n_<tool step>}}, which gives the whole output."""
+    tools = set(TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8")))
+    assert tools, "no Tool step in the table"
+    for path in code_steps(agent):
+        bare = set(re.findall(r"\$n_([a-z_]+)\b(?!\.)", path.read_text(encoding="utf-8")))
+        assert not bare & tools, "%s: a Tool step written bare: %s" % (path.name, sorted(bare & tools))
+
+
+@pytest.mark.parametrize("agent", FORMS)
+def test_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for path in code_steps(agent):
         assert path.name in readme, path.name
-    assert "Written. Not yet run on a cluster." in readme
+    status = re.search(r"^Written\. (Not yet run on a cluster\.|Run once on a cluster through the builder's test run on .*\. "
+                       r"Not yet built by hand, published or started by a trigger\.)$", readme, re.M)
+    assert status, "no status line that says how far the form was run"
+    if status.group(1).startswith("Run once"):
+        assert "**The run on a cluster, " in readme, "a run claimed and not recorded"
     assert "—" not in readme, "an em dash"
 
 

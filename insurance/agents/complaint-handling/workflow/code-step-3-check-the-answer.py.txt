@@ -321,7 +321,7 @@ def save_body(complaint, procedure, answer, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-complaint = $n_get_complaint
-procedure = $n_get_complaints_procedure
+complaint = {{n_get_complaint}}
+procedure = {{n_get_complaints_procedure}}
 answer = $n_judge_the_complaint
 print(json.dumps(save_body(complaint, procedure, answer, "$n_find_the_complaint.result")), end="")

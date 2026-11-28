@@ -374,8 +374,8 @@ def render_reply(claim, guide, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-guide = $n_get_claims_handling_guide
+claim = {{n_get_claim}}
+guide = {{n_get_claims_handling_guide}}
 answer = $n_judge_the_file
-saved = $n_save_claim_triage
+saved = {{n_save_claim_triage}}
 print(render_reply(claim, guide, check_answer(claim, answer), saved), end="")

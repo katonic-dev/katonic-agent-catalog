@@ -203,8 +203,8 @@ def render_reply(claim, calculation, standards, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_closed_claim_payment_file
-calculation = $n_calculate_what_should_have_been_paid
-standards = $n_get_claims_handling_standards
-saved = $n_save_leakage_finding
+claim = {{n_get_closed_claim_payment_file}}
+calculation = {{n_calculate_what_should_have_been_paid}}
+standards = {{n_get_claims_handling_standards}}
+saved = {{n_save_leakage_finding}}
 print(render_reply(claim, calculation, standards, saved), end="")

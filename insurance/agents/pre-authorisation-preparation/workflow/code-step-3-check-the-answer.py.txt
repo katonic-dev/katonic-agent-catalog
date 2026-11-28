@@ -232,6 +232,6 @@ def save_body(read, judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_pre_authorisation_request
+read = {{n_get_pre_authorisation_request}}
 answer = $n_judge_the_criteria
 print(json.dumps(save_body(read, check_answer(read, answer))), end="")

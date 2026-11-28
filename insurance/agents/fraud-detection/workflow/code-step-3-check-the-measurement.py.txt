@@ -174,7 +174,7 @@ def save_body(claim, measurement, earlier, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim_for_checking
-measurement = $n_run_fraud_indicators
-earlier = $n_get_parties_earlier_claims
+claim = {{n_get_claim_for_checking}}
+measurement = {{n_run_fraud_indicators}}
+earlier = {{n_get_parties_earlier_claims}}
 print(json.dumps(save_body(claim, measurement, earlier, "$n_find_the_claim.result")), end="")

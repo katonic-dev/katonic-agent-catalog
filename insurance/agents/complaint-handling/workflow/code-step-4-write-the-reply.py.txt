@@ -432,8 +432,8 @@ def render_reply(complaint, procedure, answer, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-complaint = $n_get_complaint
-procedure = $n_get_complaints_procedure
+complaint = {{n_get_complaint}}
+procedure = {{n_get_complaints_procedure}}
 answer = $n_judge_the_complaint
-saved = $n_save_complaint_response
+saved = {{n_save_complaint_response}}
 print(render_reply(complaint, procedure, answer, saved), end="")

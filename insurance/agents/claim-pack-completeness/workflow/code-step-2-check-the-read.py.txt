@@ -63,5 +63,5 @@ def prepare(claim, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
+claim = {{n_get_claim}}
 print(json.dumps(prepare(claim, "$n_find_the_claim.result")), end="")

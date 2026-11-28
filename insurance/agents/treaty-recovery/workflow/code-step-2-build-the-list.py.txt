@@ -124,6 +124,6 @@ def save_body(listed, period=None):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-listed = $n_list_paid_claims_for_recovery
+listed = {{n_list_paid_claims_for_recovery}}
 period = $n_find_the_period
 print(json.dumps(save_body(listed, period)), end="")

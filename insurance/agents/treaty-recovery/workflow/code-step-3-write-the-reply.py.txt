@@ -197,7 +197,7 @@ def render_reply(listed, saved, period=None):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-listed = $n_list_paid_claims_for_recovery
+listed = {{n_list_paid_claims_for_recovery}}
 period = $n_find_the_period
-saved = $n_save_recovery_list
+saved = {{n_save_recovery_list}}
 print(render_reply(listed, saved, period), end="")

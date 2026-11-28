@@ -11,7 +11,7 @@ Compares a claim's documents with the checklist for its claim type and lists wha
 | Changes | Saves the pack check as a draft. The draft contacts nobody and changes no status |
 | State | Built on a development cluster on 26 November 2026. All eight tests pass five runs in a row. Not on the Catalog shelf |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 7 tests met every check, once each |
 
 ## What it does
 

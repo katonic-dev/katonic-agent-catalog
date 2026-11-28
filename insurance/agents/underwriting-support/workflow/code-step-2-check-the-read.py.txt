@@ -92,5 +92,5 @@ def prepare(submission, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-submission = $n_get_submission
+submission = {{n_get_submission}}
 print(json.dumps(prepare(submission, "$n_find_the_submission.result")), end="")

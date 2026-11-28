@@ -339,7 +339,7 @@ def save_body(claim, guide, judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-guide = $n_get_claims_handling_guide
+claim = {{n_get_claim}}
+guide = {{n_get_claims_handling_guide}}
 answer = $n_judge_the_file
 print(json.dumps(save_body(claim, guide, check_answer(claim, answer))), end="")

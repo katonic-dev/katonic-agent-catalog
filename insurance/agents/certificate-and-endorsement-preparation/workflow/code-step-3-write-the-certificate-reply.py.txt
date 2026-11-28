@@ -225,7 +225,7 @@ def render_certificate_reply(read, template, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_certificate_request
-template = $n_get_certificate_template
-saved = $n_save_certificate_draft
+read = {{n_get_certificate_request}}
+template = {{n_get_certificate_template}}
+saved = {{n_save_certificate_draft}}
 print(render_certificate_reply(read, template, saved), end="")

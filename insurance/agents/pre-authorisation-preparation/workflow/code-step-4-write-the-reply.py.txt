@@ -300,7 +300,7 @@ def render_reply(read, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_pre_authorisation_request
+read = {{n_get_pre_authorisation_request}}
 answer = $n_judge_the_criteria
-saved = $n_save_pre_authorisation_assessment
+saved = {{n_save_pre_authorisation_assessment}}
 print(render_reply(read, check_answer(read, answer), saved), end="")

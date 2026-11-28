@@ -320,7 +320,7 @@ def render_reply(submission, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-submission = $n_get_submission
+submission = {{n_get_submission}}
 answer = $n_read_the_documents
-saved = $n_save_underwriting_file
+saved = {{n_save_underwriting_file}}
 print(render_reply(submission, check_answer(submission, answer), saved), end="")

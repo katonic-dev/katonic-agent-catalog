@@ -12,6 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the insure
 | Agent folders written ([agents](agents)) | 31 | 31 |
 | Desks built and tested against a stand-in agent ([desks](desks)) | 8 | 8 |
 | Agents built on a cluster and passing every test five runs in a row | 10 | 31 |
+| Workflow forms (fixed steps) run once on a cluster through the builder's test run | 21 | 21 |
 
 One more agent, First Notice of Loss Intake, is built and has one test unfinished (see "The one agent that is built and not passed"). The other twenty are written and not yet built.
 
@@ -116,7 +117,26 @@ Each of the 21 workflow agents has two workflow forms beside its chat form.
 
 That build took three steps and two connections, and a run took about 25 seconds. Five claims were then run once each, one in the builder and four from the Work Room, and all five gave the right answer. Each agent's folder also holds `workflow.canvas.yaml`: the same three steps in the form the builder's YAML editor reads, with a placeholder where the agent's id goes. It is written after the canvas the platform made for this first build. The second wrapper, Claim Summary, was built from its canvas file on the same day: the canvas went into the YAML editor of a blank workflow, Apply took it, the agent was picked in the Agent step, and the test run gave the summary. That is the quick way to build the rest. After the build, do what the file lists under `checks_on_a_cluster`, the last of which is one real start by the event, the clock or the call. For First Notice of Loss the approval rule for `register_claim` must be in place first. Record the result in the file's first comment and in the agent's State.
 
-**The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). None has been run on a cluster.
+**The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). On 29 November 2026 each was run once on a cluster: its steps were set up as its table says and sent to the builder's test run, not built by hand on the canvas, and every test of its `tests.yaml` was sent once. 91 of 174 tests met every check. No test was run five times, and no form was published. The State of each folder records its run, test by test.
+
+What that run settled, for every form:
+
+- **A Tool step's output reaches a Code step whole only as `{{n_<step>}}`.** A bare `$n_<step>` of a Tool step gives only the text field of the tool's output, and the code then fails to read it. The code files now write every Tool step that way, and a test holds them to it. A model step's output and a Code step's are written `$n_<step>` and arrive as Python values. `"$n_<step>.result"` inside quotes gives a Code step's printed text.
+- **A field of a Code step's JSON is `$<step>.json.<field>`.** Without `.json.` the step fails with "field not found". A field of a Tool step's output is `$<step>.<field>`, as the tables write it. `"$<step>.json"` as the whole arguments, or as one argument, hands the tool the object.
+- **A Tool step that gets an error ends the run.** A read of a record the system does not hold (an HTTP 404) fails the step, and the run ends as failed with no output, so no reply reaches the caller. This cost every form its test of a record the system does not hold.
+- **A stop in code is a failed run.** `sys.exit` with a sentence ends the run as failed. The sentence is in the failed step's error, not in the run's output. The forms' stops are right answers in their own terms, but a caller that reads only the output sees none of them.
+- **A run takes one message.** The second turn of a test is a run of its own with no memory of the first. In 23 of the 26 tests with two turns the second turn names no id, and the run stopped at step 2 with the sentence that it names none.
+- **An Approve step passes by itself in a test run.** The wait for a person, which First Notice of Loss needs, was not seen.
+- **A Branch step exists.** The builder has one (true and false paths on a test of one step's value), and it worked in other workflows on the same cluster. The forms here are written as if there were none: Certificate and Endorsement Preparation is two workflows for that reason. They were not changed to use it.
+
+Of the 83 tests not met:
+
+- 23 were second turns (above);
+- 18 were the test of a record the system does not hold (above);
+- 17 ask for work outside what the form does: one audit file where the form checks a whole sample, one paid claim where it lists a period, two partners or all of them where it takes one, all the closed claims or all the new publications where it takes one;
+- 11 got the form's reply without the sentence that refuses the rest of the request;
+- 6 were stopped by the form's own check of the model's answer;
+- 8 got an answer other than the test's. First Notice of Loss stops with one sentence in two tests that expect the claim file, and registers where a test expects a wait. The others left out a name, an id or a phrase the test asks for, wrote one it forbids, or read the publication from the feed where the test names the operation that reads one publication.
 
 To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. Build the wrapper of an agent before its fixed steps: it is the smaller job and it proves the start. The first build of the fixed steps will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
 
