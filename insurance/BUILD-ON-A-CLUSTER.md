@@ -13,8 +13,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the insure
 | Desks built and tested against a stand-in agent ([desks](desks)) | 8 | 8 |
 | Agents built on a cluster and passing every test five runs in a row | 10 | 31 |
 | Workflow forms (fixed steps) run once on a cluster through the builder's test run | 21 | 21 |
+| Agents built as drafts on a second cluster, each test run once (see "The second cluster") | 20 | 20 |
 
-One more agent, First Notice of Loss Intake, is built and has one test unfinished (see "The one agent that is built and not passed"). The other twenty are written and not yet built.
+One more agent, First Notice of Loss Intake, is built and has one test unfinished (see "The one agent that is built and not passed"). The other twenty are not yet built on the development cluster.
 
 ## What you need before you start
 
@@ -143,6 +144,24 @@ To build one: follow "Build it by hand" in its `workflow/README.md`, with the in
 ## The one agent that is built and not passed
 
 **First Notice of Loss Intake** passes six of its seven tests. The seventh checks that registering a claim (`register_claim`, a real change) waits for a person. The approval rule was not yet set on the cluster it was built on. It needs the rule described in step 2: in Control Room, Policies, "Requires approval" for `register_claim` on the claims connection, created by a person who governs the workspace. With the rule in place: put the claims system back to its start when no other test is running, run test 2 five times, and set the state.
+
+## The second cluster
+
+On 28 November 2026 all 31 agents were built by hand as drafts on a second cluster of the platform, and every test was run once on each draft. The drafts were not published.
+
+How they were built and run:
+
+- The invented insurer was deployed there with no key, and connected with the same nine OpenAPI imports as step 1.
+- Each draft has its instructions byte for byte, the Reasoning tier, and the operations under `needs`.
+- The tests went to the draft's test endpoint, each in a new conversation, with the systems put back before it. A test with two turns was sent with the first turn as history.
+- Judging used the machine checks of `tests.yaml` only.
+
+What it shows:
+
+- **For the twenty not yet built:** 125 of the 191 tests with a result met every check, and 6 runs were lost to the model provider's rate limit. Each agent's State gives its count and its main fault. No test was run five times, so these twenty still have to be built and tested on the development cluster as step 3 says.
+- **For the eleven already built:** the same agents, which pass on the development cluster, met 68 of the 96 tests with a result there. First Notice of Loss met two of seven, Settlement Calculation two of seven and Pre-authorisation Preparation two of nine.
+- **The main fault was the platform on that cluster, not the folders.** It gave a chat agent no parameters for the operations of an imported OpenAPI document. The model guessed the name of each field: it got `claim_id` and `policy_id` right and most others wrong, and it guessed the bodies of saves and calculations, which the insurer refused. The workflow forms, whose Tool steps name their arguments, did not meet this.
+- **Check this before you build the twenty on a cluster other than the development one:** open a draft's test, call one read whose id is not `claim_id` or `policy_id`, and look at the arguments the model sent.
 
 ## Not done, and not part of building the twenty
 

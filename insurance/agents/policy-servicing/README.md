@@ -11,7 +11,7 @@ This agent does not prepare renewal documents: the servicing system it reads has
 | How people meet it | An application: the Policy servicing desk. It also works in a chat |
 | Reads from | The insurer's policy servicing system: one change request with the policy as it stands on the effective date, each referral rule with whether it applies, the premium adjustment with its working, the gap check and the points to raise |
 | Changes | Saves the change as a draft. The draft changes no policy, charges and returns no premium, cancels nothing and contacts nobody |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: nine of ten met every machine check. Not passed |
 
 ## What it does
 

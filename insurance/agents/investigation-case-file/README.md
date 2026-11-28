@@ -9,7 +9,7 @@ For a claim referred to the investigations desk, builds the case file: the parti
 | How people meet it | An application: the Investigations desk |
 | Reads from | The insurer's investigations system: the referred claim with its parties and the handler's referral, the measurement behind the referral, the earlier claims of every party, the links of the claim, and the public notices for each person on it |
 | Changes | Saves a draft case file. The draft changes nothing on the claim and contacts nobody |
-| State | Written. Not yet built on a cluster. Not on the Catalog shelf |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of ten met every machine check. Not passed |
 
 ## What it does
 
