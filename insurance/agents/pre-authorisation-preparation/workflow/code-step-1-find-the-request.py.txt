@@ -1,0 +1,17 @@
+# Pre-authorisation Preparation, Code step 1: the one request id in the message. The same text as find_request_id in step.py.
+import re
+
+REQUEST_ID = r"\bPA-\d{4}\b"
+
+
+def find_request_id(message):
+    """The one request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one pre-authorisation request by its id, for example PA-8101. It names %s. Nothing was prepared or saved."
+                         % (", ".join(found) if found else "none"))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")

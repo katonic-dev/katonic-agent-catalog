@@ -1,0 +1,96 @@
+# Underwriting Support, Code step 2: check what was read and print the question the model answers.
+# The same text as prepare in step.py. The model is not given the system's measure.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+READ_AGAINST = {"UG-2": "occupancy", "UG-9": "use"}    # the field of the form a guideline for reading is read against
+LACKS = {"UG-4": "the claims history of the last five years", "UG-10": "the claims history of the last three years"}
+MEASURE_LISTS = ("within", "outside", "cannot_be_measured", "for_reading")
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _words(value):
+    """A code of the system in plain words: yes and no for true and false, and no underscore."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value).replace("_", " ")
+
+
+def form_fields(submission):
+    """The fields of the broker's form, by the system's names: the risk, the requested terms and the claims history."""
+    form = dict(submission.get("risk") or {})
+    form.update(submission.get("requested_terms") or {})
+    form["claims_history"] = submission.get("claims_history") or "none sent"
+    return form
+
+
+def documents(submission):
+    return {d["document_id"]: d for d in submission.get("documents") or []}
+
+
+def reading_rules(submission):
+    """The guidelines of the class that the system does not measure: they are read. Each with the field it is read against."""
+    form = form_fields(submission)
+    kinds = {r["rule_id"]: r["result"] for r in submission["measured_against_guidelines"]["rules"]}
+    return {g["rule_id"]: dict(g, read_against=READ_AGAINST.get(g["rule_id"], "occupancy" if "occupancy" in form else "use"))
+            for g in submission["guidelines_for_this_class"] if kinds[g["rule_id"]] == "for_reading"}
+
+
+def lacking_rules(submission):
+    """The guidelines the system could not measure, because the submission lacks what they need."""
+    return [r["rule_id"] for r in submission["measured_against_guidelines"]["rules"] if r["result"] == "cannot_be_measured"]
+
+
+def prepare(submission, asked_for=""):
+    """Check the read, then build what the model is given: the form, the documents, the guidelines for reading and the
+    guidelines that lack something. It is not given the system's measure: it judges none of it."""
+    submission = _loaded(submission)
+    if not isinstance(submission, dict) or not submission.get("submission_id"):
+        if asked_for:
+            raise SystemExit("The underwriting system holds no submission with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The submission was not read. %s" % NOTHING)
+    submission_id = submission["submission_id"]
+    if asked_for and submission_id != asked_for:
+        raise SystemExit("The message names %s and the submission that was read is %s. %s" % (asked_for, submission_id, NOTHING))
+    guidelines, measure = submission.get("guidelines_for_this_class"), submission.get("measured_against_guidelines")
+    rules = measure.get("rules") if isinstance(measure, dict) else None
+    ids = [g.get("rule_id") for g in guidelines] if isinstance(guidelines, list) else []
+    faults = []
+    if not ids or len(ids) != len(set(ids)):
+        faults.append("it holds no guidelines for the class, or one twice")
+    elif not isinstance(rules, list) or [r.get("rule_id") for r in rules] != ids:
+        faults.append("the system's measure does not have one row for each guideline of the class")
+    elif [r["rule_id"] for r in rules if r.get("result") not in MEASURE_LISTS or not r.get("sentence")]:
+        faults.append("a row of the system's measure has no result this form knows, or no sentence")
+    elif [k for k in MEASURE_LISTS if measure.get(k) != [r["rule_id"] for r in rules if r["result"] == k]]:
+        faults.append("the lists of the system's measure are not the ones its rows give")
+    elif [g["rule_id"] for g in guidelines if (g.get("kind") == "for_reading") != (g["rule_id"] in measure["for_reading"])]:
+        faults.append("a guideline for reading was measured, or a measured one was left for reading")
+    doc_ids = [d.get("document_id") for d in submission.get("documents") or []]
+    if len(doc_ids) != len(set(doc_ids)) or not all(doc_ids):
+        faults.append("a document has no id, or two have the same")
+    if faults:
+        raise SystemExit("The read of submission %s does not hold together: %s. No guideline was judged. %s" % (submission_id, "; ".join(faults), NOTHING))
+    form = form_fields(submission)
+    return {
+        "submission_id": submission_id,
+        "class_of_business": _words(submission.get("class_of_business", "")),
+        "insured": submission.get("insured", ""),
+        "form": form,
+        "fields": sorted(form),
+        "documents": [{"document_id": d["document_id"], "title": d.get("title", ""), "text": d.get("text", "")} for d in documents(submission).values()],
+        "guidelines_for_reading": [{"rule_id": g["rule_id"], "heading": g.get("heading", ""), "text": g["text"], "read_against": g["read_against"]}
+                                   for g in reading_rules(submission).values()],
+        "guidelines_that_lack_something": [{"rule_id": rule_id, "lacks": LACKS.get(rule_id, "what guideline %s needs" % rule_id)}
+                                           for rule_id in lacking_rules(submission)],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+submission = $n_get_submission
+print(json.dumps(prepare(submission, "$n_find_the_submission.result")), end="")

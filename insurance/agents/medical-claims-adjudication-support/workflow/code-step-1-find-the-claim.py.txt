@@ -1,0 +1,18 @@
+# Medical Claims Adjudication Support, Code step 1: the one medical claim id in the message. The same text as
+# find_claim_id in step.py.
+import re
+
+CLAIM_ID = r"\bMC-\d{4}\b"
+
+
+def find_claim_id(message):
+    """The one medical claim id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CLAIM_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one medical claim by its id, for example MC-9104. It names %s. Nothing was reviewed or saved."
+                         % (", ".join(found) if found else "none"))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_claim_id(message), end="")

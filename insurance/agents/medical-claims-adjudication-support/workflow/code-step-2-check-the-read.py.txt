@@ -1,0 +1,101 @@
+# Medical Claims Adjudication Support, Code step 2: check the claim that was read, and print what the model is given.
+# The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+HOLDS = {"duplicate": "duplicate", "eligibility": "eligibility", "limit": "limit", "medical_necessity": "medical necessity"}
+TOTALS = ("total_claimed", "total_within_the_limits", "total_over_the_limits", "member_share", "plan_pays", "member_pays")
+IF_MET = "plan_pays_if_the_medical_policy_is_met"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _words(value):
+    """Text with every run of spaces and line breaks as one space, for comparing a quote with its source."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def criteria_of(read):
+    """The criteria of the medical policy, by number, for a claim held for medical necessity. Empty for any other hold."""
+    if read.get("hold_reason") != "medical_necessity":
+        return {}
+    return {str(c["number"]): _words(c["text"]) for c in read["medical_policy"]["criteria"]}
+
+
+def sources(read):
+    """What a criterion may be judged from, by id: the documents of the claim, and under the claim's own id the health
+    system's sentence on the sessions used (for a criterion that says the system gives the fact)."""
+    found = {d["document_id"]: {"title": d.get("title", ""), "text": d.get("text", "")} for d in read["documents"]}
+    used = read.get("sessions_used_before_this_claim")
+    if isinstance(used, dict) and used.get("sentence"):
+        found[read["claim_id"]] = {"title": "The health system's own sentence on the sessions used", "text": used["sentence"]}
+    return found
+
+
+def checked_read(read, asked_for=""):
+    """Stop unless the read is the claim asked for, is held for review and holds every part the determination is built from."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("claim_id"):
+        raise SystemExit("The medical claim was not read. %s" % NOTHING)
+    claim_id = read["claim_id"]
+    if asked_for and claim_id != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    if read.get("status") != "held":
+        since = read.get("paid_on") or (read.get("decision") or {}).get("decided_on")
+        raise SystemExit("Claim %s is not held for review: its status is %s%s. No determination was written and nothing was saved."
+                         % (claim_id, read.get("status"), ", since %s" % long_date(since) if since else ""))
+    cover, figures, compared, documents, lines = (read.get(k) for k in (
+        "cover_on_date_of_service", "if_paid_under_the_plan", "compared_with", "documents", "lines"))
+    whole = read.get("hold_reason") in HOLDS and read.get("hold_note") and isinstance(read.get("member"), dict) \
+        and isinstance(cover, dict) and isinstance(cover.get("in_force"), bool) and cover.get("reason") \
+        and isinstance(lines, list) and bool(lines) and isinstance(documents, list) \
+        and all(isinstance(x, dict) and x.get("document_id") for x in documents) and len({x["document_id"] for x in documents}) == len(documents) \
+        and isinstance(compared, list) and all(isinstance(x, dict) and x.get("earlier_claim_id") and x.get("sentence")
+                                               and isinstance(x.get("member_provider_date_and_code_all_match"), bool) for x in compared) \
+        and isinstance(figures, dict) and all(_number(figures.get(k)) for k in TOTALS) and (IF_MET not in figures or _number(figures[IF_MET])) \
+        and isinstance(figures.get("lines"), list) and [x.get("line_id") for x in figures["lines"]] == [x.get("line_id") for x in lines] \
+        and all(_number(x.get("over_the_limit")) and x.get("note") for x in figures["lines"]) \
+        and isinstance(figures.get("working"), list) and bool(figures["working"])
+    if not whole:
+        raise SystemExit("Claim %s cannot be read whole: the hold reason, the cover on the date of service, the earlier claims, the lines "
+                         "or what the plan's terms give is missing or cannot be read. %s" % (claim_id, NOTHING))
+    if read["hold_reason"] == "medical_necessity":
+        policy = read.get("medical_policy")
+        rows = policy.get("criteria") if isinstance(policy, dict) else None
+        if not (isinstance(rows, list) and rows and policy.get("medical_policy_id") and all(isinstance(c, dict) and c.get("number") and c.get("text") for c in rows)
+                and len({str(c["number"]) for c in rows}) == len(rows)):
+            raise SystemExit("Claim %s is held for medical necessity and the record gives no medical policy that can be read. %s" % (claim_id, NOTHING))
+    return read
+
+
+def prepare(read, asked_for=""):
+    """Check the read, then build what the model is given: the criteria of the medical policy and the documents. For a
+    claim not held for medical necessity the model is given nothing to judge and its answer is not used."""
+    read = checked_read(read, asked_for)
+    criteria = criteria_of(read)
+    question = {"claim_id": read["claim_id"], "medical_policy": read["medical_policy"]["medical_policy_id"] if criteria else "",
+                "criteria": [{"number": number, "text": text} for number, text in criteria.items()],
+                "documents": [{"document_id": key, "title": s["title"], "text": s["text"]} for key, s in sources(read).items()] if criteria else []}
+    if not criteria:
+        question["note"] = "This claim is not held for medical necessity. There is nothing to judge: answer with an empty list of criteria."
+    return question
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = $n_get_medical_claim
+print(json.dumps(prepare(read, "$n_find_the_claim.result")), end="")

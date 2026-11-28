@@ -1,0 +1,17 @@
+# Provider Invoice Check, Code step 1: the one invoice id in the message. The same text as find_invoice_id in step.py.
+import re
+
+INVOICE_ID = r"\bPI-\d{4}\b"
+
+
+def find_invoice_id(message):
+    """The one invoice id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(INVOICE_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one provider invoice by its id, for example PI-9502. It names %s. Nothing was checked or saved."
+                         % (", ".join(found) if found else "none"))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_invoice_id(message), end="")
