@@ -1,0 +1,18 @@
+# Regulatory Monitoring, Code step 1: the one publication id in the message. The same text as find_publication_id in step.py.
+import re
+
+PUBLICATION_ID = r"\bPUB-\d{4}\b"
+NOTHING = "Nothing was mapped or saved."
+
+
+def find_publication_id(message):
+    """The one publication id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(PUBLICATION_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one publication by its id, for example PUB-7301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_publication_id(message), end="")

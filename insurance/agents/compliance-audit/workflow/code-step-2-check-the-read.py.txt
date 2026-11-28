@@ -1,0 +1,74 @@
+# Compliance Audit, Code step 2: check what was read and print the question the model answers.
+# The same text as prepare in step.py. The model is given the decline letters and nothing else.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+RESULTS = ("met", "not_met", "cannot_tell", "not_applicable")    # the results the save takes
+LETTER_RULE = "CND-3"          # read against the text of the decline letter: the model's judgement
+FIELD_RULE = "CND-4"           # read against the file's own field for a needs statement: code reads it
+NOTHING = "Nothing was checked or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def measured_rows(sample):
+    """Every rule of every file, in the sample's order: (file, the system's row for the rule)."""
+    return [(f, r) for f in sample["files"] for r in f["measured"]["rules"]]
+
+
+def letter_of(audit_file):
+    """The text of the decline letter on a claims file, or nothing when the file holds none."""
+    letter = (audit_file.get("facts") or {}).get("decline_letter") or {}
+    return letter.get("text") or ""
+
+
+def letters_to_read(sample):
+    """The files whose decline letter the model must read: the letter rule is left for reading and a letter is on the file."""
+    return [f for f, r in measured_rows(sample) if r["rule_id"] == LETTER_RULE and r["result"] == "for_reading" and letter_of(f)]
+
+
+def prepare(sample, asked_for=""):
+    """Check the read, then build what the model is given: the decline letters and nothing else."""
+    sample = _loaded(sample)
+    if not isinstance(sample, dict) or not sample.get("sample_id"):
+        raise SystemExit("The conduct system holds no audit sample with the id %s. %s" % (asked_for, NOTHING) if asked_for
+                         else "The audit sample was not read. %s" % NOTHING)
+    sample_id = sample["sample_id"]
+    if asked_for and sample_id != asked_for:
+        raise SystemExit("The sample asked for is %s and the sample that was read is %s. %s" % (asked_for, sample_id, NOTHING))
+    files = sample.get("files")
+    fault = ""
+    if not isinstance(files, list) or not files:
+        fault = "it holds no file"
+    elif [f.get("file_id") for f in files] != list(sample.get("file_ids") or []) or len({f.get("file_id") for f in files}) != len(files):
+        fault = "its files are not the files it lists, each once"
+    else:
+        for f in files:
+            measure = f.get("measured") or {}
+            rows = measure.get("rules") or []
+            if measure.get("file_id") != f["file_id"] or [r.get("rule_id") for r in rows] != list(f.get("conduct_rules_for_this_kind_of_file") or []) or not rows:
+                fault = "the measure of file %s does not have one row for each conduct rule of the file" % f["file_id"]
+            for r in rows:
+                if r.get("result") == "for_reading" and r.get("rule_id") not in (LETTER_RULE, FIELD_RULE):
+                    fault = fault or "rule %s of file %s is left for reading, and this form does not know how to read it" % (r.get("rule_id"), f["file_id"])
+                elif r.get("result") != "for_reading" and (r.get("result") not in RESULTS or not _plain(r.get("sentence"))):
+                    fault = fault or "rule %s of file %s has no result this form knows, or no sentence" % (r.get("rule_id"), f["file_id"])
+        if not fault and sample.get("rows_an_audit_record_needs") != sum(len(f["measured"]["rules"]) for f in files):
+            fault = "the count of rows a record needs is not the count of rules of its files"
+    if fault:
+        raise SystemExit("The read of audit sample %s does not hold together: %s. No letter was read. %s" % (sample_id, fault, NOTHING))
+    return {"sample_id": sample_id,
+            "letters": [{"file_id": f["file_id"], "text": letter_of(f)} for f in letters_to_read(sample)]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+sample = $n_get_audit_sample
+print(json.dumps(prepare(sample, "$n_find_the_sample.result")), end="")
