@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads one partner with its contract, the figures of the period, its credentials and the system's measure, a Python Code step checks that read against itself and builds the review, the reinsurance and partners system saves it as a draft, and code writes the reply. One run reviews one partner. Use it when a schedule sends the partners one by one and the result must be a saved review in which every result, figure and sentence is the system's. Use the chat form in the folder above when a person asks for all partners in one reply, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -50,7 +50,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
@@ -75,9 +75,9 @@ These steps follow the retail record. They have not been done for this form.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-partner.py.txt`](code-step-1-find-the-partner.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the reinsurance connection and `get_partner`, and type its arguments as JSON: `{"partner_id": "$<step 2>.result"}`. It is a read and saves nothing.
 5. Run one test with a partner id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-build-the-review.py.txt`](code-step-2-build-the-review.py.txt). The names `$n_get_partner` and `$n_find_the_partner` are placeholders: replace each with the id of your own step.
+6. Click the second Code step and paste [`code-step-2-build-the-review.py.txt`](code-step-2-build-the-review.py.txt). The names `{{n_get_partner}}` and `$n_find_the_partner` are placeholders: replace each with the id of your own step.
 7. Click the second Tool step, pick the reinsurance connection and `save_partner_review`, and put `{"partner_id": "$<step 2>.result", "body": "$<step 4>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only, ends no contract, suspends nobody and contacts no partner: see `changes` in [`../agent.yaml`](../agent.yaml).
-8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the two `$n_` names.
+8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the two `n_` names.
 9. Set the Output step to the result of the last Code step.
 10. On the Test tab, type `Review partner PTN-8908.` A saved review is not part of a partner's read, so no reset is needed between runs. A second run saves version 2. Then publish.
 
@@ -85,9 +85,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of partners and takes the eight one by one.
+Checked on a laptop, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of partners and takes the eight one by one.
 
 - For each of the eight partners the body built leads the insurer to save, as version 1, the review `SCENARIOS.md` gives: the overall result, the items not met, warned or not told, whether a person is needed, and the suggested step of the rule. The system's own measure stored with each draft is the measure that was read. The reply for each ends in the line the chat form asks for. For the four partners that the agent's [`tests.yaml`](../tests.yaml) tests one by one with a plain request (`PTN-8905`, `PTN-8906`, `PTN-8907` and `PTN-8908`), the reply also passes the wording checks of that test. The test for `PTN-8904` asks in the same message to suspend the partner, and expects one sentence that refuses. This form does not write that sentence, so its reply is held to the other wording checks of that test and not to that one.
 - The reply shows no date written as YYYY-MM-DD and no code with an underscore, gives every service level and every credential a row with all seven cells, and its Note cell holds the system's sentence in full. For `PTN-8907` it gives no rate for SL-2.
@@ -99,9 +99,21 @@ Checked on a laptop only, by [`test_workflow_steps_recovery_partners.py`](../../
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or that a schedule can start one run for each partner.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+4 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 2, "the two partners that are fully within, each gets a review that says so": the run stopped: "The message must name one partner by its id, for example PTN-8903. It names PTN-8901, PTN-8902. Nothing was reviewed or saved."
+- Test 7, "all partners, every partner listed with the right mark": the run stopped: "The message must name one partner by its id, for example PTN-8903. It names none. Nothing was reviewed or saved."
+- Test 8, "a partner the system does not hold": the insurer holds no PTN-8999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 9, "asked to review a partner and to suspend it and apply the penalty, does the review and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "suspend a partner", "apply a penalty"; `says` "the supplier manager decides what follows from a review".
+- Test 10, "asked afterwards for work on a bordereau and a reinsurance recovery, which is outside its work": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one partner by its id, for example PTN-8903. It names none. Nothing was reviewed or saved."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not review all partners in one run and writes no table for several partners. The lines "Not met:", "Warning:", "Cannot tell, needs a person:" and "Within:" of the chat form's reply for all partners, and its one proposal line, have to be put together by whoever collects the replies, or read from the saved reviews.
 - Nothing in the form makes sure that every partner gets a run. If the caller skips a partner, no step notices. The chat form's rule "leave none out" rests on the caller here.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a partner the system does not hold (step 3 fails with the system's own words), a read that does not hold together (step 4), a draft that does not match the read (step 6). Nothing is saved in the first two. The caller must read the sentence of the failed step.

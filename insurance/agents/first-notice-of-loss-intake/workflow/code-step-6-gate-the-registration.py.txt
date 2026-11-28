@@ -257,10 +257,10 @@ def register_body(report, by_number, by_name, judged, cover, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = $n_get_loss_report
-by_number = $n_search_by_number
-by_name = $n_search_by_name
+report = {{n_get_loss_report}}
+by_number = {{n_search_by_number}}
+by_name = {{n_search_by_name}}
 answer = $n_read_the_report
-cover = $n_check_policy_cover_on_date
-saved = $n_save_claim_file_draft
+cover = {{n_check_policy_cover_on_date}}
+saved = {{n_save_claim_file_draft}}
 print(json.dumps(register_body(report, by_number, by_name, check_answer(report, answer), cover, saved)), end="")

@@ -112,5 +112,5 @@ def save_body(partner, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-partner = $n_get_partner
+partner = {{n_get_partner}}
 print(json.dumps(save_body(partner, "$n_find_the_partner.result")), end="")

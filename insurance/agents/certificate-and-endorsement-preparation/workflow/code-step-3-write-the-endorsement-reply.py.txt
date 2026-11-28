@@ -217,7 +217,7 @@ def render_endorsement_reply(read, templates, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_change_request
-templates = $n_get_endorsement_templates
-saved = $n_save_endorsement_draft
+read = {{n_get_change_request}}
+templates = {{n_get_endorsement_templates}}
+saved = {{n_save_endorsement_draft}}
 print(render_endorsement_reply(read, templates, saved), end="")

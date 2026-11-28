@@ -11,7 +11,7 @@ Reads the publications of the regulators the insurer names. For each publication
 | Changes | Saves one impact note for each publication as a draft. The draft changes no obligation and reports nothing to a regulator |
 | State | Written. Not yet built on a cluster. No test has been run |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 9 tests met every check, once each |
 
 ## What it does
 

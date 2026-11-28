@@ -348,9 +348,9 @@ def save_body(judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-policy = $n_get_policy
-wording = $n_get_policy_wording
-guide = $n_get_claims_handling_guide
+claim = {{n_get_claim}}
+policy = {{n_get_policy}}
+wording = {{n_get_policy_wording}}
+guide = {{n_get_claims_handling_guide}}
 answer = $n_read_the_loss_against_the_wording
 print(json.dumps(save_body(check_answer(claim, policy, wording, guide, answer))), end="")

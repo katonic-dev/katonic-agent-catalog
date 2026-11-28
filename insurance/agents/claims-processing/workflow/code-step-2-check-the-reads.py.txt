@@ -122,6 +122,6 @@ def prepare(claim, guide, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-guide = $n_get_claims_handling_guide
+claim = {{n_get_claim}}
+guide = {{n_get_claims_handling_guide}}
 print(json.dumps(prepare(claim, guide, "$n_find_the_claim.result")), end="")

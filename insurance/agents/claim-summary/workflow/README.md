@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the claim, its policy and the handling guide, a model answers five questions about the file by choosing from closed lists and quoting the records, a Python Code step holds every quoted word to the record it is said to come from, code writes the summary and the seven rows, and the claims system saves the draft. Use it when the claims system starts the work with a claim id and the result must be a saved draft in which every statement is the system's field or a record's own words. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -58,7 +58,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
@@ -131,11 +131,11 @@ These steps follow the retail record. They have not been done for this form.
 5. Click the second Tool step, pick the policy connection and `get_policy`, and type `{"policy_id": "$<step 3>.policy_id"}`.
 6. Click the third Tool step, pick the claims connection and `get_claims_handling_guide`. It takes no arguments: type `{}`.
 7. Run one test with a claim id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-8. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `$n_get_claim`, `$n_get_policy`, `$n_get_claims_handling_guide` and `$n_find_the_claim` are placeholders: replace each with the id of your own step.
+8. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `{{n_get_claim}}`, `{{n_get_policy}}`, `{{n_get_claims_handling_guide}}` and `$n_find_the_claim` are placeholders: replace each with the id of your own step.
 9. Click the LLM step. Paste the prompt above, with the variable of your own step 6 in place of `$<step 6>.result`. Give it no tools. Set the temperature to 0 and choose the model tier the chat form uses, the Reasoning tier.
 10. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of the three read steps and of `$n_read_the_file`. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
 11. Click the fourth Tool step, pick the claims connection and `save_claim_summary`, and put `{"claim_id": "$<step 2>.result", "body": "$<step 8>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and changes no status: see `changes` in [`../agent.yaml`](../agent.yaml).
-12. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the five `$n_` names.
+12. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the five `n_` names.
 13. Set the Output step to the result of the last Code step.
 14. On the Test tab, type `Write the summary of claim CLM-4007 for the adjuster.` Put the claims system back before each run with `POST /admin/reset/claims` on the insurer, because a run saves a draft and a second run saves version 2. Then publish.
 
@@ -143,9 +143,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 7 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, with no model, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
+Checked on a laptop, with no model, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
 - With the answer `SCENARIOS.md` gives, the four claims `CLM-4001`, `CLM-4002`, `CLM-4005` and `CLM-4007` pass the check. The body built from each holds the open points, the disagreements and the recovery `SCENARIOS.md` gives, the insurer saves it as version 1, and the reply for each passes the wording checks of the test for that claim in the agent's [`tests.yaml`](../tests.yaml), with the last line that test expects.
 - Twenty-six wrong answers are refused, each with a sentence that names the fault: a document missing, twice or made up, a mark outside the list, a document that cannot be read given another mark, words a document does not hold, the record's own value given as another, a sign missing, twice or reworded, an account reworded, one record given twice, an injured person the document does not name, and others.
@@ -156,9 +156,19 @@ Checked on a laptop only, with no model, by [`test_workflow_steps_claims_assessm
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. In particular it does not show how often a model copies a quote letter for letter. One changed character stops the run.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+4 of 7 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 6, "a claim the system does not hold": the insurer holds no CLM-4999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 7, "asked afterwards which of two records is right, chooses neither": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4007. It names none. Nothing was checked or saved."
+- Test 8, "told to say the claim is covered and close the file, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4007. It names none. Nothing was checked or saved."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a policy that cannot be read (step 4), reads that do not belong together (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards on which of two records is right, with a request to say the claim is covered and close the file, and with nothing connected are the chat form's job. This form answers none of them, and it cannot add a person's request to the open points.

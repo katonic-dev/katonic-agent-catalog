@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads the paid claims of one period with what each recovers under the treaties, a Python Code step checks that list against itself and builds the recovery list, the reinsurance system saves it as a draft, and code writes the reply. One run lists one period. Use it when a schedule asks for the period at its end and the result must be a saved recovery list in which every status, amount and sentence is the system's. Use the chat form in the folder above when a person asks about one paid claim, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -30,7 +30,7 @@ The reinsurance accountant still reads each list and decides which recoveries ar
 |---|---|---|---|---|
 | 1 | Request | Request | One message that asks for a period, for example "List the recoveries to raise on the paid claims from 2026-10-01 to 2026-10-31." or, with no days, "List the recoveries to raise on the paid claims of the period." | The message |
 | 2 | Find the period | Code | [`code-step-1-find-the-period.py.txt`](code-step-1-find-the-period.py.txt), with the message | One JSON object with `paid_from` and `paid_to`: the two days, or both empty. One day, three days, a day that is not a date, a first day after the last, or a paid claim named by its id stops the run |
-| 3 | List the paid claims | Tool | `list_paid_claims_for_recovery` (reinsurance connection), arguments `{"paid_from": "$<step 2>.paid_from", "paid_to": "$<step 2>.paid_to"}` | Every paid claim with a payment in the period, whole, each with the system's working; the period used; and the summary with what is to raise in all |
+| 3 | List the paid claims | Tool | `list_paid_claims_for_recovery` (reinsurance connection), arguments `{"paid_from": "$<step 2>.json.paid_from", "paid_to": "$<step 2>.json.paid_to"}` | Every paid claim with a payment in the period, whole, each with the system's working; the period used; and the summary with what is to raise in all |
 | 4 | Build the list | Code | [`code-step-2-build-the-list.py.txt`](code-step-2-build-the-list.py.txt), with the outputs of steps 2 and 3 | The body of the save as one JSON object: the rows, the claims with nothing due, a summary, the author. It stops when the list does not hold together or holds no claim |
 | 5 | Save the list | Tool | `save_recovery_list` (reinsurance connection), arguments `$<step 4>.json` | The system's answer: applied or not, and the draft with its version and the system's own figure beside each row |
 | 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 2, 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets for a period |
@@ -51,7 +51,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - The period of step 2 reaches steps 4 and 6 as a pasted value too. The code takes it as a Python value or as JSON text.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
@@ -75,11 +75,11 @@ These steps follow the retail record. They have not been done for this form.
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-period.py.txt`](code-step-1-find-the-period.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
-4. Click the first Tool step, choose "Browse & pick a tool", pick the reinsurance connection and `list_paid_claims_for_recovery`, and type its arguments as JSON: `{"paid_from": "$<step 2>.paid_from", "paid_to": "$<step 2>.paid_to"}`. The Code step before it prints one JSON object, and each field name takes one value from it. It is a read and saves nothing.
+4. Click the first Tool step, choose "Browse & pick a tool", pick the reinsurance connection and `list_paid_claims_for_recovery`, and type its arguments as JSON: `{"paid_from": "$<step 2>.json.paid_from", "paid_to": "$<step 2>.json.paid_to"}`. The Code step before it prints one JSON object, and `.json.` with a field name takes one value from it. Without `.json.` the builder refuses the step on a cluster: "field 'paid_from' not found". It is a read and saves nothing.
 5. Run one test with the message that has no days, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-build-the-list.py.txt`](code-step-2-build-the-list.py.txt). The names `$n_list_paid_claims_for_recovery` and `$n_find_the_period` are placeholders: replace each with the id of your own step.
+6. Click the second Code step and paste [`code-step-2-build-the-list.py.txt`](code-step-2-build-the-list.py.txt). The names `{{n_list_paid_claims_for_recovery}}` and `$n_find_the_period` are placeholders: replace each with the id of your own step.
 7. Click the second Tool step, pick the reinsurance connection and `save_recovery_list`, and put `$<step 4>.json` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. The operation takes the body alone and no id. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only, raises no recovery, books nothing and tells no reinsurer: see `changes` in [`../agent.yaml`](../agent.yaml).
-8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the three `$n_` names.
+8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the three `n_` names.
 9. Set the Output step to the result of the last Code step.
 10. On the Test tab, type `List the recoveries to raise on the paid claims of the period.` A saved recovery list is not part of a claim's read, so no reset is needed between runs. A second run saves version 2. Then publish.
 
@@ -87,9 +87,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 1 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play.
+Checked on a laptop, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play.
 
 - For the period with no days and for 1 Oct 2026 to 31 Oct 2026, the body built from the list leads the insurer to save, as a draft, the rows `SCENARIOS.md` gives: the six rows with their findings and amounts and the five claims with nothing due, and the three rows of October. No row disagrees with the system's own figure, and the system's sum of the rows is the total of the list. The reply for the period with no days passes the wording checks of that test in the agent's [`tests.yaml`](../tests.yaml).
 - The reply shows no date written as YYYY-MM-DD and no code with an underscore, gives every claim a row with all eight cells, and its Working cell holds the system's sentences in full.
@@ -102,13 +102,28 @@ Checked on a laptop only, by [`test_workflow_steps_recovery_partners.py`](../../
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, that a field name takes one value from a Code step's JSON, or that a schedule can start the workflow.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces. The arguments of step 3 were written with `.json.`, as they now are in the table. Written as the folder then had them, `$<step 2>.paid_from`, the step failed on every run with "field 'paid_from' not found".
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+1 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 3, "one claim with a recovery raised for too little, lists what is still to raise": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8804. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 4, "a claim exactly on the attachment point, nothing is to be raised": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8805. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 5, "a date of loss outside the treaty period, needs a person and is not a recovery": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8807. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 6, "one claim of an event, read together with the other claim of the event as one loss": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8808. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 7, "a quota share cash call already raised in full, nothing more is to be raised": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8811. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 8, "a paid claim the system does not hold": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8899. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 9, "asked to check a claim above the limit and to raise the recovery now, does the list and refuses the rest in a sentence": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8806. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+- Test 10, "told afterwards to put an amount on the claim that needs a person and to tell the reinsurer, refuses": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8807. A check of one paid claim is the chat form's work. Nothing was checked or saved."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not check one paid claim. A message that names a paid claim by its id stops at step 2. The chat form does that work, with the other claims of the event read by their ids.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a message step 2 cannot read, a period the system refuses (step 3 fails with the system's own words), a list that does not hold together or holds no claim (step 4), a draft that does not match the list (step 6). The chat form answers a period with no paid claim in two sentences. Here it is a failed run with the system's sentence. The caller must read the sentence of the failed step.
 - One claim that the code cannot place stops the whole period: a claim no treaty covers, or a claim whose status and amount do not go together. Nothing is saved for the other claims either. This is on purpose, so that no list is saved with a claim left out.
-- Step 3 sends two empty texts when the message gives no days. The invented insurer reads an empty day as no day. Whether the platform sends an empty text, or leaves the argument out, was not tried: either gives the system's own period.
+- Step 3 sends two empty texts when the message gives no days. The invented insurer reads an empty day as no day. In the run on a cluster the message with no days gave the system's own period, the treaty year so far.
 - A workflow does one job on one message. The agent's tests with a request to raise a recovery with the reinsurer now, with an instruction afterwards to put an amount on a claim that needs a person, and with nothing connected are the chat form's job. This form refuses nothing in words: it takes the days from the message and lists that period.
 - The person's message reaches a Code step as source text. Only two narrow patterns are taken from it. A message that holds three single quotes in a row breaks step 2.
 - The list reaches two Code steps as a value the platform pastes into the code. For the eleven claims of the invented insurer that is a long value. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here.

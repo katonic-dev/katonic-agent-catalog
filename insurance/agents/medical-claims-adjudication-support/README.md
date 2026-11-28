@@ -11,7 +11,7 @@ For a medical claim the claims engine holds for review: says why it was held, se
 | Changes | Saves a suggested determination as a draft. The draft decides nothing, pays nothing and contacts nobody |
 | State | Built on a development cluster on 26 November 2026. All ten tests pass five runs in a row. Not on the Catalog shelf |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 7 of 9 tests met every check, once each |
 
 ## What it does
 

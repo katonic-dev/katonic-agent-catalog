@@ -103,7 +103,7 @@ def save_body(claim, calculation, standards, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_closed_claim_payment_file
-calculation = $n_calculate_what_should_have_been_paid
-standards = $n_get_claims_handling_standards
+claim = {{n_get_closed_claim_payment_file}}
+calculation = {{n_calculate_what_should_have_been_paid}}
+standards = {{n_get_claims_handling_standards}}
 print(json.dumps(save_body(claim, calculation, standards, "$n_find_the_claim.result")), end="")

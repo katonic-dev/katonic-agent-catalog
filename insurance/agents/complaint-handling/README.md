@@ -11,7 +11,7 @@ On a new complaint, sorts it by the insurer's numbered complaint categories, gat
 | Changes | Saves the draft response and the log entry as a draft. The draft sends nothing, acknowledges nothing and leaves the complaint, the policy and the claims unchanged |
 | State | Written. Not yet built on a cluster. No test has been run |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does
 

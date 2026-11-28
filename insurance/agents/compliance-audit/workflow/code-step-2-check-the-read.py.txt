@@ -70,5 +70,5 @@ def prepare(sample, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-sample = $n_get_audit_sample
+sample = {{n_get_audit_sample}}
 print(json.dumps(prepare(sample, "$n_find_the_sample.result")), end="")

@@ -11,7 +11,7 @@ Reads a broker's submission and prepares the underwriting file: each guideline o
 | Changes | Saves the underwriting file as a draft. The draft accepts nothing, declines nothing, quotes nothing and contacts nobody |
 | State | Written. Not yet built on a cluster |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 9 tests met every check, once each |
 
 ## What it does
 

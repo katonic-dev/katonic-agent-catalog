@@ -11,7 +11,7 @@ Drafts the referral memo for a risk an underwriter has raised: the risk, the ter
 | Changes | Saves the memo as a draft. The draft refers nothing, decides nothing and contacts nobody |
 | State | Written. Not yet built on a cluster |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 8 tests met every check, once each |
 
 ## What it does
 

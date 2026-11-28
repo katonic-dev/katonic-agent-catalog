@@ -11,7 +11,7 @@ Works out the amount payable on a claim from the invoice and estimate lines, the
 | Changes | Saves the calculation as a draft. The draft approves nothing, pays nothing and changes no status |
 | State | Built on a development cluster on 26 November 2026. All eight tests pass five runs in a row. Not on the Catalog shelf |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Built on a development cluster on 28 November 2026; five claims run once each, four of them started by hand from the Work Room, gave the right answers. Its canvas is in [`workflow.canvas.yaml`](workflow.canvas.yaml). Not yet started by a call from another system |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 7 tests met every check, once each |
 
 ## What it does
 
