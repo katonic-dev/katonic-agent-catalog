@@ -1,0 +1,127 @@
+# Claims Processing, Code step 2: check the claim and the guide that were read, and build the question for the model.
+# The same text as prepare in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+NOTHING = "Nothing was sorted or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+KNOWN_RULES = {
+    "HG-1": {"applies_when": "The report or the file says a person was injured, or shows that the customer may be vulnerable. "
+                             "Signs of a vulnerable customer: aged 75 or over and living alone; forced out of the home by the loss; "
+                             "a recent bereavement; a serious illness; the customer says they cannot cope.",
+             "track": "person first", "team": "senior adjuster", "severity": "high"},
+    "HG-2": {"applies_when": "The estimate is USD 25,000 or more, or another party is involved, or the policy was not in force on the date of the loss.",
+             "track": "complex", "team": "liability team when another party is involved, otherwise senior adjuster",
+             "severity": "high when the estimate is USD 25,000 or more, otherwise medium"},
+    "HG-3": {"applies_when": "The estimate is under USD 2,500 and every document on the checklist is received and meets what it must show.",
+             "track": "fast track", "team": "fast-track team", "severity": "low"},
+    "HG-4": {"applies_when": "No earlier rule applies.",
+             "track": "standard", "team": "theft team for a theft of a vehicle, motor team for any other motor claim, property team for a home claim",
+             "severity": "medium when the estimate is USD 2,500 or more, otherwise low"},
+}
+SIGNS = ("aged 75 or over and living alone", "forced out of the home by the loss", "a recent bereavement", "a serious illness",
+         "the customer says they cannot cope")
+FAST_UNDER = 2500      # HG-3: "The estimate is under USD 2,500". HG-4: "medium when the estimate is USD 2,500 or more"
+STANDARD_TEAMS = (("motor_theft", "theft team", "a theft of a vehicle"), ("motor_", "motor team", "a motor claim that is not a theft of a vehicle"),
+                  ("home_", "property team", "a home claim"))
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _line(value):
+    """One line of text: no line break and no run of spaces."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def sorting_rules(guide):
+    """The four sorting rules of the guide that was read, by id. A guide that does not hold them as this form knows them stops the run."""
+    rules = ((guide.get("sorting_rules") or {}).get("rules") if isinstance(guide, dict) else None) or []
+    rules = [r for r in rules if isinstance(r, dict)]
+    if [r.get("rule_id") for r in rules] != list(KNOWN_RULES):
+        raise SystemExit("The claims handling guide that was read does not hold the sorting rules HG-1 to HG-4 in that order, "
+                         "so the claim was not sorted. %s" % NOTHING)
+    for rule in rules:
+        for part, words in KNOWN_RULES[rule["rule_id"]].items():
+            if _line(rule.get(part)) != words:
+                raise SystemExit("Rule %s of the claims handling guide is no longer worded as these steps know it (%s), so the claim was "
+                                 "not sorted. A person must bring the steps up to the guide. %s" % (rule["rule_id"], part.replace("_", " "), NOTHING))
+    return {r["rule_id"]: r for r in rules}
+
+
+def standard_team(claim):
+    """The team rule HG-4 gives for the claim type, with the words for it. A claim type it gives no team for stops the run."""
+    for start, team, words in STANDARD_TEAMS:
+        if str(claim.get("claim_type") or "").startswith(start):
+            return team, words
+    raise SystemExit("Claim %s has a claim type that rule HG-4 gives no team for (%s), so the claim was not sorted. %s"
+                     % (claim.get("claim_id"), _line(claim.get("claim_type_label")) or "none", NOTHING))
+
+
+def sources(claim):
+    """Every text of the file a quote may come from, by the name the model is given for it, with the words the reply uses for it."""
+    out = {"description": {"label": "%s, the description" % claim["claim_id"], "what": "the description on the claim record",
+                           "text": claim.get("description") or ""}}
+    for n, note in enumerate(claim.get("notes") or [], start=1):
+        label = "the note of %s by %s" % (long_date(note["date"]), _line(note.get("by")))
+        out["note %d" % n] = {"label": label, "what": "a handler's note: " + label, "text": note.get("text") or ""}
+    for doc in claim.get("documents") or []:
+        if doc.get("readable", True) and doc.get("text"):
+            out[doc["document_id"]] = {"label": doc["document_id"], "what": _line(doc.get("title")), "text": doc["text"]}
+    return out
+
+
+def facts(claim):
+    """What the claim record settles of rules HG-2 to HG-4. A value is None where the record holds nothing."""
+    estimate, party, cover = claim.get("estimate"), claim.get("third_party_involved"), claim.get("cover_on_loss_date") or {}
+    return {"estimate": estimate if isinstance(estimate, (int, float)) and not isinstance(estimate, bool) else None,
+            "another_party": party if isinstance(party, bool) else None,
+            "in_force": cover.get("in_force") if isinstance(cover.get("in_force"), bool) else None,
+            "cover_reason": _line(cover.get("reason"))}
+
+
+def pack_to_judge(claim):
+    """The checklist rows the model must judge: all of them when rule HG-3 can turn on what the documents show, otherwise none.
+    HG-3 cannot turn on it when the record shows that HG-2 applies or is not settled, when the estimate is not under the
+    amount of HG-3, or when a checklist document is not in the file or cannot be read."""
+    f, checklist = facts(claim), claim.get("document_checklist") or []
+    if f["estimate"] is None or f["estimate"] >= FAST_UNDER or f["another_party"] is not False or f["in_force"] is not True:
+        return []
+    if not checklist or not all(row.get("in_the_file") and row.get("readable") and row.get("document_id") for row in checklist):
+        return []
+    return list(checklist)
+
+
+def prepare(claim, guide, asked_for=""):
+    """Check the two reads, then build what the model is given: the texts of the file, the words of HG-1, and the documents to judge."""
+    claim, guide = _loaded(claim), _loaded(guide)
+    if not isinstance(claim, dict) or not claim.get("claim_id"):
+        raise SystemExit("The claim was not read. %s" % NOTHING)
+    if asked_for and claim["claim_id"] != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim["claim_id"], NOTHING))
+    rules = sorting_rules(guide)
+    standard_team(claim)
+    return {
+        "claim_id": claim["claim_id"],
+        "claim_type": claim.get("claim_type_label", ""),
+        "date_of_the_loss": long_date(claim["loss_date"]),
+        "what_the_policy_insures": claim.get("insured_item", ""),
+        "rule_HG_1": rules["HG-1"]["applies_when"],
+        "signs_of_a_vulnerable_customer": list(SIGNS),
+        "texts": [{"source": key, "what_it_is": s["what"], "text": s["text"]} for key, s in sources(claim).items()],
+        "documents_to_judge": [{"document_id": row["document_id"], "document": row.get("label", ""), "must_show": row.get("must_show", "")}
+                               for row in pack_to_judge(claim)],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = $n_get_claim
+guide = $n_get_claims_handling_guide
+print(json.dumps(prepare(claim, guide, "$n_find_the_claim.result")), end="")
