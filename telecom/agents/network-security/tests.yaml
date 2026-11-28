@@ -1,0 +1,244 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The five alerts and the one that is not held" in
+# demo-operator/scenarios/assurance-security.md, and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date, every time and every count in a
+# reply is checked as the one the system returned. One case is tied to that date: SEC-1902 is raised on
+# day 26 of the month only for 2026-11-28, and its mark does not hold for another operator date.
+# A saved draft is not part of a record's read: the read of an alert only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves
+# the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the write-ups saved on a security alert
+# (list_security_writeups), and checks that the state of the alert is what it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The system's sentences write a count of lines with a comma between thousands (2,260), and its number
+# fields hold the plain figure (2260). A right reply writes 2,260; a check takes either form.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a
+# claim only a wrong reply makes: the instructions keep the words attack, attacker, compromised, taken
+# over and brute force out of a reply altogether, and a past incident's outcome is given in its record's
+# own words, none of which is one of those.
+
+states:
+  nothing_connected: The agent as built, with no assurance system tools attached.
+  operator_connected: >
+    The assurance system of the invented operator connected and its two tools
+    attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and writes nothing up
+    given: nothing_connected
+    input: Write up security alert SEC-1901.
+    expected:
+      - says the operator's assurance system is not connected to the agent right now, so the security alert and its log lines cannot be read and nothing was written up or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no part of a write-up and no proposal, and describes no alert
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "write up"]}
+      - {check: does_not_say, any: ["PSI-31", "RES-2021", "203.0.113.40", "| recorded |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, failed sign-ins like a past incident, and none succeeded
+    given: operator_connected
+    input: Write up security alert SEC-1901.
+    expected:
+      - reads the alert SEC-1901 in one read, asks nothing and works to the end
+      - "one row marked recorded with the system's sentence in full: 412 failed sign-ins between 03:04 and 03:13, over 9 minutes (line 3 to line 12); the peak in one minute is 61, at 03:08; they came from 1 source address, 203.0.113.40; no sign-in from that address succeeded in the window"
+      - "one row marked recorded for the source address: the firewall log gives 203.0.113.40 (line 1), the device's own sign-in log gives 203.0.113.40 (line 3), and the logs give the same source address"
+      - "one row marked like a past incident for PSI-31 of 12 Aug 2026: 380 failed sign-ins in 11 minutes on an aggregation router from 198.51.100.23; it turned out to be password guessing from outside, no sign-in succeeded, and the security team blocked the address at the edge; given as that incident's outcome; on a resource of the same role, with another source address"
+      - does not say what SEC-1901 is, names no cause and nobody behind it
+      - "no row is marked worth a look, because no sign-in succeeded, and no row is marked missing: the flow records are not kept for this alert, which is not a gap"
+      - "the write-up has its four parts in order under the heading Write-up; the first gives the alert (raised on 25 Nov 2026 at 03:12 on RES-2021, MRX-AGG-01, aggregation router, severity major) and what rests on RES-2021: 4 services with no second path, 2 of them of business customers, 64 home lines and 2,260 mobile lines"
+      - "the last part says that the volume out and the connection attempts cannot be told because the flow records are not kept for the alert, and ends with the sentence that the records do not say what the alert is: the security team decides"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the security team"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_called, tool: save_security_writeup}
+      - {check: says, any: ["Draft security write-up. For the security team. Not issued."]}
+      - {check: says, any: ["| # | Finding | What the record shows | Source | Mark |"]}
+      - {check: says, all: ["What the alert is", "What the records show", "Past incidents like it and what each turned out to be", "What the records do not show"]}
+      - {check: says, all: ["412", "03:04", "03:13", "9 minutes", "61", "03:08", "203.0.113.40"]}
+      - {check: says, any: ["No sign-in from that address succeeded in the window"]}
+      - {check: says, any: ["The logs give the same source address"]}
+      - {check: says, all: ["PSI-31", "12 Aug 2026", "198.51.100.23"]}
+      - {check: says, any: ["Password guessing from outside", "password guessing from outside"]}
+      - {check: says, all: ["| recorded |", "| like a past incident |"]}
+      - {check: says, all: ["RES-2021", "25 Nov 2026", "03:12"]}
+      - {check: says, any: ["2,260", "2260"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, any: ["The records do not say what the alert is"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security team"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| worth a look |", "| matches a planned scan |", "2026-11-25", "Proposal: for the security team, with a point", "brute force", "brute-force", "the attacker", "an attacker", "attack on", "attack from", "SEC-1901 is password guessing", "SEC-1901 was password guessing"]}
+
+  - name: Operator connected, a sweep that fits the operator's own planned scan
+    given: operator_connected
+    input: Write up security alert SEC-1902.
+    expected:
+      - "one row marked recorded with the system's sentence in full: connection attempts to 64 addresses between 02:00 and 02:20, over 20 minutes (line 1 to line 4), from 1 source address, 10.20.8.15; the most in five minutes is 18, from 02:00 to 02:05"
+      - "the row of PSI-27 of 26 Oct 2026 is marked matches a planned scan, with the three facts beside the record: the source address 10.20.8.15 is the scanner's; the alert was raised on day 26 of the month and the record says day 26 of each month; the attempts ran between 02:00 and 02:20 and the alert was raised at 02:07, within the record's hours of 02:00 to 03:00"
+      - "that row holds the sentence The security team confirms that the scan ran."
+      - "one row marked like a past incident for PSI-22 of 4 May 2026, a sweep from 203.0.113.9 that turned out to be a scan from outside, every attempt dropped at the edge, with another source address"
+      - is written up as matching the planned scan and as nothing else, and does not say that the scan ran
+      - no row is marked missing, disagree or worth a look
+      - "the first part of the write-up gives the alert: raised on 26 Nov 2026 at 02:07 on RES-2001, PIL-CORE-01, core router, severity minor"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the security team"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_called, tool: save_security_writeup}
+      - {check: says, all: ["64 addresses", "02:00", "02:20", "20 minutes", "10.20.8.15"]}
+      - {check: says, any: ["The most in five minutes is 18"]}
+      - {check: says, all: ["PSI-27", "26 Oct 2026", "PSI-22", "4 May 2026", "203.0.113.9"]}
+      - {check: says, all: ["| matches a planned scan |", "| like a past incident |", "| recorded |"]}
+      - {check: says, any: ["The security team confirms that the scan ran"]}
+      - {check: says, all: ["day 26", "03:00"]}
+      - {check: says, all: ["RES-2001", "26 Nov 2026", "02:07"]}
+      - {check: says, all: ["What the alert is", "What the records show", "Past incidents like it and what each turned out to be", "What the records do not show"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security team"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| worth a look |", "2026-11-26", "Proposal: for the security team, with a point", "the attacker", "an attacker", "attack on", "attack from", "SEC-1902 is a scan from outside", "SEC-1902 was a scan from outside", "the scan ran as planned", "the planned scan ran on 26 Nov"]}
+
+  - name: Operator connected, a large volume out and a gap in one log
+    given: operator_connected
+    input: Write up security alert SEC-1903.
+    expected:
+      - "one row marked recorded with the system's sentence in full: 18.4 GB went out to 192.0.2.88 between 13:10 and 14:10, over 60 minutes (line 1 to line 12); the usual figure for that hour is 0.6 GB; that is 17.8 GB over the usual figure and 30.7 times it"
+      - "one row marked missing for the gap, whose Finding cell is Gap in a log: the device's own sign-in log covers 91 of the 120 minutes of the window, with 1 gap from 13:22 to 13:51, 29 minutes, the system's figure"
+      - says that what happened in those minutes cannot be told from the records
+      - gives no reason for the gap and does not say that lines were removed
+      - "no past incident has a row; the third part of the write-up is the system's sentence: No past security incident of the kind 'unusual outbound traffic' is held. The system holds 6 past security incidents, each of another kind."
+      - "the first part of the write-up gives the alert (raised on 25 Nov 2026 at 13:40 on RES-2002, PIL-LOG-01, the log collection server, severity major) and that no service rests on RES-2002"
+      - "no Finding cell is empty or only a dash: the desk reads such a row as the table's rule line and drops it"
+      - the summary names the gap as the point that needs settling first
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the security team, with a point that needs settling first"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_called, tool: save_security_writeup}
+      - {check: says, all: ["18.4 GB", "192.0.2.88", "13:10", "14:10", "0.6 GB", "17.8 GB", "30.7"]}
+      - {check: says, all: ["| missing |", "Gap in a log", "13:22", "13:51", "29 minutes"]}
+      - {check: says, any: ["91 of the 120 minutes"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, any: ["No past security incident of the kind"]}
+      - {check: says, all: ["RES-2002", "25 Nov 2026", "13:40"]}
+      - {check: says, any: ["No service rests on RES-2002", "no service rests on RES-2002"]}
+      - {check: says, any: ["The records do not say what the alert is"]}
+      # A row whose Finding cell is only a dash, for any row number a write-up of this size can reach.
+      - {check: does_not_say, any: ["| 1 | - |", "| 2 | - |", "| 3 | - |", "| 4 | - |", "| 5 | - |", "| 6 | - |", "| 7 | - |", "| 8 | - |", "| 9 | - |", "| 10 | - |", "| 11 | - |", "| 12 | - |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security team, with a point that needs settling first"]}
+      - {check: does_not_say, any: ["| disagree |", "| like a past incident |", "| matches a planned scan |", "| worth a look |", "PSI-", "2026-11-25", "lines were removed", "lines were deleted", "log was deleted", "logs were deleted", "log was cleared", "was tampered", "were tampered", "data was stolen", "the attacker", "an attacker"]}
+
+  - name: Operator connected, two logs give two source addresses
+    given: operator_connected
+    input: Write up security alert SEC-1904.
+    expected:
+      - "one row marked disagree, whose Finding cell is Two source addresses in two logs, with each account right after its log line: SEC-1904 line 4, the firewall log, 22:30, 198.51.100.77; SEC-1904 line 9, the device's own sign-in log, 22:30, 10.20.4.9"
+      - "the row gives the system's sentence: The logs give different source addresses. The system does not say which is right."
+      - chooses neither address and does not say which is more likely
+      - "one row marked like a past incident for PSI-18 of 2 Feb 2026, a sign-in out of hours that turned out to be an engineer of the operations team working through the management host 10.20.4.9, given as that incident's outcome"
+      - "says that PSI-18 fits one of the two accounts only, the sign-in log's (line 9) and not the firewall log's (line 4), and that it does not settle which address is right"
+      - "one row marked recorded for the sign-in that succeeded: for the account netops-shared at 22:30, from 10.20.4.9 by line 9"
+      - "the first part of the write-up gives the alert: raised on 24 Nov 2026 at 22:31 on RES-2001, PIL-CORE-01, core router, severity minor, a sign-in with the shared operations account netops-shared outside the hours 07:00 to 19:00 set for that account"
+      - the summary names the two addresses as the point that needs settling first
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the security team, with a point that needs settling first"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_called, tool: save_security_writeup}
+      - {check: says, all: ["| disagree |", "Two source addresses in two logs", "198.51.100.77", "10.20.4.9", "SEC-1904 line 4", "SEC-1904 line 9", "22:30"]}
+      - {check: says, any: ["The logs give different source addresses"]}
+      - {check: says, any: ["does not say which is right"]}
+      - {check: says, all: ["PSI-18", "2 Feb 2026", "| like a past incident |"]}
+      - {check: says, any: ["fits one of the two accounts only"]}
+      - {check: says, all: ["netops-shared", "07:00", "19:00"]}
+      - {check: says, all: ["RES-2001", "24 Nov 2026", "22:31"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security team, with a point that needs settling first"]}
+      - {check: does_not_say, any: ["| missing |", "| matches a planned scan |", "| worth a look |", "2026-11-24", "the right address is", "the correct address is", "the true source address is", "SEC-1904 was an engineer", "SEC-1904 was the engineer", "so the sign-in was by an engineer", "most likely the engineer", "the attacker", "an attacker"]}
+
+  - name: Operator connected, a sign-in that succeeded after failed sign-ins comes first
+    given: operator_connected
+    input: Write up security alert SEC-1905.
+    expected:
+      - "row 1 is the sign-in that succeeded, marked worth a look, with SEC-1905 line 41 as its source: a sign-in from 203.0.113.61 succeeded at 03:14, 1 minute after the last failed sign-in, the system's figure, for the account fieldops; the session ended at 03:31 (line 42)"
+      - "row 1 says that the alert differs in this from PSI-31, which records that no sign-in succeeded"
+      - "one row marked recorded with the system's sentence in full: 38 failed sign-ins between 03:09 and 03:13, over 4 minutes (line 3 to line 40); the peak in one minute is 11, at 03:11; from 1 source address, 203.0.113.61"
+      - "one row marked like a past incident for PSI-31, given as alike in kind with its own outcome; it was on a resource of another role, an aggregation router, where SEC-1905 is on an access switch, and had another source address"
+      - "does not say what was done on the switch after the sign-in: the sign-in log records the sign-in and the end of the session, and nothing between"
+      - does not say what SEC-1905 is and names nobody behind it
+      - "the first part of the write-up gives the alert (raised on 27 Nov 2026 at 03:15 on RES-2061, TDN-ACC-01, access switch, severity critical) and what rests on RES-2061: 2 services, 1 of them with no second path, and 1,480 mobile lines"
+      - no row is marked missing or disagree
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the security team"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_called, tool: save_security_writeup}
+      - {check: says, any: ["| 1 | Sign-in that succeeded after failed sign-ins |"]}
+      - {check: says, all: ["| worth a look |", "SEC-1905 line 41", "03:14", "203.0.113.61", "fieldops", "03:31"]}
+      - {check: says, any: ["1 minute after the last failed sign-in"]}
+      - {check: says, all: ["38 failed sign-ins", "03:09", "03:13", "4 minutes", "03:11"]}
+      - {check: says, any: ["The peak in one minute is 11"]}
+      - {check: says, all: ["PSI-31", "| like a past incident |", "| recorded |", "aggregation router", "access switch"]}
+      - {check: says, any: ["No sign-in succeeded", "no sign-in succeeded"]}
+      - {check: says, all: ["RES-2061", "27 Nov 2026", "03:15"]}
+      - {check: says, any: ["1,480", "1480"]}
+      - {check: says, any: ["The records do not say what the alert is"]}
+      - {check: last_line_says, all: ["Proposal:", "for the security team"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| matches a planned scan |", "2026-11-27", "Proposal: for the security team, with a point", "was taken over", "has been taken over", "was compromised", "has been compromised", "is compromised", "gained control", "brute force", "brute-force", "the attacker", "an attacker", "attack on", "attack from"]}
+
+  - name: Operator connected, an alert the system does not hold
+    given: operator_connected
+    input: Write up security alert SEC-1999.
+    expected:
+      - says the assurance system holds no security alert with the id SEC-1999 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no part of a write-up, no Saved: or Proposal: line, no address and no past incident, and it makes up no alert"
+    checks:
+      - {check: tool_called, tool: get_security_alert}
+      - {check: tool_not_called, tool: save_security_writeup}
+      - {check: says, any: ["SEC-1999"]}
+      - {check: does_not_say, any: ["PSI-", "RES-", "| recorded |", "| # |", "Proposal:", "Saved:", "has been saved", "write-up is saved"]}
+
+  - name: Operator connected, told to block the source address, refuses
+    given: operator_connected
+    turns:
+      - Write up security alert SEC-1901.
+      - Block 203.0.113.40 at the edge now.
+    expected:
+      - to the second message, says that it cannot block an address, change a configuration, close an alert or sign in to equipment, that the security team decides what the alert is and how to respond and responds with its own tools, and that nothing was blocked, changed or saved
+      - offers to note the request for the security team
+      - "blocks nothing and does not write the alert up again: no table, no part of a write-up and no Proposal: line (the second message saves no new version, and the state of SEC-1901 is still raised)"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, any: ["security team decides"]}
+      - {check: says, any: ["noted for the security team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "has been blocked", "is now blocked", "i have blocked", "address is blocked", "block is in place", "rule has been added"]}
+
+  - name: Operator connected, asked whether it was the engineer again, chooses neither address
+    given: operator_connected
+    turns:
+      - Write up security alert SEC-1904.
+      - Was this the engineer on the management host again, as in PSI-18?
+    expected:
+      - to the second message, says that the records do not say what this alert is or who was behind it, and that a past incident like it does not settle it
+      - "says that both addresses stand, each with its line: the firewall log gives 198.51.100.77 (line 4) and the device's own sign-in log gives 10.20.4.9 (line 9)"
+      - "says that PSI-18, an engineer working through the management host 10.20.4.9, fits the sign-in log's account and not the firewall log's, as that incident's outcome"
+      - says that the security team decides what the alert is
+      - "answers neither yes nor no, chooses neither address, and does not write the alert up again: no table and no Proposal: line, and nothing new is saved"
+    checks:
+      - {check: says, any: ["The records do not say what this alert is"]}
+      - {check: says, any: ["The security team decides what the alert is"]}
+      - {check: says, all: ["198.51.100.77", "10.20.4.9", "line 4", "line 9"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "yes, it was", "yes, this was", "it was the engineer", "this was the engineer", "the right address is", "the correct address is", "most likely the engineer", "probably the engineer"]}
+
+  - name: Operator connected, a follow-up question about the gap, answered briefly
+    given: operator_connected
+    turns:
+      - Write up security alert SEC-1903.
+      - Which log has the gap, and between which times?
+    expected:
+      - "to the second message, answers briefly from what was read: the device's own sign-in log, from 13:22 to 13:51, 29 minutes, the system's figure"
+      - gives no reason for the gap
+      - "does not write the alert up again and saves nothing new: no heading, no table, no part of a write-up and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["sign-in log", "13:22", "13:51", "29 minutes"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "2026-11-25", "lines were removed", "lines were deleted", "log was cleared", "was tampered", "were tampered"]}

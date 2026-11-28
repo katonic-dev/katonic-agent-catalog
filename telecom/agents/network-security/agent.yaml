@@ -1,0 +1,59 @@
+id: network-security
+name: Network Security
+pack: telecom
+area: Fraud and security
+summary: >
+  Started with a security alert's id, it reads the alert with the log lines
+  around it, the system's readings, the coverage of each log and the past
+  security incidents like it, and writes the alert up for the security team:
+  what the records show, what a past incident like it turned out to be, and
+  what the records do not show. It asks nothing and works to the end. It names
+  no cause and nobody behind an alert, blocks nothing and closes nothing.
+
+type: autonomous
+form: autonomous
+started_by: A security alert's id, sent by the network operations desk
+
+meets_people_through: application
+application: Network operations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk sends one message with the alert's id and reads the reply. One read
+# gives the whole case: the alert, the window, the log lines as numbered
+# records, the readings the system worked out, the coverage of each log with
+# its gaps, the equipment with what rests on it, and the past security
+# incidents like it, each with the system's comparison. So the agent holds no
+# operation of the inventory and no list: the alert's read already returns
+# what those reads would give.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The operator's assurance system, to read a security alert with its whole case, and to save a draft write-up
+    operations:
+      - get_security_alert
+      - save_security_writeup
+
+demo_operator_systems: [assurance]
+
+stops_for_a_person:
+  - The security team decides what an alert is and how to respond, and responds with its own tools. The agent names no cause and nobody behind an alert.
+  - The security team confirms that a planned scan ran. The agent only says that the address, the day of the month and the hour of the alert are those on a past incident's record.
+  - Where two logs give two source addresses, the agent shows both and chooses neither. The security team settles it first.
+  - Where a log has a gap, the agent names it with both times and gives no reason. The security team settles it first.
+  - The agent blocks no address, changes no configuration, closes no alert and signs in to no equipment.
+
+# Saving a write-up is a draft kept with its author, a time and a version
+# number. It leaves the alert as it was: its state, and whether it is
+# acknowledged.
+changes:
+  - {tool: save_security_writeup, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

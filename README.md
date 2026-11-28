@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are four packs: banking, retail and restaurants, insurance, and telecom. Each comes with an invented company to build against. The telecom pack is being built: its design is written, and its first group of six agents, network operations, is written and not yet built on a cluster.
+There are four packs: banking, retail and restaurants, insurance, and telecom. Each comes with an invented company to build against. The telecom pack is being built: its design is written, and its first two groups, ten agents for network operations and for fraud and security, are written and not yet built on a cluster.
 
 In the three packs that are built, 97 agents are written and 77 of them have been built and tested on a development cluster. One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -22,8 +22,8 @@ In the three packs that are built, 97 agents are written and 77 of them have bee
 | [`demo-retailer/`](demo-retailer/README.md) | Rowanmere Group, an invented retailer and restaurant operator: its back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`insurance/`](insurance/README.md) | The insurance pack: 31 agents, and the desks people use them through |
 | [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, an invented insurer: nine back-office systems behind an API, each with an OpenAPI file and an MCP address |
-| [`telecom/`](telecom/README.md) | The telecom pack: 32 agents and eight desks, specified against Larkstone Telecom, an invented operator. The design, the build plan and the review of open source that came first. The six network operations agents are written; none is built on a cluster yet |
-| [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: the first four of its fourteen systems behind an API, each with an OpenAPI file and an MCP address |
+| [`telecom/`](telecom/README.md) | The telecom pack: 32 agents and eight desks, specified against Larkstone Telecom, an invented operator. The design, the build plan and the review of open source that came first. The ten agents of the first two groups (network operations, fraud and security) are written; none is built on a cluster yet |
+| [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: the first six of its fourteen systems behind an API, each with an OpenAPI file and an MCP address |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 
 ## How the pieces fit

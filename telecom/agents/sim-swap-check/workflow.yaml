@@ -1,0 +1,32 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a new SIM swap request can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: SIM Swap Check (automation)
+wraps: sim-swap-check
+summary: A run checks one SIM swap request against the identity procedure, saves the check as a draft and returns it for the member of staff who decides the swap, at the fraud desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: sim-swap-request    # the operator's arrival: POST /admin/simulate/sim-swap-request adds a request that waits for a decision
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: SIM swap request, kind: text, required: true, example: SWP-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: sim-swap-check
+    tier: reasoning
+    message: "Check SIM swap request {{request_id}} against the identity procedure."
+  # No approval step and no tool step. Nothing in a run decides a swap: the decision
+  # (decide_sim_swap) belongs to a named member of staff and is given to no agent and to no workflow.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (SWP-1701 to SWP-1708). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a SIM swap request, and the status of the request is still received, with no decision on it.
+  - Started once with SWP-1799. The result is the two sentences of the test, and nothing is saved.
+  - The look-up of the last SIM change runs inside the work step without waiting for a person, and leaves no record behind on the operator.
+  - The workflow has one step. It has no approval step and no step that calls a tool, and no run changes the status of a request.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/sim-swap-request on the operator starts one run for the request that arrived (SWP-1721 is the first). Record what started, when, and the run it made.
