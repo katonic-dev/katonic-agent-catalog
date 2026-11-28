@@ -1,0 +1,103 @@
+# Underwriting Referral Memo, Code step 2: check the two reads, cut the precedents to those the forcing rules and the
+# guidelines find, and print the question the model answers. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+GRADES = ("assistant_underwriter", "underwriter", "senior_underwriter", "head_of_underwriting")
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _words(value):
+    """A code of the system in plain words: yes and no for true and false, and no underscore."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value).replace("_", " ")
+
+
+def searched_rules(referral):
+    """The rule ids the precedents are found by: each referral rule that forces the referral, and each guideline the
+    risk is outside. None where the system says no referral is needed."""
+    check = referral["authority_check"]
+    if not check["referral_needed"]:
+        return []
+    return list(check["forced_by"]) + [o["rule_id"] for o in referral.get("outside_guidelines") or []]
+
+
+def found_precedents(referral, search):
+    """The cut of the search: the precedents of the referral's class that were forced by one of the searched rules or were
+    outside one of them. This is the test the system's own filter by rule id makes, once for every rule."""
+    rules = searched_rules(referral)
+    return [p for p in search.get("items") or []
+            if [r for r in rules if r in (p.get("forced_by") or []) or r in (p.get("outside_guidelines") or [])]]
+
+
+def other_class(referral, precedent):
+    """True where both records give a construction class and the two differ. Such a precedent is not alike, and the
+    model is not asked about it."""
+    mine, theirs = (referral.get("risk") or {}).get("construction_class"), precedent.get("construction_class")
+    return bool(mine and theirs and mine != theirs)
+
+
+def sources(referral):
+    """The parts of the referral that hold words, by name. A fact of this risk is quoted from one of them."""
+    out = {k: str(v) for k, v in (referral.get("risk") or {}).items() if isinstance(v, str) and v}
+    terms = referral.get("proposed_terms") or {}
+    if terms.get("conditions"):
+        out["conditions"] = str(terms["conditions"])
+    if referral.get("underwriter_note"):
+        out["underwriter_note"] = str(referral["underwriter_note"])
+    for o in referral.get("outside_guidelines") or []:
+        out["note_on_%s" % o["rule_id"]] = str(o.get("note", ""))
+    return out
+
+
+def prepare(referral, search, asked_for=""):
+    """Check the two reads, then build what the model is given: this risk, and each precedent it must judge. It is not
+    given the authority check: it judges none of it."""
+    referral, search = _loaded(referral), _loaded(search)
+    if not isinstance(referral, dict) or not referral.get("referral_id"):
+        if asked_for:
+            raise SystemExit("The underwriting system holds no referral with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The referral was not read. %s" % NOTHING)
+    referral_id = referral["referral_id"]
+    if asked_for and referral_id != asked_for:
+        raise SystemExit("The message names %s and the referral that was read is %s. %s" % (asked_for, referral_id, NOTHING))
+    check = referral.get("authority_check")
+    rules = check.get("rules") if isinstance(check, dict) else None
+    faults = []
+    if not isinstance(rules, list) or not rules or [r for r in rules if not r.get("rule_id") or not isinstance(r.get("applies"), bool) or not r.get("sentence")]:
+        faults.append("the authority check has no rows, or a row with no yes or no and no sentence")
+    elif check.get("forced_by") != [r["rule_id"] for r in rules if r["applies"]] or check.get("referral_needed") is not bool(check.get("forced_by")):
+        faults.append("the authority check names forcing rules that are not the rows that apply")
+    elif (check.get("refer_to_grade") in GRADES) is not check["referral_needed"] or (not check["referral_needed"] and check.get("refer_to_grade")):
+        faults.append("the authority check gives no grade for a referral that is needed, or a grade for one that is not")
+    elif not check.get("sentence") or not isinstance(check.get("discount_percent"), (int, float)):
+        faults.append("the authority check has no closing sentence or no discount")
+    if faults:
+        raise SystemExit("The read of referral %s does not hold together: %s. No precedent was judged. %s" % (referral_id, "; ".join(faults), NOTHING))
+    items = search.get("items") if isinstance(search, dict) else None
+    ids = [p.get("precedent_id") for p in items] if isinstance(items, list) else None
+    if ids is None or search.get("class_of_business") != referral.get("class_of_business") or search.get("rule_id") or search.get("searched_for") \
+            or [p for p in items if p.get("class_of_business") != referral.get("class_of_business")] or len(ids) != len(set(ids)) or not all(ids):
+        raise SystemExit("The search of earlier referred risks for referral %s is not a search of its class of business alone (%s). "
+                         "No precedent was judged. %s" % (referral_id, _words(referral.get("class_of_business")), NOTHING))
+    terms = dict(referral.get("proposed_terms") or {}, discount_percent_worked_out_by_the_system=check["discount_percent"])
+    return {
+        "referral_id": referral_id,
+        "this_risk": {"class_of_business": _words(referral.get("class_of_business", "")), "insured": referral.get("insured", ""),
+                      "risk": referral.get("risk") or {}, "proposed_terms": terms,
+                      "outside_guidelines": referral.get("outside_guidelines") or [], "underwriter_note": referral.get("underwriter_note", "")},
+        "parts_to_quote_from": sources(referral),
+        "precedents_to_judge": [p for p in found_precedents(referral, search) if not other_class(referral, p)],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+referral = $n_get_underwriting_referral
+search = $n_search_referral_precedents
+print(json.dumps(prepare(referral, search, "$n_find_the_referral.result")), end="")

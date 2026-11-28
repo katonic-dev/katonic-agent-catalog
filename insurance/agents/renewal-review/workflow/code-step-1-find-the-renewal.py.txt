@@ -1,0 +1,18 @@
+# Renewal Review, Code step 1: the one renewal id in the message. The same text as find_renewal_id in step.py.
+import re
+
+RENEWAL_ID = r"\bRNW-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_renewal_id(message):
+    """The one renewal id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(RENEWAL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one renewal by its id, for example RNW-6702. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_renewal_id(message), end="")

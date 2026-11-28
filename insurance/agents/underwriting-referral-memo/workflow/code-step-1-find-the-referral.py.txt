@@ -1,0 +1,18 @@
+# Underwriting Referral Memo, Code step 1: the one referral id in the message. The same text as find_referral_id in step.py.
+import re
+
+REFERRAL_ID = r"\bREF-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_referral_id(message):
+    """The one referral id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REFERRAL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one referral by its id, for example REF-6601. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_referral_id(message), end="")
