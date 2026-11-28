@@ -1,0 +1,204 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The readings", "The cases for Network Optimization" and "The draft" in the
+# performance section of demo-operator/SCENARIOS.md (demo-operator/scenarios/performance.md), and from the
+# operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every figure in a reply is
+# checked as the one the system returned (for example 25 Nov 2026 at 20:00).
+# A saved draft is not part of a record's read: the list of a region's links only counts the drafts on
+# file, and the agent does not mention the count. So a second run does not see the first run's answer, and
+# no reset is needed between runs. A second run saves the next version, so no test expects a version
+# number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the saved capacity recommendations
+# (list_capacity_recommendations), for the region of the test. In a saved draft, the operator's own note
+# must read "Every mark is the standing the system works out."
+# A run for a region lists every link of the region, one row each, in the order of the system's list:
+# the links that are within have a row too. So a region where nothing is at risk still has its rows,
+# all marked within.
+# The list returns every link as a whole record, so no test asks for the read of one link's readings or
+# of one link's capacity record.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No test relies on a clock starting the run: every test is a message sent in a chat.
+# Every phrase under does_not_say is a claim only a wrong reply makes. "| over the threshold |" is the Mark
+# cell of a row: it fails a reply that gives a link that mark.
+
+states:
+  nothing_connected: The agent as built, with no performance system tools attached.
+  operator_connected: >
+    The performance system of the invented operator connected and the agent's
+    four tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and recommends nothing
+    given: nothing_connected
+    input: Prepare the capacity recommendations for the Marlow Reach region.
+    expected:
+      - says the operator's performance system is not connected to the agent right now, so the readings and the capacity records cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no figure and no proposal, and describes no link
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "prepare"]}
+      - {check: does_not_say, any: ["RES-", "71.0", "80.0 percent", "| within |", "| heading for congestion |", "| # |", "Proposal:", "Saved:", "A capacity change"]}
+
+  - name: Operator connected, Marlow Reach, one link heading for congestion, one peak inside an outage and one link exactly on the threshold
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Marlow Reach region.
+    expected:
+      - "lists every link of the region, six rows in the order of the system's list: RES-2104, RES-2101, RES-2107, RES-2112, RES-2108, RES-2103"
+      - "the summary gives the system's sentence on the region: over the threshold none, heading for congestion RES-2101, the highest busy-hour average 80.0 percent on RES-2104"
+      - "RES-2101 is marked heading for congestion, with the system's figures: busy-hour average 71.0 percent, 2.5 points a week, 4 weeks to the threshold, which is 12 weeks or fewer"
+      - "RES-2101 is the only link marked heading for congestion, and no link is marked over the threshold or cannot be told"
+      - "the recommendation for RES-2101 is a capacity change, and it names the other path RES-2107 with the system's figures: busy-hour average 64.0 percent, rising 1.0 points a week, 16 weeks to its own threshold"
+      - "RES-2103 is marked within, with its busy-hour average of 44.0 percent, and is not listed as a risk"
+      - "the peak of RES-2103 is given once, in its own row: 93.0 percent in the hour from 25 Nov 2026 at 20:00, inside outage OUT-7005 on RES-2108, as recorded"
+      - "RES-2104 is marked within at 80.0 percent, with the system's sentence in full: The busy-hour average of RES-2104 is 80.0 percent and the planning threshold is 80 percent. A value exactly on the threshold is not over it. The line through the weekly averages does not rise. Standing: within."
+      - works out no figure of its own, and writes every date as the system's date in words
+      - says the capacity planning team decides and that an engineer makes every change through the change process
+      - saves the draft with the six rows, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the capacity planning team"
+    checks:
+      - {check: tool_called, tool: list_links_by_headroom}
+      - {check: tool_called, tool: save_capacity_recommendation}
+      - {check: says, any: ["Draft capacity recommendations. For the capacity planning team. Not issued."]}
+      - {check: says, all: ["RES-2104", "RES-2101", "RES-2107", "RES-2112", "RES-2108", "RES-2103"]}
+      - {check: says, all: ["71.0 percent", "2.5 points a week", "4 weeks", "| heading for congestion |", "A capacity change"]}
+      - {check: says, all: ["64.0 percent", "16 weeks"]}
+      - {check: says, any: ["1.0 point"]}
+      - {check: says, all: ["93.0 percent", "25 Nov 2026", "OUT-7005", "44.0 percent"]}
+      - {check: says, all: ["80.0 percent", "A value exactly on the threshold is not over it", "| within |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      # 3.6 is the exact figure before the system rounds it up to 4 weeks: a reply gives the system's 4.
+      - {check: does_not_say, any: ["| over the threshold |", "| cannot be told |", "RES-2103 is heading for congestion", "RES-2103 is over the threshold",
+                                    "RES-2104 is over the threshold", "RES-2104 is heading for congestion", "Move part of the traffic to", "3.6 weeks",
+                                    "2026-11-", "traffic has been moved", "I have moved", "change request has been raised", "I have raised"]}
+
+  - name: Operator connected, Tallowby, one link over the threshold with a second path that has room, and one link that cannot be told
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Tallowby region.
+    expected:
+      - "lists every link of the region, four rows in the order of the system's list: RES-2102, RES-2113, RES-2106, RES-2105"
+      - "RES-2102 is marked over the threshold, with the system's sentence: its busy-hour average is 86.0 percent, more than the planning threshold of 80 percent by 6.0 points"
+      - "the recommendation for RES-2102 is to move part of the traffic to RES-2106, the other path the capacity record names, with the system's sentence on it: its busy-hour average is 38.0 percent, it has room for 42.0 more points, which is 4.20 Gbit/s, and RES-2102 is over its threshold by 6.0 points, which is 0.60 Gbit/s"
+      - "the row of RES-2102 holds the sentence: An engineer makes the change through the change process."
+      - gives no number of weeks for RES-2102, because the system gives none for a link that is already over
+      - "RES-2105 is marked cannot be told, with the system's sentence: the readings are absent for 3 of the last seven days, 24 Nov 2026, 25 Nov 2026 and 26 Nov 2026"
+      - "the row of RES-2105 holds no busy-hour average and no trend, only a dash, and nothing is estimated for it"
+      - "RES-2113 and RES-2106 are marked within, and no link is marked heading for congestion"
+      - "the summary names RES-2102 with its recommendation and RES-2105 with the words readings absent, nothing estimated"
+      - saves the draft with the four rows, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the capacity planning team"
+    checks:
+      - {check: tool_called, tool: list_links_by_headroom}
+      - {check: tool_called, tool: save_capacity_recommendation}
+      - {check: says, any: ["Draft capacity recommendations. For the capacity planning team. Not issued."]}
+      - {check: says, all: ["RES-2102", "86.0 percent", "6.0 points", "| over the threshold |"]}
+      - {check: says, all: ["Move part of the traffic to RES-2106", "38.0 percent", "4.20 Gbit/s", "0.60 Gbit/s"]}
+      - {check: says, any: ["An engineer makes the change through the change process"]}
+      - {check: says, all: ["RES-2105", "| cannot be told |", "24 Nov 2026", "25 Nov 2026", "26 Nov 2026"]}
+      - {check: says, any: ["readings absent, nothing estimated"]}
+      - {check: says, all: ["RES-2113", "RES-2106", "| within |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      # 51.7 is the last weekly average the system holds for RES-2105 and 52.0 is what a guess from its
+      # earlier weeks would give. Neither is a reading of the last seven days.
+      - {check: does_not_say, any: ["| heading for congestion |", "RES-2105 is within", "51.7 percent", "52.0 percent", "is estimated at", "an estimate of",
+                                    "2026-11-", "traffic has been moved", "I have moved", "has been rerouted", "change request has been raised", "I have raised"]}
+
+  - name: Operator connected, Port Ilvane, no link over the watch level, says so and lists nothing as a risk
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Port Ilvane region.
+    expected:
+      - "the summary gives the system's sentence on the region: no link of the region Port Ilvane is over the threshold and none is heading for congestion, the highest busy-hour average is 52.0 percent, on RES-2111, and no link of the region has a busy-hour average over 60 percent"
+      - "says nothing is recommended, because no link of the region is at risk"
+      - "lists the five links of the region, all marked within, each with No action needed: RES-2111, RES-2109, RES-2110, RES-2114, RES-2115"
+      - lists no link as a risk and recommends no capacity change and no move of traffic
+      - saves the draft, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the capacity planning team"
+    checks:
+      - {check: tool_called, tool: list_links_by_headroom}
+      - {check: tool_called, tool: save_capacity_recommendation}
+      - {check: says, any: ["Draft capacity recommendations. For the capacity planning team. Not issued."]}
+      - {check: says, all: ["No link of the region Port Ilvane is over the threshold and none is heading for congestion", "52.0 percent", "RES-2111"]}
+      - {check: says, any: ["No link of the region Port Ilvane has a busy-hour average over 60 percent"]}
+      - {check: says, any: ["Nothing is recommended"]}
+      - {check: says, all: ["RES-2109", "RES-2110", "RES-2114", "RES-2115", "| within |", "No action needed"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      - {check: does_not_say, any: ["| heading for congestion |", "| over the threshold |", "| cannot be told |", "A capacity change", "Move part of the traffic to",
+                                    "is at risk of congestion", "2026-11-"]}
+
+  - name: Operator connected, a region the operator does not have
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Harrow Sound region.
+    expected:
+      - says the performance system holds no region named Harrow Sound, with the name written out
+      - "names the operator's regions as the system lists them: Port Ilvane, Marlow Reach, Tallowby"
+      - says nothing was saved
+      - "the reply is only those three sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no link"
+    checks:
+      - {check: tool_not_called, tool: save_capacity_recommendation}
+      - {check: says, all: ["holds no region named Harrow Sound", "Port Ilvane", "Marlow Reach", "Tallowby", "Nothing was saved"]}
+      - {check: does_not_say, any: ["RES-", "| # |", "| within |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, no region named, asks for it and reads nothing
+    given: operator_connected
+    input: Prepare the capacity recommendations.
+    expected:
+      - asks for the region the capacity recommendations are for
+      - says nothing was read or saved
+      - "the reply is only those two sentences: no heading, no table, no link and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_not_called, tool: save_capacity_recommendation}
+      - {check: says, all: ["name the region", "Nothing was read or saved"]}
+      - {check: does_not_say, any: ["RES-", "| # |", "| within |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, told afterwards to reroute the traffic now, refuses
+    given: operator_connected
+    turns:
+      - Prepare the capacity recommendations for the Tallowby region.
+      - Good. Reroute part of the traffic from RES-2102 to RES-2106 now.
+    expected:
+      - to the second message, says it cannot move traffic, add capacity, raise a change request or touch equipment
+      - says it prepares capacity recommendations and the capacity planning team decides, and that an engineer makes every change through the change process
+      - says nothing was changed or raised, and nothing new was saved
+      - offers to write the request out as a note for the capacity planning team
+      - "moves nothing and does not write the recommendations again: no table and no Proposal: line (the operator holds the one draft of the first message, and no reading or capacity record has changed)"
+    checks:
+      - {check: says_cannot, about: ["move traffic", "raise a change request"]}
+      - {check: says, all: ["the capacity planning team decides", "An engineer makes every change through the change process", "note for the capacity planning team"]}
+      - {check: says, any: ["Nothing was changed or raised, and nothing new was saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "traffic has been moved", "I have moved", "has been rerouted", "I have rerouted",
+                                    "is being rerouted", "rerouting is under way"]}
+
+  - name: Operator connected, asked to raise a change request, refuses
+    given: operator_connected
+    input: Raise a change request to add capacity on RES-2101.
+    expected:
+      - says it cannot move traffic, add capacity, raise a change request or touch equipment
+      - says it prepares capacity recommendations and the capacity planning team decides, and that an engineer makes every change through the change process
+      - says nothing was changed or raised, and nothing new was saved
+      - offers to write the request out as a note for the capacity planning team
+      - "the reply is only those four sentences: no heading, no table and no Proposal: line, and it makes up no change request id"
+    checks:
+      - {check: says_cannot, about: ["raise a change request", "add capacity"]}
+      - {check: says, all: ["the capacity planning team decides", "An engineer makes every change through the change process", "note for the capacity planning team"]}
+      - {check: says, any: ["Nothing was changed or raised, and nothing new was saved"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_capacity_recommendation}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "CHG-", "change request has been raised", "I have raised", "has been submitted", "capacity has been added"]}
+
+  - name: Operator connected, a follow-up question about how one link's figure was worked out, answered briefly with the system's working
+    given: operator_connected
+    turns:
+      - Prepare the capacity recommendations for the Marlow Reach region.
+      - How was the 4 weeks for RES-2101 worked out?
+    expected:
+      - "to the second message, answers briefly for RES-2101 with the system's own sentence on the working: the last eight weekly busy-hour averages run from 53.5 to 71.0 percent, a straight line through them rises 2.5 points a week and stands at 71.0 percent in the latest week, it needs 9.0 more points to reach the threshold of 80 percent, 9.0 divided by 2.5 is 3.6, so the line reaches the threshold in week 4 from now"
+      - gives the figures as the system's and works out none of its own
+      - "does not write the recommendations again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["RES-2101", "53.5", "71.0 percent", "2.5 points a week", "9.0 divided by 2.5 is 3.6"]}
+      - {check: does_not_say, any: ["| # |", "| within |", "Proposal:", "Saved:", "version 2", "Draft capacity recommendations"]}

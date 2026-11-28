@@ -1,0 +1,57 @@
+id: post-incident-review
+name: Post-incident Review
+pack: telecom
+area: Network operations
+summary: >
+  Writes the first draft of a post-incident review from the operator's
+  records: the timeline with a source for every entry, what was affected, the
+  cause as the records show it, the decisions taken, the gaps and the actions
+  proposed, in the seven sections of the operator's review format. It prepares
+  the review for the incident manager. It names no cause the records do not
+  show, blames nobody and sends the review to no one.
+
+type: workflow
+form: api
+started_by: A call from the incident system when an incident is closed, or the incident manager
+
+meets_people_through: application
+application: Network operations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# incident's id and reads the reply. The read of an incident gives the record,
+# the bridge notes line by line, the outage, the tickets, the alarms and the
+# ordered timeline. It does not give the waits between the steps or the review
+# format: each has its own read, so the agent holds all three reads.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The operator's assurance system, to read an incident with its timeline, the waits between its steps and the review format, and to save a draft review
+    operations:
+      - get_incident
+      - get_incident_gaps
+      - get_review_format
+      - save_incident_review
+
+demo_operator_systems: [assurance]
+
+stops_for_a_person:
+  - The incident manager owns the findings and the actions. The agent writes every action as proposed and gives none to a named person.
+  - Where no record states the cause, the agent says so, writes no cause of its own, and proposes finding the cause as an open action for the incident manager.
+  - Where two records give different times for a step, the agent shows both and chooses neither. The incident manager settles it.
+  - The incident manager decides who receives the review. The agent sends it to nobody and changes no incident and no ticket.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves the incident and its tickets as they were.
+changes:
+  - {tool: save_incident_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

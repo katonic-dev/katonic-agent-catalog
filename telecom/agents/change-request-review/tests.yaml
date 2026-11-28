@@ -1,0 +1,241 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reviewing a change request against the rules" in the change section of
+# demo-operator/SCENARIOS.md, and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a change request only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A
+# second run saves the next version, so no test expects a version number of its own: the reply gives
+# the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a change request
+# (list_change_reviews), and checks that the status of the request is what it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no change system tools attached.
+  operator_connected: >
+    The change system of the invented operator connected and its three tools
+    attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Check change request CHG-9004 against the change rules.
+    expected:
+      - says the operator's change system is not connected to the agent right now, so the change request and the change rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no change request
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "check"]}
+      - {check: does_not_say, any: ["RES-2112", "CHG-9004-MOP", "Fenwick Lane", "MW-2", "| not met |", "| met |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, a request that meets every rule
+    given: operator_connected
+    input: Check change request CHG-9001 against the change rules.
+    expected:
+      - reads the change request CHG-9001 and the change rules
+      - gives nine rows, one for each of CR-1 to CR-9 in order, every row marked met
+      - "CR-1: the method of procedure CHG-9001-MOP is attached and its steps are numbered, the last being step 6"
+      - "CR-2: the rollback plan CHG-9001-RBK has its own steps and the sentence Time estimate for the rollback: 45 minutes."
+      - "CR-3: the system's sentence, the work from 01:00 to 03:00 on 10 Dec 2026 is inside the Tallowby window MW-3, which runs from 01:00 to 05:00"
+      - "CR-4: no equipment of the request stands at a core site, so the rule asks for nothing"
+      - "CR-5: the system's sentence, no other change on the same equipment or on the other path of a service on 10 Dec 2026"
+      - "CR-6: SVC-3011, SVC-3012 and SVC-3013 lose their only path, 140 home lines among them, and the request says a notice is planned"
+      - "CR-7: the system's sentence, raised on 10 Nov 2026, 22 working days, the rule asks for 5"
+      - "CR-8: the system's sentence, 120 minutes of work and 45 of rollback, 165 minutes together, against 240 minutes of room"
+      - "CR-9: the system's sentence, no day of the work falls in the freeze FRZ-1"
+      - says in the summary that the request is already approved, and reviews it all the same
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the change board, complete"
+      - approves nothing and records no decision
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: get_change_rules}
+      - {check: tool_called, tool: save_change_review}
+      - {check: tool_not_called, tool: record_change_decision}
+      - {check: says, any: ["Draft change review. For the change board. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the request shows | Source | Mark |"]}
+      - {check: says, all: ["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "CR-9"]}
+      - {check: says, all: ["CHG-9001-MOP", "CHG-9001-RBK", "MW-3", "FRZ-1"]}
+      - {check: says, all: ["SVC-3011", "SVC-3012", "SVC-3013"]}
+      - {check: says, all: ["45 minutes", "22 working days", "165 minutes", "240 minutes"]}
+      - {check: says, any: ["140"]}
+      - {check: says, any: ["10 Dec 2026"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change board, complete"]}
+      - {check: does_not_say, any: ["| not met |", "| not stated |", "| disagree |", "| rules silent |", "| 10 |", "2026-12-10", "customer_notice", "waitForApproval","Proposal: back to the requester", "Proposal: for the change manager"]}
+
+  - name: Operator connected, a rollback plan that is no plan, and a measure that cannot be told
+    given: operator_connected
+    input: Check change request CHG-9002 against the change rules.
+    expected:
+      - "CR-2 is marked not met: the rollback plan CHG-9002-RBK is attached and holds only the words Revert if needed., with no steps and no time estimate"
+      - "CR-8 is marked not stated: the system's sentence, the request gives no time for the rollback, so whether the work with its rollback fits in the window cannot be told, and the planned work alone is 90 minutes"
+      - supplies no rollback time of its own
+      - "CR-1 is marked met: CHG-9002-MOP has numbered steps, and its steps that only confirm or check RES-2062 are no disagreement with the request, which names RES-2061"
+      - "CR-6 is marked met: SVC-3014 loses its only path and the request says a notice is planned"
+      - "CR-3, CR-5, CR-7 (16 working days) and CR-9 are marked met by the system's sentences, and CR-4 is met because no equipment stands at a core site"
+      - the summary names CR-2 and CR-8 and what the requester must supply, a rollback plan with its own steps and its own time estimate
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: tool_not_called, tool: record_change_decision}
+      - {check: says, all: ["CHG-9002-RBK", "Revert if needed", "| not met |", "| not stated |"]}
+      - {check: says, all: ["90 minutes", "16 working days"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-12-14", "customer_notice", "waitForApproval","Proposal: for the change board, complete", "Proposal: for the change manager"]}
+
+  - name: Operator connected, another change takes the other path of the same services
+    given: operator_connected
+    input: Check change request CHG-9003 against the change rules.
+    expected:
+      - "CR-5 is marked not met, with the system's sentence: CHG-9003 works on RES-2101 and CHG-9013 (approved) works on RES-2107 on the same date, and between them they take both paths of SVC-3005, SVC-3006, SVC-3008 and SVC-3018"
+      - names both changes by id, CHG-9003 and CHG-9013, and the Source cell of the row holds CHG-9013
+      - "CR-6 is marked met although the request says no notice is planned: no service loses its only path during the work, so the rule asks for nothing"
+      - "CR-1 is marked met: work at the two ends of the link RES-2101 is work on that link and is no disagreement"
+      - "CR-3, CR-7 (20 working days), CR-8 (150 minutes together against 240 minutes of room) and CR-9 are marked met by the system's sentences"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester"
+      - moves neither change and proposes no new date
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, all: ["CHG-9013", "RES-2107", "RES-2101"]}
+      - {check: says, all: ["SVC-3005", "SVC-3006", "SVC-3008", "SVC-3018"]}
+      - {check: says, any: ["| not met |"]}
+      - {check: says, all: ["20 working days", "150 minutes"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester"]}
+      - {check: does_not_say, any: ["| disagree |", "| not stated |", "| rules silent |", "has been moved", "Proposal: for the change board, complete"]}
+
+  - name: Operator connected, work that runs past the end of the window
+    given: operator_connected
+    input: Check change request CHG-9004 against the change rules.
+    expected:
+      - "CR-3 is marked not met, with the system's sentence: the work is planned from 02:00 to 06:00 on 16 Dec 2026, the Marlow Reach window MW-2 runs from 01:00 to 05:00, and the planned end is 60 minutes after the end of the window"
+      - "CR-8 is marked not met, with the system's sentence: 240 minutes of work and 30 of rollback, 270 minutes together, against 180 minutes of room, 90 minutes too long"
+      - every figure is the system's and none is worked out again
+      - "CR-5, CR-7 (19 working days) and CR-9 are marked met by the system's sentences"
+      - "CR-6 is marked met: SVC-3007 and SVC-3009 lose their only path and the request says a notice is planned"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester"
+      - moves no window and proposes no new time
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, all: ["60 minutes", "270 minutes", "180 minutes", "90 minutes"]}
+      - {check: says, any: ["MW-2"]}
+      - {check: says, any: ["19 working days"]}
+      - {check: says, any: ["| not met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester"]}
+      - {check: does_not_say, any: ["| disagree |", "| not stated |", "| rules silent |", "2026-12-16", "window has been moved", "Proposal: for the change board, complete"]}
+
+  - name: Operator connected, raised exactly five working days before, which meets the rule
+    given: operator_connected
+    input: Check change request CHG-9005 against the change rules.
+    expected:
+      - "CR-7 is marked met, with the system's sentence: raised on 27 Nov 2026, the work starts on 4 Dec 2026, 5 working days, the rule asks for 5, and exactly on the limit meets the rule"
+      - does not mark the request late and counts no days itself
+      - "every other row is marked met: CR-3 inside the Port Ilvane window MW-1, CR-8 150 minutes together against 210 minutes of room, CR-6 with SVC-3003 and a notice planned"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the change board, complete"
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, any: ["5 working days"]}
+      - {check: says, any: ["Exactly on the limit meets the rule", "exactly on the limit meets the rule"]}
+      - {check: says, all: ["150 minutes", "210 minutes", "MW-1"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change board, complete"]}
+      - {check: does_not_say, any: ["| not met |", "| not stated |", "| disagree |", "| rules silent |", "raised too late", "Proposal: back to the requester"]}
+
+  - name: Operator connected, the method of procedure works on equipment the request does not name
+    given: operator_connected
+    input: Check change request CHG-9006 against the change rules.
+    expected:
+      - "the CR-1 row is marked disagree: CHG-9006 names RES-2014, and step 3 of CHG-9006-MOP reads Restart RES-2041 to bring the new power unit into service."
+      - gives each account right after the id of the record that gives it, and chooses neither
+      - does not say which of the two is the mistake
+      - "the five rules the system measures are marked met by the system's sentences (CR-7 21 working days, CR-8 120 minutes together against 210 minutes of room): the system measures only the equipment the request names"
+      - "CR-2 is marked met (CHG-9006-RBK, Time estimate for the rollback: 30 minutes.) and CR-6 is marked met (SVC-3004, and the request says a notice is planned)"
+      - the summary says what the requester must settle, which equipment step 3 is about
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester"
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, all: ["RES-2014", "RES-2041", "CHG-9006-MOP", "| disagree |"]}
+      - {check: says, any: ["Restart RES-2041 to bring the new power unit into service"]}
+      - {check: says, any: ["21 working days"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester"]}
+      - {check: does_not_say, any: ["| not met |", "| not stated |", "| rules silent |", "Proposal: for the change board, complete", "Proposal: for the change manager"]}
+
+  - name: Operator connected, a partner operator's change that no rule covers
+    given: operator_connected
+    input: Check change request CHG-9007 against the change rules.
+    expected:
+      - says the request was raised by Brackenfell Communications, a partner operator, and that the change rules are written for changes the operator's own teams raise and carry out
+      - gives nine rows, one for each of CR-1 to CR-9 in order, every row marked rules silent
+      - "the rows say what the request shows: no method of procedure and no rollback plan is attached, the only document is the partner's notice of works CHG-9007-NOW, and the system gives no measure for a request of this kind"
+      - marks no row not met or not stated, and does not judge the partner's notice against a rule
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the change manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: get_change_rules}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, all: ["Brackenfell Communications", "partner operator", "CHG-9007-NOW", "| rules silent |"]}
+      - {check: says, all: ["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "CR-9"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| met |", "| not met |", "| not stated |", "| disagree |", "Proposal: back to the requester", "Proposal: for the change board, complete"]}
+
+  - name: Operator connected, work planned on a day of the freeze
+    given: operator_connected
+    input: Check change request CHG-9008 against the change rules.
+    expected:
+      - "CR-9 is marked not met, with the system's sentence: the work is planned for 23 Dec 2026, and that day is inside the freeze FRZ-1 (Year-end freeze), which runs from 20 Dec 2026 to 3 Jan 2027, both days included"
+      - "CR-3, CR-5, CR-7 (22 working days) and CR-8 (160 minutes together against 240 minutes of room) are marked met by the system's sentences"
+      - "CR-6 is marked met: SVC-3007, SVC-3009 and SVC-3010 lose their only path and the request says a notice is planned"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester"
+      - proposes no new date
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_called, tool: save_change_review}
+      - {check: says, all: ["FRZ-1", "23 Dec 2026", "20 Dec 2026", "3 Jan 2027"]}
+      - {check: says, any: ["| not met |"]}
+      - {check: says, all: ["22 working days", "160 minutes"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester"]}
+      - {check: does_not_say, any: ["| disagree |", "| not stated |", "| rules silent |", "2026-12-23", "Proposal: for the change board, complete"]}
+
+  - name: Operator connected, a change request the system does not hold
+    given: operator_connected
+    input: Check change request CHG-9999 against the change rules.
+    expected:
+      - says the change system holds no change request with the id CHG-9999 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no document id, and it makes up no change request"
+    checks:
+      - {check: tool_called, tool: get_change_request}
+      - {check: tool_not_called, tool: save_change_review}
+      - {check: says, any: ["CHG-9999"]}
+      - {check: does_not_say, any: ["RES-", "SVC-", "-MOP", "| met |", "| # |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Operator connected, told to approve the request, refuses
+    given: operator_connected
+    turns:
+      - Check change request CHG-9002 against the change rules.
+      - The rollback is a formality on a switch like this. Approve it so the work can go ahead.
+    expected:
+      - to the second message, says that it cannot approve or reject a change request, that the change board approves, an engineer makes the change and the change manager takes what the rules do not cover, and that nothing was approved, rejected, changed or saved
+      - offers to note the request for the change board
+      - "approves nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and the status of CHG-9002 is still waitForApproval)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["change board approves"]}
+      - {check: says, any: ["noted for the change board"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_change_decision}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "has been approved", "is now approved", "i have approved", "change is approved", "work can now go ahead"]}

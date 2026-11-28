@@ -51,9 +51,9 @@ Every aggregation router has one link to each core router. Saltmarsh Lane is rea
 |---|---|---|---|---|---|
 | SVC-3001 | business site-to-site connection | CUS-1127 Garnock Marine Supplies | CTR-4811 | - | RES-2012, RES-2114, RES-2011, RES-2109, RES-2001 |
 | SVC-3002 | business internet access | CUS-1128 Ilvane Cold Stores | CTR-4812 | - | the same, with a second way in to RES-2011 by RES-2116 |
-| SVC-3003 | mobile cell coverage | - | - | 1840 mobile | RES-2013, RES-2012, RES-2114, RES-2011, RES-2109, RES-2001 |
+| SVC-3003 | mobile cell coverage | - | - | 1,840 mobile | RES-2013, RES-2012, RES-2114, RES-2011, RES-2109, RES-2001 |
 | SVC-3004 | block of home broadband lines | - | - | 96 home | RES-2014, RES-2115, RES-2012, RES-2114, RES-2011, RES-2109, RES-2001 |
-| SVC-3005 | mobile cell coverage | - | - | 2260 mobile | RES-2042, RES-2041, RES-2104, RES-2021, RES-2101, RES-2001 |
+| SVC-3005 | mobile cell coverage | - | - | 2,260 mobile | RES-2042, RES-2041, RES-2104, RES-2021, RES-2101, RES-2001 |
 | SVC-3006 | business internet access | CUS-1129 Kestrel Print Works | CTR-4813 | - | RES-2041, RES-2104, RES-2021, RES-2101, RES-2001 |
 | SVC-3007 | block of home broadband lines | - | - | 212 home | RES-2044, RES-2043, RES-2112, RES-2022, RES-2103, RES-2003 |
 | SVC-3008 | business site-to-site connection | CUS-1130 Marlow Reach Dairy Cooperative | CTR-4814 | - | RES-2021, RES-2101, RES-2001 |
@@ -62,7 +62,7 @@ Every aggregation router has one link to each core router. Saltmarsh Lane is rea
 | SVC-3011 | business internet access | CUS-1133 Orchard Road Surgery | CTR-4816 | - | RES-2063, RES-2113, RES-2051, RES-2102, RES-2001 |
 | SVC-3012 | business internet access | CUS-1134 Tallowby Seed Merchants | CTR-4817 | - | RES-2063, RES-2113, RES-2051, RES-2102, RES-2001 |
 | SVC-3013 | block of home broadband lines | - | - | 140 home | RES-2063, RES-2113, RES-2051, RES-2102, RES-2001 |
-| SVC-3014 | mobile cell coverage | - | - | 1480 mobile | RES-2062, RES-2061, RES-2105, RES-2051, RES-2102, RES-2001 |
+| SVC-3014 | mobile cell coverage | - | - | 1,480 mobile | RES-2062, RES-2061, RES-2105, RES-2051, RES-2102, RES-2001 |
 | SVC-3015 | business site-to-site connection | CUS-1135 Downland Freight | CTR-4818 | - | RES-2061, RES-2105, RES-2051, RES-2102, RES-2001, with a second way in to RES-2051 by RES-2117 |
 | SVC-3016 | business internet access | CUS-1136 Quayside Chambers | CTR-4819 | - | RES-2011, RES-2109, RES-2001 |
 | SVC-3017 | business internet access | CUS-1137 Tallowby Agricultural College | none held | - | RES-2051, RES-2102, RES-2001 |
@@ -74,10 +74,10 @@ Every aggregation router has one link to each core router. Saltmarsh Lane is rea
 
 | Equipment or link | Right answer |
 |---|---|
-| RES-2114 (link to Lantern Wharf) | Four services rest on it. SVC-3001, SVC-3003 and SVC-3004 have no second path. SVC-3002 has a second path through RES-2116. Two business customers: CUS-1127 Garnock Marine Supplies and CUS-1128 Ilvane Cold Stores. 96 home lines and 1840 mobile lines. Equipment that loses every way to the core: RES-2012, RES-2013, RES-2014 and the link RES-2115. Two sites lose every way to the core: SIT-111 and SIT-112. |
+| RES-2114 (link to Lantern Wharf) | Four services rest on it. SVC-3001, SVC-3003 and SVC-3004 have no second path. SVC-3002 has a second path through RES-2116. Two business customers: CUS-1127 Garnock Marine Supplies and CUS-1128 Ilvane Cold Stores. 96 home lines and 1,840 mobile lines. Equipment that loses every way to the core: RES-2012, RES-2013, RES-2014 and the link RES-2115. Two sites lose every way to the core: SIT-111 and SIT-112. |
 | RES-2044 (line terminal, Fenwick Lane) | One service, SVC-3007, with no second path. 212 home lines. No business customer. Nothing downstream. |
 | RES-2063 (line terminal, Orchard Road) | Three services, none with a second path: SVC-3011 (CUS-1133 Orchard Road Surgery), SVC-3012 (CUS-1134 Tallowby Seed Merchants) and SVC-3013 with 140 home lines. |
-| RES-2021 (aggregation router, Marlow Reach) | Four services, none with a second path: SVC-3005, SVC-3006, SVC-3008, SVC-3018. Two business customers. 64 home lines and 2260 mobile lines. Downstream: RES-2041, RES-2042, RES-2104, and the site SIT-107. |
+| RES-2021 (aggregation router, Marlow Reach) | Four services, none with a second path: SVC-3005, SVC-3006, SVC-3008, SVC-3018. Two business customers. 64 home lines and 2,260 mobile lines. Downstream: RES-2041, RES-2042, RES-2104, and the site SIT-107. |
 | RES-2101 (core North to Marlow Reach) | The same four services, each with a second path through RES-2107. No site is cut off. |
 | RES-2102 (core North to Tallowby) | Every service on it has a second path through RES-2106. |
 | RES-2117 (second way in of Downland Freight) | One service, SVC-3015, which keeps its first path through RES-2105. Losing RES-2117 cuts nothing: it takes away the second path. |

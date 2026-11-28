@@ -296,7 +296,7 @@ def dependents(d: dict, resource_id: str) -> dict:
     with_second = [s["service_id"] for s in services if s["second_path"]]
     sentence = (f"Services that rest on {resource_id}: {len(services)}. With no second path: {len(no_second)}. "
                 f"With a second path: {len(with_second)}. Services of business customers among them: {len(business)}. "
-                f"Home lines carried: {home}. Mobile lines carried: {mobile}. "
+                f"Home lines carried: {home:,}. Mobile lines carried: {mobile:,}. "
                 f"Other sites that lose every way to the core if it fails: {len(lost_sites)}"
                 + (f" ({', '.join(lost_sites)})." if lost_sites else "."))
     if not services:

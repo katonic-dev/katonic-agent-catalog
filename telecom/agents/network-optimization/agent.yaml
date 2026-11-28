@@ -1,0 +1,58 @@
+id: network-optimization
+name: Network Optimization
+pack: telecom
+area: Network operations
+summary: >
+  Each week, for one region, reads the traffic readings and the capacity
+  record of every link, says which links are over the planning threshold,
+  heading for congestion, within, or cannot be told, and recommends a capacity
+  change or a move of traffic with the system's own figures behind each. It
+  prepares the recommendations for the capacity planning team. It moves no
+  traffic and raises no change request.
+
+type: workflow
+form: scheduled
+started_by: A weekly clock, once for each region. The workflow that wraps the agent sends the result to the capacity planning team. Staff can also start a run by hand
+
+# It is not behind a desk. The workflow's result goes to the capacity planning
+# team, and a person can also ask it in a chat, which is how it is tested.
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow that wraps the agent, or a person in a chat, sends one message
+# that names a region. One read lists every link of the region as a whole
+# record, with every measure worked out, the standing, the peak and the other
+# path. The two reads of one link are for a later question about that link.
+needs:
+  - id: performance-system
+    kind: api
+    required: true
+    label: The operator's performance system, to list a region's links by headroom with every measure worked out, to read one link's readings and one link's capacity record, and to save a draft capacity recommendation
+    operations:
+      - list_links_by_headroom
+      - get_link_utilisation
+      - get_capacity_record
+      - save_capacity_recommendation
+
+demo_operator_systems: [performance]
+
+stops_for_a_person:
+  - The capacity planning team reads the recommendations and decides on each one. The agent decides nothing.
+  - An engineer makes every change through the change process. The agent moves no traffic, adds no capacity, raises no change request and touches no equipment.
+  - Where a link's readings are absent, the agent says its standing cannot be told and estimates nothing. The team decides what to do about the link.
+
+# Saving a capacity recommendation is a draft kept with its author, a time and
+# a version number. It changes no reading and no capacity record, and no
+# change request follows from it.
+changes:
+  - {tool: save_capacity_recommendation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

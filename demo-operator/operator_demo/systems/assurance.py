@@ -62,6 +62,16 @@ def _letters(text: str) -> str:
     return "".join(c for c in text.lower() if c.isalnum())
 
 
+def _n(count: int, one: str, many: str | None = None) -> str:
+    """A count with its word, in the singular for one: 1 alarm, 3 alarms, 1,840 mobile lines."""
+    return f"{count:,} {one if count == 1 else (many or one + 's')}"
+
+
+def _status_words(status: Any) -> str:
+    """A status as a person would write it in a sentence. The status field itself keeps the standard's value."""
+    return {"inprogress": "in progress"}.get(_letters(str(status)), str(status))
+
+
 def _choices_of(annotation: Any) -> list:
     if typing.get_origin(annotation) is typing.Literal:
         return list(typing.get_args(annotation))
@@ -102,7 +112,9 @@ class Finding(Loose):
     source: str = Field("", description="The id of the record the finding comes from, for example an alarm, a ticket, a change or "
                                         "a service id. Several ids are separated by commas. Leave empty when no record exists.")
     mark: MARKS_TICKET = Field(..., description="One of the seven marks. related: an alarm on the ticket's equipment, at an end of "
-                               "its link or behind it. at the same site: an alarm at the same site and of another kind. worth a look: "
+                               "its link or behind it. related also marks a service or customer the read of the ticket gives as "
+                               "affected: write its proof as what the record shows, and give the alarm, outage or ticket that "
+                               "proves it as the source. at the same site: an alarm at the same site and of another kind. worth a look: "
                                "a point the engineer should see, such as a change carried out before the first alarm. disagree: two "
                                "records that say different things. missing: something the records do not hold. checked, nothing "
                                "found: looked for and absent. not checked: the operator has no way to check it.")
@@ -307,7 +319,7 @@ def build(ctx: Ctx):
                 f"{obj['id']} (from {long_time(work['actualStartTime'])} to {long_time(work_end(work))})." if work else
                 f"No change was being carried out on {obj['id']} when {alarm['id']} was raised."),
             "repeat_sentence": (
-                f"{alarm['id']} fired {alarm['repeat_count']} times between {long_time(alarm['first_raised'])} and "
+                f"{alarm['id']} fired {alarm['repeat_count']:,} times between {long_time(alarm['first_raised'])} and "
                 f"{clock(alarm['last_raised'])}. It is one record." if alarm["repeat_count"] > 1 else f"{alarm['id']} fired once."),
         }
         if obj["@referredType"] == "Site":
@@ -456,7 +468,7 @@ def build(ctx: Ctx):
             "minutes_from_first_to_last_on_the_equipment_and_its_ends": (
                 minutes_between(close[0]["alarmRaisedTime"], close[-1]["alarmRaisedTime"]) if close else CANNOT),
             "sentence": (
-                f"The window holds {len(window_alarms)} alarms of the whole network. On {about}: {len(by_marking['on_this_resource'])}. "
+                f"The window holds {_n(len(window_alarms), 'alarm')} of the whole network. On {about}: {len(by_marking['on_this_resource'])}. "
                 f"At an end of its link: {len(by_marking['at_an_end_of_this_link'])}. Downstream: {len(by_marking['downstream'])}. "
                 f"At the same site: {len(by_marking['at_same_site'])}. Elsewhere: {len(by_marking['elsewhere'])}. "
                 + (f"The first alarm on {about} is {first['id']}, raised on {long_time(first['alarmRaisedTime'])}. " if first else
@@ -484,14 +496,14 @@ def build(ctx: Ctx):
                                "sentence": (
                                    f"{c['id']} ({c['summary']}) was carried out on {', '.join(on)} from {long_time(c['actualStartTime'])} "
                                    + (f"to {long_time(c['actualEndTime'])}. " if c["actualEndTime"] else "and has no recorded end. ")
-                                   + (f"It ended {hours} whole hours before the first alarm in the window on {about} "
+                                   + (f"It ended {_n(hours, 'whole hour')} before the first alarm in the window on {about} "
                                       f"({first['id']}, {long_time(first['alarmRaisedTime'])}). " if first else
                                       f"The window holds no alarm on {about}, so the hours before a first alarm cannot be told. "
-                                      f"It ended {hours_between(ended, created)} whole hours before the ticket was created. ")
+                                      f"It ended {_n(hours_between(ended, created), 'whole hour')} before the ticket was created. ")
                                    + "The records do not say that the change caused the fault.")})
             elif c["status"] in ("approved", "scheduled"):
                 waiting.append({**c, "on": on,
-                                "sentence": (f"{c['id']} ({c['summary']}) is {c['status']} and has not been carried out: it has no "
+                                "sentence": (f"{c['id']} ({c['summary']}) is {_status_words(c['status'])} and has not been carried out: it has no "
                                              f"actual start. It is planned for {long_time(c['plannedStartTime'])}. An approved "
                                              "change is not a change that happened.")})
         if not d().get("ch_requests"):
@@ -639,7 +651,8 @@ def build(ctx: Ctx):
                 rows.append((a["alarmClearedTime"], 0, a["id"], "alarm cleared", None, f"{a['id']} cleared: {a['specificProblem']} on {obj}."))
         for t in incident_tickets(inc):
             for n, h in enumerate(t["statusChangeHistory"]):
-                what = f"{t['id']} created with status {h['status']}." if n == 0 else f"{t['id']} set to {h['status']}."
+                what = (f"{t['id']} created with status {_status_words(h['status'])}." if n == 0
+                        else f"{t['id']} set to {_status_words(h['status'])}.")
                 rows.append((h["changeDate"], 1, t["id"], "ticket status", None, f"{what} {h['changeReason']}"))
         for line in note_lines(inc):
             rows.append((line["time"], 2, line["id"], "bridge note", line["role"], line["text"]))
@@ -660,7 +673,7 @@ def build(ctx: Ctx):
             apart = abs(minutes_between(by_incident, by_outage))
             return {"accounts": accounts, "records_agree": False, "minutes_apart": apart,
                     "sentence": (f"Two records give different restore times. {inc['id']} says {clock(by_incident)}. {outage['id']} "
-                                 f"says {clock(by_outage)}. They are {apart} minutes apart. The system does not say which is right.")}
+                                 f"says {clock(by_outage)}. They are {_n(apart, 'minute')} apart. The system does not say which is right.")}
         if not accounts:
             return {"accounts": [], "records_agree": CANNOT, "minutes_apart": CANNOT, "sentence": "No record gives a restore time."}
         return {"accounts": accounts, "records_agree": True if len(accounts) == 2 else CANNOT, "minutes_apart": 0 if len(accounts) == 2 else CANNOT,
@@ -676,7 +689,7 @@ def build(ctx: Ctx):
         opened = min(tickets, key=lambda t: (t["creationDate"], t["id"])) if tickets else None
         steps["detection"] = [{"time": opened["creationDate"], "source": opened["id"], "what": "the first ticket was created"}] if opened else []
         taken = sorted((h["changeDate"], t["id"]) for t in tickets for h in t["statusChangeHistory"] if h["status"] == "inProgress")
-        steps["first action"] = [{"time": taken[0][0], "source": taken[0][1], "what": "the first ticket was set to inProgress"}] if taken else []
+        steps["first action"] = [{"time": taken[0][0], "source": taken[0][1], "what": "the first ticket was set to in progress"}] if taken else []
         restore = restore_times(inc)
         accounts = restore["accounts"]
         steps["restore"] = accounts if restore["records_agree"] is False else accounts[-1:]
@@ -688,7 +701,7 @@ def build(ctx: Ctx):
         why_absent = {
             "first alarm": "no alarm is linked to the incident",
             "detection": "no ticket is linked to the incident",
-            "first action": "no ticket of the incident was ever set to inProgress",
+            "first action": "no ticket of the incident was ever set to in progress",
             "restore": "no record gives a restore time",
             "close": "the incident has no close time",
         }
@@ -718,7 +731,7 @@ def build(ctx: Ctx):
                 row.update({"minutes": "two accounts", "by_each_account": each, "longer_than_the_limit": None,
                             "sources": sorted({e["from_source"] for e in each} | {e["to_source"] for e in each}),
                             "sentence": f"From {a} to {b}: two records give different times for the restore. "
-                                        + " ".join(f"{e['minutes']} minutes by {e['to_source'] if len(steps[b]) > 1 else e['from_source']} "
+                                        + " ".join(f"{_n(e['minutes'], 'minute')} by {e['to_source'] if len(steps[b]) > 1 else e['from_source']} "
                                                    f"({clock(e['from_time'])} to {clock(e['to_time'])})." for e in each)
                                         + " Both are kept and neither is chosen."})
             else:
@@ -733,13 +746,13 @@ def build(ctx: Ctx):
                             "from_time": x["time"], "from_source": x["source"], "to_time": y["time"], "to_source": y["source"],
                             "sources": [x["source"], y["source"]],
                             "sentence": f"From {a} ({clock(x['time'])}, {x['source']}) to {b} ({clock(y['time'])}, {y['source']}): "
-                                        f"{minutes} minutes.{tail}"})
+                                        f"{_n(minutes, 'minute')}.{tail}"})
             rows.append(row)
         gaps = [r for r in rows if r["longer_than_the_limit"] is True]
         return {"incident_id": inc["id"], "review_limit_minutes": REVIEW_GAP_LIMIT_MINUTES, "steps": step_rows, "waits": rows,
                 "gap_count": len(gaps),
                 "sentence": (f"Waits longer than the limit of {REVIEW_GAP_LIMIT_MINUTES} minutes: "
-                             + ("; ".join(f"{g['from_step']} to {g['to_step']}, {g['minutes']} minutes" for g in gaps) + "."
+                             + ("; ".join(f"{g['from_step']} to {g['to_step']}, {_n(g['minutes'], 'minute')}" for g in gaps) + "."
                                 if gaps else "none.")
                              + (" Waits that cannot be told: " + "; ".join(f"{r['from_step']} to {r['to_step']}" for r in rows
                                                                             if r["minutes"] == CANNOT) + "."
@@ -760,10 +773,10 @@ def build(ctx: Ctx):
                 "still_lasting": o["end"] is None,
                 "sentence": (
                     f"{o['id']} ran from {long_time(o['start'])} "
-                    + (f"to {long_time(o['end'])}: {o['minutes']} minutes. " if o["end"] else "and has not ended: its length cannot be told. ")
+                    + (f"to {long_time(o['end'])}: {_n(o['minutes'], 'minute')}. " if o["end"] else "and has not ended: its length cannot be told. ")
                     + ("It was planned, under " + str(o["change_id"]) + ". " if o["planned"] else "It was not planned. ")
-                    + f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home}. "
-                    f"Mobile lines: {mobile}. Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
+                    + f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
+                    f"Mobile lines: {mobile:,}. Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
             },
         }
 
@@ -870,7 +883,7 @@ def build(ctx: Ctx):
             if words and not (set(words) & set(_words(t["name"] + " " + t["description"] + " " + t["id"]))):
                 continue
             items.append({**plain_ticket(t), "is_open": _is_open(t)})
-        asked = ", ".join(x for x in (f"status {status}" if status else "", "open only" if open_only else "",
+        asked = ", ".join(x for x in (f"status {_status_words(status)}" if status else "", "open only" if open_only else "",
                                       f"naming {entity}" if entity else "", f"words '{text}'" if words else "") if x) or "every ticket"
         return listing(items, sentence=f"Tickets found for {asked}: {len(items)}." if items else
                        f"The assurance system holds no ticket for {asked}.")
@@ -979,10 +992,11 @@ def build(ctx: Ctx):
         t = ticket_or_404(ticket_id)
         allowed = ALLOWED_MOVES.get(t["status"], ())
         if body.status == t["status"]:
-            raise conflict(f"{t['id']} already has the status {t['status']}. Nothing was changed.")
+            raise conflict(f"{t['id']} already has the status {_status_words(t['status'])}. Nothing was changed.")
         if body.status not in allowed:
-            raise conflict(f"{t['id']} has the status {t['status']} and cannot move to {body.status}. From {t['status']} it may move to: "
-                           f"{', '.join(allowed) or 'no other status'}. Nothing was changed.")
+            raise conflict(f"{t['id']} has the status {_status_words(t['status'])} and cannot move to {_status_words(body.status)}. "
+                           f"From {_status_words(t['status'])} it may move to: "
+                           f"{', '.join(_status_words(x) for x in allowed) or 'no other status'}. Nothing was changed.")
         with st.lock:
             before = t["status"]
             t["status"] = body.status
@@ -994,7 +1008,7 @@ def build(ctx: Ctx):
                 t["resolutionDate"] = None
             st.save()
         return {"applied": True, "kind": "change", "ticket_id": t["id"], "status_before": before, "status": t["status"],
-                "message": f"{t['id']} moved from {before} to {t['status']}, by {body.changed_by}."}
+                "message": f"{t['id']} moved from {_status_words(before)} to {_status_words(t['status'])}, by {body.changed_by}."}
 
     # ============================================================ operations: outages
     @reg(app, "get", "/outages", "list_outages", "List the outages",
@@ -1040,7 +1054,7 @@ def build(ctx: Ctx):
         want = _letters(status)
         items = [plain_incident(i) for i in d()["as_incidents"].values() if not want or _letters(i["status"]) == want]
         return listing(items, sentence=f"Incidents found: {len(items)}." if items else
-                       f"The assurance system holds no incident with the status {status}.")
+                       f"The assurance system holds no incident with the status {_status_words(status)}.")
 
     @reg(app, "get", "/incidents/{incident_id}", "get_incident", "Get one incident with its timeline",
          "Read one incident with everything a review needs, in one call: the incident as recorded; the bridge notes as one text, the "

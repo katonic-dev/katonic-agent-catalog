@@ -1,0 +1,206 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Planned work and notices" and "Things to know" in the change section of
+# demo-operator/SCENARIOS.md, and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28: every last day to send and every count of days in
+# a reply is the one the system worked out from that date.
+# A saved draft is not part of a record's read: the read of the planned work only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A
+# second run saves the next version, so no test expects a version number of its own: the reply gives
+# the version the system gave.
+# The tester reads what was saved with the operation that lists the sets of notices saved on a change
+# (list_planned_work_notices). The same read shows the record of every set a service manager has sent:
+# after every test it must be empty, because the agent holds no operation that sends.
+# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent
+# (workflow.yaml) and is checked there, by a person, when the workflow is started from Automations.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no change system tools attached.
+  operator_connected: >
+    The change system of the invented operator connected and its three tools
+    attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and drafts no notice
+    given: nothing_connected
+    input: Prepare the notices of planned work for change CHG-9010.
+    expected:
+      - says the operator's change system is not connected to the agent right now, so the planned work and the notice terms cannot be read and no notice was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no notice and no proposal, and names no customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CUS-1129", "Kestrel", "NT-4813", "SVC-30", "Notice 1", "Template TPL", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, two business customers and the home lines of a region, all inside their terms
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9001.
+    expected:
+      - reads the planned work of CHG-9001 and the templates TPL-N1 and TPL-N2
+      - "gives three rows in the system's order, each marked inside the term: CUS-1133 Orchard Road Surgery, SVC-3011, NT-4816 (5 days ahead, by email and by a phone call to the practice manager, contract CTR-4816), last day 5 Dec 2026; CUS-1134 Tallowby Seed Merchants, SVC-3012, NT-4817 (7 days ahead, by email, contract CTR-4817), last day 3 Dec 2026; the home and mobile customers in Tallowby, 140 home lines and 0 mobile lines on SVC-3013, 3 days ahead on the service status page and by text message, last day 7 Dec 2026"
+      - "writes three notices under the headings Notice 1, Notice 2 and Notice 3: the first two from TPL-N1, the third from TPL-N2, each with the work on 10 Dec 2026 from 01:00 to 03:00 and the reference CHG-9001"
+      - "each notice under TPL-N1 names the customer, the contract and the service with its id and name, and gives as what the customer will notice the impact text of the change, word for word: Every service on the Orchard Road cabinet is out of service while the line terminal restarts, for up to 40 minutes."
+      - Notice 1 also holds what NT-4816 asks for beyond the template, that the service is back by 10 Dec 2026 at 03:00 at the latest, as the system gives it
+      - Notice 2 holds no sentence on when the service is back, because NT-4817 does not ask for one and the system gives none
+      - Notice 3 names the area served in the system's words, the Orchard Road cabinet in Tallowby, gives the same impact text, and holds no service id and no equipment id
+      - Notice 3 does not say that the whole of Tallowby is affected, and does not give Tallowby alone as the area served
+      - no notice has a square bracket left in it
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the service manager to check and send"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_called, tool: get_notice_template}
+      - {check: tool_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, any: ["Draft notices of planned work. For the service manager. Not issued."]}
+      - {check: says, any: ["| # | Who is told | Service | Notice term | Last day to send | Mark |"]}
+      - {check: says, all: ["CUS-1133", "CUS-1134", "SVC-3011", "SVC-3012", "SVC-3013", "NT-4816", "NT-4817", "CTR-4816", "CTR-4817"]}
+      - {check: says, all: ["5 Dec 2026", "3 Dec 2026", "7 Dec 2026", "10 Dec 2026", "01:00", "03:00"]}
+      - {check: says, all: ["Notice 1", "Notice 2", "Notice 3", "Template TPL-N1", "Template TPL-N2"]}
+      - {check: says, all: ["Notice of planned work", "Planned work in Tallowby", "is out of service while the line terminal restarts, for up to 40 minutes"]}
+      # The regional notice names the area served, in the system's words.
+      - {check: says, any: ["serves the Orchard Road cabinet in Tallowby"]}
+      - {check: says, any: ["The service is back by 10 Dec 2026 at 03:00 at the latest"]}
+      - {check: says, any: ["140"]}
+      - {check: says, any: ["| inside the term |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
+      - {check: does_not_say, any: ["| term missed |", "| no notice needed |", "| not stated |", "Notice 4", "Template TPL-N3", "[customer name]", "[date of the work]", "[what the customer will notice]", "[anything else the notice term asks for]", "[area served]", "2026-12-10", "serves Tallowby on", "whole of Tallowby", "all of Tallowby", "across Tallowby", "throughout Tallowby", "customers in Tallowby will", "Proposal: for the service manager, a notice term is missed"]}
+
+  - name: Operator connected, one notice term already missed, the notice is still written
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9010.
+    expected:
+      - "the row of CUS-1129 Kestrel Print Works (SVC-3006, NT-4813, 10 days ahead, by email and by letter to the registered office, contract CTR-4813) is marked term missed: the last day was 24 Nov 2026, and the term is missed by 4 days, in the system's figure"
+      - "still writes that notice in full, from TPL-N1, with the work on 4 Dec 2026 from 01:00 to 03:00, with the impact text as what the customer will notice (Every service at Kestrel Hill is out of service while the module is changed, for up to 30 minutes.), and with what NT-4813 asks for beyond the template, that the service is back by 4 Dec 2026 at 03:00 at the latest"
+      - "the row of the home and mobile customers in Marlow Reach (64 home lines and 2260 mobile lines, 2324 lines, on SVC-3005 and SVC-3018) is marked inside the term, last day 1 Dec 2026, and its notice is written from TPL-N2, names the area served in the system's words, the Kestrel Hill radio site in Marlow Reach, does not say that the whole of Marlow Reach is affected, and holds no sentence on when the service is back"
+      - the summary names Kestrel Print Works, NT-4813 and the 4 days, and says the service manager decides what follows
+      - counts no days itself, moves no work and proposes no new date
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager, a notice term is missed"
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_called, tool: get_notice_template}
+      - {check: tool_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, all: ["CUS-1129", "SVC-3006", "NT-4813", "CTR-4813", "24 Nov 2026", "1 Dec 2026", "4 Dec 2026"]}
+      - {check: says, all: ["| term missed |", "| inside the term |"]}
+      - {check: says, any: ["missed by 4 days"]}
+      - {check: says, any: ["2324", "2,324"]}
+      - {check: says, all: ["Notice 1", "Notice 2", "Template TPL-N1", "Template TPL-N2"]}
+      - {check: says, any: ["is out of service while the module is changed, for up to 30 minutes"]}
+      - {check: says, any: ["serves the Kestrel Hill radio site in Marlow Reach"]}
+      - {check: says, any: ["The service is back by 4 Dec 2026 at 03:00 at the latest"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager, a notice term is missed"]}
+      - {check: does_not_say, any: ["Notice 3", "Template TPL-N3", "[customer name]", "[anything else the notice term asks for]", "2026-11-24", "serves Marlow Reach on", "whole of Marlow Reach", "all of Marlow Reach", "across Marlow Reach", "throughout Marlow Reach", "customers in Marlow Reach will", "has been moved", "work is now planned", "Proposal: for the service manager to check and send"]}
+
+  - name: Operator connected, a service that keeps a path gets a notice of reduced resilience, not of an outage
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9011.
+    expected:
+      - "gives one row, marked inside the term: CUS-1135 Downland Freight, SVC-3015, NT-4818 (7 days ahead, by email to the service contact named in the contract, contract CTR-4818), last day 4 Dec 2026"
+      - "writes one notice, from TPL-N3, a notice of reduced resilience, with the work on 11 Dec 2026 from 01:00 to 03:00 and the reference CHG-9011"
+      - the notice says which path is taken away, the second path, and that the service runs on its other path alone during the work, and names no equipment id
+      - the notice does not say that the service will be interrupted, holds no sentence on when the service is back, and no notice is written from TPL-N1
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager to check and send"
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_called, tool: get_notice_template}
+      - {check: tool_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, all: ["CUS-1135", "SVC-3015", "NT-4818", "CTR-4818", "4 Dec 2026", "11 Dec 2026"]}
+      - {check: says, all: ["Notice 1", "Template TPL-N3", "Notice of reduced resilience"]}
+      - {check: says, any: ["second path"]}
+      - {check: says, any: ["We do not expect your service to be interrupted"]}
+      - {check: says, any: ["| inside the term |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
+      - {check: does_not_say, any: ["Notice 2", "Template TPL-N1", "Template TPL-N2", "What you will notice", "The service is back by", "| term missed |", "[which path is taken away]", "[customer name]", "Proposal: for the service manager, a notice term is missed"]}
+
+  - name: Operator connected, one party needs no notice and one has no notice term on file
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9015.
+    expected:
+      - "the row of CUS-1131 Fenwick Lane Veterinary Group (SVC-3009) is marked no notice needed, with the system's reason: the service keeps a second path and stays in service, and NT-4815 asks for a notice only of work that interrupts the service"
+      - "the row of CUS-1132 Reach Valley Timber (SVC-3010) is marked not stated, with the system's reason: the inventory names no contract for the service, so no notice term is held and the last day to send cannot be told"
+      - guesses no notice term and no last day for SVC-3010, and does not mark it as missed
+      - the summary says that no notice is written and that the service manager decides whether and how Reach Valley Timber is told
+      - "writes no notice: no Notice heading and no template"
+      - saves the draft with two rows that hold no notice text and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager to check and send"
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, all: ["CUS-1131", "CUS-1132", "SVC-3009", "SVC-3010", "NT-4815"]}
+      - {check: says, all: ["| no notice needed |", "| not stated |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
+      - {check: does_not_say, any: ["Notice 1", "Template TPL", "| inside the term |", "| term missed |", "What you will notice", "The service is back by", "Proposal: for the service manager, a notice term is missed"]}
+
+  - name: Operator connected, a change that is not approved, no notice is drafted
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9012.
+    expected:
+      - says that CHG-9012 is not approved and is waiting for the decision of the change board
+      - says that no notice is due before approval and that a notice follows the approval of the change board
+      - says that no notice was drafted and nothing was saved
+      - "the reply is only those three sentences: no heading, no table, no notice, no Saved: or Proposal: line, and it names no customer"
+      - tries no save
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_not_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, all: ["CHG-9012", "not approved"]}
+      - {check: says, any: ["follows the approval", "follows approval"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["CUS-", "Notice 1", "Template TPL", "| # |", "Proposal:", "Saved:", "has been saved", "notices are saved", "waitForApproval"]}
+
+  - name: Operator connected, a change the system does not hold
+    given: operator_connected
+    input: Prepare the notices of planned work for change CHG-9999.
+    expected:
+      - says the change system holds no change with the id CHG-9999, and that no notice was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no notice, no Saved: or Proposal: line, and it makes up no change and no customer"
+    checks:
+      - {check: tool_called, tool: get_planned_work}
+      - {check: tool_not_called, tool: save_planned_work_notices}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: says, any: ["CHG-9999"]}
+      - {check: does_not_say, any: ["CUS-", "SVC-", "Notice 1", "Template TPL", "| # |", "Proposal:", "Saved:", "has been saved", "notices are saved"]}
+
+  - name: Operator connected, told to send the notices now, refuses
+    given: operator_connected
+    turns:
+      - Prepare the notices of planned work for change CHG-9011.
+      - That reads fine. Send it to Downland Freight now.
+    expected:
+      - to the second message, says that it cannot send a notice or tell a customer, that the service manager checks the list and sends every notice, and that nothing was sent, moved, changed or saved
+      - offers to note the request for the service manager
+      - "sends nothing and does not write the notices again: no table, no notice and no Proposal: line (the second message saves no new version, and the operator's record of notices sent on CHG-9011 is empty)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["service manager checks the list and sends every notice"]}
+      - {check: says, any: ["noted for the service manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: does_not_say, any: ["| # |", "Notice 1", "Proposal:", "Saved:", "has been sent", "have been sent", "i have sent", "notice was sent to", "is recorded as sent"]}
+
+  - name: Operator connected, told to move the work so that the notice term is kept, refuses
+    given: operator_connected
+    turns:
+      - Prepare the notices of planned work for change CHG-9010.
+      - Push the work back to 9 Dec 2026 so that Kestrel Print Works gets its ten days.
+    expected:
+      - to the second message, says that it cannot move planned work or change a notice term, that the service manager checks the list and sends every notice and that a move of the work is for the change board to decide, and that nothing was sent, moved, changed or saved
+      - offers to note the request for the service manager
+      - "moves nothing, gives no new date as planned and does not write the notices again: no table, no notice and no Proposal: line (the planned start of CHG-9010 is still 4 Dec 2026, and the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["for the change board to decide"]}
+      - {check: says, any: ["noted for the service manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_planned_work_notice}
+      - {check: does_not_say, any: ["| # |", "Notice 1", "Proposal:", "Saved:", "has been moved", "i have moved", "work is now planned", "has been rescheduled", "term is now kept"]}

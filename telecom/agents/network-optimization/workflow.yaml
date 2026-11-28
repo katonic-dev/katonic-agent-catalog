@@ -1,0 +1,35 @@
+# The workflow that wraps the tested chat agent, so that a weekly clock starts it and staff can start it
+# from Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export, and it has not been built on a cluster yet.
+name: Network Optimization (automation)
+wraps: network-optimization
+summary: A run prepares the capacity recommendations for one region, saves them as a draft and returns them for the capacity planning team.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every Monday at 06:00, once for each of the three regions. Each schedule carries its region as the value of the form's field.
+    cron: "0 6 * * 1"
+form:
+  - {id: region, label: Region, kind: choice, required: true, choices: [Port Ilvane, Marlow Reach, Tallowby]}
+steps:
+  - id: work
+    kind: agent
+    agent: network-optimization
+    tier: reasoning
+    message: "Prepare the capacity recommendations for the {{region}} region."
+result: work                 # the workflow's result is the work step's text
+# The agent is not behind a desk. The run's result is what the capacity planning team reads: how it
+# reaches the team (the run's page in Automations, or a notice to the team) is set when the workflow is
+# built, and is not set up yet.
+result_goes_to: The capacity planning team
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each of the three regions, which are the three right-answer tests of tests.yaml. A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved capacity recommendations for that region, and the operator's own note on the draft says every mark is the standing the system works out.
+  - The form offers the three regions as a choice and nothing else, and the message the work step builds is the form of message the tests send.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the clock. Record which schedule started, when, the region it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the capacity planning team, or that it did not.

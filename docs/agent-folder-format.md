@@ -127,7 +127,7 @@ checks_on_a_cluster:
   - What the tester checks when the workflow is started from Automations.
 ```
 
-A field's `kind` is text, choice, date or number. The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
+A field's `kind` is text, choice, date or number; a choice lists its `choices`. A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
 
 ## tests.yaml
 

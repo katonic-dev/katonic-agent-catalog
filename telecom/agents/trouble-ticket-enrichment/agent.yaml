@@ -1,0 +1,55 @@
+id: trouble-ticket-enrichment
+name: Trouble Ticket Enrichment
+pack: telecom
+area: Network operations
+summary: >
+  Sets out what the operator's records hold about a trouble ticket: the alarms
+  around it and where each one sits, the changes on the same equipment, what
+  depends on that equipment, the other open tickets and the similar past
+  tickets. It prepares the summary for the engineer who owns the ticket. It
+  names no cause as found and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: A trouble ticket being opened, or handed to it
+
+meets_people_through: application
+application: Network operations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# ticket's id and reads the reply. One read gives the whole case: the ticket,
+# the equipment and service it names with what depends on them, every alarm in
+# the window with where it sits, the changes on the same equipment, the other
+# open tickets and the similar past tickets. So the agent holds no operation of
+# the inventory: the ticket's read already returns what those reads would give.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The operator's assurance system, to read a trouble ticket with its whole case, and to save a draft enrichment
+    operations:
+      - get_trouble_ticket
+      - save_ticket_enrichment
+
+demo_operator_systems: [assurance]
+
+stops_for_a_person:
+  - The engineer who owns the ticket decides the cause and the fix. The agent names no cause as found, and says which alarm came first and where each alarm sits, never which one is the cause.
+  - The engineer closes the ticket. The agent closes nothing, changes no status, adds no note, runs no test and touches no equipment.
+  - Where the ticket and the alarms name different sites, the agent shows both and chooses neither. The engineer settles it first.
+  - Where the records hold no alarm for the ticket, the agent says what would settle it, a test of the service, and an engineer decides whether to run one.
+
+# Saving an enrichment is a draft kept with its author, a time and a version
+# number. It leaves the status and the notes of the ticket as they were.
+changes:
+  - {tool: save_ticket_enrichment, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

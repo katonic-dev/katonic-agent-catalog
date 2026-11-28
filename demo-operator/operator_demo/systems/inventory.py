@@ -94,7 +94,7 @@ def build(ctx: Ctx):
         out["customer"] = ({"customer_id": s["customer_id"], "customer_name": s["customer_name"]} if s["customer_id"] else None)
         out["customer_sentence"] = (
             f"{s['id']} is the service of one business customer, {s['customer_name']} ({s['customer_id']})." if s["customer_id"] else
-            f"{s['id']} is not one customer's service. It carries {s['home_lines']} home lines and {s['mobile_lines']} mobile lines. "
+            f"{s['id']} is not one customer's service. It carries {s['home_lines']:,} home lines and {s['mobile_lines']:,} mobile lines. "
             "The inventory gives the count of lines, not a list of people.")
         out["contract_sentence"] = (f"The contract is {s['contract_id']}, held in the business system." if s["contract_id"] else
                                     "The inventory holds no contract id for this service.")
