@@ -82,7 +82,7 @@ python -m uvicorn main:app --port 8080
 The first start prints a key on the terminal, because `OPERATOR_API_KEY` was not set. Use it:
 
 ```
-curl -H "X-API-Key: <key>" http://localhost:8080/assurance/trouble-tickets/TT-6001
+curl -H "X-API-Key: <key>" http://localhost:8080/assurance/tickets/TT-6001
 curl -H "Authorization: Bearer <key>" "http://localhost:8080/inventory/resources?text=Kestrel"
 ```
 

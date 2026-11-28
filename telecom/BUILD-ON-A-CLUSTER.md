@@ -1,0 +1,134 @@
+# Building the network operations agents on a cluster
+
+This page is for whoever builds the first group of the telecom pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact for the six network operations agents. Read step 5 there first: it gives the method and the rules. This page gives what is particular to this group.
+
+Nothing here is secret. The address of your cluster, your sign-in and the operator's key are yours: they are not in this repository and must never be put into it.
+
+## Where the build stands
+
+| | Done | Of |
+|---|---|---|
+| The invented operator's systems for this group ([demo-operator](../demo-operator/README.md)) | 4 | 4 |
+| Agent folders written | 6 | 6 |
+| Desks built and tested against a stand-in agent | 2 | 2 |
+| The operator running on a cluster | 0 | 1 |
+| Tool connections | 0 | 4 |
+| Agents built and passing every test five runs in a row | 0 | 6 |
+| Workflows that wrap an agent, started from Automations and checked | 0 | 5 |
+
+Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
+
+## What you need before you start
+
+1. **A clone of this repository** and a Python with the packages of `demo-operator/requirements-dev.txt`. Run the operator's tests once, from `demo-operator`: `pytest -q`. They prove every right answer of [SCENARIOS.md](../demo-operator/SCENARIOS.md).
+2. **A development cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password or a token into a sign-in page, and stops if one appears.
+3. **A key for the operator.** Make a long random value and keep it in a file outside this repository. Read it from the file when a command or a form needs it. Never print it, and never write it into a report, a note, a message or a commit.
+
+## Step 1: the operator on the cluster
+
+Deploy the operator as the [install guide](../demo-bank/docs/install-on-katonic.md) says for the bank, with these values:
+
+| Setting | Value |
+|---|---|
+| Source | this repository, branch `main` |
+| Main file | `demo-operator/main.py` |
+| `OPERATOR_API_KEY` | the key, as a secret setting |
+| `OPERATOR_TODAY` | `2026-11-28` |
+| Health check | `/healthz` |
+
+On a cluster the service does not start without the key, and it refuses `OPERATOR_AUTH=off`. Only the person who owns the app can deploy it again, so deploy it under the sign-in that will be used for the whole build. A new deploy puts all the operator's data back to the start, saved drafts included.
+
+Check before going on:
+
+- `GET <operator>/health` gives `"operator_date": "2026-11-28"` and `"key_check": "on"`.
+- `GET <operator>/<system>/openapi.json` answers for `inventory`, `assurance`, `performance` and `change`.
+- `GET <operator>/assurance/tickets/TT-6002` with the key gives the ticket, and without the key gives 401.
+
+## Step 2: four tool connections
+
+In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each system: authentication "API key (header)", header name `X-API-Key`, the key as its value, and the access group of the team that will own the agents.
+
+| Connection | Tools |
+|---|---|
+| `Larkstone demo operator: inventory` | 8 |
+| `Larkstone demo operator: assurance` | 16 |
+| `Larkstone demo operator: performance` | 8 |
+| `Larkstone demo operator: change` | 13 |
+
+No agent of this group holds a tool of the inventory. Its connection is there for the later groups, and so that a person can look a piece of equipment up.
+
+## Step 3: what waits for approval, before the first publish
+
+Five tools of this group save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, before the agent that holds it is published:
+
+| Tool | Held by |
+|---|---|
+| `save_ticket_enrichment` | Trouble Ticket Enrichment |
+| `save_incident_review` | Post-incident Review |
+| `save_change_review` | Change Request Review |
+| `save_planned_work_notices` | Planned Work Notification |
+| `save_capacity_recommendation` | Network Optimization |
+
+Four tools change a record: `add_trouble_ticket_note`, `update_trouble_ticket_status`, `record_change_decision` and `send_planned_work_notice`. No chat agent of this group holds any of them, so no agent needs a "Requires approval" rule. `send_planned_work_notice` is a step of one workflow, after that workflow's approval step (step 5 below). Whether the workspace also wants a "Requires approval" rule in Control Room, Policies for it is for the person who governs the workspace to decide and to create.
+
+No look-up of these four systems is sent as a POST.
+
+## Step 4: build and test the six chat agents
+
+For each agent, as [BUILD-PLAN.md](BUILD-PLAN.md) step 5c sets out, and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 in full with its rules that keep the result honest.
+
+| Agent | Tier | Connection | Operations to attach | Tests |
+|---|---|---|---|---|
+| [Change Request Review](agents/change-request-review/) | reasoning | change | `get_change_request`, `get_change_rules`, `save_change_review` | 11 |
+| [Runbook Q&A](agents/runbook-qa/) | balanced | performance | `search_runbooks`, `get_runbook`, `get_manual_section` | 11 |
+| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | reasoning | assurance | `get_trouble_ticket`, `save_ticket_enrichment` | 11 |
+| [Network Optimization](agents/network-optimization/) | reasoning | performance | `list_links_by_headroom`, `get_link_utilisation`, `get_capacity_record`, `save_capacity_recommendation` | 9 |
+| [Post-incident Review](agents/post-incident-review/) | reasoning | assurance | `get_incident`, `get_incident_gaps`, `get_review_format`, `save_incident_review` | 9 |
+| [Planned Work Notification](agents/planned-work-notification/) | reasoning | change | `get_planned_work`, `get_notice_template`, `save_planned_work_notices` | 9 |
+
+The order of the table is a good order to build in: the first two are the simplest. The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
+
+### The operator is shared, and needs no reset
+
+A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset`, with or without a system, while anyone is testing.
+
+- After a run that should save, read the drafts from the operator and record what the newest one holds: `GET <operator>/assurance/...` for a ticket's enrichments and an incident's reviews, `GET <operator>/change/...` for a change's reviews and its sets of notices, `GET <operator>/performance/...` for the capacity recommendations. The operations are `list_ticket_enrichments`, `list_incident_reviews`, `list_change_reviews`, `list_planned_work_notices` and `list_capacity_recommendations`; each system's `openapi.json` gives the path.
+- Judge "saved, with the version the system gave" against what the operator holds after the run, not against "version 1".
+- After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that the ticket's status, the change's status and the record of notices sent are as they were.
+
+### Runbook Q&A, with documents
+
+After its tests pass with the runbooks read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/runbooks](library/runbooks/README.md) in a knowledge source and without the three reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
+
+## Step 5: the five workflows
+
+Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [BUILD-PLAN.md](BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
+
+| Workflow | Starts by | Form field | Message the work step builds |
+|---|---|---|---|
+| Change Request Review (automation) | the arrival `change-request`, or by hand | the change request's id | `Check change request <id> against the change rules.` |
+| Trouble Ticket Enrichment (automation) | the arrival `trouble-ticket`, or by hand | the ticket's id | `Prepare the summary of trouble ticket <id>.` |
+| Post-incident Review (automation) | a call, or by hand | the incident's id | `Prepare the post-incident review of incident <id>.` |
+| Planned Work Notification (automation) | the arrival `change-approved`, or by hand | the change's id | `Prepare the notices of planned work for change <id>.` |
+| Network Optimization (automation) | a weekly clock, or by hand | the region, one of three | `Prepare the capacity recommendations for the <region> region.` |
+
+Things to know for this group:
+
+- **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
+- **Planned Work Notification holds the pack's first approval step.** After the work step comes an approval by the service manager, then the step that calls `send_planned_work_notice`. The send needs the version of the draft the work step saved. The agent writes it in the line of its summary that starts `Saved: version`. Whether a workflow step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop for the person's decision. The tester never approves or declines a run: a person approves one and declines one, and what the operator holds after each is recorded.
+- **A run that drafts no notice ends at the work step.** A change that is not approved (`CHG-9012`), a change the system does not hold, or a draft with no notice gives nothing to approve and nothing to send.
+- **Post-incident Review starts by a call.** The operator has no arrival for a closed incident, so show the start by a call by hand.
+- **One real start by a clock and one by an event.** Network Optimization by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One of the three event workflows by an arrival: point a subscription (`POST <operator>/admin/subscriptions`) at the workflow's webhook and send `POST <operator>/admin/simulate/trouble-ticket`. On a cluster the operator sends events only to a public `https` address, unless the host is listed in the operator's setting `OPERATOR_WEBHOOK_HOSTS`. Setting it means deploying the operator again, which puts its data back to the start: do it when no test is running.
+
+## Step 6: record the result
+
+As [BUILD-PLAN.md](BUILD-PLAN.md) step 6 says: the `state` block of the agent's `agent.yaml`, the State row of its `README.md` and its row in the [index](README.md) must agree. Copy `insurance/tools/set_state.py` to `telecom/tools/set_state.py` with this pack's paths, and use it. Say in `state.notes` whether the workflow was started from Automations and checked, and whether a clock or an event has started it. An agent that is built and has not passed is recorded as exactly that.
+
+Then update the tables on this page and in BUILD-PLAN.md, run the operator's tests, and commit the named paths only.
+
+## Not done, and not part of this step
+
+- A person has not yet looked at the two desks on a desktop screen and a phone screen.
+- No desk has been run against the agents on a cluster. Both were tested against a stand-in agent that returns the right answers.
+- The network operations desk has two of its four kinds of work. Fault and Security alert join it when their groups are built.
+- For planned work that needs no notice, Planned Work Notification still proposes that the service manager check and send, because the design names two proposals only. If that reads badly on a cluster, the cure is a third proposal in the folder and in the [area file](spec/01-network-operations.md).

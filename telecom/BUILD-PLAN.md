@@ -32,7 +32,7 @@ The pack is built in seven groups. A group is finished before the next one start
 | 6 | [06](spec/06-business-customers.md) | business, inventory (serviceability) | Enterprise Quote Preparation, Tender Response, Service Level Report | Business desk |
 | 7 | [08](spec/08-wholesale-and-partners.md), [09](spec/09-regulatory-and-compliance.md) | wholesale, compliance | Wholesale Agreement Review, Settlement Reconciliation, Regulatory Monitoring, Regulatory Return Preparation, Data Subject Request, Policy and Procedure Q&A | Compliance desk (Settlement Reconciliation joins the revenue assurance desk) |
 
-Steps 1 to 4 below need no cluster. Step 5 needs one, and a person to sign in.
+Steps 1 to 4 below need no cluster. Step 5 needs one, and a person to sign in. For the first group, [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) makes step 5 exact: the connections, the tools to auto-approve, the agents and the workflows.
 
 ## Before you start
 
