@@ -1,0 +1,66 @@
+id: fraud-detection
+name: Fraud Detection
+pack: telecom
+area: Fraud and security
+summary: >
+  Each night, reads the accounts the screening put up, each already measured
+  against the operator's written fraud patterns, sets the notes and the
+  records of each account beside what the system measured, and prepares a
+  draft referral list for the fraud desk. It says what was measured and seen
+  and accuses nobody. It suspends no line, blocks no number and contacts no
+  customer.
+
+type: workflow
+form: scheduled
+started_by: A clock, each night. The workflow that wraps the agent hands the result to the fraud desk. Staff can also start a run by hand, for the whole list or for one account
+
+meets_people_through: application
+application: Fraud desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow that wraps the agent, or the desk, sends one message that names
+# one account by its id, or names none for the whole night's list.
+# For the whole list, one read gives the eight accounts already measured, in a
+# short form, and nothing is measured again. The read that measures one
+# account is for an account asked for by its id.
+# The read of the written patterns is held for two things the other reads do
+# not give. The list gives each pattern's id, measured value, threshold,
+# standing and sentence, but not its title, and a row names a pattern by its
+# id and title. And "patterns silent" is a statement about the text of the
+# patterns' tests, which only this read returns. So the agent reads the
+# patterns once in every run.
+needs:
+  - id: fraud-system
+    kind: api
+    required: true
+    label: The operator's fraud system, to list the accounts the night's screening put up with every pattern measured, to measure the patterns on one account asked for by id, to read the written fraud patterns, and to save a draft referral list
+    operations:
+      - list_flagged_accounts
+      - run_fraud_patterns
+      - get_fraud_patterns
+      - save_fraud_referral
+
+demo_operator_systems: [fraud]
+
+stops_for_a_person:
+  - The fraud desk reads the draft and decides on every account. The agent decides nothing and refers nobody.
+  - Only the fraud desk's own decision can ask for a line to be suspended. The agent suspends no line, blocks no number and contacts no customer.
+  - Where a note on the account explains a pattern that is met, the agent shows the note beside the pattern and proposes that a person looks. It never drops the account and never proposes it as a plain referral.
+  - Where a note and the records raise a point no written pattern covers, and where two records give two different facts, the agent shows what each record says, chooses neither and proposes that a person looks.
+  - The agent says of no person that they committed fraud, made calls or did anything else. It says what was measured and what the records show.
+
+# Saving a referral list is a draft kept with its author, a time and a version
+# number, with the system's own measurement beside each entry. It refers
+# nobody, suspends no line and records no decision. The agent never holds the
+# operation that records the fraud desk's decision (record_fraud_decision).
+changes:
+  - {tool: save_fraud_referral, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

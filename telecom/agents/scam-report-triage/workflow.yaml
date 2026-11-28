@@ -1,0 +1,45 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each morning and staff can
+# start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Scam Report Triage (automation)
+wraps: scam-report-triage
+summary: A run triages the scam reports of one period of seven days, saves the triage as a draft and returns it for the fraud desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every day at 07:00. The schedule leaves the form's field empty, so each run takes the period to the operator's own date.
+    cron: "0 7 * * *"
+form:
+  # Not required. Left empty, it means the period to the operator's own date: the clock leaves it empty,
+  # because a schedule carries fixed values and cannot carry the date of the day it runs on. Staff fill
+  # it in to triage an earlier period again.
+  - {id: last_day, label: Last day of the period, kind: date, required: false, example: 5 Dec 2026}
+steps:
+  - id: work
+    kind: agent
+    agent: scam-report-triage
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Prepare the scam report triage for the
+    # period to 5 Dec 2026." A date field may hand the day over as 2026-12-05: the agent sends the day on
+    # as the message writes it, and the system reads both forms.
+    # With the field left empty, nothing stands in its place and the message is exactly
+    # "Prepare the scam report triage for the period to ." The agent then sends no last day, and the
+    # system uses the operator's date and says which period that is. One test sends that message.
+    message: "Prepare the scam report triage for the period to {{last_day}}."
+result: work                 # the workflow's result is the work step's text
+# The agent is behind the fraud desk. How a run's result reaches the desk (the desk reads the run, or the
+# desk itself sends the message) is set when the desk is built, and is not set up yet.
+result_goes_to: The fraud desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml. The field is 28 Nov 2026, then left empty, then 21 Nov 2026. A run passes when its result passes that test's checks.
+  - Started once with the field set to 14 Nov 2026. The result is the two sentences of that test, and nothing is saved.
+  - After each of the three right-answer runs the operator holds the draft the result says was saved, read with the operation that lists the saved triages of that period, and holds no submitted blocking request.
+  - Record what the work step's message looks like when the field is left empty, and how a date field writes a day into the message. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "for the period to ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has no step that submits a blocking request. Submitting is a change for a named member of the fraud desk and no step of the workflow reaches it.
+  - One real start by the clock, with the field empty. Record when it started, the period the result names and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the fraud desk, or that it did not.
