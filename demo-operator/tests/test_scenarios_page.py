@@ -12,7 +12,14 @@ AREA_FILE = ROOT.parent / "telecom" / "spec" / "01-network-operations.md"
 CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6999"]
          + ["INC-8001", "INC-8002", "INC-8003", "INC-8004"]
          + ["RES-2101", "RES-2102", "RES-2103", "RES-2104", "RES-2105"]
-         + [f"CHG-900{n}" for n in range(1, 9)] + ["CHG-9010", "CHG-9011", "CHG-9012"])
+         + [f"CHG-900{n}" for n in range(1, 9)] + ["CHG-9010", "CHG-9011", "CHG-9012"]
+         # the second area file: fraud and security
+         + [f"ACC-110{n}" for n in range(1, 9)] + ["ACC-1139"]
+         + [f"SWP-170{n}" for n in range(1, 9)] + ["SWP-1799"]
+         + ["SCM-1801", "SCM-1806", "SCM-1807", "SCM-1811", "SCM-1815", "SCM-1816", "SCM-1831", "SCM-1834", "SCM-1835", "SCM-1838"]
+         + [f"SEC-190{n}" for n in range(1, 6)] + ["SEC-1999", "PSI-18", "PSI-22", "PSI-27", "PSI-31"]
+         + [f"FP-{n}" for n in range(1, 8)] + [f"ID-{n}" for n in range(1, 8)] + [f"BP-{n}" for n in range(1, 8)]
+         + [f"SC-{n}" for n in range(1, 8)])
 
 
 def joiner():

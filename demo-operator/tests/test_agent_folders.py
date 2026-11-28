@@ -146,8 +146,9 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, opera
 
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.parent.name)
-def test_no_agent_of_the_first_group_holds_a_change_that_waits(path, operator_ops):
-    """In network operations every agent only saves drafts. The one held change belongs to a workflow, after an approval."""
+def test_no_agent_built_so_far_holds_a_change_that_waits(path, operator_ops):
+    """In the groups built so far every agent only saves drafts. A held change belongs to a named person, or to a workflow
+    after an approval step. The first agent that holds one (Fault Diagnosis, in a later group) is named here when it is written."""
     for op in named_operations(load(path)):
         assert not operator_ops[op]["changes_a_record"], f"{op} is a change for a named person, and no agent holds it"
 
@@ -206,7 +207,7 @@ def test_the_instructions_do_not_use_a_tests_own_case_as_an_example(folder):
     """General rules only: an id that a test sends must not stand in the instructions."""
     text = (folder / "instructions.md").read_text(encoding="utf-8")
     sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
-    for ident in sorted(set(re.findall(r"\b(?:TT|INC|CHG|RES|SVC|SIT|ALM|OUT|RB|MAN)-\d+\b", sent))):
+    for ident in sorted(set(re.findall(r"\b(?:TT|INC|CHG|RES|SVC|SIT|ALM|OUT|RB|MAN|ACC|CUS|LIN|SWP|SCM|SEC|PSI)-\d+\b", sent))):
         assert ident not in text, f"the instructions hold {ident}, which a test sends"
 
 

@@ -12,7 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["inventory", "assurance", "performance", "change"]
+ORDER = ["inventory", "assurance", "performance", "change", "customer", "fraud"]
+# A system built in parts keeps one file for each part. The first starts with the system's title line.
+PART_FILES = {"assurance": ["assurance", "assurance-security"],
+              "fraud": ["fraud-patterns", "fraud-swaps", "fraud-scams"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 
@@ -31,7 +34,8 @@ Sections: {links}.
 def joined() -> str:
     sections, links = [], []
     for system in ORDER:
-        text = (PARTS / f"{system}.md").read_text(encoding="utf-8").strip()
+        text = "\n\n".join((PARTS / f"{name}.md").read_text(encoding="utf-8").strip()
+                           for name in PART_FILES.get(system, [system]))
         title = text.splitlines()[0]
         if not title.startswith("## ") or f"(system: {system})" not in title:
             raise ValueError(f"scenarios/{system}.md must start with a line of the form '## <Title> (system: {system})'")

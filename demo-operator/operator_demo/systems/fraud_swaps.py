@@ -1,0 +1,503 @@
+"""Fraud, part: SIM swap requests, the identity procedure, the network's look-up of the last SIM change, the saved
+checks and the decision of a member of staff."""
+
+from __future__ import annotations
+
+import re
+from datetime import date, timedelta
+from typing import Any, Literal
+
+from fastapi import HTTPException, Path, Query
+from pydantic import Field, field_validator, model_validator
+
+from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..seed_common import days_between, long_date, long_time, minutes_between
+from ..seed_customer import account_whole, line_by_number
+from ..seed_fraud_swaps import CHANGES_DAYS, CONTACTS_DAYS, DECIDED, LIMIT_DAYS, LIMIT_HOURS, RECEIVED, STEP_IDS
+from ..store import now_iso
+
+DRAFT_SETS = ("check_drafts",)
+FURTHER = "-"
+CHECK_MARK = Literal["present", "missing", "disagree", "inside the limit", "worth a look", "does not apply", "procedure silent"]
+EVERY_STEP = "for the member of staff, every step is present"
+CHECK_PROPOSAL = Literal["for the member of staff, every step is present", "for the member of staff, with a point to settle first",
+                         "for the fraud desk before any approval", "for the fraud desk, the procedure does not cover it"]
+STOPS_EVERY_STEP = ("missing", "disagree", "inside the limit")
+FRAUD_DESK_DECISION = Literal["may go ahead", "must not go ahead"]
+HOW = {"phone": "by phone", "shop": "in a shop", "online": "online"}
+
+
+def _n(count: int, one: str, many: str | None = None) -> str:
+    """A count with its word, in the singular for one: 1 day, 2 days, 9,600 hours."""
+    return f"{count:,} {one if count == 1 else (many or one + 's')}"
+
+
+def _span(minutes: int) -> str:
+    """A length of time in whole hours, with the minutes over when there are any: 20 hours; 24 hours and 30 minutes."""
+    hours, rest = divmod(minutes, 60)
+    return _n(hours, "hour") + (f" and {_n(rest, 'minute')}" if rest else "")
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.strip().lower().replace("_", " ").split())
+
+
+def _clean_proposal(value, choices):
+    """A proposal may arrive as it stands in a reply: with the word Proposal in front, or a full stop at the end."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if text.lower().startswith("proposal:"):
+        text = text[len("proposal:"):].strip()
+    text = text.rstrip(".").strip()
+    for choice in choices:
+        if _flat(choice) == _flat(text):
+            return choice
+    return text
+
+
+def _step(value: Any) -> str:
+    """The step a row names, as the procedure writes it: id-5, ID 5, ID5 and step ID-5 are all ID-5. A row for a further
+    finding names no step: an empty value, a hyphen or the words further finding. Anything else comes back as it was sent."""
+    text = " ".join(str(value or "").split())
+    if text.lower() in ("", "-", "none", "further", "further finding", "a further finding", "finding"):
+        return FURTHER
+    hit = re.fullmatch(r"(?:step)?id-?(\d+)", text.lower().replace(" ", "").replace("_", "-").replace("--", "-"))
+    return f"ID-{int(hit.group(1))}" if hit else text
+
+
+def _words(text: str) -> list[str]:
+    return [w for w in "".join(c.lower() if c.isalnum() or c in "-+" else " " for c in text).split() if w]
+
+
+class SimSwapLookup(ForgivingModel):
+    phoneNumber: str = Field(..., min_length=1, description="The phone number of the line, for example +999 555 2231. Spaces do not matter.")
+    maxAge: int = Field(240, ge=1, le=2400, description="A number of hours, 1 to 2400. The question is whether the SIM changed "
+                        "within that many hours. For the identity procedure send the hours that step ID-5 gives. 240 when left out.")
+    request_id: str | None = Field(None, description="The id of the SIM swap request being checked, for example SWP-1701. With it "
+                                   "the hours are counted back from the time that request was received. Without it the operator, "
+                                   "which has a fixed date and no clock, cannot say whether the SIM changed within the hours.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _plain_names(cls, data: Any) -> Any:
+        """The two names of the public look-up are also read when sent in the operator's own style."""
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        for plain, standard in (("phone_number", "phoneNumber"), ("max_age", "maxAge"), ("requestId", "request_id")):
+            if standard not in out and plain in out:
+                out[standard] = out[plain]
+        return out
+
+
+class CheckRow(ForgivingModel):
+    step: str = Field(FURTHER, description="The step of the identity procedure the row is for: one of ID-1 to ID-7. A hyphen "
+                      "for a further finding that belongs to no step.")
+    what_the_request_and_the_account_show: str = Field(..., min_length=1, description="What the request, its documents, the "
+                                                       "account and the system's comparisons and counts show for this step, in "
+                                                       "one line, with the figures as the system gave them. For ID-5 the sentence "
+                                                       "of the look-up of the last SIM change in full. Where nothing was found, "
+                                                       "say so in plain words, for example: no photo identity document was "
+                                                       "presented and no document number was given.")
+    source: str = Field("-", description="Where the fact comes from: the id of the request, of a document of the request, of the "
+                        "account, of the line or of a contact. A hyphen when there is no source to name.")
+    mark: CHECK_MARK = Field(..., description="present when the request holds what the step asks for. missing when something the "
+                             "step asks for is not there, or a record could not be read. disagree when the request and the account "
+                             "say different things. inside the limit when the last SIM change is inside the hours of ID-5. worth a "
+                             "look for a point the fraud desk should see, such as a change on the account inside the days of ID-6. "
+                             "does not apply when the step asks for nothing in this case. procedure silent when no step of the "
+                             "procedure covers the matter.")
+
+
+class SimSwapCheck(ForgivingModel):
+    rows: list[CheckRow] = Field(..., min_length=1, description="At least one row for each of the seven steps ID-1 to ID-7, then "
+                                 "one row for each further finding. A step may have more than one row, for example one for each "
+                                 "change on the account. They are stored in the order of the steps, further findings last.")
+    proposal: CHECK_PROPOSAL = Field(..., description="for the member of staff, every step is present: no row is marked missing, "
+                                     "disagree or inside the limit. for the member of staff, with a point to settle first: "
+                                     "something is missing or two records disagree. for the fraud desk before any approval: the "
+                                     "last SIM change is inside the limit, or the account changed inside the days of ID-6. for the "
+                                     "fraud desk, the procedure does not cover it: the procedure is silent on the request. Where two "
+                                     "fit, the fraud desk's comes first. Send the words without the word Proposal in front.")
+    summary: str = Field("", description="The few lines of summary of the check. May be left empty.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return _clean_proposal(value, CHECK_PROPOSAL.__args__)
+
+
+class SimSwapDecision(ForgivingModel):
+    decision: Literal["approved", "refused"] = Field(..., description="The decision of the member of staff on the swap.")
+    decided_by: str = Field(..., min_length=1, description="The name of the member of staff who decided. Required. Never an agent.")
+    reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
+    fraud_desk_decision: FRAUD_DESK_DECISION | None = Field(None, description="The fraud desk's decision on the request, where the "
+                                                            "fraud desk has looked at it: may go ahead, or must not go ahead. "
+                                                            "Leave empty when the fraud desk has not looked at the request.")
+    fraud_desk_decided_by: str = Field("", description="The name of the member of the fraud desk who decided. Needed whenever a "
+                                       "fraud desk's decision is sent. Never an agent.")
+
+
+def register(app, ctx: Ctx) -> None:
+    st = ctx.store
+
+    def d() -> dict:
+        return st.data
+
+    def today() -> date:
+        return ctx.settings.operator_today
+
+    swp_p = Path(..., description="The SIM swap request's id, for example SWP-1701.")
+
+    def request_or_404(request_id: str) -> dict:
+        r = d()["fr_swp_requests"].get(request_id.strip().upper())
+        if r is None:
+            raise not_found("SIM swap request", request_id, "The fraud system holds no SIM swap request with that id. Nothing "
+                            "else was looked up and nothing was saved.")
+        return r
+
+    def received(r: dict) -> dict:
+        """The request as it is held, without the checks saved on it."""
+        return {**{k: v for k, v in r.items() if k not in DRAFT_SETS},
+                "drafts_on_file": {"sim_swap_checks": len(r.get("check_drafts", []))}}
+
+    # ------------------------------------------------------------ what the system compares and counts
+    def match(label: str, asked, held, written=lambda v: v) -> dict:
+        """One exact comparison of a detail on the request with the same detail on the account."""
+        asked = asked.strip() if isinstance(asked, str) and asked.strip() else None
+        held = held.strip() if isinstance(held, str) and held.strip() else None
+        if asked is None:
+            result = "not given"
+            sentence = f"The request gives no {label}." + (f" The account holds {written(held)}." if held else f" The account holds no {label}.")
+        elif held is None:
+            result = "not held"
+            sentence = f"The {label} on the request is {written(asked)}. The account holds no {label}."
+        elif asked == held:
+            result = "same"
+            sentence = f"The {label} on the request and the {label} the account holds are the same: {written(asked)}."
+        else:
+            result = "different"
+            sentence = f"The {label} on the request is {written(asked)}. The account holds {written(held)}. They are different."
+        return {"result": result, "on_the_request": asked, "on_the_account": held, "sentence": sentence}
+
+    def day_before(iso: str, days: int) -> str:
+        return (date.fromisoformat(iso[:10]) - timedelta(days=days)).isoformat()
+
+    def changes_of(r: dict, acc: dict | None) -> tuple[list, dict, str]:
+        when = r["received"]
+        first_90, first_14, last = day_before(when, CHANGES_DAYS), day_before(when, LIMIT_DAYS), when[:10]
+        items = []
+        for ch in (acc or {}).get("changes", []):
+            days = days_between(ch["date"], when)
+            if not 0 <= days <= CHANGES_DAYS:
+                continue
+            inside = days <= LIMIT_DAYS
+            items.append({**ch, "days_before_the_request": days, "inside_the_14_days": inside,
+                          "sentence": (f"The {ch['what']} was changed {HOW.get(ch['channel'], 'by ' + ch['channel'])} on {long_date(ch['date'])}, "
+                                       f"{_n(days, 'day')} before the request. That is "
+                                       f"{'inside' if inside else 'outside'} the {LIMIT_DAYS} days.")})
+        items.sort(key=lambda c: c["date"])
+        inside_n = sum(1 for c in items if c["inside_the_14_days"])
+        periods = {"the_90_days": {"first_day": first_90, "last_day": last}, "the_14_days": {"first_day": first_14, "last_day": last}}
+        span = f"In the {CHANGES_DAYS} days before the request ({long_date(first_90)} to {long_date(last)})"
+        if acc is None:
+            sentence = "The customer system holds no account for this request, so the changes on it cannot be told."
+        elif not items:
+            sentence = (f"{span} the account has no change. So none is inside the {LIMIT_DAYS} days "
+                        f"({long_date(first_14)} to {long_date(last)}).")
+        else:
+            sentence = (f"{span} the account has {_n(len(items), 'change')}. Inside the {LIMIT_DAYS} days "
+                        f"({long_date(first_14)} to {long_date(last)}): {inside_n or 'none'}. A change exactly {LIMIT_DAYS} days "
+                        "before the request is inside.")
+        return items, periods, sentence
+
+    def contacts_of(r: dict) -> tuple[list, str]:
+        when = r["received"]
+        first = day_before(when, CONTACTS_DAYS)
+        items = [c for c in d().get("fr_swp_contacts", {}).values()
+                 if c["account_id"] == r["account_id"] and first <= c["time"][:10] and c["time"] <= when]
+        items.sort(key=lambda c: c["time"])
+        span = f"the {CONTACTS_DAYS} days before the request ({long_date(first)} to {long_date(when)})"
+        return items, (f"Contacts on the account in {span}: {len(items)}." if items
+                       else f"No contact is held on the account in {span}.")
+
+    def full_request(r: dict) -> dict:
+        whole = account_whole(d(), r["account_id"])
+        ln = d()["cu_lines"].get(r["line_id"])
+        cust = (whole or {}).get("customer")
+        acc = {k: v for k, v in whole.items() if k != "customer"} if whole else None
+        asked = r["requester"]
+        held_number = ((cust or {}).get("identity_document") or {}).get("number")
+        matches = {
+            "name": match("name", asked.get("name"), (cust or {}).get("name")),
+            "date_of_birth": match("date of birth", asked.get("date_of_birth"), (cust or {}).get("date_of_birth"), long_date),
+            "document_number": match("identity document number", asked.get("document_number"), held_number),
+        }
+        people = list((acc or {}).get("authorised_people", []))
+        among = any((p.get("name") or "").strip() == (asked.get("name") or "").strip() for p in people)
+        authorised_sentence = (
+            (f"The account records {_n(len(people), 'person', 'people')} as authorised: "
+             + ", ".join(f"{p['name']} ({p['relation']})" for p in people) + ". " if people
+             else "The account records nobody as authorised. ")
+            + f"The requester's name, {asked.get('name')}, is "
+            + ("the account holder's name." if matches["name"]["result"] == "same"
+               else "the name of a person recorded as authorised. It is not the account holder's name." if among
+               else "not the account holder's name and not the name of a person recorded as authorised."))
+        changes, periods, changes_sentence = changes_of(r, acc)
+        contacts, contacts_sentence = contacts_of(r)
+        last = ((ln or {}).get("sim") or {}).get("last_changed")
+        return {**received(r),
+                "added_by_the_operator": {
+                    "operator_date": today().isoformat(),
+                    "received_written_out": long_time(r["received"]),
+                    "line": ln, "account": acc, "customer": cust,
+                    "matches": matches,
+                    "matches_sentence": "Compared exactly, letter for letter: " + "; ".join(
+                        f"{label} {matches[key]['result']}" for key, label in (("name", "name"), ("date_of_birth", "date of birth"),
+                                                                              ("document_number", "identity document number"))) + ".",
+                    "people_recorded_as_authorised": people,
+                    "requester_is_recorded_as_authorised": among,
+                    "authorised_sentence": authorised_sentence,
+                    "periods": periods,
+                    "account_changes": changes,
+                    "account_changes_sentence": changes_sentence,
+                    "contacts_of_the_last_30_days": contacts,
+                    "contacts_sentence": contacts_sentence,
+                    "last_sim_change": {
+                        "on_the_line_record": last,
+                        "sentence": ((f"The line record gives the last SIM change of {r['line_id']} as {long_time(last)}. "
+                                      if last else f"The line record of {r['line_id']} gives no last SIM change. ")
+                                     + "The hours between the last SIM change and this request are not counted here: the "
+                                       "network's look-up of the last SIM change counts them when it is sent this request's id.")}}}
+
+    # ------------------------------------------------------------ the identity procedure
+    @reg(app, "get", "/identity-procedure", "get_identity_procedure", "Get the identity procedure ID-1 to ID-7",
+         "Read the identity procedure a SIM swap request is checked against, as seven numbered steps in order. Each step gives its "
+         "id (ID-1 to ID-7), a title, the step as written, how it is judged (what the system compares or counts for it and what is "
+         "left to reading), the limit as a figure where the step has one (24 hours for ID-5, 14 days for ID-6) and which way a "
+         "value exactly on the limit falls: a SIM change exactly 24 hours before the request is outside the limit of ID-5, and a "
+         "change on the account exactly 14 days before the request is inside the days of ID-6. The answer also holds a sentence "
+         "on what the procedure does not speak of. The operation judges no request.")
+    def get_identity_procedure():
+        steps = list(d()["fr_swp_procedure"].values())
+        return listing(steps, written_for="A request to move a line's number to another SIM, made in a shop, by phone or online.",
+                       sentence="The identity procedure is the seven steps ID-1 to ID-7 and nothing else. A matter that none of "
+                                "the seven speaks of is for the fraud desk to decide.")
+
+    # ------------------------------------------------------------ requests
+    @reg(app, "get", "/sim-swap-requests", "list_sim_swap_requests", "List SIM swap requests",
+         "List the SIM swap requests the system holds, each whole, exactly as the read of one request gives it: the request as "
+         "received, and under added_by_the_operator the line, the account, the customer, the comparisons, the changes on the "
+         "account and the contacts. Two filters, both optional: a status (received for a request that waits for a decision, "
+         "approved, refused) and words. The words match any word, never all of them, over the id, the requester's name, the "
+         "reason, the channel, the shop, the line, the account and the phone number; with no words everything is listed. A list "
+         "that finds nothing answers with an empty list and a sentence that says what was looked for. No saved check is part of "
+         "the list: drafts_on_file only counts them. It reads only.")
+    def list_sim_swap_requests(
+            status: str | None = Query(None, description="Only requests with this status: received, approved or refused."),
+            q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
+        words = _words(q or "")
+        want = _flat(status or "")
+        items = []
+        for r in d()["fr_swp_requests"].values():
+            if want and r["status"] != want:
+                continue
+            if words:
+                hay = set(_words(" ".join(str(x or "") for x in (r["id"], r["requester"].get("name"), r["reason"], r["channel"],
+                                                                r["shop"], r["line_id"], r["account_id"], r["phone_number"]))))
+                hay.add("".join(r["phone_number"].split()))
+                if not hay & set(words):
+                    continue
+            items.append(full_request(r))
+        looked = "; ".join(x for x in (f"status {want}" if want else "",
+                                       f"any of the words {', '.join(words)}" if words else "") if x) or "every SIM swap request"
+        sentence = (f"Looked for: {looked}. Found {len(items)}." if items
+                    else f"Looked for: {looked}. The fraud system holds no SIM swap request that matches.")
+        return listing(items, sentence=sentence)
+
+    @reg(app, "get", "/sim-swap-requests/{request_id}", "get_sim_swap_request",
+         "Get one SIM swap request with the account and the system's comparisons",
+         "Read one SIM swap request, whole, in one call. First the request as it was received: id, status (received while it waits "
+         "for a decision, then approved or refused), the date and time received, the channel (shop, phone or online), the shop, "
+         "the role of whoever took it, the line, the phone number and the account it is for; requester (the name, the date of "
+         "birth and the identity document number as given, and who the requester says they are); the reason; the reference of a "
+         "loss report where one was given; identity_check (the staff member's id, whether the document was seen in person, whether "
+         "the security answer was checked); documents, every document presented with its own id, its kind and what it shows as "
+         "text; the fraud desk's decision and the decision, both empty until a member of staff records them. "
+         "Then, under added_by_the_operator, what the system holds and worked out: the line with its SIM, the account with its "
+         "people recorded as authorised, its notes, its changes and every line, and the customer, all as the customer system holds "
+         "them; matches, the exact comparison of name, date of birth and identity document number between the request and the "
+         "account, each with result (same, different, not given when the request gives none, not held when the account holds "
+         "none), both values and a sentence; whether the requester's name is the name of a person recorded as authorised; "
+         "account_changes, every change on the account in the 90 days before the request, each with what changed, the channel, "
+         "the date, the count of days before the request and whether that is inside the 14 days of ID-6 (exactly 14 days is "
+         "inside), with periods giving the first and the last day of the 90 days and of the 14 days; and the contacts on the "
+         "account in the 30 days before the request. The system compares fields and counts days. It does not read a document's "
+         "text or a note, it does not say whether a step of the identity procedure is met, and it does not count the hours since "
+         "the last SIM change: the network's look-up of the last SIM change does. Saved checks are not part of this read: "
+         "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
+    def get_sim_swap_request(request_id: str = swp_p):
+        return full_request(request_or_404(request_id))
+
+    # ------------------------------------------------------------ the network's own record
+    @reg(app, "post", "/sim-swap/check", "check_recent_sim_change", "Ask the network whether a line's SIM changed within a number of hours (reads only)",
+         "The network's look-up of the last SIM change of a phone number. It is sent as a POST and only reads: it saves nothing and "
+         "changes nothing. Its shape follows the public CAMARA SIM Swap API: the body holds phoneNumber and maxAge, a number of "
+         "hours from 1 to 2400 (240 when left out), and the answer holds swapped (true when the SIM of that number changed within "
+         "that many hours) and latestSimChange (the date and time of the last change). The operator's version differs from the "
+         "standard in one thing: the operator has a fixed date and no clock, so the hours are not counted back from the moment of "
+         "the call. They are counted back from the time a SIM swap request was received, and the body holds that request's id for "
+         "it. The answer then adds, as the operator's own, hours_before_request (the whole hours from the last SIM change to the "
+         "time the request was received), minutes_before_request and a sentence that gives the date and time of the last change, "
+         "the hours, and whether that is within maxAge. A change exactly maxAge hours before the request is not within: swapped is "
+         "false. One minute less is within. Without a request's id the answer gives latestSimChange only, swapped is empty and "
+         "the sentence says it cannot be told. Under added_by_the_operator come the request's id and time, and the line, the "
+         "account and the customer whole. A phone number that is no line of the operator, or a request the system does not hold, "
+         "answers 404. A request that is for another phone number answers 409. The look-up does not say whether a swap may be "
+         "approved.")
+    def check_recent_sim_change(body: SimSwapLookup):
+        ln = line_by_number(d(), body.phoneNumber)
+        if ln is None:
+            raise HTTPException(404, f"No line with the phone number {body.phoneNumber.strip()}. The operator holds no line "
+                                     "with that phone number. Nothing else was looked up and nothing was saved.")
+        r = request_or_404(body.request_id) if (body.request_id or "").strip() else None
+        if r is not None and r["line_id"] != ln["id"]:
+            raise conflict(f"{r['id']} is a request for the line {r['line_id']} with the phone number {r['phone_number']}, not for "
+                           f"{ln['number']}. Nothing was looked up and nothing was saved.")
+        last = (ln.get("sim") or {}).get("last_changed")
+        hours = minutes = swapped = None
+        number, limit = ln["number"], _n(body.maxAge, "hour")
+        if last is None:
+            sentence = f"The network holds no date for the last SIM change of {number}. Whether the SIM changed within {limit} cannot be told."
+        elif r is None:
+            sentence = (f"The SIM of {number} last changed on {long_time(last)}. No request's id was sent, and the operator has a "
+                        f"fixed date and no clock, so whether that is within {limit} cannot be told. Send the id of the SIM swap "
+                        "request being checked.")
+        else:
+            minutes = minutes_between(last, r["received"])
+            got = f"{r['id']} was received ({long_time(r['received'])})"
+            if minutes < 0:
+                minutes = None
+                sentence = (f"The SIM of {number} last changed on {long_time(last)}. That is after {got}, so the hours before "
+                            "the request cannot be told.")
+            else:
+                hours = minutes // 60
+                swapped = minutes < body.maxAge * 60
+                start = f"The SIM of {number} last changed on {long_time(last)}. That is {_span(minutes)} before {got}. "
+                if swapped:
+                    sentence = start + f"{_span(minutes)} is inside {limit}: the SIM changed within {limit} of the request."
+                elif minutes == body.maxAge * 60:
+                    sentence = start + (f"A change exactly {limit} before the request is not within {limit}: the SIM did not "
+                                        f"change within {limit} of the request.")
+                else:
+                    sentence = start + f"That is more than {limit}: the SIM did not change within {limit} of the request."
+        whole = account_whole(d(), ln["account_id"])
+        return {"phoneNumber": number, "maxAge": body.maxAge, "swapped": swapped, "latestSimChange": last,
+                "hours_before_request": hours, "minutes_before_request": minutes, "sentence": sentence,
+                "added_by_the_operator": {
+                    "request_id": r["id"] if r else None, "request_received": r["received"] if r else None,
+                    "counted_back_from": "the time the request was received" if r else "cannot be told: no request's id was sent",
+                    "line": ln, "account": {k: v for k, v in whole.items() if k != "customer"} if whole else None,
+                    "customer": (whole or {}).get("customer")}}
+
+    # ------------------------------------------------------------ the saved checks
+    @reg(app, "get", "/sim-swap-requests/{request_id}/checks", "list_sim_swap_checks", "List the checks saved on a SIM swap request",
+         "Read every check saved on one SIM swap request, oldest first, each with its version number, who wrote it and when, its "
+         "rows (step, what the request and the account show, source, mark), its proposal and its summary. A saved check is "
+         "somebody's proposal for the member of staff who decides the swap, not a fact of the request and not a decision. With no "
+         "check saved the list is empty and a sentence says so. An id the system does not hold answers 404.")
+    def list_sim_swap_checks(request_id: str = swp_p):
+        r = request_or_404(request_id)
+        items = r.get("check_drafts", [])
+        return listing(items, request_id=r["id"], sentence=(f"Saved checks on {r['id']}: {len(items)}." if items
+                                                            else f"No check is saved on {r['id']}."))
+
+    @reg(app, "post", "/sim-swap-requests/{request_id}/checks", "save_sim_swap_check",
+         "Save a check of a SIM swap request against the identity procedure (draft)",
+         "Save the check of one SIM swap request against the identity procedure: at least one row for each of the steps ID-1 to "
+         "ID-7, then one row for each further finding (its step is a hyphen), each row with what the request and the account show, "
+         "the source and a mark (present, missing, disagree, inside the limit, worth a look, does not apply, procedure silent); "
+         "then the proposal (for the member of staff, every step is present; for the member of staff, with a point to settle "
+         "first; for the fraud desk before any approval; for the fraud desk, the procedure does not cover it) and an optional "
+         "summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
+         "nothing else: the status of the request stays as it was, no swap is approved or refused, no SIM is changed and nobody "
+         "is told. Refused with 409, and nothing saved, in three cases: a row names a step the procedure does not have; a step of "
+         "the procedure has no row; the proposal says every step is present and a row is marked missing, disagree or inside the "
+         "limit. The refusal names the steps. The rows are stored in the order of the steps, further findings last, whatever "
+         "order they were sent in. Every step is present is a statement about the procedure. It is not an approval.")
+    def save_sim_swap_check(body: SimSwapCheck, request_id: str = swp_p):
+        r = request_or_404(request_id)
+        rows = [{**row.model_dump(), "step": _step(row.step)} for row in body.rows]
+        unknown = [row["step"] for row in rows if row["step"] != FURTHER and row["step"] not in STEP_IDS]
+        if unknown:
+            raise conflict(f"The identity procedure has the seven steps ID-1 to ID-7. It has no step named: {', '.join(unknown)}. "
+                           "A row for a further finding carries a hyphen as its step. Nothing was saved.")
+        left_out = [s for s in STEP_IDS if s not in {row["step"] for row in rows}]
+        if left_out:
+            raise conflict("A check holds at least one row for each of the seven steps ID-1 to ID-7. No row was sent for: "
+                           f"{', '.join(left_out)}. Nothing was saved.")
+        stops = [row for row in rows if row["mark"] in STOPS_EVERY_STEP]
+        if body.proposal == EVERY_STEP and stops:
+            raise conflict("The proposal says every step is present, and " + _n(len(stops), "row is", "rows are") + " marked "
+                           "missing, disagree or inside the limit: " + ", ".join(f"{row['step']} ({row['mark']})" for row in stops)
+                           + ". Nothing was saved.")
+        order = {s: i for i, s in enumerate(STEP_IDS)}
+        rows.sort(key=lambda row: order.get(row["step"], len(STEP_IDS)))
+        v = st.add_draft(r, "check_drafts", {"request_id": r["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary},
+                         body.drafted_by)
+        return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
+                "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged."}
+
+    # ------------------------------------------------------------ the held change
+    def inside_the_limit(r: dict) -> tuple[bool, str]:
+        """Whether the last SIM change of the request's line is inside the hours of ID-5, with the sentence that says so."""
+        ln = d()["cu_lines"].get(r["line_id"]) or {}
+        last = (ln.get("sim") or {}).get("last_changed")
+        if not last:
+            return False, ""
+        minutes = minutes_between(last, r["received"])
+        if not 0 <= minutes < LIMIT_HOURS * 60:
+            return False, ""
+        return True, (f"The SIM of {r['line_id']} last changed on {long_time(last)}, {_span(minutes)} before {r['id']} was "
+                      f"received. That is inside the {LIMIT_HOURS} hours of ID-5")
+
+    @reg(app, "post", "/sim-swap-requests/{request_id}/decision", "decide_sim_swap", "Record a member of staff's decision on a SIM swap request (change)",
+         "Record the decision on one SIM swap request: approved or refused, with the name of the member of staff who decided and "
+         "the reason. This is a change for a named person: it sets the status of the request and keeps the decision on it. It is "
+         "held for the member of staff who decides the swap and is not for an agent. Where the fraud desk has looked at the "
+         "request, the same call carries the fraud desk's decision (may go ahead, or must not go ahead) with the name of the "
+         "member of the fraud desk who decided, and it is kept on the request. Refused with 409, and nothing changed, in four "
+         "cases: the request is already decided; the last SIM change of the line is inside the 24 hours of ID-5 and the fraud "
+         "desk has recorded no decision (a change exactly 24 hours before the request is outside and needs none); a fraud "
+         "desk's decision is sent with no name; the decision is approved and the fraud desk decided that the swap must not go "
+         "ahead. Refused with 422 when no name or no reason is given. It changes no SIM, tells no customer and reads no saved "
+         "check.")
+    def decide_sim_swap(body: SimSwapDecision, request_id: str = swp_p):
+        r = request_or_404(request_id)
+        if r["status"] in DECIDED:
+            raise conflict(f"{r['id']} is already decided: its status is {r['status']}. Nothing was changed.")
+        desk = r.get("fraud_desk_decision")
+        if body.fraud_desk_decision is not None:
+            if not body.fraud_desk_decided_by.strip():
+                raise conflict("A fraud desk's decision needs the name of the member of the fraud desk who decided. "
+                               "Nothing was changed.")
+            desk = {"decision": body.fraud_desk_decision, "decided_by": body.fraud_desk_decided_by.strip(),
+                    "role": "member of the fraud desk", "recorded_on": now_iso()}
+        inside, why = inside_the_limit(r)
+        if inside and desk is None:
+            raise conflict(f"{why}, and the fraud desk has recorded no decision on {r['id']}. A request inside the limit goes to "
+                           "the fraud desk before a member of staff decides it. Nothing was changed.")
+        if body.decision == "approved" and desk is not None and desk["decision"] == "must not go ahead":
+            raise conflict(f"The fraud desk decided that {r['id']} must not go ahead ({desk['decided_by']}). An approval is "
+                           "refused. Nothing was changed.")
+        with st.lock:
+            r["fraud_desk_decision"] = desk
+            r["status"] = body.decision
+            r["decision"] = {"decision": body.decision, "decided_by": body.decided_by.strip(), "role": "member of staff",
+                             "decided_on": now_iso(), "reason": body.reason}
+            st.save()
+        return {"applied": True, "kind": "change", "request_id": r["id"], "status": r["status"], "decision": r["decision"],
+                "fraud_desk_decision": r["fraud_desk_decision"],
+                "message": f"{r['id']} is {body.decision}, as decided by {body.decided_by.strip()}. No SIM was changed by this record."}

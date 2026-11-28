@@ -10,6 +10,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, model_validator
 
+from . import assurance_security
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_assurance import CAUSE_OPENINGS, NOT_OPEN_STATUSES, REVIEW_GAP_LIMIT_MINUTES
 from ..seed_common import clock, hours_between, long_time, minutes_between
@@ -1121,5 +1122,8 @@ def build(ctx: Ctx):
         v = st.add_draft(inc, "review_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "incident_id": inc["id"], "draft": v,
                 "message": f"Version {v['version']} of the review of {inc['id']} was saved as a draft. The incident itself is unchanged."}
+
+    # The security alerts are a part of this system kept in a file of its own.
+    assurance_security.register(app, ctx)
 
     return app
