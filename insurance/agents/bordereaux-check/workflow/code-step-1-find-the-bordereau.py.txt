@@ -1,0 +1,17 @@
+# Bordereaux Check, Code step 1: the one bordereau id in the message. The same text as find_bordereau_id in step.py.
+import re
+
+BORDEREAU_ID = r"\bBDX-\d{4}\b"
+
+
+def find_bordereau_id(message):
+    """The one bordereau id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(BORDEREAU_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one bordereau by its id, for example BDX-8701. It names %s. Nothing was checked or saved."
+                         % (", ".join(found) if found else "none"))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_bordereau_id(message), end="")
