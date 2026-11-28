@@ -9,7 +9,7 @@ When a bordereau comes in, checks every row against the numbered terms of its bi
 | How people meet it | An application: the Reinsurance desk |
 | Reads from | The insurer's reinsurance system: one bordereau with every row as it was sent, the binder or treaty with its numbered terms, and the system's measure of every row and total |
 | Changes | Saves the list of differences as a draft. The draft rejects nothing, changes no premium and contacts nobody |
-| State | Written. Not yet built on a cluster. No test has been run |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: six of nine met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 8 tests met every check, once each |
 

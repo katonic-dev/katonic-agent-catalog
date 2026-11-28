@@ -9,7 +9,7 @@ Reviews the insurer's partners (claims administrators, repair networks and suppl
 | How people meet it | Its reviews are sent to the supplier manager. There is no desk. It answers in a chat |
 | Reads from | The insurer's reinsurance and partners system: the partners with their service levels, the figures reported for the month, their credentials, and the system's measure of each partner |
 | Changes | Saves one review for each partner as a draft. The draft ends no contract, suspends nobody, contacts no partner and changes nothing on the partner's record |
-| State | Written. Not yet built on a cluster. No test has been run |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of ten met every machine check. Not passed |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 9 tests met every check, once each |
 

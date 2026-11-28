@@ -9,7 +9,7 @@ Says in a sentence where a described risk stands against the insurer's appetite 
 | How people meet it | Chat |
 | Reads from | The insurer's underwriting system: the appetite statement, whole or for one class of business, and a search of its rules by words |
 | Changes | Nothing. It saves nothing: the underwriting system has no operation that saves an appetite answer |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eleven of eleven met every machine check. Not passed |
 
 ## Where the appetite statement comes from
 

@@ -9,7 +9,7 @@ Answers a broker's question on a policy or a claim of the broker's own clients, 
 | How people meet it | Chat |
 | Reads from | The insurer's servicing system: one broker with the broker's own book, a policy of that book as it stands, and what a broker may be told about a claim of that book |
 | Changes | Saves a call-back request as a draft for the broker desk. The draft books no call, promises no time and sends nothing to the broker |
-| State | Written. Not yet built on a cluster |
+| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: ten of eleven met every machine check. Not passed |
 
 ## How the agent knows which broker it is talking to
 
