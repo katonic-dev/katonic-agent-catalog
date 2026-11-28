@@ -10,6 +10,7 @@ Compares a claim's documents with the checklist for its claim type and lists wha
 | Reads from | The insurer's claims system: the claim with every document and the checklist for its claim type |
 | Changes | Saves the pack check as a draft. The draft contacts nobody and changes no status |
 | State | Built on a development cluster on 26 November 2026. All eight tests pass five runs in a row. Not on the Catalog shelf |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

@@ -10,6 +10,7 @@ Before a policy's period ends, sets the expiring terms beside the claims of the 
 | Reads from | The insurer's underwriting system: one renewal with its expiring terms, the claims of the period, the totals and both loss ratios, any disagreement between records, the changes reported, and each renewal rule with whether it applies |
 | Changes | Saves the review as a draft. The draft offers no terms, renews nothing and contacts nobody, and changes neither the policy nor a claim |
 | State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

@@ -10,6 +10,7 @@ Takes a new loss report, extracts who, what, when and where, finds the policy, c
 | Reads from | The insurer's claims system (the loss report) and its policy system (the policy, and whether it was in force on a date) |
 | Changes | Saves the claim file as a draft. Asks for the claim to be registered, which waits for a claims handler's approval |
 | State | Built on a development cluster on 26 November 2026. Six of seven tests pass five runs in a row. The approval rule for registering a claim was not yet set on that cluster, so the seventh test is not finished |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

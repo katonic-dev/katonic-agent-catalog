@@ -10,6 +10,7 @@ Drafts the referral memo for a risk an underwriter has raised: the risk, the ter
 | Reads from | The insurer's underwriting system: one referral with the system's authority check, and the earlier referred risks with the decisions taken |
 | Changes | Saves the memo as a draft. The draft refers nothing, decides nothing and contacts nobody |
 | State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

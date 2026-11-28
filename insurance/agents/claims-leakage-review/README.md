@@ -10,6 +10,7 @@ Reviews closed claims against the insurer's numbered handling standards. For eac
 | Reads from | The insurer's investigations system: the handling standards, the closed claims of a period with their payment files, and the system's test of one claim against every standard |
 | Changes | Saves one finding for each claim as a draft. The draft reopens no claim, asks nobody for money back and changes nothing on the claim |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

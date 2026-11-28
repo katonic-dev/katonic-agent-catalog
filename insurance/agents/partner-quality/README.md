@@ -10,6 +10,7 @@ Reviews the insurer's partners (claims administrators, repair networks and suppl
 | Reads from | The insurer's reinsurance and partners system: the partners with their service levels, the figures reported for the month, their credentials, and the system's measure of each partner |
 | Changes | Saves one review for each partner as a draft. The draft ends no contract, suspends nobody, contacts no partner and changes nothing on the partner's record |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

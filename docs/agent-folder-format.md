@@ -7,6 +7,7 @@ Every agent in this catalog has one folder, and every folder has the same files.
   agent.yaml          what the agent is: its form, what starts it, what it needs
   instructions.md     the agent's instructions, word for word
   workflow.yaml       only for a workflow agent: its steps
+  workflow/           only where the job is also written as fixed steps with code: see below
   tests.yaml          the tests, each with a known right answer
   sample-data/        invented documents, where a test or the guide needs one (no folder has one yet)
   bundle.json         the agent as exported from a cluster (no folder has one yet)
@@ -128,6 +129,20 @@ checks_on_a_cluster:
 ```
 
 A field's `kind` is text, choice, date or number; a choice lists its `choices`. A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
+
+## workflow/
+
+A second way to give a workflow agent its steps, used where code can do or check part of the job. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents.
+
+```
+workflow/
+  README.md               what the form guarantees and what it does not, the steps as a table, the trigger,
+                          the full prompt of each model step, how to build it by hand, its state, its limits
+  code-step-N-<what>.py.txt   the text of each Code step, to paste into the builder
+  step.py                 the same logic as plain Python, standard library only, so that it can be tested
+```
+
+A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. The README's State says whether the form has been run on a cluster. A laptop test does not show that.
 
 ## tests.yaml
 
