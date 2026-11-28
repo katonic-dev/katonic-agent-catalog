@@ -1,0 +1,30 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a clock starts it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+name: Regulatory Monitoring (automation)
+wraps: regulatory-monitoring
+summary: "A run maps one regulator's publication to the obligations register and saves the impact note as a draft, and returns the reply for the regulatory change desk."
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: "Every working day at 07:00, once for each new publication in the feed. Each start carries the publication's id as the value of the form's field."
+    cron: "0 7 * * 1-5"
+form:
+  - {id: publication_id, label: Publication, kind: text, required: true, example: PUB-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: regulatory-monitoring
+    tier: reasoning
+    message: "Write the impact note for publication {{publication_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (PUB-7301, PUB-7302, PUB-7304, PUB-7305, PUB-7306, PUB-7307, PUB-7303). A run passes when its result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - Started once with PUB-7399, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the clock. Record the schedule as set, when it fired, and the run it made.

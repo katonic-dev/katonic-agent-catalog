@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and the insurer's loss-report event can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+#
+# There is no approval step here, on purpose. The agent itself asks for the claim to be registered, and
+# that one tool is held by the platform's approval rule (Control Room, Policies) until a claims handler
+# approves it. Set that rule before this workflow is published, and check that a call is held.
+name: First Notice of Loss Intake (automation)
+wraps: first-notice-of-loss-intake
+summary: "A run prepares the claim file for one loss report, saves it as a draft and, where the file is complete, asks for the claim to be registered, and returns the reply for the claims intake desk."
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: loss-report      # the insurer's arrival: POST /admin/simulate/loss-report adds a new loss report and tells every subscriber
+  schedule: null
+  # The arrival's message carries the new item's id as its item id. That id fills the form's field.
+form:
+  - {id: loss_report_id, label: Loss report, kind: text, required: true, example: LR-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: first-notice-of-loss-intake
+    tier: reasoning
+    message: "Prepare the claim file for loss report {{loss_report_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (LR-3001, LR-3002, LR-3003, LR-3004). A run passes when its result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - Started once with LR-3999, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
+  - On the run for LR-3001 the result says the registration is waiting for the claims handler's approval, and before a person decides the insurer holds no new claim. The tester never approves or declines.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/loss-report on the insurer starts one run for the item that arrived. Record what started, when, and the run it made.

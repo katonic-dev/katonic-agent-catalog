@@ -10,6 +10,7 @@ Reads the publications of the regulators the insurer names. For each publication
 | Reads from | The insurer's conduct system: the publications feed with the dates of each item, the regulators the insurer names, the lines of business it writes, and the obligations register with the owner of each obligation |
 | Changes | Saves one impact note for each publication as a draft. The draft changes no obligation and reports nothing to a regulator |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

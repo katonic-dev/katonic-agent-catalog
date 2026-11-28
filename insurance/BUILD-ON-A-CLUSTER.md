@@ -102,9 +102,13 @@ An agent that is built and has not passed is recorded as exactly that: `built_on
 
 ## The workflow forms
 
-Each of the 21 workflow agents has a `workflow/` folder beside its chat form: the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). None has been run on a cluster.
+Each of the 21 workflow agents has two workflow forms beside its chat form.
 
-To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. The first build will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
+**`workflow.yaml`, the wrapper.** It hands the tested chat agent one message, the same message its tests send, so it adds a start and changes nothing else. Build it only after the chat agent passes: New agent, "Automate a process", one agent step with the tier on the step itself, the form's fields on the trigger, and the result set to the work step's text. Then do what the file lists under `checks_on_a_cluster`, the last of which is one real start by the event, the clock or the call. For First Notice of Loss the approval rule for `register_claim` must be in place first. Record the result in the file's first comment and in the agent's State.
+
+**The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). None has been run on a cluster.
+
+To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. Build the wrapper of an agent before its fixed steps: it is the smaller job and it proves the start. The first build of the fixed steps will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
 
 ## The one agent that is built and not passed
 
