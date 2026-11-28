@@ -9,8 +9,8 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-operator-and-rules.md)) | 10 files | 10 |
-| Systems of the invented operator (`demo-operator/`) | 0 | 14 |
-| Documents written from the data (`telecom/library/`) | 0 | 4 sets |
+| Systems of the invented operator ([`demo-operator/`](../demo-operator/README.md)) | 4 | 14 |
+| Documents written from the data ([`telecom/library/`](library/runbooks/README.md)) | 1 | 4 sets |
 | Agent folders written (`telecom/agents/`) | 0 | 32 |
 | Desks built and tested against a stand-in agent (`telecom/desks/`) | 0 | 8 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 32 |

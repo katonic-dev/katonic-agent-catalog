@@ -24,7 +24,7 @@ Every agent in this catalog has one folder, and every folder has the same files.
 ```yaml
 id: policy-and-procedures-assistant      # the folder name; lower case, hyphens
 name: Policy and Procedures Assistant
-pack: banking                   # banking | retail | insurance
+pack: banking                   # banking | retail | insurance | telecom
 area: Compliance and audit
 summary: >
   One or two sentences: what it does, for whom.
@@ -56,6 +56,7 @@ needs:
 # Which systems of the invented bank it reads when you try it. Empty if none.
 # In the retail pack the field is demo_retailer_systems, for the invented retailer.
 # In the insurance pack it is demo_insurer_systems, for the invented insurer.
+# In the telecom pack it is demo_operator_systems, for the invented operator.
 demo_bank_systems: []
 
 # What a person decides. Every agent has at least one line here.
@@ -84,7 +85,7 @@ state:
 | `api` | An API you import from its OpenAPI file | Not yet. The build guide says how to connect it by hand |
 | `agent` | Another agent of this catalog that a manager agent passes work to | Not as a need. The build guide says how to attach it by hand |
 
-A need of the kind `api` also lists `operations`: the operations the agent's instructions rely on. Any API that offers them will do. The invented bank, the invented retailer and the invented insurer each offer theirs.
+A need of the kind `api` also lists `operations`: the operations the agent's instructions rely on. Any API that offers them will do. The invented bank, the invented retailer, the invented insurer and the invented operator each offer theirs.
 
 ## instructions.md
 
@@ -98,6 +99,35 @@ The agent's instructions, exactly as they go into the builder. Rules that hold f
 ## workflow.yaml
 
 Only for a workflow agent. The steps in order, what each step reads from the one before, where the approval step sits, and the trigger: by hand, on a clock, by a webhook, or by a call from another system.
+
+The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent, as every workflow agent of the telecom pack does, is written by hand in this plain form:
+
+```yaml
+name: Change Request Review (automation)   # the agent's name and the words (automation)
+wraps: change-request-review               # the agent folder whose instructions and tools run
+summary: One sentence on what a run does and whose desk the result is for.
+trigger:
+  kind: webhook            # by_hand | clock | webhook | call
+  also_by_hand: true       # staff can always start it from Work Room, Automations with the form
+  event: change-request    # webhook only: the arrival that starts it
+  schedule: null           # clock only: when it runs
+form:                      # the fields on the trigger
+  - {id: change_id, label: Change request, kind: text, required: true, example: CHG-0000}
+steps:
+  - id: work               # one work step hands the message to the agent
+    kind: agent
+    agent: change-request-review
+    tier: reasoning
+    message: "Check change request {{change_id}} against the change rules."
+  # Only where a change waits for a person: an approval step, then the step after it.
+  # - {id: approval, kind: approval, who_may_approve: ..., shows: ..., if_declined: ...}
+  # - {id: send, kind: tool, tool: <the held change>}
+result: work               # the workflow's result is the work step's text, never the approval record
+checks_on_a_cluster:
+  - What the tester checks when the workflow is started from Automations.
+```
+
+A field's `kind` is text, choice, date or number. The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
 
 ## tests.yaml
 

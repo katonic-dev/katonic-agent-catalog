@@ -2,7 +2,7 @@
 
 32 agents a telecom operator can build on the Katonic platform, and the desks people use them through. They are specified against one invented company, Larkstone Telecom: mobile, home broadband, business services and wholesale in the invented country Meridia.
 
-**Status: specified, nothing built.** The pack is at its first step. The design is written: the invented operator and its systems, the cases with their right answers, every agent and every desk. The operator's service, the agent folders and the desks are not written yet, and no agent is built on a cluster. The State column says where each one stands.
+**Status: the first group is being built.** The design is written for the whole pack. For the first group, network operations, the invented operator's four systems are built with their tests ([demo-operator](../demo-operator/README.md)), and the runbooks are written as documents ([library/runbooks](library/runbooks/README.md)). The agent folders and the desks are not written yet, and no agent is built on a cluster. The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `09` give one area each, and [spec/10-desks.md](spec/10-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md): the order of the work, how each piece is checked, and what "done" means.
@@ -84,7 +84,7 @@ Regulatory Monitoring uses the regulatory change desk the catalog already has.
 
 ## A short way in
 
-Once the first group is built, three agents will show the pack in a quarter of an hour, against the invented operator:
+Three agents of the first group show the pack in a quarter of an hour, against the invented operator. Their folders are written and they are not built on a cluster yet:
 
 1. **Trouble Ticket Enrichment** on ticket `TT-6002`: the alarms, what depends on the router, and a software upgrade carried out on it 19 hours before the first alarm. The agent puts the change first among the points worth a look and does not say the change caused the fault.
 2. **Post-incident Review** on incident `INC-8002`: the service came back after a restart and nobody recorded why it failed. The review says the records name no cause.
@@ -97,7 +97,7 @@ Once the first group is built, three agents will show the pack in a quarter of a
 3. **A knowledge source.** Runbooks, manuals, tariffs, product terms, policies and the complaints code, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented operator in `demo-operator/` will offer the first two routes, and its scenario list will give the right answer for every case. It is not written yet.
+To try an agent before your own systems are connected, the invented operator in [`demo-operator/`](../demo-operator/README.md) offers the first two routes for the four systems that are built, and its [scenario list](../demo-operator/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 
