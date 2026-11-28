@@ -7,10 +7,14 @@
 # step with one required text field, claim_id; an Agent step whose specialist is the published Settlement
 # Calculation agent and whose task is "Work out the settlement for claim $trigger.claim_id."; a Result step
 # that returns the Agent step's text. Three steps, two connections.
-# What was run: one test in the builder for CLM-4009 (USD 5,100.00, "Proposal: pay", draft saved, 24 seconds)
-# and one run started by hand from the Work Room for CLM-4001 (USD 1,900.00, "Proposal: refer to the adjuster",
-# draft saved, 26 seconds). Both are the right answers. The other checks below have not been run yet, and
-# no start by a call from another system has been tried.
+# What was run: one test in the builder for CLM-4009 (USD 5,100.00, "Proposal: pay", 24 seconds), then four runs
+# started by hand from the Work Room with the form: CLM-4001 (USD 1,900.00, "Proposal: refer to the adjuster",
+# 26 seconds), CLM-4004 (USD 14,200.00, "Proposal: refer to the adjuster", 26 seconds), CLM-4010 (the sentence
+# that the claim was declined, nothing worked out or saved, 6 seconds) and CLM-4999 (the sentence that the
+# claims system holds no such claim, 6 seconds). All five are the right answers, once each. Each of the first
+# three replies says its draft was saved with a version number.
+# Not done: the saved drafts were not read back from the insurer; no run was repeated five times; no start by
+# a call from another system was tried. The canvas is in workflow.canvas.yaml beside this file.
 # The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
 name: Settlement Calculation (automation)
 wraps: settlement-calculation
