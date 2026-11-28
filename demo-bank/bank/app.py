@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from . import events, feeds
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
 from .config import BANK_NAME, INVENTED_NOTICE, load_settings
+from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
 from .regulator import make_router as make_regulator_router
@@ -90,9 +91,9 @@ def create_app(env: dict | None = None) -> FastAPI:
     store = Store(settings)
     ctx = Ctx(settings=settings, store=store)
     if settings.key_was_generated and settings.auth_enabled:
-        msg = f"No BANK_API_KEY was set. Generated a key for this run: {settings.api_key}"
-        log.warning(msg)
-        print(msg, flush=True)
+        # Printed once for the person at the terminal. Never sent to the logger, and never made up on a cluster.
+        print(f"No BANK_API_KEY was set. Generated a key for this run: {settings.api_key}", flush=True)
+        log.warning("No BANK_API_KEY was set. A key was generated for this run and printed once on standard output.")
     if not settings.auth_enabled:
         log.warning("BANK_AUTH=off: the service needs no key. Use this only on a laptop.")
 
@@ -137,7 +138,8 @@ def create_app(env: dict | None = None) -> FastAPI:
     @app.get("/health", include_in_schema=False)
     @app.get("/healthz", include_in_schema=False)
     async def health():
-        return {"status": "ok", "bank": BANK_NAME, "bank_date": settings.bank_today.isoformat()}
+        return {"status": "ok", "bank": BANK_NAME, "bank_date": settings.bank_today.isoformat(),
+                "key_check": "on" if settings.auth_enabled else "off"}
 
     # ------------------------------------------------------------ admin
     admin = APIRouter(prefix="/admin", dependencies=[Depends(make_auth(ctx))], include_in_schema=False)
@@ -176,6 +178,9 @@ def create_app(env: dict | None = None) -> FastAPI:
 
     @admin.post("/subscriptions")
     async def add_sub(body: SubscriptionBody):
+        reason = refuse_reason(body.url, settings.webhook_hosts, settings.on_cluster)
+        if reason:
+            raise HTTPException(422, reason)
         s = store.add_subscription(body.event_kind, body.url, body.header_name, body.secret_value)
         return {"applied": True, "subscription": {**s, "secret_value": "***" if s["secret_value"] else ""}}
 

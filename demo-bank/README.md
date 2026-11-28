@@ -135,12 +135,13 @@ Data operations, the MCP addresses and the admin routes need the key, as the hea
 
 | Variable | Meaning |
 |---|---|
-| `BANK_API_KEY` | The key. If not set, a random key is made at start and printed once in the log. It is never shown on a page. |
-| `BANK_AUTH` | `off` turns the key check off (laptop only). |
+| `BANK_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `BANK_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
 | `BANK_TODAY` | The bank date, `YYYY-MM-DD`. Default is today. Dates in the data are relative to it. With the same bank date the data is identical on every start. |
 | `DATA_DIR` | A writable folder. State is written there as one JSON file. |
 | `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-bank-state`. |
 | `BANK_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `BANK_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address, never to one inside the cluster or on a private network; on a laptop it sends anywhere. A redirect is never followed. |
 | `BANK_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the bank prints. Set it to `https` when the bank sits behind a gateway that ends the secure connection early, and the landing page shows `http://` addresses. |
 
 With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. It never writes inside its own folder, so a read-only root filesystem is fine. State lives in memory. Subscriptions added through the API live in memory only and are never written to the state file, because they hold a secret.
@@ -169,7 +170,7 @@ These steps were run on a development cluster of the Katonic platform on 24 Nove
 3. Import a system as tools. In Control Room, Tools, Import OpenAPI, import from the URL of one system's document, for example `<the app's address>/cards/openapi.json`. Choose the API key sign-in with the header `X-API-Key`, and an access group. Each operation becomes a tool. Import one system at a time, so that an agent gets only the tools of the systems it needs.
 4. Attach the tools to an agent in Studio and ask it something. A call to a tool reaches the service and comes back with `"demo_data": true`.
 
-What was proven: the deployment, the import, and agents calling the tools. In that run the key check was off (`BANK_AUTH=off`) and the import used no sign-in, because the run was a first proof on a development cluster.
+What was proven: the deployment, the import, and agents calling the tools. In that run the key check was off (`BANK_AUTH=off`) and the import used no sign-in, because the run was a first proof on a development cluster. That can no longer be done: on a cluster the service now refuses to start with the key check off or with no key set.
 
 What was not proven: registering a system's MCP address with the platform. The registration was accepted and then did not appear in the list of servers. The service itself answers MCP requests correctly.
 
