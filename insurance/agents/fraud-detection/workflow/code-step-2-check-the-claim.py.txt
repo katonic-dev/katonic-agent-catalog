@@ -1,0 +1,49 @@
+# Fraud Detection, Code step 2: stop unless the claim that was read waits for the fraud check, and print its id.
+# The same text as check_claim in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+WAITING = "new"                                     # the status of a claim that waits for the fraud check
+NOTHING = "Nothing was measured or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def claimant_of(claim):
+    """The claimant's own record among the parties of the claim, or nothing."""
+    return next((p for p in claim.get("parties") or [] if isinstance(p, dict) and p.get("party_id")
+                 and p.get("party_id") == claim.get("claimant_party_id")), None)
+
+
+def check_claim(claim, asked_for=""):
+    """Stop unless the claim that was read is the one asked for and waits for the fraud check. Returns its id."""
+    claim = _loaded(claim)
+    if not isinstance(claim, dict) or not claim.get("claim_id"):
+        raise SystemExit("The claim was not read. %s" % NOTHING)
+    claim_id = claim["claim_id"]
+    if asked_for and claim_id != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    if claim.get("status") != WAITING:
+        referral = claim.get("referral") or {}
+        by = ", by %s, on %s" % (referral["referred_by"], long_date(referral["referred_on"])) \
+            if referral.get("referred_by") and referral.get("referred_on") else ""
+        raise SystemExit("%s is not waiting for the fraud check: it is %s%s. %s"
+                         % (claim_id, claim.get("status_in_words") or "in a state the system does not name", by, NOTHING))
+    me = claimant_of(claim)
+    if not me or not me.get("date_of_birth") or not claim.get("loss_date") or not claim.get("claimant"):
+        raise SystemExit("Claim %s does not give its claimant with a date of birth, or its date of loss. %s" % (claim_id, NOTHING))
+    return claim_id
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = $n_get_claim_for_checking
+print(check_claim(claim, "$n_find_the_claim.result"), end="")
