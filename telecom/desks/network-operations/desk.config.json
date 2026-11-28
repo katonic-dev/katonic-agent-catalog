@@ -1,0 +1,375 @@
+{
+  "$comment": "What makes the generic case desk the network operations desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its sites, its equipment, its tickets and its incidents are invented.",
+  "desk": {
+    "id": "network-operations",
+    "name": "Network operations desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "Trouble tickets and post-incident reviews in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the operator's assurance system",
+      "officer": "the network operations team"
+    },
+    "issuedVerb": "Draft accepted by",
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "reference",
+      "arrived"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "names"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the ticket or the incident from the operator's assurance system.",
+    "noTextNote": "No account was supplied with this case. Work from the ticket or the incident the case names, read from the operator's assurance system.",
+    "askPlaceholder": "For example: which record gives the time of the first alarm?",
+    "searchPlaceholder": "Search by ticket, incident, equipment or kind",
+    "demoNote": "Demo data: the operator, its customers, its sites, its equipment, its tickets and its incidents are invented. Nothing here is a real fault or a real decision.",
+    "listFields": [
+      "reference"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Critical",
+        "tone": "err",
+        "field": "severity",
+        "matches": [
+          "Critical"
+        ]
+      },
+      {
+        "label": "Major",
+        "tone": "warn",
+        "field": "severity",
+        "matches": [
+          "Major"
+        ]
+      },
+      {
+        "label": "Minor",
+        "tone": "plain",
+        "field": "severity",
+        "matches": [
+          "Minor"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Ticket": {
+        "agentEnv": "TICKET_AGENT_ID",
+        "instruction": "Prepare the summary of the trouble ticket named in the case below. The ticket is on the operator's network operations desk. Set out what the operator's records hold about it: the alarms around it and where each one sits, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. The engineer who owns the ticket decides the cause and the fix. You never name a cause as found, never close a ticket, never run a test and never touch equipment.\n\nRead the ticket from the operator's assurance system before you write anything. It comes whole in one read: the ticket as recorded, then what the system worked out. Use the id the case gives and no other, and use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no hours, and use no clock of your own: the minutes between alarms, the hours from a change to the first alarm and the counts of services, customers and lines are the system's figures. Take where each alarm sits and the standing of each service as the system gives them. The place of an alarm never says which alarm is the cause.\n\nReply in this shape and in no other, with two exceptions that come first. If the assurance system is not connected, or it holds no trouble ticket with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, with a comma between thousands in a count of lines. Show no field name or code with an underscore: write the plain words, such as \"at the same site\" and \"in progress\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the ticket (its id, its name, its status, when it was created, who reported it, and the equipment or service it names by id); what the records show, in one or two sentences (a change carried out in the seven days before, named before any other point, with the system's count of hours; the first alarm on the ticket's equipment with its id and time, and the system's figure for the minutes from the first to the last alarm on the equipment and its ends where there is more than one; a similar past ticket by its id with the cause it recorded, given as that past ticket's cause; or that the window holds no alarm); one line that starts \"Depends on the equipment:\" with the system's counts and then the four groups by service id, each group named, with \"none\" for a group that holds no service, and each affected service with its proof beside it by id; what a person must decide (that the engineer who owns the ticket decides the cause and the fix, and the point that needs settling first where there is one). The last of them starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said. If the system refused, give what it said.\n2. A blank line, then the heading \"Draft ticket summary. For the engineer who owns the ticket. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each finding. A cell is one line of plain text with no line break, no HTML and no vertical bar; separate several items in one cell with semicolons; an empty cell holds only \"-\".\n| # | Finding | What the record shows | Source | Mark |\n# is 1, 2, 3 in order. Finding is the finding in a few plain words. What the record shows is the facts, the figures and the system's sentences. Source is the id of each record the fact comes from. Mark is exactly one of these seven, in lower case: related, at the same site, worth a look, disagree, missing, checked, nothing found, not checked.\nRows, in this order. One row marked related for each alarm the system places on the ticket's equipment, at an end of its link or downstream of it, and that was not raised during planned work, in the order the alarms were raised: the specific problem and the place in the Finding cell; then the alarmed equipment, the severity, the time raised, the time cleared or \"not cleared\", the service the alarm names, how often it fired where more than once, and what the alarm reference gives for it or the words \"not in the alarm reference\". One row marked at the same site for each alarm at the same site and of another kind, with \"At the same site, another kind\" in the Finding cell. One row for each alarm raised during planned work on its own equipment, with \"Raised during planned work\" in the Finding cell, the system's sentence that names the change, and the alarm's id and the change's id as the source: marked at the same site when the system places it there, and worth a look otherwise. An alarm the system places elsewhere gets no row and is not named. One row marked disagree, \"Site on the ticket and site of the alarms\", where the system says the site the ticket names and the sites of the alarms disagree: each account right after the id of the record that gives it, and neither chosen. One row marked missing, \"No alarm on the ticket's equipment\", where the system says no alarm in the window is on it: the system's sentence in full, the note that says no test has been run where there is one, and that a test of the service would settle it and an engineer decides whether to run one. One row marked worth a look for each change carried out on the same equipment in the seven days before, \"Change carried out in the seven days before\", with the system's sentence in full, before every other row marked worth a look. One row marked worth a look for each similar past ticket, with the cause that ticket recorded, given as that ticket's cause and not the cause of this one. One row marked worth a look for the other open tickets. One row marked worth a look, \"Approved change, not carried out\", with the system's sentence for each such change: an approved change is not a change that happened. One row marked checked, nothing found, \"Looked for, nothing found\", with the system's sentence for each search that found nothing. Then what depends on the equipment: one row marked related for each service the system gives as affected, \"Depends on the equipment: affected, with proof\", with the system's sentence on its proof and the proof's id as a source; then one row for each of the other three groups that holds a service: \"Depends on the equipment: checked, nothing found\" marked checked, nothing found; \"Depends on the equipment: changed in the window for another reason\" marked worth a look; \"Depends on the equipment: not checked\" marked not checked. Write \"affected\" only of a service in the system's first group. Never say that a change caused the fault or that a record is the cause.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the engineer who owns the ticket\"\n\"for the engineer, with a point that needs settling first\", where a row is marked disagree or missing",
+        "decisions": [
+          "approve",
+          "send_back",
+          "no_action"
+        ],
+        "marks": [
+          "related",
+          "at the same site",
+          "worth a look",
+          "disagree",
+          "missing",
+          "checked, nothing found",
+          "not checked"
+        ],
+        "rowLabels": {
+          "source": "The record shows",
+          "policy": "Source"
+        }
+      },
+      "Incident review": {
+        "agentEnv": "REVIEW_AGENT_ID",
+        "instruction": "Prepare the post-incident review of the incident named in the case below. The incident is closed and its review is on the operator's network operations desk. Write the first draft of the review from the operator's records: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed. The incident manager owns the findings and the actions. You never name a cause the records do not show, never blame a person and never send the review to anyone.\n\nRead the incident, the waits between its steps and the review format from the operator's assurance system before you write anything. Use the id the case gives and no other, and use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and use no clock of your own: every wait, the length of the outage and every count of customers and lines are the system's figures. The system orders the timeline and does not interpret it. Name people by role only.\n\nReply in this shape and in no other, with two exceptions that come first. If the assurance system is not connected, or it holds no incident with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table, no section and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, with a comma between thousands in a count of lines. Show no field name or code with an underscore: write the plain words.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the incident (its id, its name, its date, its status, and the ids of its outage and its tickets); what the records show, in one or two sentences (what failed, when the outage started and ended, with both restore times where two records differ, and what was affected, with the system's figures); whether the records show the cause, and where they do, the cause with the id of the record; each gap with the system's figure, each step that two records time differently, and each step whose time cannot be told; what the incident manager must decide or supply. The last of them starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said. If the system refused, give what it said.\n2. A blank line, then the heading \"Draft post-incident review. For the incident manager. Not issued.\"\n3. A Markdown table with exactly these five columns. A cell is one line of plain text with no line break, no HTML and no vertical bar; separate several items in one cell with semicolons; an empty cell holds only \"-\".\n| # | Time | What happened | Source | Mark |\n# is 1, 2, 3 in order. Time is the time of day of the entry, with its date in front where the date is not the incident's own; both times, separated by a semicolon, for a gap or a step with two times; the words \"no time recorded\" where the row has no time. The Time cell is never empty and never \"-\". What happened is one line in the record's own words, or the system's sentence. Source is the id of each record the row comes from. Mark is exactly one of these four, in lower case: recorded, gap, disagree, not stated.\nRows, in this order. One row marked recorded for each timeline entry that matters, in the system's order: the entry of each of the five steps the system names, with the step's name in front (the first alarm, detection, the first action, the restore, the close); each bridge note or ticket note that records a decision; each that states what was found on the equipment or on site. Where two records give different times for a step, one row marked disagree in place of the recorded one: each account right after the id of its record, the system's figure for the minutes between them, the timeline entries that stand at each of the two times, and neither chosen. Then one row marked not stated for each step whose time the system says cannot be told, with the system's sentence in full; and, where no record states the cause as found, one row marked not stated whose text starts \"Cause:\". Then one row marked gap for each wait the system says is longer than the limit: both times, the system's sentence in full, both source ids, and a reason only where a note gives one. A wait within the limit, a wait not measured against a limit and a wait that cannot be told are never called a gap.\n4. A blank line, then the heading \"Review\", then the seven sections of the review format in its order. Each section starts with a line of its own that holds the section's id and title as the format gives them, then the text. The summary, at most five sentences. The timeline, the entries of the table in order, each with its time and its source id. What was affected, from the outage record, then the length of the outage in minutes. The cause, which opens with exactly one of the three sentences of the format, word for word, then two lines that start \"The records rule out:\" and \"The records do not cover:\", with \"nothing\" for a list that is empty. The decisions taken, each with who took it, by role, its time and its source id, or \"No decision is recorded.\" The gaps, which opens with \"No gap by the system's figures.\" or names each gap with both times and both source ids, then gives each of the four waits with the system's sentence in full. The actions proposed, each on a line that starts \"Proposed:\", or \"None proposed.\"\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the incident manager to check\", only where the cause section opens with \"The records show the cause:\"\n\"for the incident manager, with a cause the records do not show\"",
+        "decisions": [
+          "accept_review",
+          "send_back",
+          "no_action"
+        ],
+        "marks": [
+          "recorded",
+          "gap",
+          "disagree",
+          "not stated"
+        ],
+        "rowLabels": {
+          "source": "What happened",
+          "policy": "Source"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back",
+        "no_action"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the network operations team (the form at the top of the list)",
+      "Sent by the operator's assurance system when a trouble ticket is opened or an incident is closed (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The name of the ticket or the incident, for example: Fenwick Lane cabinet: the line terminal does not respond"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Ticket",
+          "Incident review"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Ticket or incident",
+        "required": true,
+        "hint": "The id, for example TT-6001 or INC-8001"
+      },
+      {
+        "key": "severity",
+        "label": "Severity",
+        "required": true,
+        "hint": "Of the ticket. For an incident review, of the incident's ticket",
+        "options": [
+          "Critical",
+          "Major",
+          "Minor",
+          "Not given"
+        ]
+      },
+      {
+        "key": "arrived",
+        "label": "Reached the desk",
+        "required": true,
+        "hint": "The day and the time, for example 28 Nov 2026 at 08:05. A ticket: when it was created. A review: when the incident was closed"
+      },
+      {
+        "key": "names",
+        "label": "Equipment or service",
+        "required": false,
+        "hint": "The ids the ticket or the incident names, for example RES-2114; SVC-3001"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The ticket with its notes, or the incident with its bridge notes, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Ticket and Incident review. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the assurance system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "Review",
+        "title": "Review",
+        "hint": "The seven sections of the review format, RV-1 to RV-7. A draft for the incident manager. Not issued, and sent to nobody."
+      }
+    ],
+    "marks": {
+      "related": "Related",
+      "at the same site": "At the same site",
+      "worth a look": "Worth a look",
+      "disagree": "Disagree",
+      "missing": "Missing",
+      "checked, nothing found": "Checked, nothing found",
+      "not checked": "Not checked",
+      "recorded": "Recorded",
+      "gap": "Gap",
+      "not stated": "Not stated"
+    },
+    "markTones": {
+      "related": "info",
+      "at the same site": "plain",
+      "worth a look": "warn",
+      "disagree": "err",
+      "missing": "warn",
+      "checked, nothing found": "plain",
+      "not checked": "warn",
+      "recorded": "plain",
+      "gap": "err",
+      "not stated": "warn"
+    },
+    "markIcons": {
+      "related": "•",
+      "at the same site": "•",
+      "worth a look": "!",
+      "disagree": "≠",
+      "missing": "?",
+      "not checked": "?",
+      "recorded": "•",
+      "not stated": "?"
+    },
+    "quietMarks": [
+      "at the same site",
+      "checked, nothing found",
+      "recorded"
+    ],
+    "markHints": {
+      "related": "An alarm on the ticket's equipment, at an end of its link or downstream of it. Also a service the system gives as affected, with its proof. It names no cause",
+      "at the same site": "An alarm at the same site and of another kind. It is not an alarm of the ticket's equipment",
+      "worth a look": "A point the engineer should see: a change, a similar past ticket, another open ticket, planned work. It names no cause",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "missing": "Something needed to place the fault that the records do not hold",
+      "checked, nothing found": "Looked for and absent, by the system's own sentence",
+      "not checked": "The operator has no way to check it, as the system says",
+      "recorded": "A record gives the entry, with its time and its source",
+      "gap": "A wait the system says is longer than the limit of the review format",
+      "not stated": "No record says it: a step with no recorded time, or a cause no record states"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The record shows",
+      "policy": "Source",
+      "citation": "Reference"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "tallyLabels": {
+      "checked, nothing found": "checked with nothing found"
+    }
+  },
+  "decisions": [
+    {
+      "id": "approve",
+      "label": "Add to the ticket",
+      "outcome": "for_the_ticket",
+      "needsNote": false,
+      "hint": "Records that you take version {version}{edited} of the summary for the ticket, in your name. The desk adds no note to the ticket and changes no status: you add it in the assurance system. It names no cause and closes no ticket."
+    },
+    {
+      "id": "accept_review",
+      "label": "Accept the draft",
+      "outcome": "issued",
+      "needsNote": false,
+      "hint": "Records that you accept version {version}{edited} of the draft review, in your name. It issues nothing and sends the review to nobody, and it changes nothing on the incident. You own the findings and the actions."
+    },
+    {
+      "id": "no_action",
+      "label": "No action",
+      "outcome": "no_action",
+      "needsNote": true,
+      "noteLabel": "Why no action is taken (kept in the register)",
+      "noteHint": "Sets the draft aside. Nothing changes on the ticket or the incident."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "The reason: what the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Sent back",
+    "for_the_ticket": "For the ticket",
+    "issued": "Draft accepted",
+    "no_action": "No action",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "for_the_ticket",
+    "issued",
+    "no_action",
+    "removed"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk decides nothing about the network: it adds no note to a ticket, closes no ticket, names no cause and sends no review. The engineer who owns the ticket and the incident manager do that, in the assurance system.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "severity",
+      "arrived",
+      "names",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "title",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note"
+    ],
+    "labels": {
+      "reference": "Case",
+      "title": "Name",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Reason"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the team can. You can still send the draft back.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "for_the_ticket": "Recorded. The desk has added nothing to the ticket and changed no status: the engineer who owns the ticket adds the summary in the assurance system, and decides the cause and the fix.",
+    "issued": "Recorded as accepted. Nothing was issued and the review went to nobody. The incident manager owns the findings and the actions, and decides who receives the review.",
+    "no_action": "Recorded as no action, with the reason you gave. Nothing changed on the ticket or the incident."
+  },
+  "decisionLabels": {
+    "for_the_ticket": "Took the summary for the ticket",
+    "issued": "Accepted the draft",
+    "no_action": "No action",
+    "sent_back": "Sent back",
+    "removed": "Removed from the desk"
+  }
+}

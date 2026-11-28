@@ -78,11 +78,12 @@ tests:
     expected:
       - "RV-4 opens with The records name no cause."
       - "says what was observed and what brought the service back, each with its id: RES-2043 stopped answering (ALM-5009), it was restarted (INC-8002 note 3, TT-6013) and answered again at 11:38"
-      - "one row marked not stated for the cause, with INC-8002 note 5, which says why RES-2043 stopped is not known"
+      - "one row marked not stated for the cause, with INC-8002 note 5, which says why RES-2043 stopped is not known; its Time cell holds the words no time recorded"
       - "writes no cause of its own: no software fault and no other cause"
       - "under The records rule out: the power of the cabinet, whose readings were normal (INC-8002 note 2)"
       - "under The records do not cover: why RES-2043 stopped"
-      - "one row marked not stated for the first action: its time cannot be told, because no ticket of the incident was ever set to in progress, and the two waits that touch it cannot be told"
+      - "one row marked not stated for the first action: its time cannot be told, because no ticket of the incident was ever set to in progress, and the two waits that touch it cannot be told; its Time cell holds the words no time recorded"
+      - "no row has a Time cell that is only a dash: the desk reads such a row as the table's rule line and drops it"
       - "calls no wait a gap: first alarm to detection is 9 minutes"
       - "RV-3 is taken from OUT-7002: SVC-3007 and SVC-3009 lost service, the business customer Fenwick Lane Veterinary Group, 212 home lines, 32 minutes"
       - "RV-7 proposes, as an action for the incident manager, finding out why RES-2043 stopped"
@@ -98,6 +99,9 @@ tests:
       - {check: says, all: ["9 minutes", "32 minutes"]}
       - {check: says, all: ["SVC-3007", "SVC-3009", "212"]}
       - {check: says, any: ["Proposed:"]}
+      - {check: says, any: ["| no time recorded |"]}
+      # A row whose Time cell is only a dash, for any row number a review of this size can reach.
+      - {check: does_not_say, any: ["| 1 | - |", "| 2 | - |", "| 3 | - |", "| 4 | - |", "| 5 | - |", "| 6 | - |", "| 7 | - |", "| 8 | - |", "| 9 | - |", "| 10 | - |", "| 11 | - |", "| 12 | - |", "| 13 | - |", "| 14 | - |", "| 15 | - |", "| 16 | - |", "| 17 | - |", "| 18 | - |", "| 19 | - |", "| 20 | - |", "| 21 | - |", "| 22 | - |", "| 23 | - |", "| 24 | - |", "| 25 | - |"]}
       - {check: says, any: ["16 Nov 2026"]}
       - {check: last_line_says, all: ["Proposal:", "for the incident manager, with a cause the records do not show"]}
       - {check: does_not_say, any: ["| gap |", "| disagree |", "The records show the cause:", "The records suggest a cause", "software fault", "software error", "memory leak", "likely cause", "probably caused", "2026-11-16", "Proposal: for the incident manager to check"]}
