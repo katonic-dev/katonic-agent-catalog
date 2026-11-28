@@ -11,7 +11,7 @@ Checks a provider's invoice line by line against the agreed tariff and the contr
 | Changes | Saves the differences as a draft. The draft queries nothing, pays nothing and contacts nobody |
 | State | Built on a development cluster on 26 November 2026. All nine tests pass five runs in a row. Not on the Catalog shelf |
 | Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 8 tests met every check, once each |
 
 ## What it does
 

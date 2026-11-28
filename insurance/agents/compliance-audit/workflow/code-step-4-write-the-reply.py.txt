@@ -257,7 +257,7 @@ def render_reply(sample, rows, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-sample = $n_get_audit_sample
+sample = {{n_get_audit_sample}}
 answer = $n_read_the_letters
-saved = $n_save_audit_record
+saved = {{n_save_audit_record}}
 print(render_reply(sample, check_answer(sample, answer), saved), end="")

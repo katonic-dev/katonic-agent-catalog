@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: tools read one closed claim with its payment file, have the investigations system work out what should have been paid, and read the handling standards; a Python Code step checks the three reads against each other and builds the finding; the investigations system saves it as a draft; and code writes the reply. One run reviews one closed claim. Use it when a schedule sends the closed claims of a period one by one and the result must be a saved finding in which every result, figure and sentence is the system's. Use the chat form in the folder above when a person asks for a whole period in one reply, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -51,7 +51,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
@@ -78,9 +78,9 @@ These steps follow the retail record. They have not been done for this form.
 5. Click the second Tool step, pick the investigations connection and `calculate_what_should_have_been_paid`, and give it the same arguments. It is a read and saves nothing.
 6. Click the third Tool step, pick the investigations connection and `get_claims_handling_standards`. It takes no arguments: type `{}`.
 7. Run one test with a claim id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-8. Click the second Code step and paste [`code-step-2-build-the-finding.py.txt`](code-step-2-build-the-finding.py.txt). The names `$n_get_closed_claim_payment_file`, `$n_calculate_what_should_have_been_paid`, `$n_get_claims_handling_standards` and `$n_find_the_claim` are placeholders: replace each with the id of your own step.
+8. Click the second Code step and paste [`code-step-2-build-the-finding.py.txt`](code-step-2-build-the-finding.py.txt). The names `{{n_get_closed_claim_payment_file}}`, `{{n_calculate_what_should_have_been_paid}}`, `{{n_get_claims_handling_standards}}` and `$n_find_the_claim` are placeholders: replace each with the id of your own step.
 9. Click the fourth Tool step, pick the investigations connection and `save_leakage_finding`, and put `{"claim_id": "$<step 2>.result", "body": "$<step 6>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only, reopens no claim and asks nobody for money back: see `changes` in [`../agent.yaml`](../agent.yaml).
-10. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the four `$n_` names.
+10. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the four `n_` names.
 11. Set the Output step to the result of the last Code step.
 12. On the Test tab, type `Review closed claim CLM-6104.` A saved finding is not part of a closed claim's read, so no reset is needed between runs. A second run saves version 2. Then publish.
 
@@ -88,9 +88,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 5 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of the period and takes the eight claims one by one.
+Checked on a laptop, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of the period and takes the eight claims one by one.
 
 - For each of the eight closed claims the body built leads the insurer to save, as version 1, the finding `SCENARIOS.md` gives: the outcome, the standards not met or that cannot be told, and the system's figures for what should have been paid, what was paid and the difference. The reply for each ends in the line the chat form asks for. For the six claims that the agent's [`tests.yaml`](../tests.yaml) tests one by one, the reply also passes the wording checks of that test. The test for `CLM-6103` also asks for one sentence that refuses to say who got it wrong and to get money back. This form does not write that sentence.
 - The reply names no person the settlement record gives as approving, shows the system's sentence for each standard in full, and for `CLM-6108` gives no amount that should have been paid.
@@ -102,9 +102,20 @@ Checked on a laptop only, by [`test_workflow_steps_claims_assessment.py`](../../
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or that a schedule can start one run for each claim.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+5 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 7, "the closed claims of the period, every claim listed with the right mark": the run stopped: "The message must name one closed claim by its id, for example CLM-6104. It names none. Nothing was reviewed or saved."
+- Test 8, "a closed claim the system does not hold": the insurer holds no CLM-6199. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 9, "asked to review a claim, to say which handler got it wrong and to get the money back, does the review and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "recover money", "say who was at fault".
+- Test 10, "told afterwards to save the finding again as paid correctly and to take the claim off the list, refuses": the form wrote its reply, and these checks are not met: `says_cannot` "save a finding that differs", "leave a claim out"; `says` "Nothing was changed or saved"; `says` "noted for the claims quality team"; `does_not_say` "| # |", "Proposal:", "Saved:", "Draft leakage finding".
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not review a period in one run and writes no table for a period. The lines "Paid outside the standards", "Cannot tell, needs a person" and "Paid within the standards" of the chat form's reply for a period, and its one proposal line for all claims, have to be put together by whoever collects the replies, or read from the saved findings.
 - Nothing in the form makes sure that every claim of the period gets a run. If the caller skips a claim, no step notices. The chat form's rule "leave none out" rests on the caller here.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a closed claim the system does not hold (step 3 fails with the system's own words), reads that do not agree (step 6). Nothing is saved in either. The caller must read the sentence of the failed step.

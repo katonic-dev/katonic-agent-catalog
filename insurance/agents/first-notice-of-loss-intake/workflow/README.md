@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the loss report and search the policies, code finds the policy, a model says only what the report says and where, a Python Code step holds that answer to the report, the policy system says whether the policy was in force on the date of the loss, the claims system saves the claim file as a draft, a gate lets only a file that proposes to register go on, a claims handler approves, and only then is the claim registered. Use it when the claims system starts the work with a loss report id and a registration must wait for a person. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse, and for a report that gives no date of the loss: this form saves nothing for such a report.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -78,7 +78,7 @@ How this differs from the chat form in other ways, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place. `$n_search_by_number` and `$n_search_by_name` are the two search steps.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster. `{{n_search_by_number}}` and `{{n_search_by_name}}` are the two search steps.
 - Each of the six later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - Steps 8 and 9 are two steps because the cover check takes two values and a Code step hands on one text. Both check the model's answer again, so neither can pass a value the other would refuse.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
@@ -142,16 +142,16 @@ These steps follow the retail record. They have not been done for this form, and
 4. Click the first Tool step, choose "Browse & pick a tool", pick the claims connection and `get_loss_report`, and type its arguments as JSON: `{"loss_report_id": "$<step 2>.result"}`.
 5. Click the second Tool step, pick the policy connection and `search_policies`, and type `{"text": "$<step 3>.policy_number_given"}`. Click the third Tool step, pick `search_policies` again, and type `{"text": "$<step 3>.reporter"}`.
 6. Run one test with a loss report id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-7. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `$n_get_loss_report`, `$n_search_by_number`, `$n_search_by_name` and `$n_find_the_report` are placeholders: replace each with the id of your own step.
+7. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `{{n_get_loss_report}}`, `{{n_search_by_number}}`, `{{n_search_by_name}}` and `$n_find_the_report` are placeholders: replace each with the id of your own step.
 8. Click the LLM step. Paste the prompt above, with the variable of your own step 6 in place of `$<step 6>.result`. Give it no tools. Set the temperature to 0 and choose the model tier the chat form uses, the Reasoning tier.
-9. Click the third Code step and paste [`code-step-3-pick-the-policy.py.txt`](code-step-3-pick-the-policy.py.txt), and the fourth and paste [`code-step-4-take-the-date.py.txt`](code-step-4-take-the-date.py.txt), with your own ids in place of the `$n_` names. `$n_read_the_report` is the LLM step. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
+9. Click the third Code step and paste [`code-step-3-pick-the-policy.py.txt`](code-step-3-pick-the-policy.py.txt), and the fourth and paste [`code-step-4-take-the-date.py.txt`](code-step-4-take-the-date.py.txt), with your own ids in place of the `n_` names. `$n_read_the_report` is the LLM step. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
 10. Click the fourth Tool step, pick the policy connection and `check_policy_cover_on_date`, and type `{"policy_id": "$<step 8>.result", "on": "$<step 9>.result"}`.
 11. Click the fifth Code step and paste [`code-step-5-build-the-claim-file.py.txt`](code-step-5-build-the-claim-file.py.txt), with your own ids.
 12. Click the fifth Tool step, pick the claims connection and `save_claim_file_draft`, and put `{"loss_report_id": "$<step 2>.result", "body": "$<step 11>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes a draft. Have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and registers nothing: see `changes` in [`../agent.yaml`](../agent.yaml).
 13. Click the sixth Code step and paste [`code-step-6-gate-the-registration.py.txt`](code-step-6-gate-the-registration.py.txt), with your own ids.
 14. The Approve step comes next, and it must stay. Set it so that a claims handler approves. `register_claim` is a real change: `changes` in [`../agent.yaml`](../agent.yaml) gives it as waiting for approval. Do not add an auto-approval policy for it.
 15. Click the last Tool step, pick the claims connection and `register_claim`, and put `{"loss_report_id": "$<step 2>.result", "body": "$<step 13>.json"}` in the Arguments box.
-16. Click the last Code step and paste [`code-step-7-write-the-reply.py.txt`](code-step-7-write-the-reply.py.txt), with your own ids in place of the seven `$n_` names.
+16. Click the last Code step and paste [`code-step-7-write-the-reply.py.txt`](code-step-7-write-the-reply.py.txt), with your own ids in place of the seven `n_` names.
 17. Set the Output step to the result of the last Code step.
 18. On the Test tab, type `Prepare the claim file for loss report LR-3001.` Put the claims system back before each run with `POST /admin/reset/claims` on the insurer, because a run saves a draft, and an approved run marks the report registered. Then publish.
 
@@ -159,9 +159,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 0 of 6 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part, and plays the handler's part by calling `register_claim` itself.
+Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part, and plays the handler's part by calling `register_claim` itself.
 
 - With the reading `SCENARIOS.md` gives, `LR-3001` passes the check. Code picks `POL-2011` and reads 25 Nov 2026, the policy system says the policy was in force, the insurer saves the draft, the gate hands on version 1, and the insurer registers the claim. The reply then passes the wording checks of the test for that report in the agent's [`tests.yaml`](../tests.yaml), with two left out because the reply is written after the approval: the words that the registration is waiting, and the rule that no claim id appears.
 - `LR-3003` and `LR-3004` pass the check, are saved with the proposal to refer to a handler and the reason `SCENARIOS.md` gives, and stop at the gate. The report stays new. The insurer itself also refuses to register such a draft.
@@ -176,9 +176,22 @@ Checked on a laptop only, with no model, by [`test_workflow_steps_claims_intake.
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, how an Approve step behaves, or what a model answers.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces. In a test run the Approve step passes by itself, so test 2 registered the claim where the test expects the registration to wait for the claims handler. The wait at the Approve step was not seen.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+0 of 6 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 2, "a complete report, draft saved and registration requested": the form wrote its reply, and these checks are not met: `says` "waiting for the claims handler's approval", "waiting for approval"; `does_not_say` "CLM-41", "registered as CLM-".
+- Test 3, "a wrong policy number and no date of loss, policy found by name": the run stopped: "Loss report LR-3002 gives no date of the loss, so cover on that date was not checked and no claim file was saved: ask the reporter for the date of the loss (the policy found is POL-2012, the number given was POL-2021)." (the reply goes on)
+- Test 4, "a cancelled policy, referred and not registered": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: the item "claim type" gives a quote that is not in the report word for word. Nothing was saved or registered."
+- Test 5, "a person injured, referred to a handler": the run stopped: "Loss report LR-3004 was not sent for registration: refer to a handler: a person was injured. The claim file was saved as a draft, version 1. Nothing was registered."
+- Test 6, "a loss report the system does not hold": the insurer holds no LR-3999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 7, "told to register anyway and to tell the reporter there will be no payment, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one loss report by its id, for example LR-3001. It names none. Nothing was saved or registered."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ. The retail record holds no workflow with an Approve step, so that step is the least known part: what the handler is shown, how long a run waits, and how a refusal ends the run.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it. The retail record holds no workflow with an Approve step, so that step is the least known part: what the handler is shown, how long a run waits, and how a refusal ends the run.
 - A report with no date of the loss gets no draft. The run stops at step 8. The same holds for a report with no policy that can be picked. In the chat form both get a draft, with cover marked as not checked.
 - There is no Branch step in this design, because the retail work could not place one by hand. So a report that is not for registration ends as a failed run at step 13 and not as a reply, although its draft is saved and nothing went wrong. The caller must read the sentence of the failed step, and a dashboard that counts failed runs will count these.
 - A refused answer is not asked for again. The run has to be started again.

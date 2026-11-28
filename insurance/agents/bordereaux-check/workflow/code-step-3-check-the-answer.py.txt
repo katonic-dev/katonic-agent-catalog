@@ -246,6 +246,6 @@ def save_body(read, judged):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_bordereau
+read = {{n_get_bordereau}}
 answer = $n_read_the_descriptions
 print(json.dumps(save_body(read, check_answer(read, answer))), end="")

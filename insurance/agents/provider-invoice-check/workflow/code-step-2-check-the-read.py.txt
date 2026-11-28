@@ -136,5 +136,5 @@ def save_body(read, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_provider_invoice
+read = {{n_get_provider_invoice}}
 print(json.dumps(save_body(read, "$n_find_the_invoice.result")), end="")

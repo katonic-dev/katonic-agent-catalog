@@ -98,6 +98,6 @@ def prepare(feed, register, asked_for):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-feed = $n_list_regulatory_publications
-register = $n_get_obligations_register
+feed = {{n_list_regulatory_publications}}
+register = {{n_get_obligations_register}}
 print(json.dumps(prepare(feed, register, "$n_find_the_publication.result")), end="")

@@ -194,6 +194,6 @@ def save_body(sample, rows):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-sample = $n_get_audit_sample
+sample = {{n_get_audit_sample}}
 answer = $n_read_the_letters
 print(json.dumps(save_body(sample, check_answer(sample, answer))), end="")

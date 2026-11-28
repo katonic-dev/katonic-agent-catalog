@@ -97,5 +97,5 @@ def prepare(read, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-read = $n_get_medical_claim
+read = {{n_get_medical_claim}}
 print(json.dumps(prepare(read, "$n_find_the_claim.result")), end="")

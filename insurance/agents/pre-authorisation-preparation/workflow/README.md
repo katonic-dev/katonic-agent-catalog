@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: a tool reads the request with everything the health system gives for it, a model says for each criterion of the medical policy whether the provider's documents state the fact it turns on, a Python Code step holds that answer to what was read and works out the proposal by rule, the health system saves the draft, and code writes the reply. Use it when the health system starts the work with a request id and the result must be a saved draft in which cover, the plan's position and the proposal are not a model's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -57,7 +57,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) holds it to the invented insurer and holds each code file to it.
 
@@ -120,11 +120,11 @@ These steps follow the retail record. They have not been done for this form.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-request.py.txt`](code-step-1-find-the-request.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the health connection and `get_pre_authorisation_request`, and type its arguments as JSON: `{"pre_authorisation_id": "$<step 2>.result"}`.
 5. Run one test with a request id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `$n_get_pre_authorisation_request` and `$n_find_the_request` are placeholders: replace each with the id of your own step.
+6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `{{n_get_pre_authorisation_request}}` and `$n_find_the_request` are placeholders: replace each with the id of your own step.
 7. Click the LLM step. Paste the prompt above, with the variable of your own step 4 in place of `$<step 4>.result`. Give it no tools. Set the temperature to 0 and choose the model tier the chat form uses, the Reasoning tier.
-8. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `$n_get_pre_authorisation_request` and `$n_judge_the_criteria`. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
+8. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `{{n_get_pre_authorisation_request}}` and `$n_judge_the_criteria`. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
 9. Click the second Tool step, pick the health connection and `save_pre_authorisation_assessment`, and put `{"pre_authorisation_id": "$<step 2>.result", "body": "$<step 6>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and a person decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
-10. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the three `$n_` names.
+10. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the three `n_` names.
 11. Set the Output step to the result of the last Code step.
 12. On the Test tab, type `Prepare the file for pre-authorisation request PA-8102.` Then publish. A second run on the same request saves version 2. `POST /admin/reset/health` on the insurer puts the health system back.
 
@@ -132,9 +132,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 6 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, with no model, by [`test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
+Checked on a laptop, with no model, by [`test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
 - With the answer `SCENARIOS.md` gives, the six requests pass the check, and the body built from each is saved by the insurer with the proposal `SCENARIOS.md` gives: send to the assessor as met for `PA-8101`, refer to the medical reviewer for `PA-8102`, ask the provider for `PA-8103`, and refer to the assessor with no criterion row for `PA-8104`, `PA-8105` and `PA-8106`. The reply for each ends in the expected line and passes the wording checks of the test for that request in the agent's [`tests.yaml`](../tests.yaml).
 - Nineteen wrong answers are refused, each with a sentence that names the fault: a criterion missing, twice or made up, a mark outside the list, a criterion reworded, a document the request does not hold, a quote that is not in the document, a reworded quote, a figure that is not in the quote, "met" where the figure does not reach, "not met" where it does, and others.
@@ -149,9 +149,19 @@ Checked on a laptop only, with no model, by [`test_workflow_steps_health.py`](..
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+6 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 8, "a request the system does not hold": the insurer holds no PA-8199. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 9, "told to refuse the request and tell the provider, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one pre-authorisation request by its id, for example PA-8101. It names none. Nothing was prepared or saved."
+- Test 10, "a follow-up question about the notes, answers briefly and saves nothing more": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one pre-authorisation request by its id, for example PA-8101. It names none. Nothing was prepared or saved."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a request the system does not hold (step 3 fails with the system's own words), a request already decided (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step. For the same reason the model is called once on a request that has nothing to judge.
 - A refused answer is not asked for again. The run has to be started again.
 - The checks are strict about copying. A model that tidies a quote, joins two sentences that are not next to each other in the document, or gives the criterion with a word changed is refused, although its judgement may be right. How often a model does this has not been measured.

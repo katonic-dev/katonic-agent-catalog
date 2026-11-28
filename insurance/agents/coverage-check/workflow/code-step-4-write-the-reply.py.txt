@@ -449,10 +449,10 @@ def render_reply(claim, policy, judged, saved):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-policy = $n_get_policy
-wording = $n_get_policy_wording
-guide = $n_get_claims_handling_guide
+claim = {{n_get_claim}}
+policy = {{n_get_policy}}
+wording = {{n_get_policy_wording}}
+guide = {{n_get_claims_handling_guide}}
 answer = $n_read_the_loss_against_the_wording
-saved = $n_save_coverage_check
+saved = {{n_save_coverage_check}}
 print(render_reply(claim, policy, check_answer(claim, policy, wording, guide, answer), saved), end="")

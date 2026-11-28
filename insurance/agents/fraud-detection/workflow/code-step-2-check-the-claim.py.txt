@@ -45,5 +45,5 @@ def check_claim(claim, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim_for_checking
+claim = {{n_get_claim_for_checking}}
 print(check_claim(claim, "$n_find_the_claim.result"), end="")

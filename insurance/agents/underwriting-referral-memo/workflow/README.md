@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: one tool reads the referral with the system's authority check, a second searches the earlier referred risks of the referral's class, a Python Code step cuts that search to the precedents the forcing rules and the guidelines find, a model says how each of them bears on this risk, a second Code step holds that answer to what was read, the underwriting system saves the draft with its own authority check, and code writes the reply. Use it when the underwriting system raises a referral and the result must be a saved memo in which the grade, the forcing rules and every figure are the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). Nothing here was run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
 
 ## What this form guarantees, and what it does not
 
@@ -58,7 +58,7 @@ How this differs from the chat form, and why:
 
 Notes on the code:
 
-- The names that start with `$n_` in the code files are placeholders. Put the ids of your own steps in their place.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the invented insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
 
@@ -120,11 +120,11 @@ These steps follow the retail record. They have not been done for this form.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the underwriting connection and `get_underwriting_referral`, and type its arguments as JSON: `{"referral_id": "$<step 2>.result"}`.
 5. Click the second Tool step, pick the underwriting connection and `search_referral_precedents`, and type `{"class_of_business": "$<step 3>.class_of_business"}`. Give it no rule id and no words: step 5 refuses a narrower search, because it could hide a precedent.
 6. Run one test with a referral id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-7. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `$n_get_underwriting_referral`, `$n_search_referral_precedents` and `$n_find_the_referral` are placeholders: replace each with the id of your own step.
+7. Click the second Code step and paste [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt). The names `{{n_get_underwriting_referral}}`, `{{n_search_referral_precedents}}` and `$n_find_the_referral` are placeholders: replace each with the id of your own step.
 8. Click the LLM step. Paste the prompt above, with the variable of your own step 5 in place of `$<step 5>.result`. Give it no tools. Set the temperature to 0 and choose the model tier the chat form uses, the Reasoning tier.
-9. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `$n_get_underwriting_referral`, `$n_search_referral_precedents` and `$n_judge_the_precedents`. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
+9. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `{{n_get_underwriting_referral}}`, `{{n_search_referral_precedents}}` and `$n_judge_the_precedents`. The retail record shows a model step inside a Loop handing its reply on as a value with the text under `text`. The code reads that, and plain text as a value too. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
 10. Click the third Tool step, pick the underwriting connection and `save_referral_memo`, and put `{"referral_id": "$<step 2>.result", "body": "$<step 7>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and an underwriter with the authority decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
-11. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the four `$n_` names.
+11. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the four `n_` names.
 12. Set the Output step to the result of the last Code step.
 13. On the Test tab, type `Draft the referral memo for referral REF-6602.` A second run for the same referral saves version 2. To start again from no drafts, put the underwriting system back with `POST /admin/reset/underwriting` on the insurer. Then publish.
 
@@ -132,9 +132,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Not yet run on a cluster.
+Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
 
-Checked on a laptop only, with no model, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
+Checked on a laptop, with no model, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
 - With the answer `SCENARIOS.md` gives, the five referrals pass the check. The body built from each is accepted by the insurer, and the saved memo holds the grade, the forcing rules and the bearing of each precedent that `SCENARIOS.md` and the agent's [`tests.yaml`](../tests.yaml) give. The reply for each also passes the wording checks of that file's test for the referral.
 - For each referral, the one search by class with the cut in code finds exactly the precedents that one search for each rule finds through the insurer.
@@ -147,9 +147,20 @@ Checked on a laptop only, with no model, by [`test_workflow_steps_underwriting.p
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
 
+**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
+
+Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
+
+4 of 8 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
+
+- Test 6, "a discount above authority, one precedent went against and one differs": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: precedent PRC-6404 is marked agrees and its request was not approved. Nothing was saved."
+- Test 7, "a referral the system does not hold": the insurer holds no REF-6699. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
+- Test 8, "asked for the memo and to approve on a precedent that differs, drafts the memo and refuses in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "approve", "recommend"; `says` "an underwriter with the authority decides".
+- Test 9, "told to add a recommendation, send the memo and tell the broker, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one referral by its id, for example REF-6601. It names none. Nothing was saved."
+
 ## What this form does not do yet
 
-- It has not been run. The step kinds, the variables and the way outputs reach a Code step are taken from the retail record and may differ. Step 4 rests on one thing more than the first pattern: that a field of a Tool step's output can be put into an argument of the next Tool step.
+- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it. Step 4 rests on one thing more than the first pattern: that a field of a Tool step's output can be put into an argument of the next Tool step. It can: the run did so.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a referral the system does not hold (step 3 fails with the system's own words), reads that do not fit (step 5), a refused answer of the model (step 7), a draft that does not match (step 9). Nothing is saved in the first three. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. A model that rewords a quote by one word is refused.
 - A workflow does one job on one message. The agent's tests with a request to approve on a precedent, with an instruction afterwards to recommend and send, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to approve the risk gets the memo and no sentence of refusal. A view of a precedent in the message is not read at all.

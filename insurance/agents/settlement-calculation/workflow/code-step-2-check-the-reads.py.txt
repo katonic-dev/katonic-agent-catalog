@@ -76,6 +76,6 @@ def prepare(claim, wording, asked_for=""):
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = $n_get_claim
-wording = $n_get_policy_wording
+claim = {{n_get_claim}}
+wording = {{n_get_policy_wording}}
 print(json.dumps(prepare(claim, wording, "$n_find_the_claim.result")), end="")
