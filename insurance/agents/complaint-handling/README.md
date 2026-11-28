@@ -10,6 +10,7 @@ On a new complaint, sorts it by the insurer's numbered complaint categories, gat
 | Reads from | The insurer's conduct system: the complaint with its customer care record, policy, claims, earlier complaints and deadlines, and the complaints procedure with its categories and handling rules |
 | Changes | Saves the draft response and the log entry as a draft. The draft sends nothing, acknowledges nothing and leaves the complaint, the policy and the claims unchanged |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

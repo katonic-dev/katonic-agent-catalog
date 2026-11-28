@@ -100,6 +100,12 @@ Then, in the agent's own `README.md`, replace the "Build it" placeholder with th
 
 An agent that is built and has not passed is recorded as exactly that: `built_on_a_cluster: true`, `tests_passed: false`, and a State that says which test is not finished and why. The script writes only a pass, so make these three edits by hand.
 
+## The workflow forms
+
+Each of the 21 workflow agents has a `workflow/` folder beside its chat form: the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). None has been run on a cluster.
+
+To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. The first build will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
+
 ## The one agent that is built and not passed
 
 **First Notice of Loss Intake** passes six of its seven tests. The seventh checks that registering a claim (`register_claim`, a real change) waits for a person. The approval rule was not yet set on the cluster it was built on. It needs the rule described in step 2: in Control Room, Policies, "Requires approval" for `register_claim` on the claims connection, created by a person who governs the workspace. With the rule in place: put the claims system back to its start when no other test is running, run test 2 five times, and set the state.
@@ -107,6 +113,6 @@ An agent that is built and has not passed is recorded as exactly that: `built_on
 ## Not done, and not part of building the twenty
 
 - **Coverage Check with the wording as documents.** With the two wordings of [policy-library](policy-library) as PDF files in a knowledge source, the agent quoted every clause exactly, but its save was refused in every run. The insurer has since been changed to read a plain-word value as its fixed choice. The test has not been repeated since.
-- **One real trigger.** Every "Workflow" agent here is built as a chat agent and a person sends the message. An event or a clock has not yet started one of them on a cluster.
+- **One real trigger.** Every "Workflow" agent here is built as a chat agent and a person sends the message. An event or a clock has not yet started one of them on a cluster, in the chat form or in the workflow form.
 - **The desks against the real agents.** All eight desks are tested against a stand-in agent that returns the right answers. None has yet been pointed at the agents on a cluster.
 - **The Arabic letter** of Claims Correspondence has not been read by a reader of Arabic.

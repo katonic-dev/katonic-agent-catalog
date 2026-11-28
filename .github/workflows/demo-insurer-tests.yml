@@ -7,12 +7,14 @@ on:
       - "demo-insurer/**"
       - "insurance/agents/**/agent.yaml"
       - "insurance/agents/**/tests.yaml"
+      - "insurance/agents/**/workflow/**"
       - ".github/workflows/demo-insurer-tests.yml"
   pull_request:
     paths:
       - "demo-insurer/**"
       - "insurance/agents/**/agent.yaml"
       - "insurance/agents/**/tests.yaml"
+      - "insurance/agents/**/workflow/**"
 
 permissions:
   contents: read

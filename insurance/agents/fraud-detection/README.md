@@ -10,6 +10,7 @@ Before anything is paid, checks a new claim against the insurer's own numbered i
 | Reads from | The insurer's investigations system: the new claim with its parties, documents and policy; the measurement of every indicator on it; the earlier claims of every party |
 | Changes | Saves a draft referral. The draft does not change the claim's status, holds no payment and tells nobody anything |
 | State | Written. Not yet built on a cluster. Not on the Catalog shelf |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 

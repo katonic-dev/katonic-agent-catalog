@@ -10,6 +10,7 @@ For a medical claim the claims engine holds for review: says why it was held, se
 | Reads from | The insurer's health claims system: the held claim with its lines and documents, the member's cover on the date of service, the earlier claims it is compared with, what the plan's terms give, and the medical policy for a medical necessity hold |
 | Changes | Saves a suggested determination as a draft. The draft decides nothing, pays nothing and contacts nobody |
 | State | Built on a development cluster on 26 November 2026. All ten tests pass five runs in a row. Not on the Catalog shelf |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
 
