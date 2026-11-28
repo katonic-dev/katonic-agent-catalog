@@ -49,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.
 3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_incident_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft post-incident review. For the incident manager. Not issued.", a five-column table (the fifth column is called Mark), the heading "Review" with the seven sections, and a last line that starts "Proposal:".
+4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft post-incident review. For the incident manager. Not issued.", a five-column table (the fifth column is called Mark; the Time cell of a row with no time holds "no time recorded", never "-", because the desk drops a row whose second cell is a dash), the heading "Review" with the seven sections, and a last line that starts "Proposal:".
 5. The nine tests are in [`tests.yaml`](tests.yaml).
 
 ## The workflow that wraps it

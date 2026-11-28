@@ -1,0 +1,429 @@
+{
+  "$comment": "What makes the generic case desk the change desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header. The operator (Larkstone Telecom), its network, its changes, its customers, its contracts and its documents are invented.",
+  "desk": {
+    "id": "change",
+    "name": "Change desk",
+    "caseNoun": "change case",
+    "caseNounPlural": "change cases",
+    "draftNoun": "draft",
+    "deciderRole": "reviewer",
+    "tagline": "Change reviews for the change board and notices of planned work for the service manager in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a change case",
+    "arrivedVia": {
+      "feed": "the operator's change system",
+      "officer": "the change desk"
+    },
+    "issuedVerb": "Put to the change board as complete by",
+    "documentLinkLabel": "Download the review as put to the board"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "planned"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "equipment",
+      "requester"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the change from the operator's change system.",
+    "noTextNote": "No account was supplied with this case. Work from the change the case names, read from the operator's change system.",
+    "askPlaceholder": "For example: which record gives the end of the maintenance window?",
+    "searchPlaceholder": "Search by change id, equipment, place or kind",
+    "demoNote": "Demo data: the operator, its network, its changes, its customers and its documents are invented. Nothing here approves a change or sends a notice.",
+    "listFields": [
+      "start"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What the requester sent",
+    "replyLabel": "What the requester sent or changed (it is added to the case)",
+    "replyButton": "Add it and review again",
+    "replyNote": "The requester has answered, and the answer has been added at the end of the case. Read the change request from the change system again, as the request or one of its documents may have changed, and review it again in the light of it.",
+    "replyEvent": "added what the requester sent",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Term missed",
+        "tone": "err",
+        "reply": "Proposal: for the service manager, a notice term is missed"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Change review": {
+        "agentEnv": "CHANGE_REVIEW_AGENT_ID",
+        "instruction": "Check the change request named in the case below against the change rules. The request has been submitted at the operator's change desk. Set it against the operator's change rules, one row for each rule: what the request, its documents and the system's own measures show, and whether the rule is met. You prepare the review and people decide: the change board approves or rejects, an engineer makes the change, and the change manager takes what the rules do not cover. You never approve or reject a request and you never move a window.\n\nRead the change request, by the id the case gives, and the change rules from the operator's change system before you write anything. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no days, and use no clock of your own: minutes outside the window, working days, the room for the rollback and days in a freeze are the system's figures. For a rule the system measures, take the standing it gives (met is the mark met, not met is not met, cannot be told is not stated) and give the system's sentence for that rule in full, word for word. The rules on the method of procedure, the rollback plan, the approval for a core site and the customer notice turn on reading the documents and the request: judge them as your instructions set out. Where a step of a document does work on equipment or a link that the request does not name, mark that document's rule disagree, give each account right after the id of the record that gives it, and choose neither. Where the request was raised by a party that is not one of the operator's own teams and no rule speaks of such a change, mark every row rules silent, and let each row still say what the request shows on that rule's matter. Never fill in a step, a rollback time or an approval that the request does not hold.\n\nReply in this shape and in no other, with two exceptions that come first. If the change system is not connected, or holds no change request with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as hours and minutes on the 24-hour clock, for example 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: a change that waits for approval is \"waiting for the decision of the change board\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the request (its id, its summary, the equipment or link by id, the planned date with its start and end times, who raised it, and its status in plain words); what the records show, in one or two sentences that name each rule that is not met, not stated or in disagreement by its id with the figure or the fact, or say that every rule is met, or say that the rules do not cover the request and why; what a person must supply or decide, named in words. The last of them starts \"Saved:\" and says whether the draft was saved to the change system, and as which version, using only what the system's reply said. If the system refused, give what it said.\n2. A blank line, then the heading \"Draft change review. For the change board. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each rule the rules list holds, in the list's order, each rule once and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Rule | What the request shows | Source | Mark |\n# is 1, 2, 3 in order. Rule is the rule's id and its title as the rules give them. What the request shows is the system's sentence, or what the document or the request says. Source is the id of each record the fact comes from: the request, a document, a window, a freeze, another change. Mark is exactly one of these five, in lower case: met, not met, not stated, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three, the one that goes with the marks. Write nothing after it.\n\"for the change board, complete\", when every row is marked met.\n\"back to the requester\", when any row is marked not met, not stated or disagree.\n\"for the change manager, the rules do not cover it\", when the rows are marked rules silent.",
+        "decisions": [
+          "approve",
+          "back_to_requester",
+          "to_change_manager",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "not stated",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The request shows",
+          "policy": "Source"
+        }
+      },
+      "Planned work notices": {
+        "agentEnv": "PLANNED_WORK_AGENT_ID",
+        "instruction": "Prepare the notices of planned work for the change named in the case below. The change has reached the operator's change desk for its notices. Read its planned work and everyone a notice is owed to, list each party with its notice term and the last day its notice may go, and write each notice from the template the system names, so that it holds what the party's notice term says a notice must hold. You prepare the notices and the service manager checks and sends them. You never send a notice, never tell a customer and never move the work.\n\nRead the planned work of the change, by the id the case gives, from the operator's change system before you write anything, and then each template the system names for a party, once each. Use only ids the system returns, and never a template the system did not name for that party. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no days and use no clock of your own: the mark of each party, the last day a notice may go and by how many days a term is short are the system's. Write a notice for every party marked inside the term or term missed, in full also where the term is missed, and none for a party marked no notice needed or not stated. Keep the template's own words and order and fill every part in square brackets from the read: the date of the work and its start and end times as the system writes them out for that party; what the customer will notice as the impact text of the change, word for word; the area served in the system's own words in a notice to the customers of a region, never the region alone; which path is taken away, in plain words, in a notice of reduced resilience; and a sentence of its own for each item on the notice term's list that the filled template does not already hold. Where the system gives the latest time at which the service is back for a party, that sentence is \"The service is back by\", then the time exactly as the system writes it, then \"at the latest.\" Where it gives none, write no such sentence. A notice of reduced resilience says nowhere that the service will be interrupted. A notice holds no equipment id, and a notice to home and mobile customers holds no service id. Leave no square bracket in a notice. Propose no new date and no new time for the work.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table, no notice and no \"Saved:\" or \"Proposal:\" line. If the change system is not connected, or holds no change with the id in the case, reply only with the sentences your instructions give for that, and that no notice was drafted and nothing was saved. If the system says that no notice is due because the change is not approved, read no template, save nothing and reply in three sentences only: the change's id and that it is not approved, with its status in plain words; that no notice is due before approval and that a notice follows the approval of the change board; and that no notice was drafted and nothing was saved. Where the reason is another, such as work already carried out, the first two of those sentences give the system's reason instead.\nWrite plain statements. Do not write in the first person. Only the text of a notice speaks for the operator and says \"we\", as the template does. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as hours and minutes on the 24-hour clock, for example 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: a change that waits for approval is \"waiting for the decision of the change board\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the change (its id, its summary, the equipment or link by id, the planned date with its start and end times, and that it is approved); who is told, in one or two sentences that name each party and its template, and each party that gets no notice with the reason; each party whose term is missed, with the term's id and the system's figure; what the service manager must check, supply or decide. The last of them starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the notices is saved as a draft. Nothing was sent.\" If the system refused, the line says what the system said.\n2. A blank line, then the heading \"Draft notices of planned work. For the service manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each party the system lists, in the system's order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Who is told | Service | Notice term | Last day to send | Mark |\n# is 1, 2, 3 in order. Who is told is the party as the system names it: the customer's id and name, or the home and mobile customers of the region with the count of home lines and of mobile lines. Service is each service's id, with its name where the system gives one. Notice term is the term's id, how many days ahead and by which means, and the contract's id where there is one; for a party marked no notice needed or not stated it is the system's reason. Last day to send is the last day as the system gives it, written as a date; where the term is missed, it is followed by the system's words on by how many days. Mark is the mark the system gives for that party, word for word, and exactly one of these four, in lower case: inside the term, term missed, no notice needed, not stated.\n4. A blank line, then each notice under a heading of its own: \"Notice 1\", \"Notice 2\" and so on, numbered in the order of their rows, each heading alone on its line. Under the heading comes one line that starts \"For\" and names the party as the table does, then \"Template\" and the template's id, then \"To go\" and the means the notice term gives. Then a blank line and the whole text of the notice, as it was saved. Where no party gets a notice, this part is left out.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the service manager, a notice term is missed\", when any row is marked term missed.\n\"for the service manager to check and send\", otherwise.",
+        "decisions": [
+          "send_notices",
+          "no_notice",
+          "send_back"
+        ],
+        "marks": [
+          "inside the term",
+          "term missed",
+          "no notice needed",
+          "not stated"
+        ],
+        "rowLabels": {
+          "source": "Service",
+          "policy": "Notice term",
+          "citation": "Last day to send"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the change desk (the form at the top of the list)",
+      "Sent by the operator's change system when a change request is submitted, or when a change is approved and its notices are due (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The change id, the kind and the work, for example: CHG-9005 review: radio unit at Lantern Wharf, cooling fan replaced"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Change review",
+          "Planned work notices"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Change id",
+        "required": true,
+        "hint": "For example CHG-9003"
+      },
+      {
+        "key": "start",
+        "label": "Planned start",
+        "required": false,
+        "hint": "The date and the time the work starts, for example 10 Dec 2026, 01:00. The queue shows it"
+      },
+      {
+        "key": "planned",
+        "label": "Planned work",
+        "required": false,
+        "shownAs": "Planned {value}",
+        "hint": "The date with the start and end times, as the change system gives them, for example 10 Dec 2026, 01:00 to 03:00"
+      },
+      {
+        "key": "equipment",
+        "label": "Equipment or link",
+        "required": false,
+        "hint": "The id, what it is and where, for example RES-2063, fibre line terminal, Orchard Road cabinet, Tallowby"
+      },
+      {
+        "key": "requester",
+        "label": "Raised by",
+        "required": false,
+        "hint": "The team, or the other party, that raised the request"
+      },
+      {
+        "key": "text",
+        "label": "What the desk knows of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "For a change review: the request with its method of procedure and its rollback plan. For notices: the approved change and what it affects"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A change case has arrived whose kind of work is not one this desk knows. The kinds are Change review and Planned work notices. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the change system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "Notice 1",
+        "title": "Notice 1",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 2",
+        "title": "Notice 2",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 3",
+        "title": "Notice 3",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 4",
+        "title": "Notice 4",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 5",
+        "title": "Notice 5",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 6",
+        "title": "Notice 6",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 7",
+        "title": "Notice 7",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      },
+      {
+        "heading": "Notice 8",
+        "title": "Notice 8",
+        "hint": "Draft. Not sent. The service manager checks and sends every notice."
+      }
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "not stated": "Not stated",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent: a person decides",
+      "inside the term": "Inside the term",
+      "term missed": "Term missed",
+      "no notice needed": "No notice needed"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "not stated": "warn",
+      "disagree": "err",
+      "rules silent": "warn",
+      "inside the term": "plain",
+      "term missed": "err",
+      "no notice needed": "plain"
+    },
+    "markIcons": {
+      "met": "✓",
+      "inside the term": "✓",
+      "no notice needed": "–",
+      "not stated": "?",
+      "disagree": "≠",
+      "rules silent": "◆"
+    },
+    "tallyLabels": {
+      "rules silent": "rules silent"
+    },
+    "markHints": {
+      "met": "The rule is met, by the system's measure or by what the document or the request shows",
+      "not met": "The rule is not met, by the system's measure or by what the document or the request shows",
+      "not stated": "The record does not give what is needed to tell. Nothing is guessed",
+      "disagree": "A document and the request say different things. Both are shown and neither is chosen",
+      "rules silent": "No change rule covers the request. A person decides: the change manager",
+      "inside the term": "A notice is due and its last day has not passed. A notice sent on the last day itself is in time",
+      "term missed": "A notice is due and its last day has passed. The notice is still written",
+      "no notice needed": "The service keeps a path during the work and its contract asks for no notice of that"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The request shows",
+      "policy": "Source",
+      "citation": "Last day to send",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "approve",
+      "label": "Put to the board as complete",
+      "outcome": "issued",
+      "needsNote": false,
+      "hint": "Records that you put version {version}{edited} of the review to the change board as complete, in your name. It approves nothing and rejects nothing, and it changes nothing in the change system. The change board decides.",
+      "proposalPrefix": [
+        "for the change board, complete"
+      ]
+    },
+    {
+      "id": "back_to_requester",
+      "label": "Back to the requester",
+      "outcome": "with_requester",
+      "needsNote": true,
+      "noteLabel": "What the requester must supply or settle, one item to a line",
+      "noteHint": "The case waits here until the requester has answered. This sends nothing to anyone, rejects nothing and changes nothing in the change system: the change desk tells the requester.",
+      "proposalPrefix": [
+        "back to the requester"
+      ]
+    },
+    {
+      "id": "to_change_manager",
+      "label": "To the change manager",
+      "outcome": "with_change_manager",
+      "needsNote": true,
+      "noteLabel": "What the change manager is asked to decide, and why",
+      "noteHint": "For a request the change rules do not cover, or a point the board wants settled first. This sends nothing to anyone and changes nothing in the change system.",
+      "proposalPrefix": [
+        "for the change manager"
+      ]
+    },
+    {
+      "id": "send_notices",
+      "label": "Send the notices",
+      "outcome": "to_send",
+      "needsNote": true,
+      "noteLabel": "What you checked before the notices go (kept in the register)",
+      "noteHint": "Records your decision that the notices, as drafted or as you edited them, are to be sent. The desk sends nothing and tells no customer, and it changes nothing in the change system. The service manager sends each notice by the means its notice term gives.",
+      "proposalPrefix": [
+        "for the service manager to check and send"
+      ]
+    },
+    {
+      "id": "no_notice",
+      "label": "No notice needed",
+      "outcome": "no_notice",
+      "needsNote": true,
+      "noteLabel": "Why no notice is needed",
+      "noteHint": "Kept in the register. The desk sends nothing and changes nothing in the change system."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "issued": "Put to the board",
+    "with_requester": "With the requester",
+    "with_change_manager": "With the change manager",
+    "to_send": "Notices to send",
+    "no_notice": "No notice needed",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "issued",
+    "with_change_manager",
+    "to_send",
+    "no_notice",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_requester"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk approves no change, rejects none, moves no work and sends no notice: the change board, an engineer and the service manager do that, and it is recorded in the change system.",
+    "columns": [
+      "case_id",
+      "title",
+      "kind",
+      "reference",
+      "start",
+      "planned",
+      "equipment",
+      "requester",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "kind",
+      "reference",
+      "planned",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "kind": "Kind",
+      "reference": "Change",
+      "planned": "Planned work",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "issued": "Recorded as put to the change board, complete. Nothing further happens on this desk. The change board approves or rejects the request, and its decision is recorded in the change system.",
+    "with_requester": "When the requester has answered, add it here. The agent reads the change request again and the review comes back.",
+    "with_change_manager": "Recorded as passed to the change manager, with the question you gave. The decision is theirs.",
+    "to_send": "Recorded: the notices are to be sent. The desk sent nothing. The service manager sends each notice by the means its notice term gives, and the sending is recorded in the change system.",
+    "no_notice": "Recorded: no notice is sent for this change, with the reason you gave. The desk changed nothing in the change system."
+  },
+  "decisionLabels": {
+    "issued": "Put to the board as complete",
+    "with_requester": "Sent back to the requester",
+    "with_change_manager": "Passed to the change manager",
+    "to_send": "Decided to send the notices",
+    "no_notice": "Decided that no notice is needed",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_requester": "With the requester"
+  }
+}

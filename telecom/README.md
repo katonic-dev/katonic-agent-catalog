@@ -2,7 +2,7 @@
 
 32 agents a telecom operator can build on the Katonic platform, and the desks people use them through. They are specified against one invented company, Larkstone Telecom: mobile, home broadband, business services and wholesale in the invented country Meridia.
 
-**Status: the first group is written, and nothing is built on a cluster.** The design is written for the whole pack. For the first group, network operations, the invented operator's four systems are built with their tests ([demo-operator](../demo-operator/README.md)), the runbooks are written as documents ([library/runbooks](library/runbooks/README.md)), and the six agent folders are written. The desks are not built yet, and no agent is built on a cluster. The State column says where each one stands.
+**Status: the first group is written, and nothing is built on a cluster.** The design is written for the whole pack. For the first group, network operations, the invented operator's four systems are built with their tests ([demo-operator](../demo-operator/README.md)), the runbooks are written as documents ([library/runbooks](library/runbooks/README.md)), the six agent folders are written, and the two desks are built and tested against a stand-in agent. No agent is built on a cluster yet, and no workflow has been started from Automations: that is step 5 of the [build plan](BUILD-PLAN.md). The other six groups are specified and not written. The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `09` give one area each, and [spec/10-desks.md](spec/10-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md): the order of the work, how each piece is checked, and what "done" means.
@@ -71,8 +71,8 @@ A desk is the shared case desk ([katonic-case-desk](https://github.com/katonic-d
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Network operations desk | Trouble Ticket Enrichment, Post-incident Review, Fault Diagnosis, Network Security | The engineer who owns the ticket; the incident manager; the security team | Specified. Not yet written |
-| Change desk | Change Request Review, Planned Work Notification | The change board; the service manager | Specified. Not yet written |
+| [Network operations desk](desks/network-operations/) | Trouble Ticket Enrichment, Post-incident Review, Fault Diagnosis, Network Security | The engineer who owns the ticket; the incident manager; the security team | Built for its first two kinds of work (ticket, incident review) and tested against a stand-in agent. Not yet looked at by a person, and not yet run against agents on a cluster |
+| [Change desk](desks/change/) | Change Request Review, Planned Work Notification | The change board; the service manager | Built and tested against a stand-in agent. Not yet looked at by a person, and not yet run against agents on a cluster |
 | Fraud desk | Fraud Detection, SIM Swap Check, Scam Report Triage | The fraud team | Specified. Not yet written |
 | Customer care desk | Complaint Handling, Contact Summary, Bill Dispute Investigation | The complaints officer; the care agent; billing staff | Specified. Not yet written |
 | Order desk | Order Fallout, Number Porting Check, Inventory Reconciliation | The order desk; the porting desk; the inventory team | Specified. Not yet written |

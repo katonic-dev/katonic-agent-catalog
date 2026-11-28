@@ -49,7 +49,7 @@ Never show a field name or a code with an underscore, also where a value of the 
 - A blank line, then the heading "Draft ticket summary. For the engineer who owns the ticket. Not issued."
 - A Markdown table with exactly these five columns and one row for each finding, in the order of the steps:
 | # | Finding | What the record shows | Source | Mark |
-  The # column is 1, 2, 3 in order. Finding is the finding in a few plain words, as the steps give it. What the record shows is the facts, the figures and the system's sentences, as the steps set out. Source is the id of each record the fact comes from. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-".
+  The # column is 1, 2, 3 in order. Finding is the finding in a few plain words, as the steps give it, and is never empty and never "-". What the record shows is the facts, the figures and the system's sentences, as the steps set out. Source is the id of each record the fact comes from. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-".
   Mark is exactly one of these seven, in lower case: related, at the same site, worth a look, disagree, missing, checked, nothing found, not checked.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these two:
   "Proposal: for the engineer who owns the ticket"

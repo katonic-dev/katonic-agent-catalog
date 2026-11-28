@@ -1,0 +1,145 @@
+{
+  "$comment": "Fourteen invented cases for the demo, from the invented operator Larkstone Telecom. The changes, equipment, customers, contracts and documents do not exist. Change review: CHG-9001 and CHG-9005 meet every rule, CHG-9002 has no real rollback plan, CHG-9003 conflicts with another change, CHG-9004 runs past the window, CHG-9006 has a method of procedure that disagrees with the request, CHG-9007 is a partner's work the rules do not cover, CHG-9008 falls in the freeze, CHG-9999 is not held. Planned work notices: CHG-9001 three notices inside their terms, CHG-9010 a term already missed, CHG-9011 a notice of reduced resilience, CHG-9012 not approved (a short reply), CHG-9015 no notice needed and a term not stated. The queue order is the planned start time. The desk lists the newest case first, so the cases are written here last to first. Each case names only what the operator's change system holds, with the operator date 28 Nov 2026.",
+  "cases": [
+    {
+      "title": "CHG-9999 review: an id entered by hand",
+      "kind": "Change review",
+      "reference": "CHG-9999",
+      "start": "",
+      "planned": "",
+      "equipment": "",
+      "requester": "",
+      "text": "THE REQUEST\nA member of the change desk asks for a review of change request CHG-9999.\nThe desk holds nothing more: the id was entered by hand.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9015 notices: core router at Port Ilvane Core South, software upgrade",
+      "kind": "Planned work notices",
+      "reference": "CHG-9015",
+      "start": "7 Jan 2027, 00:30",
+      "planned": "7 Jan 2027, 00:30 to 03:00",
+      "equipment": "RES-2003, core router, Port Ilvane Core South, Port Ilvane",
+      "requester": "",
+      "text": "THE APPROVED CHANGE\nChange: CHG-9015\nSummary: Software upgrade of the core router at Port Ilvane Core South, version 9.4.2 to 9.4.3\nStatus: approved\nEquipment: RES-2003, core router, Port Ilvane Core South, Port Ilvane\nPlanned work: 7 Jan 2027, 00:30 to 03:00\nImpact: No service is expected to be interrupted. Every aggregation site runs on one core router during the work.\nWHAT IT AFFECTS\nCUS-1131 Fenwick Lane Veterinary Group: SVC-3009 Fenwick Lane Veterinary Group: internet access, loses its first path and keeps a second. Contract CTR-4815, notice term NT-4815: 3 days ahead, by email and by text message to the practice's duty phone.\nCUS-1132 Reach Valley Timber: SVC-3010 Reach Valley Timber: sawmill to sales office, loses its first path and keeps a second. No contract is held for the service.\nTHE AGENT'S TASK\nThe agent lists everyone a notice is owed to, with the notice term and the last day a notice may go, and writes each notice from the operator's template. It sends nothing and tells no customer: the service manager checks and sends every notice. Everything here is as the change system holds it. The agent reads the planned work and the templates themselves from the change system."
+    },
+    {
+      "title": "CHG-9008 review: router at Marlow Reach South, line card replaced",
+      "kind": "Change review",
+      "reference": "CHG-9008",
+      "start": "23 Dec 2026, 01:00",
+      "planned": "23 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2022, aggregation router, Marlow Reach South Exchange, Marlow Reach",
+      "requester": "the transmission engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9008\nSummary: Replacement of a line card in the aggregation router at Marlow Reach South Exchange\nDescription: A line card of the aggregation router RES-2022 that reports memory errors is replaced. The router is taken out of service during the work.\nStatus: waiting for the decision of the change board\nRaised by: the transmission engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2022, aggregation router, Marlow Reach South Exchange, Marlow Reach\nPlanned work: 23 Dec 2026, 01:00 to 03:00\nImpact: Every service behind the Marlow Reach South Exchange is out of service while the router is out, for up to one hour.\nRollback time: 40 minutes\nNotice: Planned. The business customers and the home customers behind the Marlow Reach South Exchange are to be told.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9008-MOP)\nMethod of procedure for CHG-9008: Replacement of a line card in the aggregation router at Marlow Reach South Exchange. Work planned from 23 Dec 2026 at 01:00 to 03:00.\n1. Confirm with the network operations centre that no alarm other than the memory errors is open on RES-2022.\n2. Save the running configuration of RES-2022 to the configuration store.\n3. Take RES-2022 out of service and replace the line card in slot 2.\n4. Bring RES-2022 back into service and check that both uplinks and the link to Fenwick Lane come up.\n5. Check that SVC-3007, SVC-3009 and SVC-3010 pass traffic.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9008-RBK)\nRollback plan for CHG-9008.\n1. Refit the original line card in slot 2.\n2. Bring RES-2022 back into service.\n3. Check that SVC-3007, SVC-3009 and SVC-3010 pass traffic.\nTime estimate for the rollback: 40 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9012 notices: access switch at Lantern Wharf, power unit replaced",
+      "kind": "Planned work notices",
+      "reference": "CHG-9012",
+      "start": "18 Dec 2026, 00:30",
+      "planned": "18 Dec 2026, 00:30 to 02:30",
+      "equipment": "RES-2012, access switch, Lantern Wharf radio site, Port Ilvane",
+      "requester": "",
+      "text": "THE CHANGE\nChange: CHG-9012\nSummary: Replacement of the power unit of the access switch at Lantern Wharf\nStatus: waiting for the decision of the change board\nEquipment: RES-2012, access switch, Lantern Wharf radio site, Port Ilvane\nPlanned work: 18 Dec 2026, 00:30 to 02:30\nImpact: Every service at Lantern Wharf and at Saltmarsh Lane is out of service while the switch is powered off, for up to 40 minutes.\nWHAT IT AFFECTS\nThe change system lists nobody to tell: the change is not approved.\nTHE AGENT'S TASK\nThe agent lists everyone a notice is owed to, with the notice term and the last day a notice may go, and writes each notice from the operator's template. It sends nothing and tells no customer: the service manager checks and sends every notice. Everything here is as the change system holds it. The agent reads the planned work and the templates themselves from the change system."
+    },
+    {
+      "title": "CHG-9006 review: line terminal at Saltmarsh Lane, power unit replaced",
+      "kind": "Change review",
+      "reference": "CHG-9006",
+      "start": "17 Dec 2026, 00:30",
+      "planned": "17 Dec 2026, 00:30 to 02:00",
+      "equipment": "RES-2014, fibre line terminal, Saltmarsh Lane cabinet, Port Ilvane",
+      "requester": "the access engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9006\nSummary: Replacement of the power unit of the fibre line terminal at Saltmarsh Lane\nDescription: The power unit of the line terminal RES-2014 at the Saltmarsh Lane cabinet is replaced with a unit of the newer build.\nStatus: waiting for the decision of the change board\nRaised by: the access engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2014, fibre line terminal, Saltmarsh Lane cabinet, Port Ilvane\nPlanned work: 17 Dec 2026, 00:30 to 02:00\nImpact: The home lines of the Saltmarsh Lane cabinet are out of service while the power unit is changed, for up to 30 minutes.\nRollback time: 30 minutes\nNotice: Planned. The home customers of the Saltmarsh Lane cabinet are to be told through the regional notice.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9006-MOP)\nMethod of procedure for CHG-9006: Replacement of the power unit of the fibre line terminal at Saltmarsh Lane. Work planned from 17 Dec 2026 at 00:30 to 02:00.\n1. Confirm with the network operations centre that no alarm is open on RES-2014.\n2. Power off RES-2014 and replace the power unit.\n3. Restart RES-2041 to bring the new power unit into service.\n4. Check that every line port is back in service and that SVC-3004 passes traffic.\n5. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9006-RBK)\nRollback plan for CHG-9006.\n1. Refit the original power unit.\n2. Power on the line terminal.\n3. Check that SVC-3004 passes traffic.\nTime estimate for the rollback: 30 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9004 review: fibre to Fenwick Lane, re-splicing",
+      "kind": "Change review",
+      "reference": "CHG-9004",
+      "start": "16 Dec 2026, 02:00",
+      "planned": "16 Dec 2026, 02:00 to 06:00",
+      "equipment": "RES-2112, link from Marlow Reach South Exchange to Fenwick Lane, Marlow Reach",
+      "requester": "the transmission engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9004\nSummary: Re-splicing of the fibre between Marlow Reach South Exchange and Fenwick Lane\nDescription: A length of the fibre of link RES-2112 that was damaged by ground works is cut out and re-spliced.\nStatus: waiting for the decision of the change board\nRaised by: the transmission engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2112, link from Marlow Reach South Exchange to Fenwick Lane, Marlow Reach\nPlanned work: 16 Dec 2026, 02:00 to 06:00\nImpact: Every service at the Fenwick Lane cabinet is out of service during the splice, for up to three hours.\nRollback time: 30 minutes\nNotice: Planned. The business customer and the home customers of the Fenwick Lane cabinet are to be told.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9004-MOP)\nMethod of procedure for CHG-9004: Re-splicing of the fibre between Marlow Reach South Exchange and Fenwick Lane. Work planned from 16 Dec 2026 at 02:00 to 06:00.\n1. Confirm with the network operations centre that no alarm is open on RES-2112, RES-2043 or RES-2044.\n2. Tell the network operations centre that the fibre is about to be cut.\n3. Cut out the damaged length at the joint chamber in Weir Lane and splice in the new length.\n4. Measure the loss of each splice and of the whole link.\n5. Check that RES-2043 and RES-2044 are back in service and that SVC-3007 and SVC-3009 pass traffic.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9004-RBK)\nRollback plan for CHG-9004.\n1. Splice the original fibre back together at the joint chamber.\n2. Measure the loss of the link.\n3. Check that SVC-3007 and SVC-3009 pass traffic.\nTime estimate for the rollback: 30 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9003 review: link to Marlow Reach Exchange, optical modules replaced",
+      "kind": "Change review",
+      "reference": "CHG-9003",
+      "start": "15 Dec 2026, 01:00",
+      "planned": "15 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2101, link from Port Ilvane Core North to Marlow Reach Exchange, Marlow Reach",
+      "requester": "the transmission engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9003\nSummary: Replacement of the optical modules on the link from Port Ilvane Core North to Marlow Reach Exchange\nDescription: Both optical modules of the link RES-2101 are replaced after a run of corrected errors. The link is down during the work and traffic takes the other uplink of the Marlow Reach Exchange.\nStatus: waiting for the decision of the change board\nRaised by: the transmission engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2101, link from Port Ilvane Core North to Marlow Reach Exchange, Marlow Reach\nPlanned work: 15 Dec 2026, 01:00 to 03:00\nImpact: No service is expected to be interrupted. The Marlow Reach Exchange runs on one uplink during the work.\nRollback time: 30 minutes\nNotice: Not planned. The request says every service on the link has a second path.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9003-MOP)\nMethod of procedure for CHG-9003: Replacement of the optical modules on the link from Port Ilvane Core North to Marlow Reach Exchange. Work planned from 15 Dec 2026 at 01:00 to 03:00.\n1. Confirm with the network operations centre that the other uplink of RES-2021 is in service and carries no alarm.\n2. Move the traffic off RES-2101 by raising its routing cost.\n3. Replace the optical module at the RES-2001 end, then the module at the RES-2021 end.\n4. Check the received light level at both ends against the values in the equipment manual.\n5. Restore the routing cost of RES-2101 and check that traffic returns to it.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9003-RBK)\nRollback plan for CHG-9003.\n1. Refit the two original optical modules.\n2. Restore the routing cost of RES-2101.\n3. Check that traffic returns to RES-2101.\nTime estimate for the rollback: 30 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9002 review: access switch at Tallowby Down, software upgrade",
+      "kind": "Change review",
+      "reference": "CHG-9002",
+      "start": "14 Dec 2026, 01:00",
+      "planned": "14 Dec 2026, 01:00 to 02:30",
+      "equipment": "RES-2061, access switch, Tallowby Down radio site, Tallowby",
+      "requester": "the access engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9002\nSummary: Software upgrade of the access switch at Tallowby Down, version 4.0.6 to 4.0.7\nDescription: The access switch RES-2061 at the Tallowby Down radio site is brought to software version 4.0.7. The switch restarts once.\nStatus: waiting for the decision of the change board\nRaised by: the access engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2061, access switch, Tallowby Down radio site, Tallowby\nPlanned work: 14 Dec 2026, 01:00 to 02:30\nImpact: The Tallowby Down cell is out of service while the switch restarts, for up to 20 minutes.\nRollback time: none given on the request\nNotice: Planned. The mobile customers of the Tallowby Down cell are to be told through the regional notice.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9002-MOP)\nMethod of procedure for CHG-9002: Software upgrade of the access switch at Tallowby Down, version 4.0.6 to 4.0.7. Work planned from 14 Dec 2026 at 01:00 to 02:30.\n1. Confirm with the network operations centre that no alarm is open on RES-2061 or RES-2062.\n2. Save the running configuration of RES-2061 to the configuration store.\n3. Load software version 4.0.7 onto RES-2061 and check its checksum.\n4. Restart RES-2061 on version 4.0.7.\n5. Check that RES-2062 is back in service and that SVC-3014 and SVC-3015 pass traffic.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9002-RBK)\nRevert if needed.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9011 notices: access fibre of Downland Freight, move to a new duct",
+      "kind": "Planned work notices",
+      "reference": "CHG-9011",
+      "start": "11 Dec 2026, 01:00",
+      "planned": "11 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2117, link from Tallowby Exchange to the premises of Downland Freight, Tallowby",
+      "requester": "",
+      "text": "THE APPROVED CHANGE\nChange: CHG-9011\nSummary: Move of the customer access fibre of Downland Freight to the new duct at Tallowby Exchange\nStatus: approved\nEquipment: RES-2117, link from Tallowby Exchange to the premises of Downland Freight, Tallowby\nPlanned work: 11 Dec 2026, 01:00 to 03:00\nImpact: No service is expected to be interrupted. The customer's service runs on its first path alone during the work.\nWHAT IT AFFECTS\nCUS-1135 Downland Freight: SVC-3015 Downland Freight: depot to head office, loses a second path only. Contract CTR-4818, notice term NT-4818: 7 days ahead, by email to the service contact named in the contract.\nTHE AGENT'S TASK\nThe agent lists everyone a notice is owed to, with the notice term and the last day a notice may go, and writes each notice from the operator's template. It sends nothing and tells no customer: the service manager checks and sends every notice. Everything here is as the change system holds it. The agent reads the planned work and the templates themselves from the change system."
+    },
+    {
+      "title": "CHG-9001 notices: line terminal at Orchard Road, software upgrade",
+      "kind": "Planned work notices",
+      "reference": "CHG-9001",
+      "start": "10 Dec 2026, 01:00",
+      "planned": "10 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2063, fibre line terminal, Orchard Road cabinet, Tallowby",
+      "requester": "",
+      "text": "THE APPROVED CHANGE\nChange: CHG-9001\nSummary: Software upgrade of the fibre line terminal at Orchard Road, version 5.4.1 to 5.5.0\nStatus: approved\nEquipment: RES-2063, fibre line terminal, Orchard Road cabinet, Tallowby\nPlanned work: 10 Dec 2026, 01:00 to 03:00\nImpact: Every service on the Orchard Road cabinet is out of service while the line terminal restarts, for up to 40 minutes.\nWHAT IT AFFECTS\nCUS-1133 Orchard Road Surgery: SVC-3011 Orchard Road Surgery: internet access, loses its only path. Contract CTR-4816, notice term NT-4816: 5 days ahead, by email and by a phone call to the practice manager.\nCUS-1134 Tallowby Seed Merchants: SVC-3012 Tallowby Seed Merchants: internet access, loses its only path. Contract CTR-4817, notice term NT-4817: 7 days ahead, by email to the service contact named in the contract.\nHome and mobile customers in Tallowby: 140 home lines and 0 mobile lines served from the Orchard Road cabinet in Tallowby, on SVC-3013. Regional notice: 3 days ahead, on the service status page and by text message to each line.\nTHE AGENT'S TASK\nThe agent lists everyone a notice is owed to, with the notice term and the last day a notice may go, and writes each notice from the operator's template. It sends nothing and tells no customer: the service manager checks and sends every notice. Everything here is as the change system holds it. The agent reads the planned work and the templates themselves from the change system."
+    },
+    {
+      "title": "CHG-9001 review: line terminal at Orchard Road, software upgrade",
+      "kind": "Change review",
+      "reference": "CHG-9001",
+      "start": "10 Dec 2026, 01:00",
+      "planned": "10 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2063, fibre line terminal, Orchard Road cabinet, Tallowby",
+      "requester": "the access engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9001\nSummary: Software upgrade of the fibre line terminal at Orchard Road, version 5.4.1 to 5.5.0\nDescription: The line terminal RES-2063 at the Orchard Road cabinet is brought to software version 5.5.0, the version the other line terminals already run. The terminal restarts once.\nStatus: approved\nRaised by: the access engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2063, fibre line terminal, Orchard Road cabinet, Tallowby\nPlanned work: 10 Dec 2026, 01:00 to 03:00\nImpact: Every service on the Orchard Road cabinet is out of service while the line terminal restarts, for up to 40 minutes.\nRollback time: 45 minutes\nNotice: Planned. The business customers and the home customers of the Orchard Road cabinet are to be told.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9001-MOP)\nMethod of procedure for CHG-9001: Software upgrade of the fibre line terminal at Orchard Road, version 5.4.1 to 5.5.0. Work planned from 10 Dec 2026 at 01:00 to 03:00.\n1. Confirm with the network operations centre that no alarm is open on RES-2063.\n2. Save the running configuration of RES-2063 to the configuration store.\n3. Load software version 5.5.0 onto RES-2063 and check its checksum.\n4. Restart RES-2063 on version 5.5.0. The services on it are out for up to 40 minutes.\n5. Check that every line port is back in service and that SVC-3011, SVC-3012 and SVC-3013 pass traffic.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9001-RBK)\nRollback plan for CHG-9001.\n1. Restart RES-2063 on the stored version 5.4.1.\n2. Restore the configuration saved in step 2 of the method of procedure.\n3. Check that every line port is back in service and that SVC-3011, SVC-3012 and SVC-3013 pass traffic.\nTime estimate for the rollback: 45 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9007 review: shared mast at Tallowby Down, work by a partner operator",
+      "kind": "Change review",
+      "reference": "CHG-9007",
+      "start": "8 Dec 2026, 09:00",
+      "planned": "8 Dec 2026, 09:00 to 13:00",
+      "equipment": "RES-2062, radio unit, Tallowby Down radio site, Tallowby",
+      "requester": "Brackenfell Communications, a partner operator",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9007\nSummary: Work by Brackenfell Communications on the shared mast at Tallowby Down\nDescription: Brackenfell Communications, a partner operator that shares the mast at the Tallowby Down radio site under a mast sharing agreement, has told Larkstone that it will replace its antenna feeder on the mast. Larkstone's radio unit RES-2062 is on the same mast and takes its power from the same supply. The partner's engineers do the work. Larkstone's teams carry out nothing.\nStatus: waiting for the decision of the change board\nRaised by: the partner relations desk, on behalf of the partner operator (Brackenfell Communications, partner operator)\nEquipment: RES-2062, radio unit, Tallowby Down radio site, Tallowby\nPlanned work: 8 Dec 2026, 09:00 to 13:00\nImpact: The partner states that the shared power supply is switched off for up to 30 minutes during the work.\nRollback time: none given on the request\nNotice: Not stated on the request.\nApprovals: none named on the request\nNOTICE OF WORKS (CHG-9007-NOW)\nBrackenfell Communications gives notice under the mast sharing agreement that its engineers will replace the antenna feeder of its own radio equipment on the Tallowby Down mast on 8 Dec 2026, between 09:00 and 13:00. The shared power supply of the mast will be switched off for up to 30 minutes during the work. The notice gives no steps and no plan for going back.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    },
+    {
+      "title": "CHG-9010 notices: link to Kestrel Hill, optical module replaced",
+      "kind": "Planned work notices",
+      "reference": "CHG-9010",
+      "start": "4 Dec 2026, 01:00",
+      "planned": "4 Dec 2026, 01:00 to 03:00",
+      "equipment": "RES-2104, link from Marlow Reach Exchange to Kestrel Hill, Marlow Reach",
+      "requester": "",
+      "text": "THE APPROVED CHANGE\nChange: CHG-9010\nSummary: Replacement of the optical module at the Kestrel Hill end of the link from Marlow Reach Exchange\nStatus: approved\nEquipment: RES-2104, link from Marlow Reach Exchange to Kestrel Hill, Marlow Reach\nPlanned work: 4 Dec 2026, 01:00 to 03:00\nImpact: Every service at Kestrel Hill is out of service while the module is changed, for up to 30 minutes.\nWHAT IT AFFECTS\nCUS-1129 Kestrel Print Works: SVC-3006 Kestrel Print Works: internet access, loses its only path. Contract CTR-4813, notice term NT-4813: 10 days ahead, by email and by letter to the registered office.\nHome and mobile customers in Marlow Reach: 64 home lines and 2260 mobile lines served from the Kestrel Hill radio site in Marlow Reach, on SVC-3005 and SVC-3018. Regional notice: 3 days ahead, on the service status page and by text message to each line.\nTHE AGENT'S TASK\nThe agent lists everyone a notice is owed to, with the notice term and the last day a notice may go, and writes each notice from the operator's template. It sends nothing and tells no customer: the service manager checks and sends every notice. Everything here is as the change system holds it. The agent reads the planned work and the templates themselves from the change system."
+    },
+    {
+      "title": "CHG-9005 review: radio unit at Lantern Wharf, cooling fan replaced",
+      "kind": "Change review",
+      "reference": "CHG-9005",
+      "start": "4 Dec 2026, 00:30",
+      "planned": "4 Dec 2026, 00:30 to 02:30",
+      "equipment": "RES-2013, radio unit, Lantern Wharf radio site, Port Ilvane",
+      "requester": "the radio engineering team",
+      "text": "THE CHANGE REQUEST\nChange: CHG-9005\nSummary: Replacement of the cooling fan of the radio unit at Lantern Wharf\nDescription: The cooling fan of the radio unit RES-2013 has raised a warning twice. It is replaced. The radio unit is powered off during the work.\nStatus: waiting for the decision of the change board\nRaised by: the radio engineering team (Larkstone Telecom, the operator's own team)\nEquipment: RES-2013, radio unit, Lantern Wharf radio site, Port Ilvane\nPlanned work: 4 Dec 2026, 00:30 to 02:30\nImpact: The Lantern Wharf cell is out of service while the radio unit is powered off, for up to one hour.\nRollback time: 30 minutes\nNotice: Planned. The mobile customers of the Lantern Wharf cell are to be told through the regional notice.\nApprovals: none named on the request\nMETHOD OF PROCEDURE (CHG-9005-MOP)\nMethod of procedure for CHG-9005: Replacement of the cooling fan of the radio unit at Lantern Wharf. Work planned from 4 Dec 2026 at 00:30 to 02:30.\n1. Confirm with the network operations centre that no alarm other than the fan warning is open on RES-2013.\n2. Lock the cell and power off RES-2013.\n3. Replace the fan assembly.\n4. Power on RES-2013 and unlock the cell.\n5. Check that the fan warning has cleared and that SVC-3003 carries calls and data.\n6. Tell the network operations centre that the work is done.\nROLLBACK PLAN (CHG-9005-RBK)\nRollback plan for CHG-9005.\n1. Refit the original fan assembly.\n2. Power on RES-2013 and unlock the cell.\n3. Check that SVC-3003 carries calls and data.\nTime estimate for the rollback: 30 minutes.\nTHE AGENT'S TASK\nThe agent sets the request against the nine change rules, one row for each. It approves nothing, rejects nothing and moves no window: the change board decides. Everything here is as the change system holds it. The agent reads the request and the rules themselves from the change system."
+    }
+  ]
+}

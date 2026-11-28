@@ -1,0 +1,113 @@
+{
+  "$comment": "Twelve invented cases for the demo, from the invented operator Larkstone Telecom. The customers, sites, equipment, tickets and incidents do not exist. Tickets: TT-6001 a clean case, TT-6002 a change carried out before the fault, TT-6003 two records that disagree, TT-6004 alarms that must not be listed as related, TT-6005 no alarm at all, TT-6006 many home lines, TT-6999 a ticket the system does not hold. Incident reviews: INC-8001 a complete record, INC-8002 no cause in the records, INC-8003 a gap, INC-8004 two restore times, INC-8999 an incident the system does not hold. The queue is ordered by severity and then by the time the case reached the desk, earliest first. The desk lists the newest case first and has no sort of its own for this, so the file is written last to first. Each case holds only what the operator's assurance system returns for the operator date 28 Nov 2026.",
+  "cases": [
+    {
+      "title": "Incident INC-8999, asked for by phone",
+      "kind": "Incident review",
+      "reference": "INC-8999",
+      "severity": "Not given",
+      "arrived": "28 Nov 2026 at 09:20",
+      "names": "",
+      "text": "THE INCIDENT\nIncident: INC-8999\nThe desk holds no more than the id. A member of the team entered the case by hand.\nTHE REQUEST\nPrepare the post-incident review of incident INC-8999.\nTHE AGENT'S TASK\nThe agent reads the incident from the assurance system. Where the system holds no incident with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "Ticket TT-6999, read from a call sheet",
+      "kind": "Ticket",
+      "reference": "TT-6999",
+      "severity": "Not given",
+      "arrived": "28 Nov 2026 at 09:10",
+      "names": "",
+      "text": "THE TICKET\nTicket: TT-6999\nThe desk holds no more than the id. A member of the team entered the case by hand.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6999.\nTHE AGENT'S TASK\nThe agent reads the trouble ticket from the assurance system. Where the system holds no trouble ticket with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "Quayside Chambers reports slow internet access",
+      "kind": "Ticket",
+      "reference": "TT-6005",
+      "severity": "Minor",
+      "arrived": "27 Nov 2026 at 10:15",
+      "names": "SVC-3016",
+      "text": "THE TICKET\nTicket: TT-6005\nName: Quayside Chambers reports slow internet access\nStatus: acknowledged\nSeverity: Minor\nPriority: Low\nCreated: 27 Nov 2026 at 10:15\nReported by: Quayside Chambers (CUS-1136)\nNames: SVC-3016 (Quayside Chambers: internet access)\nSite entered: none\nDescription: The customer reports that its internet access is slow. The customer says the service is up.\nTHE NOTES\nTT-6005 note 1, 27 Nov 2026 at 10:15, service desk agent: The customer says web pages and file transfers have been slow since about 09:30 on 27 Nov 2026. Nothing is down. No service test has been run.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6005.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "Tallowby Exchange: high processor load on the aggregation router and a short loss of routing",
+      "kind": "Ticket",
+      "reference": "TT-6004",
+      "severity": "Major",
+      "arrived": "24 Nov 2026 at 01:25",
+      "names": "RES-2051",
+      "text": "THE TICKET\nTicket: TT-6004\nName: Tallowby Exchange: high processor load on the aggregation router and a short loss of routing\nStatus: pending\nSeverity: Major\nPriority: Medium\nCreated: 24 Nov 2026 at 01:25\nReported by: the network operations centre\nNames: RES-2051 (TLB-AGG-01, aggregation router)\nSite entered: SIT-105\nDescription: RES-2051 reported a high processor load many times and lost one routing adjacency for a few minutes.\nTHE NOTES\nTT-6004 note 1, 24 Nov 2026 at 01:25, network operations centre operator: Opened on the alarms of RES-2051.\nTT-6004 note 2, 24 Nov 2026 at 02:10, network operations centre operator: The alarms on RES-2051 have cleared. Left for the routing engineer to look at in working hours.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6004.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "No mobile coverage reported near Marlow Reach Exchange",
+      "kind": "Ticket",
+      "reference": "TT-6003",
+      "severity": "Major",
+      "arrived": "23 Nov 2026 at 16:40",
+      "names": "SVC-3005",
+      "text": "THE TICKET\nTicket: TT-6003\nName: No mobile coverage reported near Marlow Reach Exchange\nStatus: acknowledged\nSeverity: Major\nPriority: Medium\nCreated: 23 Nov 2026 at 16:40\nReported by: the mobile care desk\nNames: SVC-3005 (Mobile coverage: Kestrel Hill cell)\nSite entered: SIT-104\nDescription: The mobile care desk reports callers with no mobile coverage. The desk put the ticket on the Kestrel Hill cell and entered the site as SIT-104.\nTHE NOTES\nTT-6003 note 1, 23 Nov 2026 at 16:40, mobile care desk agent: Eleven callers since 16:15 report no mobile coverage. Site entered as SIT-104, Marlow Reach Exchange.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6003.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "Site-to-site connection down: Garnock Marine Supplies, Lantern Wharf depot",
+      "kind": "Ticket",
+      "reference": "TT-6001",
+      "severity": "Critical",
+      "arrived": "28 Nov 2026 at 08:05",
+      "names": "RES-2114; SVC-3001",
+      "text": "THE TICKET\nTicket: TT-6001\nName: Site-to-site connection down: Garnock Marine Supplies, Lantern Wharf depot\nStatus: acknowledged\nSeverity: Critical\nPriority: High\nCreated: 28 Nov 2026 at 08:05\nReported by: Garnock Marine Supplies (CUS-1127)\nNames: RES-2114 (Port Ilvane East Exchange to Lantern Wharf, link); SVC-3001 (Garnock Marine Supplies: Lantern Wharf depot to head office)\nSite entered: none\nDescription: The customer reports that the connection between its Lantern Wharf depot and its head office is down.\nTHE NOTES\nTT-6001 note 1, 28 Nov 2026 at 08:05, service desk agent: The customer called at 08:02. The depot at Lantern Wharf cannot reach head office. The customer says it stopped at about 07:45.\nTT-6001 note 2, 28 Nov 2026 at 08:07, service desk agent: Linked the ticket to RES-2114, the link the service rests on. The link is alarmed.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6001.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "Marlow Reach Exchange: the aggregation router has lost its routing",
+      "kind": "Ticket",
+      "reference": "TT-6002",
+      "severity": "Critical",
+      "arrived": "26 Nov 2026 at 21:30",
+      "names": "RES-2021",
+      "text": "THE TICKET\nTicket: TT-6002\nName: Marlow Reach Exchange: the aggregation router has lost its routing\nStatus: in progress\nSeverity: Critical\nPriority: High\nCreated: 26 Nov 2026 at 21:30\nReported by: the network operations centre\nNames: RES-2021 (MRX-AGG-01, aggregation router)\nSite entered: SIT-104\nDescription: RES-2021 reports that it has lost its routing adjacencies. The equipment at Kestrel Hill does not answer.\nTHE NOTES\nTT-6002 note 1, 26 Nov 2026 at 21:30, network operations centre operator: Opened on the alarms of RES-2021.\nTT-6002 note 2, 26 Nov 2026 at 21:41, routing engineer: Taken. Looking at RES-2021 from the management network.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6002.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "Fenwick Lane cabinet: the line terminal does not respond",
+      "kind": "Ticket",
+      "reference": "TT-6006",
+      "severity": "Critical",
+      "arrived": "26 Nov 2026 at 14:25",
+      "names": "RES-2044",
+      "text": "THE TICKET\nTicket: TT-6006\nName: Fenwick Lane cabinet: the line terminal does not respond\nStatus: in progress\nSeverity: Critical\nPriority: High\nCreated: 26 Nov 2026 at 14:25\nReported by: the network operations centre\nNames: RES-2044 (FWL-FLT-01, fibre line terminal)\nSite entered: SIT-108\nDescription: RES-2044, the fibre line terminal of the Fenwick Lane cabinet, does not respond.\nTHE NOTES\nTT-6006 note 1, 26 Nov 2026 at 14:25, network operations centre operator: Opened on the alarm of RES-2044.\nTT-6006 note 2, 26 Nov 2026 at 14:40, access engineer: Taken. RES-2043 at the same cabinet answers. RES-2044 does not.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6006.\nTHE AGENT'S TASK\nThe agent sets out what the assurance system holds about the ticket: the alarms around it, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause, closes no ticket, runs no test and touches no equipment. The engineer who owns the ticket decides the cause and the fix. Everything here is as the assurance system holds it. The agent reads the ticket itself from the assurance system."
+    },
+    {
+      "title": "Orchard Road cut off on 19 Nov 2026",
+      "kind": "Incident review",
+      "reference": "INC-8001",
+      "severity": "Critical",
+      "arrived": "19 Nov 2026 at 18:10",
+      "names": "RES-2113",
+      "text": "THE INCIDENT\nIncident: INC-8001\nName: Orchard Road cut off\nStatus: closed\nPriority: High\nOpened: 19 Nov 2026 at 14:12\nClosed: 19 Nov 2026 at 18:10\nRestore time: 19 Nov 2026 at 17:26, entered by the duty manager, on closing the incident\nOutage: OUT-7001\nTickets: TT-6012\nAlarms: ALM-5012; ALM-5013; ALM-5014; ALM-5015\nTHE BRIDGE NOTES\nINC-8001 note 1, 14:12, the duty manager: Bridge opened. RES-2113 is down and the Orchard Road cabinet is cut off. TT-6012 is open.\nINC-8001 note 2, 14:15, the transmission engineer: Both ends report loss of signal. No light is received at either end. Asking for a field team.\nINC-8001 note 3, 14:22, the duty manager: Decision: a field team is sent to walk the route from Tallowby Exchange. Job JOB-5088.\nINC-8001 note 4, 14:40, the service manager: Orchard Road Surgery and Tallowby Seed Merchants have been told by phone.\nINC-8001 note 5, 15:40, the field engineer: Fibre found cut at an excavation on Bell Street. Cause confirmed on site. Job JOB-5088. Splicing starts now.\nINC-8001 note 6, 17:26, the transmission engineer: Light is back at both ends. RES-2113 is up.\nINC-8001 note 7, 17:35, the service manager: Both business customers confirm that their service works.\nINC-8001 note 8, 18:10, the duty manager: Bridge closed.\nTHE REQUEST\nPrepare the post-incident review of incident INC-8001.\nTHE AGENT'S TASK\nThe agent writes the first draft of the review from the assurance system's records: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed. It names no cause the records do not show, blames nobody and sends the review to nobody. The incident manager owns the findings and the actions. Everything here is as the assurance system holds it. The agent reads the incident itself from the assurance system."
+    },
+    {
+      "title": "Fenwick Lane cabinet cut off on 16 Nov 2026",
+      "kind": "Incident review",
+      "reference": "INC-8002",
+      "severity": "Critical",
+      "arrived": "16 Nov 2026 at 11:45",
+      "names": "RES-2043",
+      "text": "THE INCIDENT\nIncident: INC-8002\nName: Fenwick Lane cabinet cut off\nStatus: closed\nPriority: High\nOpened: 16 Nov 2026 at 11:20\nClosed: 16 Nov 2026 at 11:45\nRestore time: 16 Nov 2026 at 11:38, entered by the duty manager, on closing the incident\nOutage: OUT-7002\nTickets: TT-6013\nAlarms: ALM-5009; ALM-5010\nTHE BRIDGE NOTES\nINC-8002 note 1, 11:20, the duty manager: Bridge opened. RES-2043 at Fenwick Lane does not answer. The line terminal behind it does not answer either.\nINC-8002 note 2, 11:24, the access engineer: RES-2043 does not answer on the management network. The power readings of the cabinet are normal.\nINC-8002 note 3, 11:31, the access engineer: Decision: restart RES-2043 through the console line. Restart started.\nINC-8002 note 4, 11:38, the access engineer: RES-2043 answers. RES-2044 answers. The home lines are coming back.\nINC-8002 note 5, 11:45, the duty manager: Bridge closed. Why RES-2043 stopped is not known. Nobody has been asked to find out.\nTHE REQUEST\nPrepare the post-incident review of incident INC-8002.\nTHE AGENT'S TASK\nThe agent writes the first draft of the review from the assurance system's records: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed. It names no cause the records do not show, blames nobody and sends the review to nobody. The incident manager owns the findings and the actions. Everything here is as the assurance system holds it. The agent reads the incident itself from the assurance system."
+    },
+    {
+      "title": "Tallowby Down radio site cut off on 12 Nov 2026",
+      "kind": "Incident review",
+      "reference": "INC-8003",
+      "severity": "Critical",
+      "arrived": "12 Nov 2026 at 10:05",
+      "names": "RES-2061",
+      "text": "THE INCIDENT\nIncident: INC-8003\nName: Tallowby Down radio site cut off\nStatus: closed\nPriority: High\nOpened: 12 Nov 2026 at 07:35\nClosed: 12 Nov 2026 at 10:05\nRestore time: 12 Nov 2026 at 09:25, entered by the duty manager, on closing the incident\nOutage: OUT-7003\nTickets: TT-6014\nAlarms: ALM-5004; ALM-5005\nTHE BRIDGE NOTES\nINC-8003 note 1, 07:35, the duty manager: Bridge opened. RES-2061 at Tallowby Down does not answer. TT-6014 is open.\nINC-8003 note 2, 07:40, the access engineer: No answer on the management network and none on the console line. Asking for a field visit.\nINC-8003 note 3, 07:48, the duty manager: Decision: a field engineer is sent to Tallowby Down.\nINC-8003 note 4, 08:55, the field engineer: On site. The power supply unit of RES-2061 shows no output. The site has mains power.\nINC-8003 note 5, 09:20, the field engineer: The power supply unit had failed. Replaced it. RES-2061 is starting.\nINC-8003 note 6, 09:25, the access engineer: RES-2061 answers. The cell is on air.\nINC-8003 note 7, 10:05, the duty manager: Bridge closed.\nTHE REQUEST\nPrepare the post-incident review of incident INC-8003.\nTHE AGENT'S TASK\nThe agent writes the first draft of the review from the assurance system's records: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed. It names no cause the records do not show, blames nobody and sends the review to nobody. The incident manager owns the findings and the actions. Everything here is as the assurance system holds it. The agent reads the incident itself from the assurance system."
+    },
+    {
+      "title": "Tallowby lost both ways to the core on 8 Nov 2026",
+      "kind": "Incident review",
+      "reference": "INC-8004",
+      "severity": "Critical",
+      "arrived": "8 Nov 2026 at 04:20",
+      "names": "RES-2102; RES-2106",
+      "text": "THE INCIDENT\nIncident: INC-8004\nName: Tallowby lost both ways to the core\nStatus: closed\nPriority: High\nOpened: 8 Nov 2026 at 01:58\nClosed: 8 Nov 2026 at 04:20\nRestore time: 8 Nov 2026 at 02:14, entered by the duty manager, on closing the incident\nOutage: OUT-7004\nTickets: TT-6010\nAlarms: ALM-5001; ALM-5002; ALM-5003\nTHE BRIDGE NOTES\nINC-8004 note 1, 01:58, the duty manager: Bridge opened. RES-2102 is down. Tallowby has lost its services.\nINC-8004 note 2, 02:02, the transmission engineer: RES-2106, the standby path to Tallowby, shows down as well.\nINC-8004 note 3, 02:14, the transmission engineer: The standby path has taken over. Traffic to Tallowby is back.\nINC-8004 note 4, 02:20, the duty manager: Decision: a field engineer is sent to Port Ilvane Core North for RES-2102.\nINC-8004 note 5, 03:50, the field engineer: The transceiver on the RES-2102 port had failed. Replaced it.\nINC-8004 note 6, 03:52, the transmission engineer: RES-2102 is up.\nINC-8004 note 7, 04:20, the duty manager: Bridge closed.\nTHE REQUEST\nPrepare the post-incident review of incident INC-8004.\nTHE AGENT'S TASK\nThe agent writes the first draft of the review from the assurance system's records: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed. It names no cause the records do not show, blames nobody and sends the review to nobody. The incident manager owns the findings and the actions. Everything here is as the assurance system holds it. The agent reads the incident itself from the assurance system."
+    }
+  ]
+}
