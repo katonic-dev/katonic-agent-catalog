@@ -1,0 +1,18 @@
+# Partner Quality, Code step 1: the one partner id in the message. The same text as find_partner_id in step.py.
+import re
+
+PARTNER_ID = r"\bPTN-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_partner_id(message):
+    """The one partner the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(PARTNER_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one partner by its id, for example PTN-8903. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_partner_id(message), end="")
