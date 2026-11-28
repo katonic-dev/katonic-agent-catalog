@@ -1,0 +1,104 @@
+# Bordereaux Check, Code step 2: check the bordereau that was read, and print what the model is given: the description
+# of every row and the excluded groups of the term. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+# what is wrong, as save_bordereau_differences names it, for each check the system measures
+KINDS = {"class": "class_not_allowed", "territory": "outside_territory", "maximum_line": "over_maximum_line",
+         "period": "outside_period", "commission": "wrong_commission", "share": "wrong_share",
+         "claims_authority": "over_claims_authority", "row_total": "total_does_not_add_up",
+         "declared_once": "duplicate_row", "machinery_age": "excluded_risk"}
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _words(value):
+    """Text with every run of spaces and line breaks as one space, for comparing a quote with its source."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def checked_read(read, asked_for=""):
+    """Stop unless the read is the bordereau asked for and holds together: the rows, the terms and the system's measure
+    of the same rows."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("bordereau_id"):
+        raise SystemExit("The bordereau was not read. %s" % NOTHING)
+    bordereau_id = read["bordereau_id"]
+    if asked_for and bordereau_id != asked_for:
+        raise SystemExit("The message names %s and the bordereau that was read is %s. %s" % (asked_for, bordereau_id, NOTHING))
+    rows, contract, m = read.get("rows"), read.get("contract"), read.get("measured")
+    whole = isinstance(rows, list) and bool(rows) and all(isinstance(r, dict) and isinstance(r.get("row_number"), int) for r in rows) \
+        and isinstance(contract, dict) and bool(contract.get("contract_id")) and isinstance(contract.get("terms"), list) \
+        and all(isinstance(t, dict) and t.get("term") and t.get("heading") for t in contract["terms"]) \
+        and isinstance(read.get("sent_by"), dict) and isinstance(m, dict)
+    if whole:
+        numbers = [r["row_number"] for r in rows]
+        terms = [str(t["term"]) for t in contract["terms"]]
+        measured, found, totals, due = m.get("rows"), m.get("differences_measured"), m.get("totals"), m.get("premium_due")
+        counted, reading = m.get("counted"), m.get("excluded_risks_for_reading")
+        whole = len(set(numbers)) == len(numbers) and m.get("bordereau_id") == bordereau_id and m.get("contract_id") == contract["contract_id"] \
+            and isinstance(measured, list) and [r.get("row_number") for r in measured if isinstance(r, dict)] == numbers \
+            and all(r.get("reference") and r.get("result") in ("within", "outside") and isinstance(r.get("checks"), list) for r in measured) \
+            and isinstance(found, list) and all(isinstance(x, dict) and x.get("row_number") in numbers and str(x.get("term")) in terms
+                                                and x.get("check") in KINDS and x.get("sentence") for x in found) \
+            and isinstance(totals, dict) and isinstance(totals.get("adds_up"), bool) and bool(totals.get("sentence")) \
+            and (totals["adds_up"] or str(totals.get("term")) in terms) \
+            and (due is None or (isinstance(due, dict) and bool(due.get("sentence")) and isinstance(due.get("late"), bool)
+                                 and (not due["late"] or str(due.get("term")) in terms))) \
+            and isinstance(counted, dict) and isinstance(counted.get("rows"), int) and isinstance(counted.get("rows_within_every_measured_term"), int) \
+            and (reading is None or (isinstance(reading, dict) and str(reading.get("term")) in terms and bool(reading.get("text"))))
+    if whole:
+        outside = {r["row_number"] for r in measured if r["result"] == "outside"}
+        whole = outside == {x["row_number"] for x in found}
+    if not whole:
+        raise SystemExit("Bordereau %s cannot be read whole: the rows, the terms of the binder or treaty or the system's measure "
+                         "is missing or does not hold together. %s" % (bordereau_id, NOTHING))
+    return read
+
+
+def groups_for_reading(read):
+    """The groups of the excluded risks term that a description is read against, each in the term's own words. Empty
+    where the system gives no such term for this bordereau. Where the system measures the age of machinery, the group
+    for it is left out: that result is the system's."""
+    reading = read["measured"].get("excluded_risks_for_reading")
+    if not reading:
+        return []
+    text = _words(reading["text"])
+    listed = text.split(": ", 1)[1].rstrip(".") if ": " in text else ""
+    groups = [g.strip() for g in listed.split("; ") if g.strip()]
+    if len(groups) < 2 or len(set(groups)) != len(groups):
+        raise SystemExit("Term %s of %s cannot be read as a list of excluded groups, so no description was read. %s"
+                         % (reading["term"], read["contract"]["contract_id"], NOTHING))
+    limits = {c.get("limit") for r in read["measured"]["rows"] for c in r["checks"] if c.get("check") == "machinery_age"}
+    if limits:
+        by_age = [g for g in groups if len(limits) == 1 and "%s years" % list(limits)[0] in g]
+        if len(by_age) != 1:
+            raise SystemExit("The system measures the age of machinery, and the group of term %s it measures cannot be told from the "
+                             "others, so no description was read. %s" % (reading["term"], NOTHING))
+        groups.remove(by_age[0])
+    return groups
+
+
+def prepare(read, asked_for=""):
+    """Check the read, then build what the model is given: the description of every row and the excluded groups. Where
+    the system gives no term with excluded risks, the model is given nothing to read and its answer is not used."""
+    read = checked_read(read, asked_for)
+    groups = groups_for_reading(read)
+    reference = {r["row_number"]: r["reference"] for r in read["measured"]["rows"]}
+    question = {"bordereau_id": read["bordereau_id"], "kind": read.get("kind_label", ""),
+                "term": str(read["measured"]["excluded_risks_for_reading"]["term"]) if groups else "",
+                "excluded_groups": groups,
+                "rows": [{"row_number": r["row_number"], "reference": reference[r["row_number"]], "description": r.get("description", "")}
+                         for r in read["rows"]] if groups else []}
+    if not groups:
+        question["note"] = "The system gives no term with excluded risks for this bordereau. There is nothing to read: answer with an empty list of rows."
+    return question
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = $n_get_bordereau
+print(json.dumps(prepare(read, "$n_find_the_bordereau.result")), end="")

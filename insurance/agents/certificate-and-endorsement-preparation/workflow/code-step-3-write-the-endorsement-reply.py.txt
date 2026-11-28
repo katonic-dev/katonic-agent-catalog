@@ -1,0 +1,223 @@
+# Certificate and Endorsement Preparation, the endorsement workflow, Code step 3: write the reply from the reads and
+# the saved draft. The same text as render_endorsement_reply in step.py. No model writes any of it.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+BRACKET = r"\[[^\]]*\]"                          # words in square brackets: a place the template leaves to be filled
+PREMIUM = "[THE ADDITIONAL PREMIUM OR RETURN PREMIUM AS THE SYSTEM WORKS IT OUT, WITH ITS WORKING, OR No change in premium, OR To be worked out after referral]"
+# where each place of an endorsement template is filled from, in what_changes of the change request: the field and its kind
+CHANGE_FIELDS = {"[NEW ADDRESS]": ("new_address", "text"), "[PRESENT ADDRESS]": ("present_address", "text"),
+                 "[NEW VEHICLE]": ("new_vehicle", "text"), "[NEW REGISTRATION]": ("new_registration", "text"),
+                 "[PRESENT VEHICLE]": ("present_vehicle", "text"), "[PRESENT REGISTRATION]": ("present_registration", "text"),
+                 "[NAME OF THE SUM INSURED]": ("label", "text"), "[NEW SUM INSURED]": ("new_sum_insured", "amount"),
+                 "[PRESENT SUM INSURED]": ("present_sum_insured", "amount"), "[DRIVER NAME]": ("driver_name", "text"),
+                 "[DATE OF BIRTH]": ("date_of_birth", "date"), "[CANCELLATION DATE]": ("cancel_on", "date")}
+# the rule that belongs to a kind of change: its sentence is given whether or not the rule applies
+RULE_OF_THE_KIND = {"address": "SR-2", "sum_insured": "SR-3", "cancellation": "SR-4", "add_driver": "SR-5"}
+ADJUSTMENT_KEYS = ("worked_out", "kind", "amount", "working", "note")
+ROW_NAMES = ("Paragraph 1: policy, holder and effective date", "Paragraph 2: the change", "Paragraph 3: premium",
+             "Paragraph 4: closing paragraph")
+AUTHOR = "Certificate and Endorsement Preparation (workflow form)"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _is_amount(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _paragraphs(template):
+    """The numbered paragraphs of a template, or nothing where it is not a template."""
+    rows = template.get("paragraphs") if isinstance(template, dict) else None
+    ok = isinstance(rows, list) and bool(rows) and bool(template.get("template_id")) \
+        and all(isinstance(p, dict) and p.get("number") and isinstance(p.get("text"), str) and p["text"] for p in rows)
+    return rows if ok else []
+
+
+def fill(text, values, template_id):
+    """One paragraph of a template with every place in square brackets filled from values. Returns the text and the
+    places the record gives no value for. A place this form has no rule for stops the run: nothing is guessed. Where
+    the template sets a full stop after a place, a value that ends in one does not bring a second."""
+    missing = []
+    for place in re.findall(BRACKET, text):
+        if place not in values:
+            raise SystemExit("Template %s holds the place %s, and this form has no rule for filling it. %s" % (template_id, place, NOTHING))
+        value = values[place]
+        if value in (None, ""):
+            missing.append(place)
+        else:
+            text = text.replace(place + ".", str(value).rstrip(".") + ".").replace(place, str(value))
+    return text, missing
+
+
+def checked_change_read(read, templates, asked_for=""):
+    """Stop unless the read is the change request asked for, is still to be prepared, and holds what changes, the rules
+    and the premium adjustment. Returns the read and the one template that is for its kind of change."""
+    read, templates = _loaded(read), _loaded(templates)
+    if not isinstance(read, dict) or not read.get("change_request_id"):
+        raise SystemExit("The change request was not read. %s" % NOTHING)
+    request_id = read["change_request_id"]
+    if asked_for and request_id != asked_for:
+        raise SystemExit("The message names %s and the change request that was read is %s. %s" % (asked_for, request_id, NOTHING))
+    if read.get("status") != "received":
+        raise SystemExit("Change request %s has the status %s and not received. No endorsement was prepared and nothing was saved."
+                         % (request_id, read.get("status")))
+    stands, changes, rules = read.get("policy_as_it_stands_on_the_effective_date"), read.get("what_changes"), read.get("rules")
+    adjustment, applying, points = read.get("premium_adjustment"), read.get("rules_that_apply"), read.get("points_to_raise_by_rule_sr_7")
+    whole = isinstance(stands, dict) and bool(stands.get("policy_id")) and bool(stands.get("holder")) and stands.get("policy_id") == read.get("policy_id") \
+        and bool(read.get("effective_date")) and bool(read.get("change_type")) and bool(read.get("change_type_label")) \
+        and isinstance(changes, dict) and changes.get("change_type") == read["change_type"] \
+        and isinstance(rules, list) and all(isinstance(r, dict) and r.get("rule_id") and isinstance(r.get("applies"), bool) and r.get("sentence")
+                                            for r in rules) \
+        and isinstance(applying, list) and isinstance(points, list) and all(isinstance(x, str) and x for x in points) \
+        and isinstance(adjustment, dict) and isinstance(adjustment.get("worked_out"), bool) and bool(adjustment.get("kind"))
+    if whole:
+        whole = applying == [r["rule_id"] for r in rules if r["applies"]] and all(r.get("sends_to") for r in rules if r["applies"]) \
+            and len({r["rule_id"] for r in rules}) == len(rules) \
+            and (not adjustment["worked_out"] or adjustment["kind"] == "no_change" or (bool(adjustment.get("note")) and bool(adjustment.get("working"))))
+    if not whole:
+        raise SystemExit("Change request %s cannot be read whole: the policy as it stands, what changes, the rules or the premium "
+                         "adjustment is missing or does not hold together. %s" % (request_id, NOTHING))
+    listed = templates.get("items") if isinstance(templates, dict) else templates
+    mine = [t for t in listed if isinstance(t, dict) and t.get("for_change_type") == read["change_type"] and _paragraphs(t)] \
+        if isinstance(listed, list) else []
+    if len(mine) != 1:
+        raise SystemExit("The endorsement templates do not hold one template for the kind of change of %s (%s). %s"
+                         % (request_id, read["change_type_label"], NOTHING))
+    return read, mine[0]
+
+
+def endorsement_parts(read, template):
+    """Everything the draft and the reply are made of: the text of the endorsement, the five rows of the table, what
+    could not be filled and the proposal. Whether a rule applies and every figure of the premium are the system's."""
+    stands, changes, adjustment = read["policy_as_it_stands_on_the_effective_date"], read["what_changes"], read["premium_adjustment"]
+    applying = [r for r in read["rules"] if r["applies"]]
+    points = [_plain(x) for x in read["points_to_raise_by_rule_sr_7"]]
+    if adjustment["worked_out"] and adjustment["kind"] == "no_change":
+        premium, premium_shows = "No change in premium.", _plain(adjustment.get("note") or "No change in premium.")
+    elif adjustment["worked_out"]:
+        premium = premium_shows = "%s %s" % (_plain(adjustment["note"]), _plain(adjustment["working"]))
+    elif applying:
+        premium, premium_shows = "To be worked out after referral.", _plain(adjustment.get("note") or "To be worked out after referral.")
+    else:
+        premium, premium_shows = "", _plain(adjustment.get("note") or "The system worked no premium adjustment out.")
+    values = {"[POLICY NUMBER]": stands["policy_id"], "[POLICYHOLDER]": stands["holder"],
+              "[EFFECTIVE DATE]": long_date(read["effective_date"]), PREMIUM: premium}
+    for place, (field, kind) in CHANGE_FIELDS.items():
+        value = changes.get(field)
+        if kind == "amount":
+            value = usd(value) if _is_amount(value) else ""
+        elif kind == "date":
+            value = long_date(value) if value else ""
+        values[place] = value
+    text, table, unfilled = [], [], []
+    for p in template["paragraphs"]:
+        places = re.findall(BRACKET, p["text"])
+        filled, missing = fill(p["text"], values, template["template_id"])
+        name = ROW_NAMES[len(table)] if len(table) < len(ROW_NAMES) else "Paragraph %s" % p["number"]
+        if PREMIUM in places:
+            shows = premium_shows
+        elif places:
+            shows = "; ".join("%s: %s" % (place[1:-1].lower(), values[place] or "not given") for place in places)
+        else:
+            shows = "The paragraph of template %s, copied word for word." % template["template_id"]
+        if missing or "[" in filled or "]" in filled:
+            unfilled.append("paragraph %s could not be filled" % p["number"])
+            table.append((name, shows, "cannot fill", "Left out: the record does not give what the paragraph needs."))
+        else:
+            text.append("%s. %s" % (p["number"], _plain(filled)))
+            table.append((name, shows, "filled", "Stands in paragraph %s of the endorsement." % p["number"]))
+    if len(table) != len(ROW_NAMES):
+        raise SystemExit("Template %s does not have the four paragraphs this form sets out. %s" % (template["template_id"], NOTHING))
+    sends = ["%s to %s" % (r["rule_id"], r["sends_to"]) for r in applying]
+    rules = ["%s applies: %s It sends the request to %s." % (r["rule_id"], _plain(r["sentence"]), r["sends_to"]) for r in applying]
+    own = next((r for r in read["rules"] if r["rule_id"] == RULE_OF_THE_KIND.get(read["change_type"]) and not r["applies"]), None)
+    if own:
+        rules.append("%s: %s" % (own["rule_id"], _plain(own["sentence"])))
+    if not applying and not points:
+        rules.append("No referral rule applies and the system gives no point to raise.")
+    elif not applying:
+        rules.append("No referral rule applies.")
+    table.append(("Rules and points to raise", " ".join(rules + ["To raise under rule SR-7: %s" % x for x in points]),
+                  "to raise" if applying or points else "noted",
+                  "; ".join("%s sends the request to %s" % (r["rule_id"], r["sends_to"]) for r in applying) or "-"))
+    to_refer = sends + [x.rstrip(".") for x in points] + unfilled
+    proposal = "refer to the servicing officer: %s" % "; ".join(to_refer) if to_refer else "ready for the servicing officer"
+    return {"table": table, "text": text, "unfilled": unfilled, "sends": sends, "points": points, "premium": premium or premium_shows,
+            "proposal": proposal}
+
+
+def endorsement_body(read, templates, asked_for=""):
+    """The body of save_endorsement_draft. The effective date is the request's, as the request holds it. The system stores
+    its own premium adjustment beside the draft."""
+    read, template = checked_change_read(read, templates, asked_for)
+    parts = endorsement_parts(read, template)
+    notes = ["Rule %s." % x.replace(" to ", " applies and sends the request to ", 1) for x in parts["sends"]]
+    notes += ["To raise under rule SR-7: %s" % x for x in parts["points"]]
+    notes += ["%s%s and is left out." % (x[0].upper(), x[1:]) for x in parts["unfilled"]]
+    if not parts["text"]:
+        raise SystemExit("No paragraph of the endorsement for %s could be filled. %s" % (read["change_request_id"], NOTHING))
+    return {"template_id": template["template_id"], "effective_date": read["effective_date"], "endorsement_text": "\n".join(parts["text"]),
+            "notes": " ".join(notes), "drafted_by": AUTHOR}
+
+
+def render_endorsement_reply(read, templates, saved):
+    """The reply in the chat form's shape. The premium paragraph holds the system's note and working, or a set phrase."""
+    read, template = checked_change_read(read, templates)
+    saved = _loaded(saved)
+    request_id, stands, adjustment = read["change_request_id"], read["policy_as_it_stands_on_the_effective_date"], read["premium_adjustment"]
+    parts, body = endorsement_parts(read, template), endorsement_body(read, templates)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The servicing system did not say that the draft for change request %s was saved. No reply was written." % request_id)
+    if [draft.get(k) for k in ("template_id", "effective_date", "endorsement_text")] != [body[k] for k in ("template_id", "effective_date", "endorsement_text")] \
+            or draft.get("premium_adjustment_by_the_system") != {k: adjustment.get(k) for k in ADJUSTMENT_KEYS}:
+        raise SystemExit("The saved draft for change request %s, version %s, does not hold the endorsement that was prepared or the "
+                         "premium adjustment that was read. No reply was written. Read the drafts on the request before relying on any of them."
+                         % (request_id, draft["version"]))
+    kind = read["change_type_label"][0].lower() + read["change_type_label"][1:]
+    change = next((t[t.index(". ") + 2:] for t in parts["text"] if t.startswith("2. ")), "Paragraph 2 could not be filled.")
+    rules = " ".join("Rule %s." % x.replace(" to ", " applies and sends the request to ", 1) for x in parts["sends"]) or "No referral rule applies."
+    if parts["unfilled"]:
+        holds = "The draft leaves out what the record does not give: %s." % "; ".join(parts["unfilled"])
+    else:
+        holds = "The draft holds every paragraph of the template, filled from the record."
+    out = ["Summary",
+           "Change request %s: policy %s, held by %s, %s, effective date %s."
+           % (request_id, stands["policy_id"], stands["holder"], kind, long_date(read["effective_date"])),
+           "Template %s. %s Premium: %s %s" % (template["template_id"], change, parts["premium"], rules),
+           holds, "To decide: the servicing officer decides what happens next and issues the document.",
+           "Saved: the draft endorsement was saved as version %s." % draft["version"],
+           "", "Draft endorsement. For the servicing officer. Not issued.", "",
+           "| # | Item | What the record shows | Mark | Note |", "|---|---|---|---|---|"]
+    out += ["| %d | " % n + " | ".join(_plain(cell) for cell in cells) + " |" for n, cells in enumerate(parts["table"], start=1)]
+    out += ["", "Endorsement text. Not issued."] + parts["text"] + ["", "Proposal: " + parts["proposal"]]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = $n_get_change_request
+templates = $n_get_endorsement_templates
+saved = $n_save_endorsement_draft
+print(render_endorsement_reply(read, templates, saved), end="")
