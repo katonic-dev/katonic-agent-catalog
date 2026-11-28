@@ -124,3 +124,31 @@ def test_a_workflow_file_says_whether_it_was_built_and_what_was_run(folder):
     else:
         for phrase in ("was started", "was built on", "passed on", "ran on"):
             assert phrase not in text
+
+
+CANVAS_FOLDERS = [f for f in WORKFLOW_FOLDERS if (f / "workflow.canvas.yaml").is_file()]
+
+
+def test_most_workflow_agents_have_a_canvas_file():
+    assert len(CANVAS_FOLDERS) >= 20
+
+
+@pytest.mark.parametrize("folder", CANVAS_FOLDERS, ids=lambda p: p.name)
+def test_a_canvas_file_is_the_same_workflow_as_the_plain_file(folder):
+    """Request, one Agent step, Result: the form's fields on the trigger, the tested message as the task."""
+    flow, canvas = load(folder / "workflow.yaml"), load(folder / "workflow.canvas.yaml")
+    assert canvas["type"] == "workflow_dag"
+    kinds = [n["kind"] for n in canvas["nodes"]]
+    assert kinds == ["in", "agent", "out"]
+    request, work, done = canvas["nodes"]
+    assert [i["id"] for i in request["config"]["inputs"]] == [f["id"] for f in flow["form"]]
+    assert all(i["type"] == "text" and i["required"] is True and i["label"] for i in request["config"]["inputs"])
+    expected = re.sub(PLACE, lambda m: "$trigger." + m.group(1), flow["steps"][0]["message"])
+    assert work["config"]["message"] == expected
+    assert work["config"]["agent_type"] == "chat"
+    assert not re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-", str(work["config"]["agent_id"])), "no id of a real cluster"
+    assert done["config"] == {"shape": "$%s.text" % work["id"], "sideEffect": "none"}
+    assert [(e["source"], e["target"]) for e in canvas["edges"]] == [(request["id"], work["id"]), (work["id"], done["id"])]
+    text = (folder / "workflow.canvas.yaml").read_text(encoding="utf-8")
+    built = "# Built on a development cluster on " in (folder / "workflow.yaml").read_text(encoding="utf-8")
+    assert ("has not been built on a cluster yet" in text) is not built

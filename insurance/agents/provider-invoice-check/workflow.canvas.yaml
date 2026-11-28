@@ -1,0 +1,61 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written after the one canvas
+# that was built and run on a development cluster, Settlement Calculation, with this agent's name, field and
+# message in place. This one has not been built on a cluster yet.
+#
+# To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
+# put this text in place of what is there, and press Apply. Open the Agent step and pick your published
+# Provider Invoice Check agent as its specialist. Pasting a canvas in this way has not been tried yet: if it
+# does not take, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says. They are the same.
+#
+# The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
+# (an event, a clock or a call): set that as the source in the Request step's Config.
+type: workflow_dag
+version: 1
+canvas:
+  width: 1280
+  height: 460
+nodes:
+  - id: n_request
+    kind: in
+    position:
+      x: 120
+      'y': 80
+    width: null
+    title: Request
+    sub: "The claims system, when a provider's invoice is received"
+    badge: null
+    config:
+      inputs:
+        - id: invoice_id
+          type: text
+          label: "Provider invoice, for example PI-0000"
+          required: true
+  - id: n_work
+    kind: agent
+    position:
+      x: 380
+      'y': 80
+    width: null
+    title: "Provider Invoice Check"
+    sub: "The Provider Invoice Check agent does the whole job"
+    badge: null
+    config:
+      message: "Check provider invoice $trigger.invoice_id against the contract."
+      agent_id: PICK-YOUR-PUBLISHED-AGENT   # set by picking the specialist in the Agent step
+      agent_type: chat
+      display_name: "Provider Invoice Check"
+  - id: n_done
+    kind: out
+    position:
+      x: 640
+      'y': 80
+    width: null
+    title: Result
+    sub: ''
+    badge: null
+    config:
+      shape: $n_work.text
+      sideEffect: none
+edges:
+  - {id: e_1, label: null, source: n_request, target: n_work, animated: false, condition: null, source_handle: right, target_handle: left}
+  - {id: e_2, label: null, source: n_work, target: n_done, animated: false, condition: null, source_handle: right, target_handle: left}
