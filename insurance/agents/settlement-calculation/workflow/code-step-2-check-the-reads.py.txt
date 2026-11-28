@@ -1,0 +1,81 @@
+# Settlement Calculation, Code step 2: check the claim and the wording that were read, and print what the model is given.
+# The same text as prepare in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+SECTION_2 = "2."                                    # clause numbers of section 2, what is not covered
+NO_DECISION = "No decision on cover is recorded on the claim."
+NOTHING = "Nothing was worked out or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def claim_lines(claim):
+    """Every invoice and estimate line of the claim, in the system's order, each with the id of its document."""
+    return [dict(line, document_id=doc["document_id"]) for doc in claim.get("documents", []) for line in doc.get("lines", [])]
+
+
+def exclusions(wording):
+    """The clauses of section 2 of the wording, by number."""
+    return {c["clause"]: c for c in wording.get("clauses", []) if str(c.get("clause", "")).startswith(SECTION_2)}
+
+
+def decision_sentence(claim):
+    d = claim.get("decision")
+    if not d:
+        return NO_DECISION
+    who = "%s, %s," % (d["decided_by"], d["role"]) if d.get("role") else d["decided_by"]
+    if d["decision"] == "cover_accepted":
+        return "Cover was accepted by %s on %s under clause %s." % (who, long_date(d["decided_on"]), d["clause"])
+    if d["decision"] == "declined":
+        return "Claim %s was declined by %s on %s under clause %s." % (claim["claim_id"], who, long_date(d["decided_on"]), d["clause"])
+    raise SystemExit("Claim %s holds a decision this form does not know: %s. %s" % (claim["claim_id"], d["decision"], NOTHING))
+
+
+def prepare(claim, wording, asked_for=""):
+    """Check the two reads, then build what the model is given: the lines to judge and the clauses of section 2."""
+    claim, wording = _loaded(claim), _loaded(wording)
+    if not isinstance(claim, dict) or not claim.get("claim_id"):
+        raise SystemExit("The claim was not read. %s" % NOTHING)
+    claim_id = claim["claim_id"]
+    if asked_for and claim_id != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    sentence = decision_sentence(claim)
+    if (claim.get("decision") or {}).get("decision") == "declined":
+        raise SystemExit("%s No settlement was worked out and nothing was saved." % sentence)
+    clauses = exclusions(wording) if isinstance(wording, dict) else {}
+    if not clauses or wording.get("wording_id") != claim.get("wording_id") or str(wording.get("version")) != str(claim.get("wording_version")):
+        raise SystemExit("The policy wording of claim %s cannot be read as the claim names it (wording %s, version %s), so no line was judged. %s"
+                         % (claim_id, claim.get("wording_id"), claim.get("wording_version"), NOTHING))
+    lines = claim_lines(claim)
+    ids = [line["line_id"] for line in lines]
+    if not lines:
+        raise SystemExit("Claim %s has no invoice or estimate line to work from. %s" % (claim_id, NOTHING))
+    if len(ids) != len(set(ids)):
+        raise SystemExit("Claim %s holds the same line id twice. %s" % (claim_id, NOTHING))
+    return {
+        "claim_id": claim_id,
+        "claim_type": claim.get("claim_type_label", ""),
+        "what_happened": claim.get("description", ""),
+        "documents": [{"document_id": doc["document_id"], "title": doc.get("title", ""), "text": doc.get("text", "")}
+                      for doc in claim.get("documents", []) if doc.get("readable", True)],
+        "lines": [{k: line[k] for k in ("line_id", "document_id", "description", "category", "amount", "quantity", "unit_amount") if k in line}
+                  for line in lines],
+        "wording_id": wording["wording_id"],
+        "clauses_of_section_2": [{"clause": c["clause"], "heading": c.get("heading", ""), "text": c["text"]} for c in clauses.values()],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = $n_get_claim
+wording = $n_get_policy_wording
+print(json.dumps(prepare(claim, wording, "$n_find_the_claim.result")), end="")
