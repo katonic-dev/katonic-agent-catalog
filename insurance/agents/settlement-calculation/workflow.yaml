@@ -1,6 +1,16 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
+#
+# Built on a development cluster on 28 November 2026 and published there to the team, in the Work Room.
+# How it was built: New agent, "Automate a process", "Blank workflow"; the three sample steps removed; a Trigger
+# step with one required text field, claim_id; an Agent step whose specialist is the published Settlement
+# Calculation agent and whose task is "Work out the settlement for claim $trigger.claim_id."; a Result step
+# that returns the Agent step's text. Three steps, two connections.
+# What was run: one test in the builder for CLM-4009 (USD 5,100.00, "Proposal: pay", draft saved, 24 seconds)
+# and one run started by hand from the Work Room for CLM-4001 (USD 1,900.00, "Proposal: refer to the adjuster",
+# draft saved, 26 seconds). Both are the right answers. The other checks below have not been run yet, and
+# no start by a call from another system has been tried.
 # The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
 name: Settlement Calculation (automation)
 wraps: settlement-calculation
@@ -26,6 +36,6 @@ checks_on_a_cluster:
   - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (CLM-4009, CLM-4001, CLM-4004, CLM-4010). A run passes when its result passes that test's checks.
   - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
   - Started once with CLM-4999, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The work step is an Agent step whose specialist is the published Settlement Calculation agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
   - The workflow's result is the work step's text, word for word as the agent wrote it.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.

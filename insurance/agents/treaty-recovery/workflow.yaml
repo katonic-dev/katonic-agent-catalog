@@ -23,6 +23,6 @@ result: work                 # the workflow's result is the work step's text
 checks_on_a_cluster:
   - Started from Work Room, Automations, once. A run passes when its result passes the checks of the test of tests.yaml that sends this message.
   - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The work step is an Agent step whose specialist is the published Treaty Recovery agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
   - The workflow's result is the work step's text, word for word as the agent wrote it.
   - One real start by the clock. Record the schedule as set, when it fired, and the run it made.

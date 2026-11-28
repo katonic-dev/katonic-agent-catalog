@@ -115,8 +115,12 @@ def test_a_change_that_waits_for_a_person_is_held_by_a_rule_the_file_names(folde
 
 
 @pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
-def test_a_workflow_file_claims_no_run_on_a_cluster(folder):
+def test_a_workflow_file_says_whether_it_was_built_and_what_was_run(folder):
     text = (folder / "workflow.yaml").read_text(encoding="utf-8")
-    assert "it has not been built on a cluster yet" in text
-    for phrase in ("was started", "was built on", "passed on", "ran on"):
-        assert phrase not in text
+    built = "# Built on a development cluster on " in text
+    assert built or "it has not been built on a cluster yet" in text
+    if built:
+        assert "# What was run:" in text, "a file that says it was built says what was run"
+    else:
+        for phrase in ("was started", "was built on", "passed on", "ran on"):
+            assert phrase not in text

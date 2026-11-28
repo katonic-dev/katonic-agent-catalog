@@ -104,7 +104,17 @@ An agent that is built and has not passed is recorded as exactly that: `built_on
 
 Each of the 21 workflow agents has two workflow forms beside its chat form.
 
-**`workflow.yaml`, the wrapper.** It hands the tested chat agent one message, the same message its tests send, so it adds a start and changes nothing else. Build it only after the chat agent passes: New agent, "Automate a process", one agent step with the tier on the step itself, the form's fields on the trigger, and the result set to the work step's text. Then do what the file lists under `checks_on_a_cluster`, the last of which is one real start by the event, the clock or the call. For First Notice of Loss the approval rule for `register_claim` must be in place first. Record the result in the file's first comment and in the agent's State.
+**`workflow.yaml`, the wrapper.** It hands the tested chat agent one message, the same message its tests send, so it adds a start and changes nothing else. Build it only after the chat agent passes. The first one, Settlement Calculation, was built on a development cluster on 28 November 2026, and this is how:
+
+1. New agent, "Automate a process", "Blank workflow". Name it as the file's `name` says and pick the owner team.
+2. In the Wizard, under Steps, remove the three sample steps.
+3. Switch to Visual. Drag a Trigger step onto the canvas if the draft has none. In its Config, keep the source "Manual" for a start by hand, and add one input field for each field of the file's form: the key is the field's id, and it is required. The builder offers text, long text, dropdown and file. Each field becomes `$trigger.<key>`.
+4. Drag an Agent step onto the canvas. It is in the Visual palette only, not in the Wizard's list of steps. Pick the published chat agent as its specialist, and write the file's message as its task, with `$trigger.<key>` where the file has `{{key}}`. The step runs one full turn of that agent with the agent's own tools and its own model tier. It has no tier of its own.
+5. Connect Trigger to Agent and Agent to Result. In the Result step, set the return shape to the Agent step's text (`$<the agent step's id>.text`) and the side-effect to None.
+6. On the Test tab, fill the field and run. A test run calls the tools for real, so it saves a draft. Then publish to the team, in the Work Room.
+7. In the Work Room the workflow shows a "Run workflow" button and the form. A run ends on a page with the result and each step's time.
+
+That build took three steps and two connections, and a run took about 25 seconds. After the build, do what the file lists under `checks_on_a_cluster`, the last of which is one real start by the event, the clock or the call. For First Notice of Loss the approval rule for `register_claim` must be in place first. Record the result in the file's first comment and in the agent's State.
 
 **The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are written and checked on a laptop (`python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`). None has been run on a cluster.
 
