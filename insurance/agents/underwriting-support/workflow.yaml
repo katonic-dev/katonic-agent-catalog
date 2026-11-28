@@ -26,6 +26,6 @@ checks_on_a_cluster:
   - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (SBM-6501, SBM-6508, SBM-6507, SBM-6504, SBM-6505, SBM-6506, SBM-6503). A run passes when its result passes that test's checks.
   - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
   - Started once with SBM-6599, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The work step is an Agent step whose specialist is the published Underwriting Support agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
   - The workflow's result is the work step's text, word for word as the agent wrote it.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
