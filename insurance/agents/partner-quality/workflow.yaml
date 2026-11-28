@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a clock starts it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+name: Partner Quality (automation)
+wraps: partner-quality
+summary: "A run checks one partner against its service levels and credentials and saves the review as a draft, and returns the reply for the supplier manager."
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: "On the fifth working day of each month, after the month's reports are in, once for each partner the system lists. Each start carries the partner's id as the value of the form's field."
+    cron: "0 6 5 * *"
+form:
+  - {id: partner_id, label: Partner, kind: text, required: true, example: PTN-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: partner-quality
+    tier: reasoning
+    message: "Review partner {{partner_id}}."
+result: work                 # the workflow's result is the work step's text
+# The agent is not behind a desk. How the result reaches the team (the run's page in Automations, or a
+# notice to the team) is set when the workflow is built, and is not set up yet.
+result_goes_to: The supplier manager
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (PTN-8903, PTN-8906, PTN-8905, PTN-8907, PTN-8908, PTN-8904). A run passes when its result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - Started once with PTN-8999, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the clock. Record the schedule as set, when it fired, and the run it made.

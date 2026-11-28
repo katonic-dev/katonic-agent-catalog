@@ -10,6 +10,7 @@ Checks a provider's invoice line by line against the agreed tariff and the contr
 | Reads from | The insurer's health system: one provider invoice with its lines, the provider's contract as numbered clauses, and the system's check of every line with the totals and the working |
 | Changes | Saves the differences as a draft. The draft queries nothing, pays nothing and contacts nobody |
 | State | Built on a development cluster on 26 November 2026. All nine tests pass five runs in a row. Not on the Catalog shelf |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

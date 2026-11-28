@@ -1,0 +1,28 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a clock starts it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+name: Treaty Recovery (automation)
+wraps: treaty-recovery
+summary: "A run lists the paid claims of the period that reach a treaty's attachment point with no recovery raised, and saves the list as a draft, and returns the reply for the reinsurance desk."
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: "On the first working day of each month, once, for the paid claims of the period that has ended. The start carries nothing: the reinsurance system gives the period."
+    cron: "0 6 1 * *"
+form: []                     # the start carries nothing: the message is always the same
+steps:
+  - id: work
+    kind: agent
+    agent: treaty-recovery
+    tier: reasoning
+    message: "List the recoveries to raise on the paid claims of the period."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations, once. A run passes when its result passes the checks of the test of tests.yaml that sends this message.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the clock. Record the schedule as set, when it fired, and the run it made.

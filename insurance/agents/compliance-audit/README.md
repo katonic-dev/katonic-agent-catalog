@@ -10,6 +10,7 @@ Checks each file of an audit sample against the insurer's own numbered conduct r
 | Reads from | The insurer's conduct system: the audit samples, and one sample with the conduct rules, every file and the system's measure of each file |
 | Changes | Saves one audit record for a whole sample as a draft. The draft changes no file, reports nothing and contacts nobody |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

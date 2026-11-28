@@ -1,0 +1,29 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and the insurer's pre-authorisation-request event can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+name: Pre-authorisation Preparation (automation)
+wraps: pre-authorisation-preparation
+summary: "A run sets one pre-authorisation request against the member's benefits and the medical policy and saves the assessment as a draft, and returns the reply for the health claims desk."
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: pre-authorisation-request      # the insurer's arrival: POST /admin/simulate/pre-authorisation-request adds a new pre-authorisation request and tells every subscriber
+  schedule: null
+  # The arrival's message carries the new item's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Pre-authorisation request, kind: text, required: true, example: PA-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: pre-authorisation-preparation
+    tier: reasoning
+    message: "Prepare the file for pre-authorisation request {{request_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (PA-8101, PA-8102, PA-8103, PA-8104, PA-8105, PA-8106). A run passes when its result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - Started once with PA-8199, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/pre-authorisation-request on the insurer starts one run for the item that arrived. Record what started, when, and the run it made.

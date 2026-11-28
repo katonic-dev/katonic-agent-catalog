@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and another system can start it with a call. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+name: Certificate and Endorsement Preparation (automation)
+wraps: certificate-and-endorsement-preparation
+summary: "A run prepares the certificate for one certificate request, or the endorsement for one change request, and saves it as a draft, and returns the reply for the policy servicing desk."
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  called_by: "The servicing system, when a certificate request or a change request arrives at the servicing desk"
+  # The invented insurer raises no event for this, so nothing in it can start this workflow by itself.
+  # The call carries the id that fills the form's field.
+form:
+  - {id: job, label: What to prepare, kind: choice, required: true, choices: [certificate for certificate request, endorsement for change request]}
+  - {id: request_id, label: Request, kind: text, required: true, example: CRQ-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: certificate-and-endorsement-preparation
+    tier: reasoning
+    message: "Prepare the {{job}} {{request_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (CRQ-7401, CRQ-7403, CRQ-7404, CRQ-7405, CRQ-7406, CRQ-7407, CHG-7308, CRQ-7402). A run passes when its result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
+  - Started once with CRQ-7499, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
+  - The form offers the two jobs as a choice and nothing else. One run is started for a certificate request and one for a change request.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.

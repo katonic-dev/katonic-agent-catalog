@@ -10,6 +10,7 @@ Sorts a new claim by the sorting rules of the insurer's claims handling guide so
 | Reads from | The insurer's claims system: the claim with its whole file, and the claims handling guide |
 | Changes | Saves how the claim is sorted as a draft. The draft assigns the claim to nobody and changes no status |
 | State | Built on a development cluster on 26 November 2026. All eight tests pass five runs in a row. Not on the Catalog shelf |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

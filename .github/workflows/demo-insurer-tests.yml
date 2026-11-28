@@ -8,6 +8,7 @@ on:
       - "insurance/agents/**/agent.yaml"
       - "insurance/agents/**/tests.yaml"
       - "insurance/agents/**/workflow/**"
+      - "insurance/agents/**/workflow.yaml"
       - ".github/workflows/demo-insurer-tests.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "insurance/agents/**/agent.yaml"
       - "insurance/agents/**/tests.yaml"
       - "insurance/agents/**/workflow/**"
+      - "insurance/agents/**/workflow.yaml"
 
 permissions:
   contents: read

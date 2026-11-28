@@ -10,6 +10,7 @@ When a bordereau comes in, checks every row against the numbered terms of its bi
 | Reads from | The insurer's reinsurance system: one bordereau with every row as it was sent, the binder or treaty with its numbered terms, and the system's measure of every row and total |
 | Changes | Saves the list of differences as a draft. The draft rejects nothing, changes no premium and contacts nobody |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

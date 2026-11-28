@@ -10,6 +10,7 @@ Lists the paid claims that reach a treaty's attachment point with no recovery ra
 | Reads from | The insurer's reinsurance system: the paid claims of a period with what each recovers under the treaties, and one paid claim with its payments, its event and the system's working |
 | Changes | Saves the recovery list as a draft. The draft raises no recovery, books nothing and tells no reinsurer |
 | State | Written. Not yet built on a cluster. No test has been run |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does

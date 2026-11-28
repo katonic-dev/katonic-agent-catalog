@@ -101,7 +101,7 @@ The agent's instructions, exactly as they go into the builder. Rules that hold f
 
 Only for a workflow agent. The steps in order, what each step reads from the one before, where the approval step sits, and the trigger: by hand, on a clock, by a webhook, or by a call from another system.
 
-The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent, as every workflow agent of the telecom pack does, is written by hand in this plain form:
+The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent, as every workflow agent of the telecom pack and of the insurance pack does, is written by hand in this plain form:
 
 ```yaml
 name: Change Request Review (automation)   # the agent's name and the words (automation)
@@ -128,7 +128,7 @@ checks_on_a_cluster:
   - What the tester checks when the workflow is started from Automations.
 ```
 
-A field's `kind` is text, choice, date or number; a choice lists its `choices`. A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
+A field's `kind` is text, choice, date or number; a choice lists its `choices`. A workflow whose start carries nothing has an empty form and a fixed message. A trigger of the kind `call` says who calls (`called_by`). A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
 
 ## workflow/
 

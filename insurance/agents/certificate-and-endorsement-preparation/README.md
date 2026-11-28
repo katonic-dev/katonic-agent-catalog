@@ -10,6 +10,7 @@ Prepares the certificate of insurance from a certificate request, or the endorse
 | Reads from | The insurer's policy servicing system: a certificate request with the system's check against the policy as it stands on the certificate date, a change request measured against the servicing rules, the certificate template and the endorsement templates |
 | Changes | Saves the certificate or the endorsement as a draft. The draft issues nothing, adds nothing to a policy and sends nothing to anyone |
 | State | Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
 
 ## What it does
