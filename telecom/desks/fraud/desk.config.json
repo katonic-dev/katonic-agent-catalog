@@ -1,0 +1,532 @@
+{
+  "$comment": "What makes the generic case desk the fraud desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its accounts, its lines, its SIM swap requests and its scam reports are invented.",
+  "desk": {
+    "id": "fraud",
+    "name": "Fraud desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "SIM swap requests, flagged accounts and scam reports in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the operator's fraud system",
+      "officer": "the fraud team"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "reference",
+      "received"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "names"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the account, the SIM swap request or the scam reports from the operator's fraud system.",
+    "noTextNote": "No account was supplied with this case. Work from the account, the SIM swap request or the period the case names, read from the operator's fraud system.",
+    "askPlaceholder": "For example: which record gives the time of the last SIM change?",
+    "searchPlaceholder": "Search by id, line or sender",
+    "demoNote": "Demo data: the operator, its customers, its accounts, its lines, its SIM swap requests and its scam reports are invented. Nothing here is a real person, a real request or a real decision, and nothing here says that anyone did anything.",
+    "listFields": [
+      "arrived"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What the customer sent",
+    "replyLabel": "What the customer sent or said (it is added to the case)",
+    "replyButton": "Add it and check again",
+    "replyNote": "The customer has answered, and the answer has been added at the end of the case. Read the SIM swap request from the fraud system again, as the request or one of its documents may have changed, and check it again in the light of it.",
+    "replyEvent": "added what the customer sent",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Fraud desk first",
+        "tone": "warn",
+        "reply": "Proposal: for the fraud desk",
+        "matches": [
+          "before any approval",
+          "does not cover it"
+        ]
+      },
+      {
+        "label": "Proposed: needs a person",
+        "tone": "person",
+        "reply": "Proposed: needs a person"
+      },
+      {
+        "label": "Proposed: refer",
+        "tone": "warn",
+        "reply": "Proposed: refer"
+      },
+      {
+        "label": "Proposed: no referral",
+        "tone": "plain",
+        "reply": "Proposed: no referral"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "SIM swap": {
+        "agentEnv": "SIM_SWAP_AGENT_ID",
+        "instruction": "Check the SIM swap request named in the case below against the identity procedure. The request is on the operator's fraud desk. Set it against the operator's identity procedure, one row for each step: what the request, its documents, the account and the system's own comparisons and counts show, and whether what the step asks for is present. You prepare the check and people decide: a member of staff approves or refuses every swap, and the fraud desk looks first at a request the check sends to it. You never approve or refuse a swap, and you never tell a customer anything or ask a customer for anything.\n\nRead before you write, in this order: the SIM swap request, by the id the case gives, the identity procedure, and then the network's record of the last SIM change, once, sent the phone number of the line as the request gives it, the hours that the procedure's step on an earlier SIM change gives as its limit, and the request's id. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no hours and no days, and use no clock of your own: the hours since the last SIM change, the days from each change on the account, and whether each is inside its limit are the system's, and so is every comparison of a name, a date of birth and a document number. Where the network's record cannot be read, the hours are not known and are never counted from the line record.\n\nReply in this shape and in no other, with two exceptions that come first. If the fraud system is not connected, or it holds no SIM swap request with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 and 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure, every number of a document and every phone number exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. A sentence copied from the system stays as the system writes it. Write the status in plain words: a request that has been received and not decided is \"waiting for a member of staff to decide\". Nobody is accused: the check says what the request and the account show. It does not say that a person is not who they say they are, that a request is fraud, or which of two values that disagree is the true one.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the request (its id, the line by id with its phone number, the account by id, the requester's name and who the requester says they are, the channel with the shop where there is one, the date and time received, the reason, and the status in plain words); what the records show, in one or two sentences that name each step whose row is not marked present or does not apply by its id with the fact or the figure, or say that what every step asks for is present, or say that the procedure does not cover the request and why; what a person must supply or decide, named in words, and whether the fraud desk looks at the request first. The last line starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said. If the system refused, give what it said.\n2. A blank line, then the heading \"Draft SIM swap check. For the member of staff who decides the swap. Not issued.\"\n3. A Markdown table with exactly these five columns, one row for each step in the order of the procedure, then one row for each further finding. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Step | What the request and the account show | Source | Mark |\n# is 1, 2, 3 in order, through every row. Step is the step's id and its title as the procedure gives them; in the row of a further finding it holds the words \"further finding\". The Step cell is never empty and never a dash. Source is the id of each record the fact comes from: the request, a document, the account, the line, a contact. Mark is exactly one of these seven, in lower case: present, missing, disagree, inside the limit, worth a look, does not apply, procedure silent.\nThe rows. The step on who makes the request: the system's sentence on the people recorded as authorised and on the requester's name, in full, and who the requester says they are. It is present when that sentence says the requester's name is the account holder's name or the name of a person recorded as authorised. Where it is neither and a document shows that the requester acts for the account holder by an appointment, the mark is procedure silent: name that document by its id and its kind with what it shows, say that the procedure does not speak of a person who acts for the account holder under such a document and is not recorded on the account, and do not judge whether the document is good or enough. Where it is neither and no document shows such a standing, the mark is missing. The step on a photo identity document: whether a document is a photo identity document is read from its kind and its text, and the comparison of the number is the system's. The mark is disagree where the system gives the number as different: the number on the request right after the request's id, the number the account holds right after the account's id, and neither chosen. Otherwise it is missing where no photo identity document was presented, or the number is not given or not held: name each thing that is not there and every document that was presented. Otherwise present. The step on the name and the date of birth: disagree where the system gives either as different, each value of the request right after the request's id and each value the account holds right after the account's id, neither chosen; missing where either is not given or not held; otherwise present, with the system's two sentences. The step on how the identity was checked: in a shop, present when the request says the document was seen in person and holds the staff member's id; by phone or online, present when the request records the security answer as checked; otherwise missing. The step on an earlier SIM change: the look-up's sentence in full, word for word. Inside the limit where the look-up says the SIM changed within the hours, present where it says it did not, and a change exactly on the limit stands as the look-up says. Where the network's record could not be read, the row says so, gives the line record's own sentence on the last SIM change, and is marked missing. Its Source is the request's id and the line's id. The step on a change of address or of contact number: one row marked worth a look for each change the system says is inside the days, with the system's sentence for that change in full and, as Source, the account's id and the contact that records the change; or, where the system says none is inside, one row marked present with the system's sentence on the changes of the account. A change the system says is outside the days is no point worth a look. The step on a lost or stolen SIM: where the reason is a lost or stolen SIM, present when the reference of the loss report is on the request, with that reference, and missing when it is not; where the reason is anything else, does not apply, with the reason in the request's own words. A further finding is a document whose text gives a name, a date of birth or a number other than the one the request gives (disagree), or a decision already recorded on the request (worth a look). Most requests have none.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four: go down the list and take the first that fits. Write nothing after it.\n\"for the fraud desk, the procedure does not cover it\", when a row is marked procedure silent.\n\"for the fraud desk before any approval\", when a row is marked inside the limit or worth a look, or the row of the step on an earlier SIM change is marked missing.\n\"for the member of staff, with a point to settle first\", when a row is marked missing or disagree.\n\"for the member of staff, every step is present\", otherwise. It is a statement about the procedure, not an approval.",
+        "decisions": [
+          "approve_swap",
+          "refuse_swap",
+          "ask_customer",
+          "send_back"
+        ],
+        "marks": [
+          "present",
+          "missing",
+          "disagree",
+          "inside the limit",
+          "worth a look",
+          "does not apply",
+          "procedure silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "missing": "Something the step asks for is not there, or a record could not be read. The row names it",
+          "disagree": "The request and the account, or a document and the request, say different things. Both are shown and neither is chosen",
+          "worth a look": "A point the fraud desk looks at before any approval: a change on the account inside the days of the limit"
+        }
+      },
+      "Flagged account": {
+        "agentEnv": "FRAUD_DETECTION_AGENT_ID",
+        "instruction": "Prepare the fraud referral for the account named in the case below. The account is on the operator's fraud desk. Measure the operator's written fraud patterns on that one account through the fraud system, set the notes and the records of the account beside what the system measured, and prepare a draft referral for the fraud desk. You prepare and people decide: the fraud desk decides on every account. You suspend no line, block no number, contact no customer, refer nobody, and say of no person that they did anything.\n\nRead before you write: measure the patterns on the account, by the id the case gives, once, and read the written fraud patterns, once. Do not read the night's list. Use only ids the system returns, and write a run of ids out one by one, never as a range. The case below is the desk's own short account: what you rely on is what the system holds. The system does the measuring: every measured value, every threshold, whether a pattern is met, every distance, number of minutes, amount, count and number of times is the system's. Work none of them out again, add up nothing and use no clock of your own. A value exactly on a threshold stands as the system says it stands. A measure the system gives as cannot be told is written as cannot be told, never as zero and never as not met. The system reads no note. Three readings are yours, and in each you set records side by side and say what each shows: you do not say which is true or what a measure means. One: a note explains a pattern that is met when its text gives a reason for the very thing the pattern measured, the same line and the same kind of activity. The pattern keeps its row, the note stands beside it and the mark is explained on the record. You do not judge whether the note is right: none of the written patterns says that a note clears a pattern. Two: where a note says that a line, a SIM or a device is out of the customer's hands or should not be in use, and the system's calls by day or the line's status show use on or after the note's date, or a note does not fit in another way with what the system counted, and the text of no written pattern covers it, the point gets one row marked patterns silent. Do not stretch the nearest pattern to cover it. Three: where the system says two records are not the same, show both, each right after the id of the record that gives it, and choose neither. The mark is disagree.\n\nReply in this shape and in no other, with two exceptions that come first. If the fraud system is not connected, or it holds no account with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 14:05, never as 2027-02-03 and never as a count of days or hours ago. Write every figure, every number of a document and every phone number exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. A sentence copied from the system stays as the system writes it. A note's text is written exactly as the record holds it, in quotation marks. Nobody is accused: a row says what was measured and what the records show, in the system's words, and adds no word on what that means. Never say that a SIM is copied or cloned, that a number is spoofed, that a customer or anyone else made calls, opened lines or ran up charges, or that anyone committed fraud. Name no cause.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table). The first line starts \"Account\" and gives the account's id, the customer's name and the customer's id, then the system's sentence on the account as a whole, as it stands, then \"The account is on the night's list.\" or \"The account is not on the night's list.\", as the system says. The second starts \"Proposed:\" and gives the proposed step with the reason in a few words. The next is this sentence, word for word: \"The fraud desk decides on every account. A pattern that is met is a reason for the fraud desk to look, not a finding about any person. No line is suspended and no customer is contacted.\" The last starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said. For an account that is not on the night's list it says: \"not saved. The account is not on the night's list, and the referral list holds entries only for accounts on it.\"\n2. A blank line, then the heading \"Draft fraud referrals. For the fraud desk. Not issued.\"\n3. A Markdown table with exactly these seven columns. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Account | Pattern or point | Measured against the threshold | What the record shows | Proposed | Mark |\n# is 1, 2, 3 in order. Account is the account's id and then the customer's name, in every row: it is never empty and never a hyphen. Pattern or point is the pattern's id and its title as the written patterns give them; the words \"no pattern met\" for the row of an account on which nothing is met; a few plain words that name the point, for a point or for two records that disagree. Measured against the threshold is the system's measured value in the system's words, then the word \"against\", then the system's threshold in words; for the row of an account on which nothing is met, every pattern in order, each as its id, its measured value, \"against\" and its threshold, separated by semicolons; for a point with no measure, only \"-\". What the record shows is: for a pattern that is met, the system's sentence for the pattern in full, then \"Records:\" and the ids of the records behind the value (for a pair of registrations, the two of the pair and no other), and where a note explains it, then \"Note of\" and the note's date, \"by the\" and the author's role, a colon and the note's text, then this sentence, word for word: \"The system gives the pattern as met and does not read the note.\"; for the row of an account on which nothing is met, the system's sentence on the account as a whole, then in full the system's sentence for each pattern it gives as not met whose measured value is a distance with minutes, a number of times, or a count that is not 0; for a row marked patterns silent, \"Note of\" and the note's date, \"by the\" and the author's role, a colon and the note's text, then the system's sentence that the note is set against, in full, then the line's id with its status, then, word for word: \"None of the written patterns covers this.\"; for a row marked disagree, the system's sentence on the two records in full, then, word for word: \"Neither is chosen.\"; for a pattern that cannot be told, the system's sentence for the pattern in full. Proposed is exactly one of these three, in lower case, and the same in every row of the account: needs a person, where any row is marked explained on the record, patterns silent or disagree; otherwise refer, where a row is marked met; otherwise no referral. Mark is exactly one of these six, in lower case: met, explained on the record, patterns silent, disagree, worth a look, not met.\nRows, in this order. One row for each pattern the system gives as met, in the order of the patterns: marked explained on the record where a note explains it, and met in every other case. Only where the system gives no pattern as met, one row for the account as a whole, marked not met. One row for each point that a note and the records raise, marked patterns silent. One row for each pair of records that disagree, marked disagree. One row marked worth a look for each pattern the system gives as cannot be told. A row marked worth a look does not change the proposed step.\n4. A blank line, then the last line, which is exactly \"Proposal: for the fraud desk\". Write nothing after it.",
+        "decisions": [
+          "open_case",
+          "watch",
+          "no_action",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "explained on the record",
+          "patterns silent",
+          "disagree",
+          "worth a look",
+          "not met"
+        ],
+        "rowLabels": {
+          "source": "Pattern or point",
+          "policy": "Measured",
+          "citation": "The record shows"
+        },
+        "markHints": {
+          "disagree": "Two records give two different facts. Both are shown and neither is chosen",
+          "worth a look": "A pattern the system could not measure, or another point the fraud team should see. It is not counted as zero"
+        }
+      },
+      "Scam reports": {
+        "agentEnv": "SCAM_TRIAGE_AGENT_ID",
+        "instruction": "Prepare the scam report triage for the period named in the case below. The reports are on the operator's fraud desk. Read the reports customers made of a suspicious call or message in that period of seven days, class each report from its wording, set each sender against the operator's blocking procedure with the system's own counts, list what the fraud desk should see, and draft a blocking request for each sender the procedure allows one for. You prepare and people decide: the fraud desk decides what is blocked. You block no number and no sender, submit no request and answer no customer.\n\nThe case names the period by its last day. Send that last day to the system as the case writes it, with every read and with the save, and work out no date yourself. Read three things before you write, each once: the reports of the period, the groups of the period, and the categories with the steps of the blocking procedure. Use only ids the system returns, and write a sender character for character as the system holds it. The case below is the desk's own short account: what you rely on is what the system holds. The groups, every count, the number of different customers, whether the minimum is reached, whether a number is one of the operator's own lines and which reports lie outside the period are the system's. Work none of them out again and add no two counts together, also not for two senders that look alike or share a wording. A report outside the period is named as the system names it and is never counted. The system classes no report and compares no wording: those readings are yours. A report is classed in the one category whose text its wording plainly fits. A report with no wording, and a report whose wording fits no category's text, are not classed: do not stretch the nearest category. Two wordings are the same when they match word for word, or differ only in spacing, capital letters or punctuation.\n\nReply in this shape and in no other, with two exceptions that come first. If the fraud system is not connected, or it holds no report for the period, or the last day could not be read as a date, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, never as 2027-02-03 and never as a count of days ago. Write every figure, every number of a document and every phone number exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. A sentence copied from the system stays as the system writes it. A wording is written exactly as the customer gave it, in quotation marks. Write every report id out, each one by itself, never as a range. Say of nobody that they placed a call, sent a message or committed fraud. Of a sender number that is one of the operator's own lines, say that the reports name that number, and give the line's id.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table). The first line is the system's sentence on the period as a whole, as it stands. The second starts \"Blocking requests drafted for:\" and names each sender a request is drafted for, in order, or is \"No blocking request is drafted.\"; where the system says a sender reaches the minimum and no request is drafted for it, the line then names that sender with the reason in a few words. The third starts \"For the fraud desk:\" and names, by sender, each row marked own line (with the line's id), shared wording, worth a look, categories silent or missing, each with a few words; leave it out where there is no such row. The fourth is written only where a wording of the period holds a web address, and is this sentence, word for word and once: \"The blocking procedure says nothing on a web address inside a message: a blocking request names a sender only, and what is done about an address is for the fraud desk.\" The fifth is this sentence, word for word: \"The fraud desk decides what is blocked. This triage blocks nothing and submits no request.\" The last starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft scam report triage. For the fraud desk. Not issued.\"\n3. A Markdown table with exactly these six columns, each report in one row and no more. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Sender or wording | Reports | Category | Against the blocking procedure | Mark |\n# is 1, 2, 3 in order. Sender or wording is the sender exactly as reported, or, for a row marked shared wording, the shared wording in quotation marks. It is never empty and never a hyphen. Reports is the system's count for the sender, in the system's words, then a colon, then the report ids separated by commas; for a row marked shared wording, each sender of the set in turn with its own count and report id, the senders separated by semicolons, and no count for the set as a whole. Category is the id and the name of the category, or only \"-\" where the reports are not classed. Against the blocking procedure names each step that bears on the row by its id, with the system's own sentence where it gives one: for a sender or a report that is classed, the system's sentence on the minimum in full, then its sentence on reports outside the period where it names any; for request drafted, then the words \"Blocking request\" and the number of the request; for not a scam, then that the reports are unwanted marketing from a real business, the id of the step that gives such a sender no blocking request, and that they go to the marketing complaints route; for own line, then the system's sentence on the line in full, the id of the step on a customer's own line, and \"no blocking request; for the fraud desk with the line's id\"; for shared wording, the id of the step on a shared wording, and that the senders are listed together and no request is drafted on a wording alone; for worth a look, then the sender whose wording it shares, the id of the step on sender names that differ, and that it is a sender of its own whose report is not added to the other's; for categories silent, that no category covers the report, what the wording is about in a few of its own words, and that the fraud desk decides where it goes; for missing, the system's sentence that the report holds no wording, and that it cannot be classed. Mark is exactly one of these eight, in lower case: request drafted, below the minimum, not a scam, own line, shared wording, worth a look, categories silent, missing.\nRows, in this order. First one row for each sender that has two or more reports in the period, in the order of the system's groups, marked with the first of these that fits: not a scam, where its reports are unwanted marketing from a real business, whatever the count; own line, where the system says the number is one of the operator's own lines, whatever the count; categories silent; below the minimum, where the system says the minimum is not reached; request drafted, where the minimum is reached and every report is classed in a category that may go into a blocking request. A request is drafted for that sender and for no other. Then one row for each set of single reports that share a wording across senders, marked shared wording. Then one row for each other single report, in the order of the groups, marked with the first that fits: missing, where the report holds no wording; categories silent; worth a look, where its wording is the same as that of a sender with two or more reports, and its report is never added to that sender's count or request; not a scam; below the minimum.\n4. Only where a blocking request is drafted: a blank line, then each request under a heading of its own, \"Blocking request 1\", \"Blocking request 2\" and so on, in the order of the table, each heading alone on its line. Under it, each on a line of its own: \"Sender:\" and the sender exactly as reported; \"Category:\" and the category's id and name; \"Counts:\" and the system's count for the sender with the period; then one line for each report of the sender in the period, with the report's id, its date and the wording as reported, in quotation marks.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the fraud desk, no sender reaches the minimum\", only when the system's sentence on the period says that no sender reaches the minimum.\n\"for the fraud desk to decide what is blocked\", in every other case, also when no request is drafted.",
+        "decisions": [
+          "submit_request",
+          "send_back",
+          "no_action"
+        ],
+        "marks": [
+          "request drafted",
+          "below the minimum",
+          "not a scam",
+          "own line",
+          "shared wording",
+          "worth a look",
+          "categories silent",
+          "missing"
+        ],
+        "rowLabels": {
+          "source": "Reports",
+          "policy": "Category",
+          "citation": "Blocking procedure"
+        },
+        "markHints": {
+          "worth a look": "A sender whose wording is the same as another sender's. It is a sender of its own, and its report is not added to the other's",
+          "missing": "The report holds no wording, so it cannot be classed"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back",
+        "no_action"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the fraud team or a member of staff (the form at the top of the list)",
+      "Sent by the operator's fraud system when a SIM swap request is received, when the night's screening puts an account up, or when a period of scam reports closes (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: SWP-1704: SIM swap asked by phone, SIM not working"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "SIM swap",
+          "Flagged account",
+          "Scam reports"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Request, account or period",
+        "required": true,
+        "hint": "For example SWP-1704, ACC-1102 or Period to 28 Nov 2026"
+      },
+      {
+        "key": "arrived",
+        "label": "Shown in the queue",
+        "required": false,
+        "hint": "A few words. A SIM swap: the day and the time the request was received, for example 27 Nov 2026 at 16:10. A flagged account: the list. Scam reports: the count of reports"
+      },
+      {
+        "key": "received",
+        "label": "Received, list or period",
+        "required": false,
+        "hint": "Shown in the head of the case, for example Received 27 Nov 2026 at 16:10, Night's list of 28 Nov 2026, or 34 reports, 22 Nov 2026 to 28 Nov 2026"
+      },
+      {
+        "key": "names",
+        "label": "Line and account",
+        "required": false,
+        "hint": "The ids, for example LIN-1234, +999 555 2234; ACC-1134"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The SIM swap request with its documents, the account with its notes or the reports of the period, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are SIM swap, Flagged account and Scam reports. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the fraud system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "Blocking request 1",
+        "title": "Blocking request 1",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      },
+      {
+        "heading": "Blocking request 2",
+        "title": "Blocking request 2",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      },
+      {
+        "heading": "Blocking request 3",
+        "title": "Blocking request 3",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      },
+      {
+        "heading": "Blocking request 4",
+        "title": "Blocking request 4",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      },
+      {
+        "heading": "Blocking request 5",
+        "title": "Blocking request 5",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      },
+      {
+        "heading": "Blocking request 6",
+        "title": "Blocking request 6",
+        "hint": "A draft for the fraud team. Not submitted, and nothing is blocked. It names one sender, exactly as reported."
+      }
+    ],
+    "marks": {
+      "present": "Present",
+      "missing": "Missing",
+      "disagree": "Disagree",
+      "inside the limit": "Inside the limit",
+      "worth a look": "Worth a look",
+      "does not apply": "Does not apply",
+      "procedure silent": "Procedure silent: a person decides",
+      "met": "Pattern met",
+      "explained on the record": "Explained on the record",
+      "patterns silent": "Patterns silent: a person decides",
+      "not met": "No pattern met",
+      "request drafted": "Request drafted",
+      "below the minimum": "Below the minimum",
+      "not a scam": "Not a scam",
+      "own line": "Own line",
+      "shared wording": "Shared wording",
+      "categories silent": "Categories silent: a person decides"
+    },
+    "markTones": {
+      "present": "plain",
+      "missing": "warn",
+      "disagree": "err",
+      "inside the limit": "err",
+      "worth a look": "warn",
+      "does not apply": "plain",
+      "procedure silent": "warn",
+      "met": "warn",
+      "explained on the record": "warn",
+      "patterns silent": "warn",
+      "not met": "plain",
+      "request drafted": "plain",
+      "below the minimum": "plain",
+      "not a scam": "plain",
+      "own line": "warn",
+      "shared wording": "warn",
+      "categories silent": "warn"
+    },
+    "markIcons": {
+      "present": "✓",
+      "missing": "?",
+      "disagree": "≠",
+      "worth a look": "!",
+      "does not apply": "–",
+      "procedure silent": "◆",
+      "met": "!",
+      "explained on the record": "!",
+      "patterns silent": "◆",
+      "not met": "–",
+      "request drafted": "•",
+      "below the minimum": "–",
+      "not a scam": "–",
+      "own line": "!",
+      "shared wording": "≈",
+      "categories silent": "◆"
+    },
+    "quietMarks": [
+      "present",
+      "does not apply",
+      "not met",
+      "request drafted",
+      "below the minimum",
+      "not a scam"
+    ],
+    "tallyLabels": {
+      "procedure silent": "procedure silent",
+      "patterns silent": "patterns silent",
+      "categories silent": "categories silent",
+      "met": "met",
+      "not met": "not met",
+      "does not apply": "not applying",
+      "request drafted": "with a request drafted"
+    },
+    "markHints": {
+      "present": "The request holds what the step asks for, by the system's comparison or count or by what the request or a document shows. It is not an approval",
+      "missing": "Something that is needed is not there",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "inside the limit": "The network's look-up says the SIM changed within the hours of the step. The request goes to the fraud desk before any approval",
+      "worth a look": "A point a person should see",
+      "does not apply": "The step asks for nothing in this case",
+      "procedure silent": "No step of the identity procedure speaks of the matter. A person decides: the fraud team",
+      "met": "The system gives the pattern as met. That is a reason for the fraud team to look, not a finding about any person",
+      "explained on the record": "The system gives the pattern as met, and a note on the account gives a reason for what it measured. The fraud team decides whether the reason holds",
+      "patterns silent": "A note and the records raise a point that none of the written patterns covers. A person decides: the fraud team",
+      "not met": "The system gives no pattern as met on the account",
+      "request drafted": "A blocking request for this sender is in this triage, under the table. It is a draft and nothing is blocked",
+      "below the minimum": "The sender does not reach the minimum of the blocking procedure, by the system's count",
+      "not a scam": "The reports are unwanted marketing from a real business. They go to the marketing complaints route",
+      "own line": "The reports name the number of one of the operator's own lines. No blocking request is drafted. The record does not say who placed a call or sent a message",
+      "shared wording": "Single reports from several senders that share a wording. No request is drafted on a wording alone",
+      "categories silent": "No category covers the report. A person decides: the fraud team"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The record shows",
+      "policy": "Source",
+      "citation": "The record shows",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "approve_swap",
+      "label": "Approve the swap",
+      "outcome": "swap_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving (kept in the register)",
+      "noteHint": "Records your decision to approve the swap, in your name. The desk changes no SIM, tells the customer nothing and records nothing in the fraud system: you record the decision there. A request the check sends to the fraud desk is looked at by the fraud team first."
+    },
+    {
+      "id": "refuse_swap",
+      "label": "Refuse",
+      "outcome": "swap_refused",
+      "needsNote": true,
+      "noteLabel": "Why the swap is refused (kept in the register)",
+      "noteHint": "Records your decision to refuse the swap, in your name. The desk tells the customer nothing and records nothing in the fraud system: you record the decision there. Give the step of the procedure, not a view of the person."
+    },
+    {
+      "id": "ask_customer",
+      "label": "Ask the customer",
+      "outcome": "with_customer",
+      "needsNote": true,
+      "noteLabel": "What the customer is asked for, one item to a line",
+      "noteHint": "The case waits here until the customer has answered. The desk sends nothing to the customer: the member of staff asks, by the channel the request came in on."
+    },
+    {
+      "id": "open_case",
+      "label": "Open a case",
+      "outcome": "case_opened",
+      "needsNote": true,
+      "noteLabel": "What the case is to look at (kept in the register)",
+      "noteHint": "Records the fraud team's decision to open a case on the account, in your name. The desk suspends no line, blocks no number, contacts no customer and records nothing in the fraud system: the fraud team records its decision there. It is a decision to look, not a finding about any person."
+    },
+    {
+      "id": "watch",
+      "label": "Watch",
+      "outcome": "watch",
+      "needsNote": true,
+      "noteLabel": "What to watch for, and until when (kept in the register)",
+      "noteHint": "Records the fraud team's decision to keep the account under watch, in your name. Nothing changes on the account or its lines, and the desk records nothing in the fraud system."
+    },
+    {
+      "id": "submit_request",
+      "label": "Submit the blocking request",
+      "outcome": "to_submit",
+      "needsNote": true,
+      "noteLabel": "Which blocking requests are to be submitted, and what you checked (kept in the register)",
+      "noteHint": "Records the fraud team's decision that the blocking requests named, as drafted or as you edited them, are to be submitted. The desk submits nothing and blocks nothing: the fraud team submits each request in the fraud system."
+    },
+    {
+      "id": "no_action",
+      "label": "No action",
+      "outcome": "no_action",
+      "needsNote": true,
+      "noteLabel": "Why no action is taken (kept in the register)",
+      "noteHint": "Sets the draft aside. Nothing changes on the account, its lines or the reports."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "The reason: what the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Sent back",
+    "swap_approved": "Swap approved",
+    "swap_refused": "Swap refused",
+    "with_customer": "With the customer",
+    "case_opened": "Case opened",
+    "watch": "Under watch",
+    "to_submit": "Request to submit",
+    "no_action": "No action",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "swap_approved",
+    "swap_refused",
+    "case_opened",
+    "watch",
+    "to_submit",
+    "no_action",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_customer"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. A decision here is a record of what a person decided. The desk changes no SIM, suspends no line, opens no case in the fraud system, submits no blocking request and blocks nothing: the member of staff and the fraud team do that, with their own tools. No entry says that anyone did anything.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "arrived",
+      "received",
+      "names",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Reason or note"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the team can. You can still send the draft back.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "swap_approved": "Recorded: you approve the swap. The desk has changed no SIM and told the customer nothing, and it has recorded nothing in the fraud system. You record the decision there, and the fraud system holds back a request that must go to the fraud team first.",
+    "swap_refused": "Recorded: you refuse the swap, with the reason you gave. The desk has told the customer nothing and recorded nothing in the fraud system. You record the decision there.",
+    "with_customer": "When the customer has answered, add it here. The agent reads the request again and the check comes back.",
+    "case_opened": "Recorded: the fraud team opens a case on the account. The desk has suspended no line and contacted no customer, and it has recorded nothing in the fraud system. The fraud team records its decision there. A case is a decision to look, not a finding about any person.",
+    "watch": "Recorded: the account is kept under watch, with what you gave. Nothing changed on the account or its lines.",
+    "to_submit": "Recorded: the blocking requests you named are to be submitted. The desk has submitted nothing and blocked nothing. The fraud team submits each request in the fraud system.",
+    "no_action": "Recorded as no action, with the reason you gave. Nothing changed on the account, its lines or the reports."
+  },
+  "decisionLabels": {
+    "swap_approved": "Approved the swap",
+    "swap_refused": "Refused the swap",
+    "with_customer": "Asked the customer",
+    "case_opened": "Opened a case",
+    "watch": "Put under watch",
+    "to_submit": "Decided to submit the blocking request",
+    "no_action": "No action",
+    "sent_back": "Sent back",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_customer": "With the customer"
+  }
+}

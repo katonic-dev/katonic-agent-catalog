@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | Systems of the invented operator ([`demo-operator/`](../demo-operator/README.md)) | 6 | 14 |
 | Documents written from the data ([`telecom/library/`](library/runbooks/README.md)) | 1 | 4 sets |
 | Agent folders written (`telecom/agents/`) | 10 | 32 |
-| Desks built and tested against a stand-in agent (`telecom/desks/`) | 2 | 8 |
+| Desks built and tested against a stand-in agent (`telecom/desks/`) | 3 | 8 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 32 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 25 |
 
