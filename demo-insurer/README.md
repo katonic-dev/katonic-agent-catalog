@@ -81,12 +81,13 @@ Data operations, the MCP addresses and the admin routes need the key, as the hea
 
 | Variable | Meaning |
 |---|---|
-| `INSURER_API_KEY` | The key. If not set, a random key is made at start and printed once in the log. It is never shown on a page. |
-| `INSURER_AUTH` | `off` turns the key check off (laptop only). |
+| `INSURER_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `INSURER_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
 | `INSURER_TODAY` | The insurer date, `YYYY-MM-DD`. Default is today. Dates in the data are relative to it. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-26`. |
 | `DATA_DIR` | A writable folder. State is written there as one JSON file. |
 | `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-insurer-state`. |
 | `INSURER_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `INSURER_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address, never to one inside the cluster or on a private network; on a laptop it sends anywhere. A redirect is never followed. |
 | `INSURER_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
 
 With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.

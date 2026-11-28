@@ -11,10 +11,21 @@ import urllib.request
 from .seed_health import pre_authorisation
 from .seed_policy import d_ago, d_ahead, long_date
 from .store import Store, now_iso
+from .webhook_check import refuse_reason
 
 KINDS = ["loss-report", "pre-authorisation-request"]
 SYSTEM_OF = {"loss-report": "claims", "pre-authorisation-request": "health"}
 TIMEOUT = 10
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is not followed: it could lead from an allowed address to one that is not."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 # ----------------------------------------------------------------- sending
 
@@ -22,12 +33,18 @@ def _post(store: Store, sub: dict, payload: dict, event_id: str) -> None:
     started = now_iso()
     outcome = {"event_id": event_id, "subscription_id": sub["subscription_id"], "url": sub["url"],
                "sent_at": started, "status": "failed", "http_status": None, "error": ""}
+    reason = refuse_reason(sub["url"], store.settings.webhook_hosts, store.settings.on_cluster, resolve=True)
+    if reason:
+        outcome["error"] = f"Not sent. {reason}"
+        with store.lock:
+            store.events.append(outcome)
+        return
     try:
         headers = {"Content-Type": "application/json"}
         if sub.get("header_name"):
             headers[sub["header_name"]] = sub.get("secret_value", "")
         req = urllib.request.Request(sub["url"], data=json.dumps(payload).encode(), headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with _OPENER.open(req, timeout=TIMEOUT) as resp:
             outcome["http_status"] = resp.status
             outcome["status"] = "delivered" if 200 <= resp.status < 300 else "failed"
     except urllib.error.HTTPError as exc:

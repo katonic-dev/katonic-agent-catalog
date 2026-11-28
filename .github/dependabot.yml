@@ -1,0 +1,34 @@
+# Opens one pull request a month for each group below when a pinned version has a newer release.
+# Nothing is merged by itself: a person reads the pull request and the tests decide.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories:
+      - /demo-bank
+      - /demo-insurer
+      - /demo-retailer
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: docker
+    directories:
+      - /demo-bank
+      - /demo-insurer
+      - /demo-retailer
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

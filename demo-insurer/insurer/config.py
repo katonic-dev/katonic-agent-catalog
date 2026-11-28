@@ -28,6 +28,8 @@ class Settings:
     auth_enabled: bool
     data_dir: Path | None
     webhooks: list[dict] = field(default_factory=list)
+    on_cluster: bool = False
+    webhook_hosts: list[str] = field(default_factory=list)
 
 
 def _resolve_data_dir(env: dict) -> Path | None:
@@ -53,6 +55,14 @@ def load_settings(env: dict | None = None) -> Settings:
         key = secrets.token_urlsafe(24)
         generated = True
     auth_off = env.get("INSURER_AUTH", "on").strip().lower() == "off"
+    on_cluster = bool(env.get("KUBERNETES_SERVICE_HOST", "").strip() or env.get("KATONIC_DATASET_PATH", "").strip())
+    if on_cluster and auth_off:
+        raise RuntimeError("INSURER_AUTH=off is refused on a cluster: the service would answer anyone who can reach it. "
+                           "Remove the setting and set INSURER_API_KEY as a secret.")
+    if on_cluster and generated:
+        raise RuntimeError("INSURER_API_KEY is not set. On a cluster the service does not make up a key, because it would "
+                           "have to write it to the log. Set INSURER_API_KEY as a secret setting and start again.")
+    hosts = [h.strip().lower() for h in env.get("INSURER_WEBHOOK_HOSTS", "").split(",") if h.strip()]
     hooks: list[dict] = []
     raw_hooks = env.get("INSURER_WEBHOOKS", "").strip()
     if raw_hooks:
@@ -69,4 +79,6 @@ def load_settings(env: dict | None = None) -> Settings:
         auth_enabled=not auth_off,
         data_dir=_resolve_data_dir(env),
         webhooks=hooks,
+        on_cluster=on_cluster,
+        webhook_hosts=hosts,
     )

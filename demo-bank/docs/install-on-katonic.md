@@ -215,12 +215,13 @@ Set these under Settings, Environment, or in the Runtime step when you create th
 
 | Setting | Meaning | In this guide |
 |---|---|---|
-| `BANK_API_KEY` | The key. If it is not set, a random key is made at start and printed once in the log. It is never shown on a page. | Set, as a secret |
-| `BANK_AUTH` | `off` turns the key check off. For a laptop only. | Not set |
+| `BANK_API_KEY` | The key. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. | Set, as a secret |
+| `BANK_AUTH` | `off` turns the key check off. For a laptop only: on a cluster the service refuses to start with it. | Not set |
 | `BANK_TODAY` | The bank date, `YYYY-MM-DD`. The default is today. Dates in the data are relative to it. With the same bank date the data is identical on every start. | `2026-11-24` |
 | `DATA_DIR` | A writable folder. State is written there as one JSON file. | Not set |
 | `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-bank-state`. | Not set |
 | `BANK_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. | Not set |
+| `BANK_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. Without it, on a cluster the service sends only to a public `https` address. | Set it if an event must reach an address inside the cluster |
 | `BANK_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the bank prints. Set it to `https` when the bank sits behind a gateway that ends the secure connection early and the landing page shows `http://` addresses. | `https` |
 
 With none of `DATA_DIR` and `KATONIC_DATASET_PATH` set, the bank keeps its state in memory only, so a restart puts the data back to the start.
@@ -240,4 +241,4 @@ On 24 November 2026, on a development cluster of the platform, the set-up in thi
 
 Not run with the key: the `core` document, whose steps are the same as for `cards`, and a published agent, since the test used a draft.
 
-Earlier on the same day the same steps were run on that cluster with the key check switched off (`BANK_AUTH=off`) and no sign-in on the import, for `cards`, `core` and other systems. Agents built on those tools were published and tested there.
+Earlier on the same day the same steps were run on that cluster with the key check switched off (`BANK_AUTH=off`) and no sign-in on the import, for `cards`, `core` and other systems. Agents built on those tools were published and tested there. That can no longer be done: on a cluster the service now refuses to start with the key check off.
