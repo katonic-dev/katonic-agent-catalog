@@ -3,7 +3,8 @@
 One function gives the records of each kind: organisation_records, location_records (wards, beds, clinics),
 practitioner_records and patient_records. A later group adds its records by appending to the list its kind's function
 returns: group 2 adds patients PAT-1150 to PAT-1169 and practitioners PRC-291 to PRC-298; group 3 adds patients PAT-1170 to
-PAT-1190 and practitioners PRC-240 to PRC-270. Each function takes the organisation date, so every date is built from it.
+PAT-1190 and practitioners PRC-240 to PRC-254 (PRC-255 to PRC-270 stay free). Each function takes the organisation date,
+so every date is built from it.
 
 The helpers at the end (patient_of, practitioner_of, location_of, organisation_of, flag_of, age_on, cover_on, name_of and
 the rest) are what the other systems import. Each reads with .get, so it works while a record set is empty.
@@ -134,6 +135,22 @@ def practitioner_records(today: date) -> list[dict]:
         _prc("PRC-293", "Dr Agathe Lindqvist", "consultant", "medicine for older people"),
         _prc("PRC-292", "Dr Tobin Achterberg", "consultant", "general surgery"),
         _prc("PRC-291", "Dr Wren Halvorsen", "surgical registrar", "general surgery"),
+        # group 3, quality and compliance
+        _prc("PRC-240", "Maddox Quill", "staff nurse", None, "WRD-31"),
+        _prc("PRC-241", "Dr Oona Fairlie", "consultant", "gastroenterology"),
+        _prc("PRC-242", "Dr Casimir Vell", "consultant", "orthopaedics"),
+        _prc("PRC-243", "Dr Linnea Shaw", "consultant", "ophthalmology"),
+        _prc("PRC-244", "Dr Aurelio Penn", "consultant", "respiratory and sleep medicine"),
+        _prc("PRC-245", "Dr Henrike Lasse", "locum consultant", "gastroenterology"),
+        _prc("PRC-246", "Tamsin Rook", "staff nurse", None, "WRD-34"),
+        _prc("PRC-247", "Joel Marrick", "healthcare assistant", None, "WRD-32"),
+        _prc("PRC-248", "Priya Lennard", "staff nurse", None, "WRD-33"),
+        _prc("PRC-249", "Esme Torvald", "clinic nurse", None, "CLN-43"),
+        _prc("PRC-250", "Dr Rowan Achter", "consultant", "general surgery"),
+        _prc("PRC-251", "Dr Signe Hallam", "specialty doctor", "general surgery"),
+        _prc("PRC-252", "Dr Tobin Ashgrove", "resident doctor", "acute medicine"),
+        _prc("PRC-253", "Wren Callis", "pharmacy technician", "pharmacy"),
+        _prc("PRC-254", "Dr Ilse Varden", "consultant", "dermatology"),
     ]
 
 
@@ -145,6 +162,9 @@ SAFEGUARDING_1122 = ("a safeguarding concern about care at home; a safeguarding 
 VULNERABILITY_1153 = "a learning disability; a named carer attends appointments"
 VULNERABILITY_1159 = "a registered disability (hearing loss)"
 VULNERABILITY_1167 = "a registered disability (sight loss)"
+SAFEGUARDING_1171 = "an adult safeguarding plan is in place after concerns about care at home"
+VULNERABILITY_1186 = "lives alone, aged over 80"
+VULNERABILITY_1190 = "a learning disability; her brother is her registered attorney for health decisions"
 
 
 def payer_cover(today: date, payer_id: str, ends_on: str | None = None) -> list[dict]:
@@ -239,6 +259,29 @@ def patient_records(today: date) -> list[dict]:
         p("PAT-1167", "Greta Ostrow", 1941, 4, 6, "ORG-503", "ORG-510", "large print", "vulnerability", VULNERABILITY_1167),
         p("PAT-1168", "Yusuf Tarell", 1988, 10, 22, "ORG-501", "ORG-511", "letter"),
         p("PAT-1169", "Nora Kessel", 1995, 6, 16, "self-pay", "ORG-512", "email"),
+        # group 3, quality and compliance
+        p("PAT-1170", "Ottoline Brack", 1952, 2, 12, "ORG-501", "ORG-504", "letter"),
+        p("PAT-1171", "Senna Halvorsen", 1964, 6, 3, "ORG-501", "ORG-505", "phone", "safeguarding", SAFEGUARDING_1171),
+        p("PAT-1172", "Ludmila Graye", 1941, 9, 27, "ORG-501", "ORG-506", "phone, to her son"),
+        p("PAT-1173", "Corwen Tally", 1958, 1, 8, "ORG-502", "ORG-507", "email"),
+        p("PAT-1174", "Maud Ellerby", 1960, 4, 19, "ORG-503", "ORG-508", "letter"),
+        p("PAT-1175", "Jesper Kaine", 1975, 10, 30, "ORG-502", "ORG-509", "email"),
+        p("PAT-1176", "Ilona Fairbank", 1949, 3, 14, "ORG-501", "ORG-510", "letter"),
+        p("PAT-1177", "Torvald Neame", 1983, 12, 2, "ORG-501", "ORG-511", "text message"),
+        p("PAT-1178", "Bettina Crewe", 1957, 7, 21, "ORG-503", "ORG-512", "phone"),
+        p("PAT-1179", "Anselm Varick", 1969, 5, 6, "self-pay", "ORG-513", "email"),
+        p("PAT-1180", "Rhona Dask", 1946, 11, 11, "ORG-501", "ORG-514", "phone"),
+        p("PAT-1181", "Emeric Stowe", 1972, 8, 25, "ORG-502", "ORG-515", "email"),
+        p("PAT-1182", "Pernille Ash", 1951, 2, 9, "ORG-501", "ORG-504", "letter"),
+        p("PAT-1183", "Gustav Merriam", 1944, 6, 17, "ORG-501", "ORG-505", "phone"),
+        p("PAT-1184", "Odalys Penhale", 1980, 3, 28, "ORG-503", "ORG-506", "text message"),
+        p("PAT-1185", "Wendel Okafor-Lind", 1955, 10, 4, "ORG-502", "ORG-507", "letter"),
+        p("PAT-1186", "Agathe Morrow", 1938, 1, 15, "ORG-501", "ORG-508", "phone", "vulnerability", VULNERABILITY_1186),
+        p("PAT-1187", "Laurits Penn", 1962, 9, 22, "ORG-501", "ORG-509", "letter"),
+        p("PAT-1188", "Sunniva Cort", 1948, 7, 7, "ORG-503", "ORG-510", "phone"),
+        p("PAT-1189", "Barnaby Ince", 1970, 12, 13, "ORG-502", "ORG-511", "email"),
+        p("PAT-1190", "Elin Rask", 1991, 8, 1, "ORG-501", "ORG-512", "letter, to her and her brother", "vulnerability",
+          VULNERABILITY_1190),
     ]
 
 

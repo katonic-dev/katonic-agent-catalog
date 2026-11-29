@@ -12,7 +12,12 @@ CASES: list[str] = [
     "CLM-8201", "CLM-8202", "CLM-8203", "CLM-8204", "CLM-8205", "CLM-8299",
     "CQ-8401", "CQ-8402", "CQ-8403", "CQ-8404", "CQ-8405", "CQ-8499",
     "BIL-8501", "BIL-8502", "BIL-8503", "BIL-8504", "BIL-8505", "BIL-8599",
+    # group 3: quality and compliance
+    "INC-9101", "INC-9102", "INC-9103", "INC-9104", "INC-9105", "INC-9199",
+    "AUD-9201", "AUD-9202", "AUD-9203", "AUD-9204", "AUD-9205", "AUD-9299",
+    "CRD-9301", "CRD-9302", "CRD-9303", "CRD-9304", "CRD-9305", "CRD-9399",
+    "GS-2", "GS-5", "GS-6", "GS-8", "GS-10", "GS-11", "GS-12", "GS-20", "GS-21", "GS-28", "GS-30", "GS-31", "GS-33",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.
-BUILT_AREAS: list[str] = ["01-patient-access-and-flow.md", "02-revenue-cycle.md"]
+BUILT_AREAS: list[str] = ["01-patient-access-and-flow.md", "02-revenue-cycle.md", "03-quality-and-compliance.md"]

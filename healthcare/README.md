@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
-**Status: the design is written; the invented organisation's systems for groups 1 and 2 are built with their tests ([demo-health](../demo-health/README.md)); the agent folders of group 1 are written. Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented organisation's five systems are built with their tests ([demo-health](../demo-health/README.md)), and the patient and staff guide is written as documents ([library/guide](library/guide/README.md)); the agent folders of group 1 are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-organisation-and-rules.md](spec/00-organisation-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).

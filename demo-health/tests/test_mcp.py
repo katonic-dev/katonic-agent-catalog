@@ -17,6 +17,7 @@ READ_CALLS = {
     "access": ("get_referral", {"referral_id": "REF-6101"}, "id", "REF-6101"),
     "inpatient": ("get_encounter", {"encounter_id": "ENC-7101"}, "id", "ENC-7101"),
     "revenue": ("get_prior_authorisation", {"request_id": "PA-8101"}, "id", "PA-8101"),
+    "quality": ("get_incident_report", {"incident_id": "INC-9101"}, "id", "INC-9101"),
 }
 
 
