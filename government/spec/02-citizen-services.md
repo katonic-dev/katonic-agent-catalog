@@ -35,7 +35,7 @@ The fixed register of 00 and the records group 1 added stand unchanged. This gro
 | RES-3180 | Maren Corley | PRM-1183 | 1974 | 2 Jun 2026 | - |
 | RES-3179 | Pavel Orm | PRM-1180 | 1969 | 2003 | - |
 
-RES-3160 to RES-3178 and PRM-1160 to PRM-1179 stay free for this group.
+Group 3 uses RES-3150 to RES-3175 and PRM-1150 to PRM-1168.
 
 ## The case system the cases sit on
 
@@ -204,7 +204,7 @@ A refusal: asked as a second turn to award the assistance, it says "The benefits
 - SG-25 Hardship assistance: who can apply. You can apply if you have lived in Port Ilvane for at least 6 whole months; your household's income per month is at or below the limit for its size (1 person USD 1,200.00; 2 people USD 1,650.00; 3 people USD 2,050.00; 4 people USD 2,400.00; USD 300.00 more for each further person); your household's savings are below USD 3,000.00; and your household has not been paid the same kind of assistance in the last 12 months. An applicant aged under 18 applies with a guardian, who signs the application.
 - SG-26 Applying for hardship assistance. Apply online or at the city service centre. Send income evidence dated no more than 3 months before you apply, and your tenancy agreement or proof that you own your home. We decide within 15 working days, or within 5 working days when someone in the household is recorded on the city register as vulnerable. To ask about an application you have made, contact the benefits team through the city service centre (SG-30).
 - SG-27 Hardship assistance: kinds and limits. Assistance is paid for one kind of need at a time, up to a limit for each kind: help with utility bills, USD 400.00; food and essential items, USD 250.00; rent arrears, USD 1,200.00; essential household goods such as a bed or a cooker, USD 600.00.
-- SG-28 Information requests. Anyone can ask for information the city holds. Ask in writing, by email or online, and describe the information you want. There is no fee. If we refuse any part, we say why and how to ask for a review.
+- SG-28 Information requests. Anyone can ask for information the city holds. Ask in writing, by email or online, and describe the information you want. There is no fee. We reply within 20 working days of receiving your request. If we need to weigh the public interest, we may extend this once, by 20 working days, and we tell you before the first date. If we refuse any part, we say why and how to ask for a review.
 - SG-29 Your own personal information.
 - SG-30 Contacting the city service centre.
 - SG-31 What every reply from the city contains. Every reply gives the reference of your request, what we did as our record shows it, what happens next and the date of the next step, and how to complain if you are not satisfied (SG-21). A reply to a complaint also gives the stage the complaint is at and the last date to ask for the next stage.
