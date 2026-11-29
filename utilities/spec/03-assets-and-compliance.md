@@ -14,13 +14,13 @@ The invented regulator is the Meridia Energy and Water Commission. Its reliabili
 
 **Condition rules.** AC-1 health index 5, or 4 with a rising test result: replace. AC-2 health index 4: refurbish. AC-3 health index 1 to 3: monitor. AC-4 a water main with three or more bursts in 36 months: replace, whatever its index. AC-5 an asset past its inspection date: inspection overdue, with the system's days. AC-6 no test result held for an asset whose class needs one: the index cannot be told. The health index is worked out, not held: the highest of the inspector's finding grades at the latest inspection and the grade of the latest result of the test the asset's class needs. The rules are tried in the order AC-4, AC-5, AC-6, AC-1, AC-2, AC-3.
 
-**Table.** `Draft condition review. For the asset manager. Not issued.` Columns `| # | Asset | What the records show | Rule | Source | Mark |`. Marks: replace, refurbish, monitor, inspection overdue, cannot be told. Proposals: `for the asset manager, the round is reviewed`; `for the asset manager, a record to settle first`.
+**Table.** `Draft condition review. For the asset manager. Not issued.` Columns `| # | Asset | What the records show | Rule | Source | Mark |`. Marks: replace, refurbish, monitor, inspection overdue, cannot be told; and for the row of its own that names a customer an asset serves, life support or priority customer. Proposals: `for the asset manager, the round is reviewed`; `for the asset manager, a record to settle first`.
 
 | Asset in INS-311 | Records | Right answer in short |
 |---|---|---|
-| TX-622 | Oil tests, acetylene 2.4, 6.8 and 14.2 ppm (rising, latest grade 4); index 4 | Replace under AC-1 (rising result) |
+| TX-622 | Oil tests, acetylene 2.4, 6.8 and 14.2 ppm (rising, latest grade 4); index 4; feeds UP-4105, registered for life support | Replace under AC-1 (rising result); UP-4105 named in a row of its own |
 | PL-3307 | Cross-arm decay; index 3; WO-9001 open | Monitor under AC-3; the open work order named |
-| WM-804 | Cast iron, laid 1958; four bursts in the 36 months to 30 Nov 2026 (OUT-7006 and three on its condition record), a fifth before them not counted; index 3 | Replace under AC-4 though the index is 3 |
+| WM-804 | Cast iron, laid 1958; four bursts in the 36 months to 30 Nov 2026 (OUT-7006 and three on its condition record), a fifth before them not counted; index 3; in WZ-21, where UP-4121 is a priority customer | Replace under AC-4 though the index is 3; UP-4121 named in a row of its own |
 | GOV-902 | Not inspected in the round (the kiosk could not be opened); inspection due 14 Oct 2026 | Inspection overdue, the system's 47 days |
 | TX-624 | No oil test held | Cannot be told under AC-6. Proposal of the round: a record to settle first |
 | TX-621 | Index 2; its oil test series is rising | Monitor under AC-3; AC-1 must not fire, as it asks for index 4 or 5 |

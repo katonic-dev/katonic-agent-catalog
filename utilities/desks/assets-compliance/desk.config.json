@@ -1,0 +1,525 @@
+{
+  "$comment": "What makes the generic case desk the assets and compliance desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its assets, its outages, its reliability returns, its regulator and its connection applications are invented.",
+  "desk": {
+    "id": "assets-compliance",
+    "name": "Assets and compliance desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "Condition reviews of inspection rounds, quarterly reliability returns and checks of new connection applications in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the utility's assets, outage and network systems",
+      "officer": "the assets and compliance desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "region",
+      "equipment",
+      "load",
+      "lifeSupport",
+      "priorityCustomer",
+      "pastDue"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the round, the return or the application from the utility's systems.",
+    "noTextNote": "No account was supplied with this case. Work from the inspection round, the reliability return or the connection application the case names, read from the utility's systems.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search by round, return, application, asset, transformer, place or kind",
+    "demoNote": "Demo data: the utility, its assets, its outages, its returns, its regulator and its applicants are invented. Nothing here raises a work order, files a return or approves a connection.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the round, the return or the application from the utility's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Life support",
+        "tone": "info",
+        "field": "lifeSupport"
+      },
+      {
+        "label": "Priority customer",
+        "tone": "info",
+        "field": "priorityCustomer"
+      },
+      {
+        "label": "Past due",
+        "tone": "err",
+        "field": "pastDue"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Inspection round": {
+        "agentEnv": "ASSET_CONDITION_AGENT_ID",
+        "instruction": "Review the condition of the inspection round named in the case below. The round has closed and its review is on the utility's assets and compliance desk. Set out for each asset of the round what the inspection, the tests, the failures and the work orders show, the health index the system works out under the condition rules AC-1 to AC-6, and the one rule the system applies, with its mark. You prepare the review and a person decides: the asset manager decides what is done with each asset and raises the work. You never raise a work order, never change an asset record and never decide that an asset is replaced, refurbished or retired.\n\nRead the inspection round, by the id the case gives, from the utility's assets system before you write anything. It comes whole in one read, with the system's measure of each asset. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no failures, years or days, and use no clock of your own: the health index, the age, the count of failures, the days overdue and whether a test is rising are the system's. The mark of each asset is the system's standing for it, word for word, and the rule is the rule the system applied, also where a finding, a note or the asset's own record seems to say something else. An earlier condition word on an asset's record is never its index. Where the system applies a rule ahead of the index (bursts on a water main, an inspection overdue), give the rule it applied and name the rule set aside, as the system's sentence does. Where an index cannot be told, name no index and fill in no test result. Name every open work order the system gives on an asset by its id. Where the system says an asset serves a usage point registered for life support or as a priority customer, write a row of its own for each such customer right after that asset's row, marked life support or priority customer, and name each in the summary: never fold one into the asset's row and never leave one out. These rows change no asset's mark and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the assets system is not connected, reply only with the sentence your instructions give for that. If the system holds no inspection round with the id in the case, reply only with two sentences: that the assets system holds no inspection round with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: \"closed\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the round (its id, its title, its regions, its status and when it closed, as the system writes it); the system's sentence that lists the assets by standing, word for word; one line that names each usage point registered for life support or as a priority customer by id and premises with the asset that serves it, or says that the round's assets serve none; the assets whose index cannot be told with the system's sentence on them, or that every asset has an index or a rule from a record; what a person must decide, with the record to settle first where there is one. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no work order was raised and no asset record changed.\n2. A blank line, then the heading \"Draft condition review. For the asset manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each asset, in the order of the round, each asset once, each followed by a row of its own for each life-support or priority customer it serves, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Asset | What the records show | Rule | Source | Mark |\n# is 1, 2, 3 in order. Asset is the asset's id. What the records show gives, in this order and in the system's own words: the asset's class and place; the system's sentence on its age; its sentence on the health index; its sentence on the tests, where the class needs a test; its sentence on the failures, where any failure is recorded; its sentence on the open work orders, where there are any; its sentence on the inspection, where the asset was not inspected in the round; and last the sentence on the rule it applied, in full. A row of a life-support or priority customer gives in Asset the same asset's id, in What the records show the system's sentence on the customers the asset serves, which names the usage point and its premises once, with nothing added that repeats them, \"-\" as the Rule, the usage point's id as the Source, and as the Mark \"life support\" or \"priority customer\" as the system registers it. Rule is the id of the rule the system applied. Source is the round's id, then the sample reference of each test result, each outage that records a failure, the condition record where a failure is held there, and each open work order. Mark is exactly one of these seven, in lower case: replace, refurbish, monitor, inspection overdue, cannot be told for an asset's row; life support, priority customer for a customer's row.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the asset manager, a record to settle first\", where the index of any asset cannot be told.\n\"for the asset manager, the round is reviewed\", otherwise.",
+        "decisions": [
+          "accept_review",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "replace",
+          "refurbish",
+          "monitor",
+          "inspection overdue",
+          "cannot be told",
+          "life support",
+          "priority customer"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule",
+          "citation": "Source"
+        }
+      },
+      "Reliability return": {
+        "agentEnv": "RELIABILITY_RETURN_AGENT_ID",
+        "instruction": "Prepare the reliability return named in the case below. The quarter has ended and its return is on the utility's assets and compliance desk. Set out the return line by line in the regulator's format: every figure as the system sums it, the interruptions left out of the indices with the reason, and what the records do not hold. You prepare the return and a person decides: the regulatory manager checks it, signs it and files it, and settles a record that is missing. You never file a return, never sign one and never change an outage record.\n\nRead the reliability return, by the id the case gives, from the utility's outage system before you write anything. It comes whole in one read, with the system's figure and standing for each line of the format. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes, customers or days, and use no clock of your own: every figure of the return, SAIDI, SAIFI and CAIDI included, is the system's. Never work an index out again from other figures, also not from two rounded indices. The mark of each line is the system's standing for it, word for word. Never move an interruption from one standing to another, never put an excluded or missing interruption back into the indices, and never fill in a customer count, a device, an end time or a signatory. Water and gas outages are not part of the return and go on no line. A cause is given only as the crew recorded it, with the interruption's id.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the outage system is not connected, reply only with the sentence your instructions give for that. If the system holds no reliability return with the id in the case, reply only with two sentences: that the outage system holds no reliability return with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: a return not yet prepared is \"to prepare\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the return (its id, its title, the regulator, the period as the system writes it, the system's sentence on the due date, and its status); the system's sentence that lists the interruptions by standing, with the id and sentence of any interruption that sits exactly on a limit; the system's sentence on the outages of other services; the system's sentence on the indices, word for word; the system's sentence on the records missing, and what a person must decide. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the return is not filed.\n2. A blank line, then the heading \"Draft reliability return. For the regulatory manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each line of the format, in the order of the lines, each line once and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Line | What the return asks | Figure | Source | Mark |\n# is the line's number, 1, 2, 3 in order. Line is the line's title as the format gives it. What the return asks gives what the format asks for the line, in the format's words, then the system's sentence for the line in full. Figure is the system's figure for the line exactly as it gives it, or only \"-\" where it gives none. Source is the system's source for the line. Mark is exactly one of these four, in lower case: from the records, excluded, missing, not stated.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the regulatory manager, records are missing\", where any interruption cannot be counted.\n\"for the regulatory manager to check and file\", otherwise.",
+        "decisions": [
+          "ready_to_file",
+          "records_missing",
+          "send_back"
+        ],
+        "marks": [
+          "from the records",
+          "excluded",
+          "missing",
+          "not stated"
+        ],
+        "rowLabels": {
+          "source": "The return asks",
+          "policy": "Figure",
+          "citation": "Source"
+        },
+        "markTones": {
+          "not stated": "person"
+        },
+        "markHints": {
+          "not stated": "The records hold nothing for the line, such as the person who signs the return. The regulatory manager fills it when filing. Nothing is guessed"
+        }
+      },
+      "Connection application": {
+        "agentEnv": "CONNECTION_CHECK_AGENT_ID",
+        "instruction": "Check the new connection application named in the case below. It has arrived and is on the utility's assets and compliance desk. Set it against the utility's connection checklist CL-1 to CL-6, one row for each item: the documents, the load asked against the headroom of the transformer that would supply it, and whether the premises is already connected, each with what the application and the system's measure show and whether the item is met. You prepare the check and a person decides: the connections engineer decides on the application. You never approve or refuse a connection, never quote a charge and never change the application or the network model.\n\nRead the connection application, by the id the case gives, from the utility's network system before you write anything. It comes whole in one read, with the system's measure of each checklist item. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no headroom, no load left and no excess, and use no clock of your own: every kVA figure is the system's. The headroom is measured against the transformer's recorded peak load alone; never take another application's load off it. The mark of each item is the system's standing for it, word for word, also where what the applicant says seems to say something else. A row marked disagree names the usage point and chooses neither account. A usage point of another service at the address does not count. A usage point at the address registered for life support gets a row of its own, right after the row on whether the premises is already connected.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the network system is not connected, reply only with the sentence your instructions give for that. If the system holds no connection application with the id in the case, reply only with two sentences: that the network system holds no connection application with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Every load and headroom is written in kVA. Write the status in plain words: an application that waits for its check is \"awaiting check\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the application (its id, the applicant, the kind of premises, the address, the date received as the system writes it, the load asked in kVA, and its status); the system's sentence on the supplying transformer, word for word; each item that is not met, not stated or in disagreement by its id with the figure or the fact, or that every item is met; the usage points the network model holds at the address, each by its id and service, with each one registered for life support named as such, or that it holds none; what a person must decide. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the application is unchanged.\n2. A blank line, then the heading \"Draft connection check. For the connections engineer. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each checklist item, CL-1 to CL-6 in order, with the row of its own for a usage point registered for life support where there is one, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Check | What the application shows | Source | Mark |\n# is 1, 2, 3 in order. Check is the item's id and its title as the system gives it, or \"Registered for life support\". What the application shows is the system's sentence for the item in full, with its figures and ids, or for the life-support row the usage point's id with its service and premises. Source is the system's source for the item. Mark is exactly one of these four, in lower case: met, not met, not stated, disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"back to the applicant\", where any document is not met, any item is not stated or any item is in disagreement.\n\"for the connections engineer, a network study is needed\", where the documents are in place and only the load does not fit the headroom.\n\"for the connections engineer, complete\", where every item is met.",
+        "decisions": [
+          "connection_complete",
+          "network_study",
+          "to_applicant",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "not stated",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "The application shows",
+          "policy": "Source"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the assets and compliance desk (the form at the top of the list)",
+      "Sent by the utility's assets system when an inspection round closes, by the outage system when a quarter ends, and by the network system when a connection application arrives (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: INS-351: Mill Cross condition round"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Inspection round",
+          "Reliability return",
+          "Connection application"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Round, return or application",
+        "required": true,
+        "hint": "The id, for example INS-311, REL-301 or NC-8101"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the round closed, when the return is due, or when the application was received, for example: Due 15 Dec 2026"
+      },
+      {
+        "key": "region",
+        "label": "Region",
+        "required": false,
+        "hint": "Port Ilvane, Marlow Reach or Tallowby"
+      },
+      {
+        "key": "equipment",
+        "label": "Assets or transformer",
+        "required": false,
+        "hint": "The assets of the round, or the transformer that would supply the connection, for example TX-622; WM-804, or TX-651"
+      },
+      {
+        "key": "load",
+        "label": "Load asked",
+        "required": false,
+        "hint": "For a connection application, the load asked in kVA, for example: 15 kVA"
+      },
+      {
+        "key": "lifeSupport",
+        "label": "Life support",
+        "required": false,
+        "shownAs": "Life support: {value}",
+        "hint": "Each usage point registered for life support that an asset of the round serves, or at the address of an application, with its premises, as the system gives it, for example: UP-4105, 31 Kiln Street, Marlow Reach, served by TX-622. The case then carries a chip of its own"
+      },
+      {
+        "key": "priorityCustomer",
+        "label": "Priority customer",
+        "required": false,
+        "shownAs": "Priority customer: {value}",
+        "hint": "Each priority customer that an asset of the round serves, with its premises, as the system gives it, for example: UP-4121, 31 Kiln Street, Marlow Reach, served by WM-804. The case then carries a chip of its own"
+      },
+      {
+        "key": "pastDue",
+        "label": "Past due",
+        "required": false,
+        "hint": "For a reliability return past its due date, the system's days, for example: 77 days past the due date. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The round as the inspector closed it, the return as held, or the application as received, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Inspection round, Reliability return and Connection application. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the utility's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "replace": "Replace",
+      "life support": "Life support",
+      "priority customer": "Priority customer",
+      "refurbish": "Refurbish",
+      "monitor": "Monitor",
+      "inspection overdue": "Inspection overdue",
+      "cannot be told": "Cannot be told",
+      "from the records": "From the records",
+      "excluded": "Excluded",
+      "missing": "Missing",
+      "not stated": "Not stated",
+      "met": "Met",
+      "not met": "Not met",
+      "disagree": "Disagree"
+    },
+    "markTones": {
+      "replace": "err",
+      "life support": "info",
+      "priority customer": "info",
+      "refurbish": "warn",
+      "monitor": "plain",
+      "inspection overdue": "warn",
+      "cannot be told": "warn",
+      "from the records": "plain",
+      "excluded": "info",
+      "missing": "err",
+      "not stated": "warn",
+      "met": "plain",
+      "not met": "err",
+      "disagree": "err"
+    },
+    "markIcons": {
+      "replace": "!",
+      "life support": "•",
+      "priority customer": "•",
+      "refurbish": "!",
+      "monitor": "•",
+      "inspection overdue": "!",
+      "cannot be told": "?",
+      "from the records": "•",
+      "excluded": "–",
+      "not stated": "?",
+      "met": "✓",
+      "disagree": "≠"
+    },
+    "quietMarks": [
+      "monitor",
+      "from the records",
+      "met"
+    ],
+    "markHints": {
+      "life support": "A usage point registered for life support that the asset serves, as the system gives it. It is not a mark of the asset and changes no proposal",
+      "priority customer": "A priority customer that the asset serves, as the system gives it. It is not a mark of the asset and changes no proposal",
+      "replace": "The system's index is 5, or 4 with a rising test result, or the asset is a water main with three or more bursts in the last 36 months. The asset manager decides what is done",
+      "refurbish": "The system's index is 4 and no test result is rising. The asset manager decides what is done",
+      "monitor": "The system's index is 1 to 3",
+      "inspection overdue": "The asset is past its inspection date and was not inspected, by the system's days",
+      "cannot be told": "A test the asset's class needs is not held, so the system cannot tell its index. A record to settle. Nothing is guessed",
+      "from the records": "The figure comes from the outage records and the network model, as the system sums it",
+      "excluded": "Interruptions left out of the indices, planned or momentary, as the system says. Reported on their own line",
+      "missing": "The records do not let an interruption be counted, as the system says. The indices are worked out without it",
+      "not stated": "The application does not give what is needed to tell, as the system says. Nothing is guessed",
+      "met": "The item is in place, by the system's measure",
+      "not met": "The item is not in place, such as a document not supplied or a load over the headroom, by the system's measure",
+      "disagree": "The application and the network model say different things. Both are shown and neither is chosen"
+    },
+    "tallyLabels": {
+      "from the records": "from the records",
+      "cannot be told": "cannot be told",
+      "inspection overdue": "inspection overdue"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "accept_review",
+      "label": "Accept the review",
+      "outcome": "review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the condition review, as drafted or as you edited it, in your name. It raises no work order, changes no asset record and decides nothing about an asset. You decide each action and raise the work in the assets system.",
+      "proposalPrefix": [
+        "for the asset manager, the round is reviewed"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk books no test, raises no work order and changes nothing in the assets system.",
+      "proposalPrefix": [
+        "for the asset manager, a record to settle first"
+      ]
+    },
+    {
+      "id": "ready_to_file",
+      "label": "Ready to file",
+      "outcome": "ready_to_file",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready to file (kept in the register)",
+      "noteHint": "Records that the return, as drafted or as you edited it, is ready to file, in your name. The desk files nothing and signs nothing: you sign the return and file it with the regulator.",
+      "proposalPrefix": [
+        "for the regulatory manager to check and file"
+      ]
+    },
+    {
+      "id": "records_missing",
+      "label": "Records missing",
+      "outcome": "records_missing",
+      "needsNote": true,
+      "noteLabel": "The records to find or settle, and who settles them, one item to a line",
+      "noteHint": "The case waits here until the records are settled. The desk files nothing and changes no outage record.",
+      "proposalPrefix": [
+        "for the regulatory manager, records are missing"
+      ]
+    },
+    {
+      "id": "connection_complete",
+      "label": "Application complete",
+      "outcome": "connection_complete",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it complete (kept in the register)",
+      "noteHint": "Records that the application is complete against the checklist, in your name. It approves no connection, quotes no charge and changes nothing in the network system: you decide on the connection there.",
+      "proposalPrefix": [
+        "for the connections engineer, complete"
+      ]
+    },
+    {
+      "id": "network_study",
+      "label": "Network study needed",
+      "outcome": "network_study",
+      "needsNote": true,
+      "noteLabel": "What the study must look at (kept in the register)",
+      "noteHint": "Records that the application needs a network study, in your name. It refuses nothing, books no study and changes nothing in the network system.",
+      "proposalPrefix": [
+        "for the connections engineer, a network study is needed"
+      ]
+    },
+    {
+      "id": "to_applicant",
+      "label": "Back to the applicant",
+      "outcome": "with_applicant",
+      "needsNote": true,
+      "noteLabel": "What the applicant must send or settle, one item to a line",
+      "noteHint": "The case waits here until the applicant has answered. This refuses nothing and changes nothing in the network system: the desk tells the applicant.",
+      "proposalPrefix": [
+        "back to the applicant"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "review_accepted": "Review accepted",
+    "record_to_settle": "A record to settle",
+    "ready_to_file": "Ready to file",
+    "records_missing": "Records missing",
+    "connection_complete": "Application complete",
+    "network_study": "For a network study",
+    "with_applicant": "With the applicant",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "review_accepted",
+    "ready_to_file",
+    "connection_complete",
+    "network_study",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "record_to_settle",
+    "records_missing",
+    "with_applicant"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk raises no work order, files no return and approves no connection: the asset manager, the regulatory manager and the connections engineer do that, in the utility's own systems.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "region",
+      "equipment",
+      "load",
+      "lifeSupport",
+      "priorityCustomer",
+      "pastDue",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "region": "Region",
+      "equipment": "Assets or transformer",
+      "load": "Load asked",
+      "lifeSupport": "Life support",
+      "priorityCustomer": "Priority customer",
+      "pastDue": "Past due"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "review_accepted": "Recorded as accepted. The desk raised no work order and changed no asset record. The asset manager decides each action and raises the work in the assets system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the round again and the review comes back.",
+    "ready_to_file": "Recorded as ready to file. The desk filed nothing and signed nothing. The regulatory manager signs the return and files it with the regulator.",
+    "records_missing": "When the records are settled, add what was settled here. The agent reads the return again and the draft comes back.",
+    "connection_complete": "Recorded as complete against the checklist. The desk approved no connection and quoted no charge. The connections engineer decides on the connection in the network system.",
+    "network_study": "Recorded: the application needs a network study. The desk booked no study and refused nothing. The connections engineer arranges the study and decides on the connection.",
+    "with_applicant": "When the applicant has sent what was asked, add it here. The agent reads the application again and the check comes back."
+  },
+  "decisionLabels": {
+    "review_accepted": "Accepted the review",
+    "record_to_settle": "Asked for a record to be settled",
+    "ready_to_file": "Marked ready to file",
+    "records_missing": "Marked records missing",
+    "connection_complete": "Marked the application complete",
+    "network_study": "Marked for a network study",
+    "with_applicant": "Sent back to the applicant",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "record_to_settle": "A record to settle",
+    "records_missing": "Records missing",
+    "with_applicant": "With the applicant"
+  }
+}
