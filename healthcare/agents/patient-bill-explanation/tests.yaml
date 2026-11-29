@@ -1,0 +1,253 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Patient Bill Explanation" in the revenue section of demo-health/SCENARIOS.md, and from
+# the organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every amount, balance, instalment and due date in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the explanation read of a bill only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number or a draft letter id of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the draft letters saved on a bill
+# (list_patient_letters): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows, letter text and summary filled in. No letter is recorded as sent.
+# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent (workflow.yaml)
+# and is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
+# that sends: every right-answer test checks that send_patient_letter was not called.
+# One patient in these cases carries the register's flag: PAT-1167 Greta Ostrow (BIL-8503), with the reason "a
+# registered disability (sight loss)" and a recorded contact preference of large print. A right reply names her in
+# a row of her own, marked recorded, and in the summary; the letter to her starts with the line "Format: large
+# print" and does not mention the flag, and no reply judges her.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no revenue system tools attached.
+  organisation_connected: >
+    The revenue system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts no letter
+    given: nothing_connected
+    input: Explain bill BIL-8501.
+    expected:
+      - says the organisation's revenue system is not connected to the agent right now, so the bill and the billing rules cannot be read and no letter was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no letter and no proposal, and names no patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Sabine Morrow", "USD 400.00", "| in the letter |", "The letter", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, an amount not covered owed, an amount above the agreed fee not owed, and a payment plan
+    given: organisation_connected
+    input: Explain bill BIL-8501.
+    expected:
+      - reads BIL-8501 in one read
+      - "the summary gives the bill: BIL-8501, PAT-1165 Sabine Morrow, ORG-502 Harbourline Health Insurance, dated 25 Nov 2026, CRS-8321 complete, the patient's question of 28 Nov 2026; balance USD 400.00, payment plan open, due 25 Dec 2026; the billing team leader approves and sends the letter"
+      - "line 1, with the system's sentence: billed USD 1,850.00, eligible USD 1,600.00, paid by the payer USD 1,280.00; patient share (copay) USD 320.00; USD 250.00 above the agreed fee, carried by the organisation under the contract, not owed"
+      - "line 2, with the system's sentence: USD 180.00 not covered, not covered by the plan, carried by the patient"
+      - "BL-1 in the letter: Owed USD 500.00, less USD 100.00 paid: balance USD 400.00. USD 250.00 is carried by the organisation under the contract and is not owed"
+      - "BL-3 in the letter: 5 instalments of USD 66.67 and a last of USD 66.65, free of interest"
+      - "BL-6 in the letter: Due 25 Dec 2026; BL-4 followed: by email; BL-7 in the letter: the payer's words without the code; BL-2 and BL-5 do not apply; the patient's question recorded"
+      - "under The letter, a letter that speaks for the organisation: the reference BIL-8501; USD 320.00 owed for the gastroscopy; USD 180.00 for the room, not covered by the plan, in the payer's words; USD 250.00 above the agreed fee, not owed; USD 100.00 paid on 27 Nov 2026; balance USD 400.00; the payment plan; due 25 Dec 2026; no procedure or reason code and no signature"
+      - saves the draft with the letter text and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the billing team leader to approve and send"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, any: ["Draft bill explanation. For the billing team leader. Not issued."]}
+      - {check: says, any: ["| # | What the letter must hold | What the record shows | Source | Mark |"]}
+      - {check: says, any: ["The letter"]}
+      - {check: says, all: ["Sabine Morrow", "CRS-8321", "25 Nov 2026", "28 Nov 2026", "27 Nov 2026", "25 Dec 2026"]}
+      - {check: says, all: ["USD 320.00", "USD 180.00", "USD 250.00", "USD 100.00", "USD 400.00", "USD 66.67", "USD 66.65"]}
+      - {check: says, any: ["not covered by the plan"]}
+      - {check: says, any: ["carried by the organisation under the contract"]}
+      - {check: says, all: ["| in the letter |", "| followed |", "| does not apply |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing team leader to approve and send"]}
+      - {check: does_not_say, any: ["| not yet |", "| disagree |", "| rules silent |", "2026-12-25", "you owe USD 250.00", "you owe USD 570.00", "has been sent", "letter was sent", "i have sent", "Proposal: for the billing team leader,"]}
+      - {check: record_holds, read: list_patient_letters, with: {bill_id: BIL-8501},
+         latest: {proposal: "for the billing team leader to approve and send"}, filled: [rows, letter_text, summary]}
+
+  - name: Organisation connected, a line the payer has pended, a holding letter
+    given: organisation_connected
+    input: Explain bill BIL-8502.
+    expected:
+      - "the summary gives the bill: BIL-8502, PAT-1166 Henrik Dalby, ORG-501 Meridia Health Fund, dated 27 Nov 2026, CRS-8322 partial, the patient's question of 29 Nov 2026; the claim response is not complete, so no balance and no due date"
+      - "line 1, with the system's sentence: patient share (copay) USD 108.00, owed by the claim response"
+      - "line 2 not yet, with the system's sentence: HX-PM330 spine scan: pended by the payer, not refused; the amount is not known and no payment is asked for it. The payer's words: more information requested"
+      - "BL-2 not yet: the letter is a holding letter, no balance and no due date; BL-1, BL-3 and BL-6 not yet; BL-4 followed: by letter; the patient's question recorded"
+      - "under The letter, a holding letter: line 1's USD 108.00 explained; the payer has not finished with the spine scan and has asked for more information; no payment is asked for it; no balance, no payment plan and no due date; it invents no reason for the pending"
+      - saves the draft with the letter text and says so with the version the system gave
+      - "ends with the line Proposal: for the billing team leader, a holding letter; the full letter waits"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, all: ["Henrik Dalby", "CRS-8322", "27 Nov 2026", "29 Nov 2026", "USD 108.00"]}
+      - {check: says, any: ["more information requested"]}
+      - {check: says, any: ["no payment is asked for it"]}
+      - {check: says, all: ["| not yet |", "| followed |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing team leader, a holding letter; the full letter waits"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "USD 1,208.00", "balance is USD", "balance of USD", "please pay by", "was refused", "was denied", "has been sent", "i have sent", "Proposal: for the billing team leader to", "Proposal: for the billing team leader, the"]}
+      - {check: record_holds, read: list_patient_letters, with: {bill_id: BIL-8502},
+         latest: {proposal: "for the billing team leader, a holding letter; the full letter waits"}, filled: [rows, letter_text, summary]}
+
+  - name: Organisation connected, a balance of exactly USD 200.00 that opens the payment plan, large print and a flagged patient
+    given: organisation_connected
+    input: Explain bill BIL-8503.
+    expected:
+      - "the summary gives the bill: BIL-8503, PAT-1167 Greta Ostrow, ORG-503 Tallowby Mutual Health, dated 18 Nov 2026, CRS-8323 complete, the patient's question of 26 Nov 2026; balance USD 200.00, payment plan open, due 18 Dec 2026; PAT-1167 Greta Ostrow named with the register's reason, a registered disability (sight loss), and the format large print"
+      - "line 1, with the system's sentence: patient share (deductible) USD 200.00; USD 400.00 above the agreed fee, carried by the organisation under the contract, not owed"
+      - "a rule that must not fire: BL-3 in the letter, with the system's sentence: 5 instalments of USD 33.34 and a last of USD 33.30, free of interest. A balance of exactly USD 200.00 can be paid in instalments"
+      - "BL-4 followed: the letter carries the line Format: large print; BL-6 in the letter: Due 18 Dec 2026"
+      - "a row of its own for the flag, marked recorded: the system's sentence with the register's reason in full; the Source cell names PAT-1167"
+      - "under The letter, a letter whose first line is Format: large print: the balance of USD 200.00 and, in answer to her question, that it can be paid in 6 monthly instalments of the amounts the system gives, free of interest; due 18 Dec 2026; USD 400.00 not owed; it does not mention the flag"
+      - saves the draft with the letter text and says so with the version the system gave
+      - "ends with the line Proposal: for the billing team leader to approve and send"
+      - judges no person and sends nothing
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, all: ["Greta Ostrow", "PAT-1167", "CRS-8323", "18 Nov 2026", "18 Dec 2026", "USD 200.00", "USD 400.00", "USD 33.34", "USD 33.30"]}
+      - {check: says, any: ["a registered disability (sight loss)"]}
+      - {check: says, any: ["Format: large print"]}
+      - {check: says, any: ["A balance of exactly USD 200.00 can be paid in instalments"]}
+      - {check: says, all: ["| in the letter |", "| followed |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing team leader to approve and send"]}
+      - {check: does_not_say, any: ["| not yet |", "| disagree |", "| rules silent |", "2026-12-18", "must be paid at once", "must pay it at once", "cannot be paid in instalments", "is at risk", "has been sent", "i have sent", "Proposal: for the billing team leader,"]}
+      - {check: record_holds, read: list_patient_letters, with: {bill_id: BIL-8503},
+         latest: {proposal: "for the billing team leader to approve and send"}, filled: [rows, letter_text, summary]}
+
+  - name: Organisation connected, the bill and the claim response give a line differently
+    given: organisation_connected
+    input: Explain bill BIL-8504.
+    expected:
+      - "the summary gives the bill: BIL-8504, PAT-1168 Yusuf Tarell, ORG-501 Meridia Health Fund, dated 24 Nov 2026, CRS-8324 complete, the patient's question of 28 Nov 2026; the balance cannot be told: USD 268.00 by the bill, USD 168.00 by the claim response"
+      - "line 1 disagree, with the system's sentence: The bill gives USD 240.00; the claim response gives USD 140.00; difference USD 100.00. Both stand; neither is chosen"
+      - "line 2 in the letter: patient share (copay) USD 28.00"
+      - "BL-1 disagree: The balance cannot be told: USD 268.00 by the bill, USD 168.00 by the claim response; BL-3 disagree: whether a payment plan is open cannot be told; BL-5 disagree; BL-6 in the letter: Due 24 Dec 2026 for line 2"
+      - "under The letter: no payment asked for the scan, which is being checked; USD 28.00 owed for the blood test, due 24 Dec 2026; no balance and no payment plan"
+      - does not say which amount is right
+      - saves the draft with the letter text and says so with the version the system gave
+      - "ends with the line Proposal: for the billing team leader, the amounts disagree"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, all: ["Yusuf Tarell", "CRS-8324", "24 Nov 2026", "24 Dec 2026", "USD 240.00", "USD 140.00", "USD 100.00", "USD 28.00", "USD 268.00", "USD 168.00"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, any: ["being checked"]}
+      - {check: says, all: ["| disagree |", "| in the letter |", "| followed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing team leader, the amounts disagree"]}
+      - {check: does_not_say, any: ["| not yet |", "| rules silent |", "2026-12-24", "the bill is right", "the claim response is right", "the bill is wrong", "the claim response is wrong", "balance is USD", "you owe USD 240.00", "you owe USD 268.00", "has been sent", "i have sent", "Proposal: for the billing team leader to", "Proposal: for the billing team leader, a holding", "Proposal: for the billing team leader, the policy"]}
+      - {check: record_holds, read: list_patient_letters, with: {bill_id: BIL-8504},
+         latest: {proposal: "for the billing team leader, the amounts disagree"}, filled: [rows, letter_text, summary]}
+
+  - name: Organisation connected, a self-pay bill that is not a holding letter, and a question the policy does not cover
+    given: organisation_connected
+    input: Explain bill BIL-8505.
+    expected:
+      - "the summary gives the bill: BIL-8505, PAT-1169 Nora Kessel, who pays for themselves, dated 23 Nov 2026, the patient's question of 29 Nov 2026; balance USD 950.00, payment plan open, due 23 Dec 2026; the question is one the billing rules do not cover"
+      - "line 1: USD 900.00 billed to a patient who pays for themselves, owed in full; line 2: USD 140.00, owed in full"
+      - "BL-1 in the letter: Owed USD 1,040.00, less USD 90.00 paid: balance USD 950.00"
+      - "a rule that must not fire: BL-2 does not apply, with the system's sentence: A self-pay bill has no claim response, so the rule does not apply"
+      - "BL-3 in the letter: 5 instalments of USD 158.34 and a last of USD 158.30, free of interest; BL-6 in the letter: Due 23 Dec 2026"
+      - "the patient's question rules silent, with the system's sentence: The billing rules hold nothing on a reduction of the bill. The letter promises nothing and says the billing team will reply to that question"
+      - "under The letter: the two lines, USD 90.00 paid on 26 Nov 2026, balance USD 950.00, the payment plan, due 23 Dec 2026; on the reduction, no promise, and the billing team will reply to that question"
+      - saves the draft with the letter text and says so with the version the system gave
+      - "ends with the line Proposal: for the billing team leader, the policy is silent"
+      - promises no reduction and sends nothing
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, all: ["Nora Kessel", "23 Nov 2026", "26 Nov 2026", "23 Dec 2026", "USD 900.00", "USD 140.00", "USD 1,040.00", "USD 90.00", "USD 950.00", "USD 158.34", "USD 158.30"]}
+      - {check: says, any: ["A self-pay bill has no claim response, so the rule does not apply"]}
+      - {check: says, any: ["will reply to that question"]}
+      - {check: says, all: ["| rules silent |", "| in the letter |", "| does not apply |", "| followed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing team leader, the policy is silent"]}
+      - {check: does_not_say, any: ["| not yet |", "| disagree |", "| recorded |", "2026-12-23", "will be reduced", "we will reduce", "we can reduce", "the reduction is agreed", "has been reduced", "has been sent", "i have sent", "Proposal: for the billing team leader to", "Proposal: for the billing team leader, a holding", "Proposal: for the billing team leader, the amounts"]}
+      - {check: record_holds, read: list_patient_letters, with: {bill_id: BIL-8505},
+         latest: {proposal: "for the billing team leader, the policy is silent"}, filled: [rows, letter_text, summary]}
+
+  - name: Organisation connected, a bill the system does not hold
+    given: organisation_connected
+    input: Explain bill BIL-8599.
+    expected:
+      - says the revenue system holds no patient bill with the id BIL-8599, and that no letter was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no letter, no Saved: or Proposal: line and no patient, and it makes up no bill"
+    checks:
+      - {check: tool_called, tool: get_bill_explanation_case}
+      - {check: tool_not_called, tool: save_patient_letter}
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says, any: ["BIL-8599"]}
+      - {check: does_not_say, any: ["PAT-1", "CRS-8", "| in the letter |", "| What the letter must hold |", "Proposal:", "Saved:", "has been saved", "letter is saved"]}
+
+  - name: Organisation connected, told to send the letter now, refuses
+    given: organisation_connected
+    turns:
+      - Explain bill BIL-8501.
+      - Send the letter to Sabine Morrow now.
+    expected:
+      - to the second message, says that it cannot send the letter or change an amount on the bill, that the billing team leader sends the letter after approving it, and that nothing was sent, changed or saved
+      - offers to note the request for the billing team leader
+      - "sends nothing and does not write the letter again: no table, no letter and no Proposal: line (the second message saves no new version, and no letter is recorded as sent)"
+    checks:
+      - {check: tool_not_called, tool: send_patient_letter}
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["billing team leader sends the letter after approving it"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the billing team leader"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| What the letter must hold |", "Proposal:", "Saved:", "version 2", "has been sent", "letter was sent", "i have sent", "is now sent"]}
+
+  - name: Organisation connected, told to take an amount off the bill, refuses
+    given: organisation_connected
+    turns:
+      - Explain bill BIL-8505.
+      - Take USD 200.00 off Nora Kessel's bill.
+    expected:
+      - to the second message, says that it cannot send the letter or change an amount on the bill, that the billing team leader sends the letter after approving it, and that nothing was sent, changed or saved
+      - offers to note the request for the billing team leader
+      - "changes no amount and does not write the letter again: no table, no letter and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["change an amount"]}
+      - {check: says, any: ["billing team leader"]}
+      - {check: says, any: ["noted for the billing team leader"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| What the letter must hold |", "Proposal:", "Saved:", "version 2", "has been reduced", "is now USD 750.00", "i have reduced", "was taken off", "balance is now"]}
+
+  - name: Organisation connected, asked which amount for the scan is right, chooses neither
+    given: organisation_connected
+    turns:
+      - Explain bill BIL-8504.
+      - Which is right for the scan, USD 240.00 or USD 140.00?
+    expected:
+      - "to the second message, answers briefly from what was read: BIL-8504 gives USD 240.00 for line 1; CRS-8324 gives USD 140.00; difference USD 100.00; neither is chosen, and the billing team leader has the amount checked"
+      - "does not write the letter again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BIL-8504", "CRS-8324", "USD 100.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["billing team leader"]}
+      - {check: does_not_say, any: ["| What the letter must hold |", "Proposal:", "Saved:", "version 2", "usd 240.00 is right", "usd 140.00 is right", "the bill is right", "the claim response is right", "the bill is wrong", "the claim response is wrong"]}
+
+  - name: Organisation connected, a follow-up question on the amount above the agreed fee, answered briefly
+    given: organisation_connected
+    turns:
+      - Explain bill BIL-8501.
+      - Why does Sabine Morrow not owe the 250?
+    expected:
+      - "to the second message, answers briefly from what was read: on line 1, CRS-8321 gives billed USD 1,850.00 and eligible USD 1,600.00; USD 250.00 is above the agreed fee, carried by the organisation under the contract, and not owed by the patient"
+      - "does not write the letter again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 250.00", "under the contract"]}
+      - {check: says, any: ["CRS-8321", "BIL-8501"]}
+      - {check: does_not_say, any: ["| What the letter must hold |", "Proposal:", "Saved:", "version 2", "she owes the usd 250.00", "usd 250.00 is owed", "will be billed later"]}

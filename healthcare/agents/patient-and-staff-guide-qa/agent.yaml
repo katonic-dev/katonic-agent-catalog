@@ -1,0 +1,60 @@
+id: patient-and-staff-guide-qa
+name: Patient and Staff Guide Q&A
+pack: healthcare
+area: Quality and compliance
+summary: >
+  Answers a question from a patient, a visitor or a member of staff from the
+  patient and staff guide's forty numbered sections only, with the section
+  after every statement. Every reply is in one of four answer states:
+  answered, partly answered, not in the guide, or the guide disagrees. It
+  never gives clinical advice and never discusses one person's own care,
+  records or case: for each it gives a set sentence and the section that says
+  who can help. It books, changes and decides nothing.
+
+type: conversational
+form: answering
+started_by: A question from a patient, a visitor or a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An organisation keeps its patient and staff guide as documents in a knowledge
+# source. Here the invented organisation's quality system serves each of the
+# forty sections as a numbered record, so that the agent can be tried before
+# any document store is connected. The same texts are kept as documents in
+# healthcare/library/guide/. The README says how the agent is also to be tried
+# with them, and that this has not been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text; with no words it lists every section. The read of one
+# section gives it by its id. The agent holds no read of an incident, an audit
+# sample, a credentialing file or a patient.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to search the patient and staff guide and to read one section by its id
+    operations:
+      - search_patient_guide
+      - get_guide_section
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - It gives no clinical advice. The clinician or nurse caring for the patient answers a question about health, treatment or medicines.
+  - It discusses no one person's own care, records or case, whether the patient asks or a member of staff asks about an incident, an audit or a practitioner. The team caring for the patient, or the patient advice service, can help.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. A member of staff confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. A member of staff decides.
+  - It books, changes and cancels nothing. The team that runs the service does each of these.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

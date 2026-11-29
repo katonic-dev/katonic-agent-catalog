@@ -1,0 +1,64 @@
+id: credentialing-and-privileges-check
+name: Credentialing and Privileges Check
+pack: healthcare
+area: Quality and compliance
+summary: >
+  For a privileges request or renewal, sets out from the credentialing file
+  the practitioner's registration and its expiry, the indemnity, the three
+  mandatory training certificates, the case numbers in the last 24 months
+  against the minimum for each privilege asked, the qualifications held, the
+  supervised period and the references, with any item expiring within 90
+  days, each against the privileges rules CP-1 to CP-9. It prepares the check
+  for the medical staffing officer. It grants, refuses and renews nothing.
+
+type: workflow
+form: event-triggered
+started_by: A privileges request or renewal arriving, or handed to the desk
+
+meets_people_through: application
+application: Quality and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# file's id and reads the reply. One read gives the whole file: the file as
+# held with the registration and each record of it, the indemnity, the
+# training, the logbook, the qualifications, the references and the
+# supervisor; and under what the organisation worked out the practitioner and
+# any supervisor from the register, their grants in the privileges register
+# with whether each is held today, the end of the 90-day window, the first day
+# the logbook counts, one measure for each requirement with a standing and a
+# sentence, the items within 90 days and the proposal the rules give. So the
+# agent holds no read of the privileges register or the privileges rules apart,
+# and no search of files.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to read a credentialing file with the privileges rules worked out, and to save a draft check
+    operations:
+      - get_credentialing_check
+      - save_credentialing_check
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - The credentials committee decides privileges. The medical staffing officer prepares the file and asks the practitioner for any document to send. The agent grants, refuses and renews nothing.
+  - Where two records give different values for the same item, such as two expiry dates of a registration, the agent shows both and chooses neither. The medical staffing officer settles it.
+  - Where the rules hold nothing for the case, such as a registration with a body of another country, the agent says the rules are silent. The medical staffing officer decides how the file goes on.
+  - A qualification in the file is recorded as held and is never read as a privilege. Only the privileges register shows a privilege granted.
+  - The agent judges no practitioner's skill or conduct.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It grants and refuses nothing and leaves the file and the privileges register
+# as they were.
+changes:
+  - {tool: save_credentialing_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

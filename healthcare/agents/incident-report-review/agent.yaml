@@ -1,0 +1,65 @@
+id: incident-report-review
+name: Incident Report Review
+pack: healthcare
+area: Quality and compliance
+summary: >
+  For an incident reported, sets out from the records whether it was actual or
+  a near miss, the harm level as the reporter and as the reviewer recorded it,
+  the timeline, the contributing factors and mitigating actions as recorded,
+  earlier incidents of the same category at the same place, the duty of
+  candour clock and the serious incident report clock as the quality system
+  works them out, and the register's flag. It prepares the review for the
+  patient safety manager. It grades no harm, names no cause and no fault, and
+  sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: An incident being reported, or handed to the desk
+
+meets_people_through: application
+application: Quality and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# report's id and reads the reply. One read gives the whole case: the report as
+# held with the four times kept apart and both harm levels with who and when;
+# and under what the organisation worked out the patient from the register with
+# any flag, the place by name, the reporter and the reviewer, one row for each
+# point of the review in the order of the table with a standing and a sentence,
+# the timeline, the sentence where the harm levels differ, the earlier
+# incidents counted and not counted, the candour clock, the serious incident
+# clock and the sentence where the framework is silent. So the agent holds no
+# operation of the register, does not read the framework apart and needs no
+# search of reports.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to read an incident report with the incident framework worked out, and to save a draft review
+    operations:
+      - get_incident_review_case
+      - save_incident_review
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - The patient safety manager sets the harm level of record, decides on the review, holds or arranges the candour conversation and sends any report to the Meridia Patient Safety Board. The agent does none of these.
+  - Where the reporter's and the reviewer's harm levels differ, the agent shows both and chooses neither. The patient safety manager sets the level of record.
+  - Where the incident framework holds nothing for the case, such as harm to a person who is not a patient, the agent says the rules are silent and gives no last date. The patient safety manager decides.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no mark and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice, names no cause and no fault, and blames no one.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It sets no harm level, sends no report and leaves the report's status as it
+# was.
+changes:
+  - {tool: save_incident_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

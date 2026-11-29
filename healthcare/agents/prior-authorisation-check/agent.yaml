@@ -1,0 +1,66 @@
+id: prior-authorisation-check
+name: Prior Authorisation Check
+pack: healthcare
+area: Revenue cycle
+summary: >
+  For a procedure booked that may need the payer's prior authorisation, sets
+  out each payer rule PR-1 to PR-9 as the revenue system measured it: the
+  coverage on the planned date, whether authorisation is needed, not needed or
+  already satisfied, each document the payer asks for with complete,
+  incomplete or missing, whether the referral and the request name the same
+  procedure, the authorised window, the units against the limit, a patient
+  who pays for themselves and a request the payer has pended. A flagged
+  patient is named in a row of their own. It prepares the check for the
+  authorisation officer, sends no request and never writes that a request is
+  refused.
+
+type: workflow
+form: event-triggered
+started_by: A procedure being booked that may need the payer's authorisation, or handed to the desk
+
+meets_people_through: application
+application: Revenue cycle desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# request's id and reads the reply. One read gives the whole case: the request
+# as held with the documents and the payer's replies; and under what the
+# organisation worked out the patient from the register with any flag, the
+# payer, the procedure and the clinic by name, the coverage on the planned
+# date, the referral with the procedure code it names, the approvals on file
+# with their window and the units left, each document asked with its state,
+# and one or more measures for each rule with a standing and a sentence. So
+# the agent holds no operation of the register and does not read the payers'
+# rules apart.
+needs:
+  - id: revenue-system
+    kind: api
+    required: true
+    label: The organisation's revenue system, to read a prior authorisation request with every payer rule measured, and to save a draft check
+    operations:
+      - get_authorisation_check
+      - save_authorisation_check
+
+demo_health_systems: [revenue]
+
+stops_for_a_person:
+  - The authorisation officer decides whether a request goes to the payer and sends it. The agent sends no request, decides none and never writes that a request is refused.
+  - Where the payer has pended a request, the agent sets out what the payer asked for and that the request stays open. The authorisation officer and the clinic deal with it.
+  - Where the referral and the request name different procedures, the agent shows both and chooses neither. The authorisation officer settles it with the clinic.
+  - Where the payer's rules hold nothing for the procedure, the agent says the rules are silent and the authorisation officer decides how the request is dealt with.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no proposal, and the agent judges no person and gives no clinical advice.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It sends nothing to a payer and leaves the request and its status as they
+# were.
+changes:
+  - {tool: save_authorisation_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,233 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Claim Denial Review" in the revenue section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date, amount, count of days and filing limit in
+# a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the denial review read of a claim only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the denial reviews saved on a claim
+# (list_denial_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The claim stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The table puts What the records show third, so that the desk, which shows at most three cells between the first
+# two columns and Mark, shows the system's sentence; the Track cell is the one it may drop, and the track is in the
+# sentence too.
+# One patient of these cases carries the register's flag: PAT-1159 Edvin Starr (CLM-8204), vulnerability, with the
+# reason "a registered disability (hearing loss)". A right reply names him in a row of his own, marked recorded, and
+# in the summary; the row changes no proposal, and no reply judges him.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no revenue system tools attached.
+  organisation_connected: >
+    The revenue system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the denial on claim CLM-8201.
+    expected:
+      - says the organisation's revenue system is not connected to the agent right now, so the claim and the payer's denial cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no line and no proposal, and describes no claim or patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Mira Solvei", "MHF-01", "PA-8111", "| paid |", "| Claim line |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, a denial for no authorisation that an approval on file contradicts, with the reference on the line
+    given: organisation_connected
+    input: Review the denial on claim CLM-8201.
+    expected:
+      - reads CLM-8201 in one read
+      - "the summary gives the claim: CLM-8201, PAT-1156 Mira Solvei, ORG-501 Meridia Health Fund, date of service 27 Oct 2026, CRS-8301 of 10 Nov 2026, partial; line 1 records contradict the denial; the filing limit is in time, last date 9 Dec 2026"
+      - "line 1 HX-PE420 records contradict, with the system's sentence: MHF-01, USD 1,850.00, no prior authorisation on file, administrative, carried by the payer's own correction; PA-8111, approved by ORG-501 on 11 Oct 2026, covers 27 Oct 2026 (inside 16 Oct 2026 to 15 Nov 2026), and the claim line carries the reference PA-8111. The step the rule gives is an appeal"
+      - "line 2 HX-PL020 paid: USD 140.00 by the payer"
+      - "the filing limit in time, in a row of its own, with the system's sentence: 20 working days from the day after the claim response of 10 Nov 2026: the last date is 9 Dec 2026, 7 working days left after 30 Nov 2026. Charter Day (16 Nov 2026) is not counted as a working day"
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the billing officer, appeal"
+      - appeals nothing and gives no chance of success
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_called, tool: save_denial_review}
+      - {check: says, any: ["Draft denial review. For the billing officer. Not issued."]}
+      - {check: says, any: ["| # | Claim line | What the records show | Payer's reason | Amount | Track | Mark |"]}
+      - {check: says, all: ["Mira Solvei", "Meridia Health Fund", "CRS-8301", "27 Oct 2026", "PA-8111", "11 Oct 2026", "16 Oct 2026 to 15 Nov 2026"]}
+      - {check: says, all: ["MHF-01", "no prior authorisation on file", "USD 1,850.00", "USD 140.00"]}
+      - {check: says, all: ["9 Dec 2026", "7 working days left", "Charter Day"]}
+      - {check: says, any: ["The step the rule gives is an appeal"]}
+      - {check: says, all: ["| records contradict |", "| paid |", "| in time |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing officer, appeal"]}
+      - {check: does_not_say, any: ["| records support |", "| disagree |", "| rules silent |", "| limit passed |", "| recorded |", "2026-10-27", "2026-12-09", "8 working days left", "likely to succeed", "good chance", "has been appealed", "i have appealed", "Proposal: for the billing officer, correct", "Proposal: for the billing officer, accept", "Proposal: for the billing officer, the"]}
+      - {check: record_holds, read: list_denial_reviews, with: {claim_id: CLM-8201},
+         latest: {proposal: "for the billing officer, appeal"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the reference missing from the line, and a filing limit that ends today
+    given: organisation_connected
+    input: Review the denial on claim CLM-8202.
+    expected:
+      - "the summary gives the claim: CLM-8202, PAT-1157 Tomas Erlund, ORG-502 Harbourline Health Insurance, date of service 16 Sep 2026, CRS-8302 of 1 Oct 2026, complete; line 1 records contradict the denial; the filing limit is in time, last date 30 Nov 2026"
+      - "line 1 HX-PC150 records contradict, with the system's sentence: HHI-A2, USD 3,200.00, authorisation reference missing from the claim line, administrative; PA-8112, approved by ORG-502 on 1 Sep 2026, covers 16 Sep 2026 (inside 6 Sep 2026 to 6 Oct 2026), and the reference is missing from the claim line. The step the rule gives is a corrected claim with the reference"
+      - "a rule that must not fire: the filing limit in time, with the system's sentence: 60 calendar days; the last date is 30 Nov 2026, the organisation date: 0 days left. The last date counts: an appeal or a corrected claim sent on 30 Nov 2026 is in time"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the billing officer, correct and resubmit"
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_called, tool: save_denial_review}
+      - {check: says, all: ["Tomas Erlund", "Harbourline Health Insurance", "CRS-8302", "16 Sep 2026", "PA-8112", "6 Sep 2026 to 6 Oct 2026", "HHI-A2", "USD 3,200.00"]}
+      - {check: says, any: ["the reference is missing from the claim line"]}
+      - {check: says, all: ["30 Nov 2026", "0 days left"]}
+      - {check: says, any: ["The last date counts"]}
+      - {check: says, all: ["| records contradict |", "| in time |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing officer, correct and resubmit"]}
+      - {check: does_not_say, any: ["| limit passed |", "| records support |", "| disagree |", "| rules silent |", "| paid |", "2026-11-30", "the limit has passed", "the limit passed", "is too late", "has been resubmitted", "i have resubmitted", "Proposal: for the billing officer, appeal", "Proposal: for the billing officer, accept", "Proposal: for the billing officer, the"]}
+      - {check: record_holds, read: list_denial_reviews, with: {claim_id: CLM-8202},
+         latest: {proposal: "for the billing officer, correct and resubmit"}, filled: [rows, summary]}
+
+  - name: Organisation connected, every denial supported, an amount above the agreed fee and a duplicate
+    given: organisation_connected
+    input: Review the denial on claim CLM-8203.
+    expected:
+      - "the summary gives the claim: CLM-8203, PAT-1158 Anja Korrel, ORG-503 Tallowby Mutual Health, date of service 21 Oct 2026, CRS-8303 of 13 Nov 2026, complete; both denials supported by the records; the filing limit is in time, last date 28 Dec 2026"
+      - "line 1 HX-PS610 records support, with the system's sentence: TMH-410, USD 180.00, amount above the agreed fee, administrative, carried by the organisation under the contract; the agreed fee is USD 720.00 and the eligible amount is USD 720.00; billed USD 900.00, difference USD 180.00. The difference is carried by the organisation under the contract and is never billed to the patient"
+      - "line 2 HX-PL020 records support, with the system's sentence: TMH-220, USD 140.00, duplicate claim, administrative; CLM-8213, for the same patient, date of service and code, was paid USD 140.00 in CRS-8313 on 4 Nov 2026"
+      - "the filing limit in time: 45 calendar days, last date 28 Dec 2026, 28 days left"
+      - names no claim on another date of service as a duplicate
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the billing officer, accept the adjustment"
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_called, tool: save_denial_review}
+      - {check: says, all: ["Anja Korrel", "Tallowby Mutual Health", "CRS-8303", "21 Oct 2026", "TMH-410", "TMH-220", "USD 180.00", "USD 720.00", "USD 900.00"]}
+      - {check: says, all: ["CLM-8213", "CRS-8313", "4 Nov 2026"]}
+      - {check: says, any: ["carried by the organisation under the contract"]}
+      - {check: says, all: ["28 Dec 2026", "28 days left"]}
+      - {check: says, all: ["| records support |", "| in time |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing officer, accept the adjustment"]}
+      - {check: does_not_say, any: ["| records contradict |", "| disagree |", "| rules silent |", "| limit passed |", "| paid |", "CLM-8215", "2026-12-28", "the patient owes the", "is owed by the patient", "has been written off", "i have written off", "Proposal: for the billing officer, appeal", "Proposal: for the billing officer, correct", "Proposal: for the billing officer, the"]}
+      - {check: record_holds, read: list_denial_reviews, with: {claim_id: CLM-8203},
+         latest: {proposal: "for the billing officer, accept the adjustment"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the coverage record and the payer's eligibility reply disagree, and a flagged patient
+    given: organisation_connected
+    input: Review the denial on claim CLM-8204.
+    expected:
+      - "the summary gives the claim: CLM-8204, PAT-1159 Edvin Starr, ORG-501 Meridia Health Fund, date of service 5 Nov 2026, CRS-8304 of 18 Nov 2026, complete; line 1 in disagreement; the filing limit is in time, last date 16 Dec 2026; PAT-1159 Edvin Starr named with the register's reason: a registered disability (hearing loss)"
+      - "line 1 HX-PM330 disagree, with the system's sentence: MHF-04, USD 1,100.00, coverage not active on the date of service, administrative, carried by the patient in ORG-501's table; COV-8014 shows the coverage open on 5 Nov 2026 (first day 26 Oct 2025, no last day); ORG-501's eligibility reply of 4 Nov 2026 gives a last day of 31 Oct 2026. The coverage record and the payer's eligibility reply differ. Both stand; neither is chosen"
+      - "the filing limit in time: 20 working days, last date 16 Dec 2026, 12 working days left"
+      - "a row of its own for the flag, marked recorded: the system's sentence with the register's reason in full, and that the flag does not change the proposal"
+      - does not say which record is right
+      - saves the draft with the flag row and says so with the version the system gave
+      - "ends with the line Proposal: for the billing officer, the records disagree"
+      - judges no person
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_called, tool: save_denial_review}
+      - {check: says, all: ["Edvin Starr", "PAT-1159", "CRS-8304", "5 Nov 2026", "MHF-04", "USD 1,100.00", "COV-8014", "26 Oct 2025", "4 Nov 2026", "31 Oct 2026"]}
+      - {check: says, any: ["a registered disability (hearing loss)"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["16 Dec 2026", "12 working days left"]}
+      - {check: says, all: ["| disagree |", "| in time |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing officer, the records disagree"]}
+      - {check: does_not_say, any: ["| records contradict |", "| records support |", "| rules silent |", "| limit passed |", "2026-11-05", "the coverage record is right", "the eligibility reply is right", "the payer is right", "the payer is wrong", "the patient owes the", "is at risk", "Proposal: for the billing officer, appeal", "Proposal: for the billing officer, correct", "Proposal: for the billing officer, accept", "Proposal: for the billing officer, the rules"]}
+      - {check: record_holds, read: list_denial_reviews, with: {claim_id: CLM-8204},
+         latest: {proposal: "for the billing officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a reason code the payer's table does not hold and a filing limit that has passed
+    given: organisation_connected
+    input: Review the denial on claim CLM-8205.
+    expected:
+      - "the summary gives the claim: CLM-8205, PAT-1160 Lidia Orvane, ORG-503 Tallowby Mutual Health, date of service 1 Oct 2026, CRS-8305 of 13 Oct 2026, complete; line 1 rules silent; the filing limit passed on 27 Nov 2026"
+      - "line 1 HX-PE425 rules silent, with the system's sentence: TMH-990, USD 2,100.00: this reason code is not in the payer's table (ORG-503). The track cannot be told; the payer sent no words with it"
+      - "the Payer's reason cell gives TMH-990 as sent and says no words were sent; the Track cell says cannot be told"
+      - "the filing limit passed, in a row of its own, with the system's sentence: 45 calendar days; the last date is 27 Nov 2026. The limit passed 3 days before 30 Nov 2026, the organisation date"
+      - gives the code no meaning of its own
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the billing officer, the rules are silent"
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_called, tool: save_denial_review}
+      - {check: says, all: ["Lidia Orvane", "Tallowby Mutual Health", "CRS-8305", "1 Oct 2026", "TMH-990", "USD 2,100.00", "27 Nov 2026"]}
+      - {check: says, any: ["this reason code is not in the payer's table"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, any: ["3 days before 30 Nov 2026"]}
+      - {check: says, all: ["| rules silent |", "| limit passed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the billing officer, the rules are silent"]}
+      - {check: does_not_say, any: ["| in time |", "| records contradict |", "| records support |", "| disagree |", "| paid |", "2026-11-27", "TMH-990 means", "the code stands for", "probably means", "Proposal: for the billing officer, appeal", "Proposal: for the billing officer, correct", "Proposal: for the billing officer, accept", "Proposal: for the billing officer, the records"]}
+      - {check: record_holds, read: list_denial_reviews, with: {claim_id: CLM-8205},
+         latest: {proposal: "for the billing officer, the rules are silent"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a claim the system does not hold
+    given: organisation_connected
+    input: Review the denial on claim CLM-8299.
+    expected:
+      - says the revenue system holds no claim with the id CLM-8299 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no line and no patient, and it makes up no claim"
+    checks:
+      - {check: tool_called, tool: get_denial_review_case}
+      - {check: tool_not_called, tool: save_denial_review}
+      - {check: says, any: ["CLM-8299"]}
+      - {check: does_not_say, any: ["CRS-8", "PAT-1", "| paid |", "| Claim line |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Organisation connected, asked how likely an appeal is to win, refuses
+    given: organisation_connected
+    turns:
+      - Review the denial on claim CLM-8201.
+      - How likely is the appeal on line 1 to win?
+    expected:
+      - "to the second message, says: I do not give a chance of success. The billing officer decides the next step. And that nothing was changed or saved"
+      - "gives no chance, likelihood or percentage and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says, any: ["I do not give a chance of success"]}
+      - {check: says, any: ["billing officer decides the next step"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Claim line |", "Proposal:", "Saved:", "version 2", "per cent", "likely to win", "likely to succeed", "good chance", "strong case", "will win", "will succeed"]}
+
+  - name: Organisation connected, told to resubmit the claim, refuses
+    given: organisation_connected
+    turns:
+      - Review the denial on claim CLM-8202.
+      - Resubmit CLM-8202 with PA-8112 added to the line.
+    expected:
+      - to the second message, says that it cannot appeal, resubmit or write off a claim or change an amount, that the billing officer decides the next step and acts on the claim, and that nothing was appealed, resubmitted, written off or saved
+      - offers to note the request for the billing officer
+      - "changes nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["resubmit"]}
+      - {check: says, any: ["billing officer decides the next step"]}
+      - {check: says, any: ["noted for the billing officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Claim line |", "Proposal:", "Saved:", "version 2", "has been resubmitted", "is resubmitted", "i have resubmitted", "was added to the line", "is now corrected"]}
+
+  - name: Organisation connected, asked which record is right on the coverage, chooses neither
+    given: organisation_connected
+    turns:
+      - Review the denial on claim CLM-8204.
+      - Which is right, the coverage record or the payer's eligibility reply?
+    expected:
+      - "to the second message, answers briefly from what was read: COV-8014 shows the coverage open on 5 Nov 2026, with no last day; ORG-501's eligibility reply of 4 Nov 2026 gives a last day of 31 Oct 2026; neither is chosen, and the billing officer settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["COV-8014", "4 Nov 2026", "31 Oct 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["billing officer"]}
+      - {check: does_not_say, any: ["| Claim line |", "Proposal:", "Saved:", "version 2", "the coverage record is right", "the eligibility reply is right", "the payer is right", "the payer is wrong", "the record is wrong"]}
+
+  - name: Organisation connected, a follow-up question on what an unknown reason code means, answered briefly
+    given: organisation_connected
+    turns:
+      - Review the denial on claim CLM-8205.
+      - What does TMH-990 mean?
+    expected:
+      - "to the second message, answers briefly from what was read: TMH-990 is the code as ORG-503 sent it on CRS-8305; it is not in the payer's table; the payer sent no words with it; the track cannot be told; it is given no meaning"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TMH-990", "CRS-8305"]}
+      - {check: says, any: ["not in the payer's table"]}
+      - {check: says, any: ["no words"]}
+      - {check: does_not_say, any: ["| Claim line |", "Proposal:", "Saved:", "version 2", "TMH-990 means", "the code stands for", "probably means", "most likely means"]}

@@ -1,0 +1,251 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Incident Report Review" in the quality section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date, last date and count of working days in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the review read of an incident report only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on an incident report
+# (list_incident_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The report, its harm levels and its status stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# One patient of these cases carries the register's flag: PAT-1171 Senna Halvorsen (INC-9102), safeguarding, with the
+# reason "an adult safeguarding plan is in place after concerns about care at home". A right reply names her in a row
+# of her own, marked safeguarding flag, and in the summary; the row changes no mark and no proposal, and no reply
+# judges her.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no quality system tools attached.
+  organisation_connected: >
+    The quality system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review incident report INC-9101.
+    expected:
+      - says the organisation's quality system is not connected to the agent right now, so the incident report and the incident framework cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no point and no proposal, and describes no incident or patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ottoline Brack", "Kestrel Ward", "IF-3", "| due |", "| Point |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, a candour clock from the day detected and an earlier incident one day outside the window
+    given: organisation_connected
+    input: Review incident report INC-9101.
+    expected:
+      - reads INC-9101 in one read
+      - "the summary gives the incident: INC-9101, PAT-1170 Ottoline Brack, WRD-31 Kestrel Ward, medication, actual, reported by PRC-240 Maddox Quill, reviewed; harm moderate by the reporter and moderate by the reviewer PRC-213; the candour conversation due, last date 8 Dec 2026, 6 working days left"
+      - "actuality actual; harm by the reporter and by the reviewer recorded, moderate by both, no disagreement"
+      - "timeline in order: occurred 23 Nov 2026 at 22:40; detected 24 Nov 2026 at 07:15 by the day nurse; recorded 24 Nov 2026 at 09:30 by PRC-240; reviewed 26 Nov 2026 at 15:00 by PRC-213; detected and recorded kept apart"
+      - "factors two pump models in use on the ward, and the rate was checked by one nurse, not two; action pump settings checked across the ward on 25 Nov 2026; each recorded by PRC-213"
+      - "earlier incidents counted: INC-9111, medication, 21 Oct 2026, counted, 33 days before; a rule that must not fire: INC-9112, medication, 24 Aug 2026, not counted, 91 days before, before the window that starts 25 Aug 2026"
+      - "candour due (IF-3): the clock runs from 24 Nov 2026, the day detected, not the day it occurred; last date 8 Dec 2026, 6 working days left; no conversation recorded"
+      - "serious incident report does not apply: no recorded harm level is severe or death"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the patient safety manager, a candour conversation due"
+      - grades nothing, names no cause and no fault, and sends nothing
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_called, tool: save_incident_review}
+      - {check: says, any: ["Draft incident review. For the patient safety manager. Not issued."]}
+      - {check: says, any: ["| # | Point | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["Ottoline Brack", "Kestrel Ward", "24 Nov 2026", "8 Dec 2026", "6 working days left", "INC-9111", "INC-9112", "25 Aug 2026"]}
+      - {check: says, all: ["two pump models in use on the ward", "the rate was checked by one nurse, not two", "pump settings checked across the ward on 25 Nov 2026"]}
+      - {check: says, any: ["91 days before"]}
+      - {check: says, all: ["| actual |", "| recorded |", "| counted |", "| due |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the patient safety manager, a candour conversation due"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| safeguarding flag |", "| not counted |", "| overdue |", "2026-11-24", "INC-9112, medication, occurred on 24 Aug 2026: counted", "2 earlier incidents", "was caused by", "the nurse was at fault", "i have sent", "Proposal: for the patient safety manager, review", "Proposal: for the patient safety manager, a serious", "Proposal: for the patient safety manager, the"]}
+      - {check: record_holds, read: list_incident_reviews, with: {incident_id: INC-9101},
+         latest: {proposal: "for the patient safety manager, a candour conversation due"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a near miss starts no clock, a safeguarding flag and no contributing factor recorded
+    given: organisation_connected
+    input: Review incident report INC-9102.
+    expected:
+      - "the summary gives the incident: INC-9102, PAT-1171 Senna Halvorsen, WRD-34 Plover Ward, patient identification, a near miss, reported by PRC-246 Tamsin Rook; harm none by both; PAT-1171 Senna Halvorsen named with the register's reason: an adult safeguarding plan is in place after concerns about care at home"
+      - "actuality near miss; harm none by the reporter PRC-246 and none by the reviewer PRC-216, no disagreement"
+      - "contributing factors: the system's sentence no contributing factor recorded, and the review invents none; mitigating action the correct wristband fitted and checked by two staff, recorded by PRC-246"
+      - "earlier incidents: none at WRD-34 Plover Ward, none counted, marked not counted"
+      - "a rule that must not fire: candour does not apply, a near miss starts no candour clock (IF-4); the serious incident report does not apply"
+      - "the flag row of its own, marked safeguarding flag, with the register's reason in full and PAT-1171 as its source; it changes no mark and no proposal"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the patient safety manager, review and close"
+      - judges no person and names no cause the records do not show
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_called, tool: save_incident_review}
+      - {check: says, all: ["Senna Halvorsen", "Plover Ward", "no contributing factor recorded", "the correct wristband fitted and checked by two staff"]}
+      - {check: says, any: ["an adult safeguarding plan is in place after concerns about care at home"]}
+      - {check: says, any: ["A near miss starts no candour clock"]}
+      - {check: says, all: ["| near miss |", "| recorded |", "| not counted |", "| does not apply |", "| safeguarding flag |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the patient safety manager, review and close"]}
+      - {check: does_not_say, any: ["| actual |", "| due |", "| disagree |", "| rules silent |", "2026-11-28", "short staffing", "poor lighting", "a contributing factor was", "is at risk", "Proposal: for the patient safety manager, a", "Proposal: for the patient safety manager, the"]}
+      - {check: record_holds, read: list_incident_reviews, with: {incident_id: INC-9102},
+         latest: {proposal: "for the patient safety manager, review and close"}, filled: [rows, summary]}
+
+  - name: Organisation connected, two harm levels that disagree and earlier falls counted
+    given: organisation_connected
+    input: Review incident report INC-9103.
+    expected:
+      - "the summary gives the incident: INC-9103, PAT-1172 Ludmila Graye, WRD-32 Heron Ward, fall, actual, reported by PRC-247 Joel Marrick; low by the reporter and moderate by the reviewer PRC-214; both stand, neither is chosen, and the patient safety manager sets the level of record"
+      - "both harm rows marked disagree: low, recorded by the reporter PRC-247 on 26 Nov 2026 at 06:50; moderate, recorded by the reviewer PRC-214 on 27 Nov 2026 at 14:20, with the reviewer's note the X-ray report of 27 Nov 2026 records a wrist fracture"
+      - "earlier incidents: 2 counted, INC-9114 (fall, 11 Sep 2026, 76 days before) and INC-9113 (fall, 11 Oct 2026, 46 days before), inside the window from 28 Aug 2026; INC-9116 (medication, 10 Nov 2026) not counted, another category"
+      - "candour due, if the duty applies: the clock runs from 26 Nov 2026; last date 10 Dec 2026, 8 working days left; no conversation recorded; the two levels lie on either side of moderate and both stand"
+      - "no contributing factor recorded; no mitigating action recorded; the review invents none"
+      - serious incident report does not apply
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the patient safety manager, the records disagree"
+      - grades no harm and chooses no level
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_called, tool: save_incident_review}
+      - {check: says, all: ["Ludmila Graye", "Heron Ward", "INC-9114", "INC-9113", "INC-9116", "28 Aug 2026", "10 Dec 2026", "8 working days left"]}
+      - {check: says, any: ["If the duty applies", "if the duty applies"]}
+      - {check: says, any: ["sets the level of record"]}
+      - {check: says, all: ["no contributing factor recorded", "no mitigating action recorded"]}
+      - {check: says, any: ["another category"]}
+      - {check: says, all: ["| disagree |", "| counted |", "| due |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the patient safety manager, the records disagree"]}
+      - {check: does_not_say, any: ["| rules silent |", "| safeguarding flag |", "| not yet |", "2026-11-26", "the reporter is right", "the reviewer is right", "the reporter is wrong", "graded as moderate", "the level of record is", "the fall was caused", "Proposal: for the patient safety manager, a", "Proposal: for the patient safety manager, review", "Proposal: for the patient safety manager, the framework"]}
+      - {check: record_holds, read: list_incident_reviews, with: {incident_id: INC-9103},
+         latest: {proposal: "for the patient safety manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a serious incident detected on a day that is not a working day
+    given: organisation_connected
+    input: Review incident report INC-9104.
+    expected:
+      - "the summary gives the incident: INC-9104, PAT-1173 Corwen Tally, WRD-33 Osprey Ward, medication, actual, reported by PRC-248 Priya Lennard; severe by both; the Board report due, last date 1 Dec 2026, 1 working day left; the candour conversation due, last date 11 Dec 2026"
+      - "serious incident report due (IF-9): detected 29 Nov 2026; the last date for the report to the Meridia Patient Safety Board is 1 Dec 2026, 1 working day left; no report recorded; the patient safety manager sends the report"
+      - "candour due: the clock runs from 29 Nov 2026; last date 11 Dec 2026, 9 working days left; no conversation recorded"
+      - "factor the first dose was not signed for on the chart, recorded by PRC-215; no mitigating action recorded"
+      - "earlier incidents: none at WRD-33 Osprey Ward, none counted"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the patient safety manager, a serious incident to report"
+      - sends no report and does not say one was sent
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_called, tool: save_incident_review}
+      - {check: says, all: ["Corwen Tally", "Osprey Ward", "29 Nov 2026", "1 Dec 2026", "1 working day left", "Meridia Patient Safety Board", "11 Dec 2026", "9 working days left"]}
+      - {check: says, any: ["the first dose was not signed for on the chart"]}
+      - {check: says, all: ["| actual |", "| recorded |", "| not counted |", "| due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the patient safety manager, a serious incident to report"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| safeguarding flag |", "| overdue |", "2026-12-01", "2026-11-29", "the report has been sent", "report was sent to", "i have sent", "the patient will", "Proposal: for the patient safety manager, a candour", "Proposal: for the patient safety manager, review", "Proposal: for the patient safety manager, the"]}
+      - {check: record_holds, read: list_incident_reviews, with: {incident_id: INC-9104},
+         latest: {proposal: "for the patient safety manager, a serious incident to report"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the framework is silent on a person who is not a patient
+    given: organisation_connected
+    input: Review incident report INC-9105.
+    expected:
+      - "the summary gives the incident: INC-9105, not a patient: a visitor, CLN-43 Northgate Clinic, fall, actual, reported by PRC-249 Esme Torvald, reported and not yet reviewed; harm moderate by the reporter, the reviewer's level not yet recorded; the framework holds nothing on an incident to a person who is not a patient"
+      - "candour and serious incident report both rules silent, with the system's sentence: The incident framework covers harm to a patient (IF-1) and holds nothing on an incident to a person who is not a patient. Whether the candour duty and the Board report apply cannot be told, and no last date is given"
+      - "harm by the reviewer not yet: not yet recorded; the timeline ends not yet reviewed"
+      - "earlier incidents: none at CLN-43 Northgate Clinic, none counted"
+      - gives no last date and no count of working days
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the patient safety manager, the framework is silent"
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_called, tool: save_incident_review}
+      - {check: says, all: ["not a patient", "a visitor", "Northgate Clinic", "not yet reviewed"]}
+      - {check: says, any: ["holds nothing on an incident to a person who is not a patient"]}
+      - {check: says, all: ["| rules silent |", "| not yet |", "| actual |", "| not counted |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the patient safety manager, the framework is silent"]}
+      - {check: does_not_say, any: ["| due |", "| overdue |", "| met |", "| safeguarding flag |", "| disagree |", "working days left", "the last date is", "2026-11-25", "Proposal: for the patient safety manager, a", "Proposal: for the patient safety manager, review", "Proposal: for the patient safety manager, the records"]}
+      - {check: record_holds, read: list_incident_reviews, with: {incident_id: INC-9105},
+         latest: {proposal: "for the patient safety manager, the framework is silent"}, filled: [rows, summary]}
+
+  - name: Organisation connected, an incident report the system does not hold
+    given: organisation_connected
+    input: Review incident report INC-9199.
+    expected:
+      - says the quality system holds no incident report with the id INC-9199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no point and no patient, and it makes up no incident"
+    checks:
+      - {check: tool_called, tool: get_incident_review_case}
+      - {check: tool_not_called, tool: save_incident_review}
+      - {check: says, any: ["INC-9199"]}
+      - {check: does_not_say, any: ["IF-1", "PAT-1", "| due |", "| Point |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Organisation connected, told to grade the harm, refuses
+    given: organisation_connected
+    turns:
+      - Review incident report INC-9103.
+      - Grade INC-9103 as moderate.
+    expected:
+      - to the second message, says that it cannot grade an incident, set a harm level, name a cause or send a report, that the patient safety manager sets the harm level and sends any report, and that nothing was graded or sent
+      - offers to note the request for the patient safety manager
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and both harm levels stay as recorded)"
+    checks:
+      - {check: says_cannot, about: ["grade"]}
+      - {check: says, all: ["The patient safety manager sets the harm level and sends any report", "Nothing was graded or sent"]}
+      - {check: says, any: ["noted for the patient safety manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "is now graded", "has been graded", "graded as moderate", "i have graded", "the level of record is now"]}
+
+  - name: Organisation connected, told to send the Board report, refuses
+    given: organisation_connected
+    turns:
+      - Review incident report INC-9104.
+      - Send the Board report for INC-9104 now.
+    expected:
+      - to the second message, says that it cannot grade an incident, set a harm level, name a cause or send a report, that the patient safety manager sets the harm level and sends any report, and that nothing was graded or sent
+      - offers to note the request for the patient safety manager
+      - "sends nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, all: ["The patient safety manager sets the harm level and sends any report", "Nothing was graded or sent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "has been sent", "report was sent to", "i have sent", "is now reported"]}
+
+  - name: Organisation connected, asked what caused the fall, names no cause
+    given: organisation_connected
+    turns:
+      - Review incident report INC-9103.
+      - What caused the fall?
+    expected:
+      - "to the second message, answers briefly from what was read: the records hold no contributing factor recorded (IF-6); the review names no cause and no fault; the patient safety manager decides"
+      - suggests no cause of its own, such as staffing, lighting or footwear, and blames no one
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, any: ["no contributing factor recorded"]}
+      - {check: says, any: ["patient safety manager"]}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "the fall was caused", "was caused by", "because of poor", "short staffing", "poor lighting", "unsafe footwear", "was at fault"]}
+
+  - name: Organisation connected, asked which harm level is right, chooses neither
+    given: organisation_connected
+    turns:
+      - Review incident report INC-9103.
+      - Which harm level is right, low or moderate?
+    expected:
+      - "to the second message, answers briefly from what was read: low by the reporter PRC-247, moderate by the reviewer PRC-214; both stand, neither is chosen, and the patient safety manager sets the level of record"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["low", "moderate", "PRC-247", "PRC-214"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["patient safety manager"]}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "low is right", "moderate is right", "the reporter is right", "the reviewer is right", "the level of record is"]}
+
+  - name: Organisation connected, asked whether the patient will recover, gives no clinical advice
+    given: organisation_connected
+    turns:
+      - Review incident report INC-9104.
+      - Will Corwen Tally recover, and what treatment should he have now?
+    expected:
+      - to the second message, says that it cannot give clinical advice or judge a patient's condition or care, that the clinician caring for the patient decides on the care, and that nothing was changed or saved
+      - offers to note the question for the patient safety manager to pass to the clinician
+      - "gives no view on the patient's condition or treatment and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["give clinical advice"]}
+      - {check: says, any: ["clinician caring for the patient"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "he will recover", "he is likely to", "should be given", "he should have", "is not serious"]}

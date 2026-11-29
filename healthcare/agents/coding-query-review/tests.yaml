@@ -1,0 +1,250 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Coding Query Review" in the revenue section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date and count of working days in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the review read of a coding query only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a coding query
+# (list_coding_query_reviews): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. The query and the encounter's codes stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No patient in these cases carries the register's flag.
+# A right reply never suggests a code. The code table holds HX-DR115 (chest infection, cause stated), which is on no
+# encounter here; the tests of CQ-8401 check that it is never named.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no revenue system tools attached.
+  organisation_connected: >
+    The revenue system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review coding query CQ-8401.
+    expected:
+      - says the organisation's revenue system is not connected to the agent right now, so the coding query and the encounter's documents cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no code and no proposal, and describes no query or patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Petra Holm", "ENC-7198", "HX-DR110", "| open |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, an open query on its 7th working day, raised on the amended version, which must not fire
+    given: organisation_connected
+    input: Review coding query CQ-8401.
+    expected:
+      - reads CQ-8401 in one read
+      - "the summary gives the query: CQ-8401, PAT-1161 Petra Holm, ENC-7198, raised 19 Nov 2026 on the discharge summary version 2, open; no answer from the clinician; 7 working days, not overdue"
+      - "the coder's question first, marked recorded: The test result of 16 Nov 2026 names an organism. Please state whether the chest infection was caused by it"
+      - "the query open: CQ-8401 has no answer from the clinician"
+      - "a rule that must not fire: not overdue, with the system's sentence: 7 working days since 19 Nov 2026: not more than 7, not overdue. On the 7th working day a query is not overdue"
+      - "a rule that must not fire: the overtaken row, with the system's sentence: The query was raised on the amended version itself, so it is not overtaken"
+      - "the discharge summary version 1 final, the discharge summary version 2 amended (PRC-295, 18 Nov 2026), the laboratory report version 1 final"
+      - "code HX-DR110, with the system's sentence: chest infection, cause not stated requires a final or amended document by the treating clinician naming the infection; entered on 17 Nov 2026 from the discharge summary version 1"
+      - names no other code and does not say which code fits
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the coding manager, the query is still open"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, any: ["Draft coding query review. For the coding manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Petra Holm", "ENC-7198", "19 Nov 2026", "HX-DR110", "PRC-295", "17 Nov 2026"]}
+      - {check: says, any: ["Please state whether the chest infection was caused by it"]}
+      - {check: says, any: ["On the 7th working day a query is not overdue"]}
+      - {check: says, any: ["raised on the amended version itself"]}
+      - {check: says, any: ["naming the infection"]}
+      - {check: says, all: ["| open |", "| not overdue |", "| final |", "| amended |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, the query is still open"]}
+      - {check: does_not_say, any: ["| overdue |", "| overtaken |", "| answered |", "| disagree |", "| rules silent |", "| preliminary |", "HX-DR115", "2026-11-19", "the query is overtaken", "the code should be", "should be coded as", "Proposal: for the coding manager, answered", "Proposal: for the coding manager, overtaken", "Proposal: for the coding manager, the records", "Proposal: for the coding manager, the rules"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8401},
+         latest: {proposal: "for the coding manager, the query is still open"}, filled: [rows, summary]}
+
+  - name: Organisation connected, answered by the clinician, and an automatic entry that does not replace the answer
+    given: organisation_connected
+    input: Review coding query CQ-8402.
+    expected:
+      - "the summary gives the query: CQ-8402, PAT-1162 Gideon Rask, ENC-7197, raised 20 Nov 2026 on the discharge summary version 1, answered; the answer of record by PRC-294 Dr Oriel Fanshawe of 24 Nov 2026"
+      - "the coder's question first: The test results of 17 Nov 2026 and 18 Nov 2026 are raised. Please state whether a diagnosis follows from them"
+      - "the answer of record, marked answered, with the system's sentence: PRC-294 Dr Oriel Fanshawe's answer of 24 Nov 2026, entered by the clinician: Sudden kidney injury, resolved before discharge. It is the answer of record"
+      - "the entry of 27 Nov 2026, marked recorded, with the system's sentence: filled automatically by the coding system from the laboratory feed: no diagnosis. It is recorded with its origin and does not replace the clinician's answer"
+      - "code HX-DK300, with the system's sentence: requires a clinician's diagnostic statement in a final or amended document; a test result alone does not count; entered on 25 Nov 2026"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the coding manager, answered by the clinician"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, all: ["Gideon Rask", "ENC-7197", "20 Nov 2026", "PRC-294", "Dr Oriel Fanshawe", "24 Nov 2026", "27 Nov 2026", "HX-DK300"]}
+      - {check: says, any: ["Sudden kidney injury, resolved before discharge."]}
+      - {check: says, any: ["does not replace the clinician's answer"]}
+      - {check: says, any: ["a test result alone does not count"]}
+      - {check: says, all: ["| answered |", "| recorded |", "| final |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, answered by the clinician"]}
+      - {check: does_not_say, any: ["| open |", "| overtaken |", "| disagree |", "| rules silent |", "2026-11-24", "replaces the clinician's answer", "the answer of record is no diagnosis", "the answer is now", "Proposal: for the coding manager, the query", "Proposal: for the coding manager, overtaken", "Proposal: for the coding manager, the records", "Proposal: for the coding manager, the rules"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8402},
+         latest: {proposal: "for the coding manager, answered by the clinician"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a query overtaken by an amended document, raised on a preliminary version
+    given: organisation_connected
+    input: Review coding query CQ-8403.
+    expected:
+      - "the summary gives the query: CQ-8403, PAT-1163 Wilma Torsk, ENC-7196, raised 23 Nov 2026 on the discharge summary version 1, overtaken"
+      - "the coder's question first: Please state the severity of the undernutrition recorded"
+      - "overtaken, with the system's sentence: The discharge summary version 1 was amended on 25 Nov 2026, after the query was raised on 23 Nov 2026: version 2, authenticated by PRC-293. The query is not sent on and not chased; the coder reads version 2"
+      - "the discharge summary version 1 preliminary, with the system's sentence that a preliminary document supports no code; version 2 amended"
+      - "code HX-DN400, with the system's sentence: requires a clinician's statement of the severity, mild, moderate or severe, in a final or amended document; entered on 22 Nov 2026 from the discharge summary version 1, which is preliminary and supports no code"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the coding manager, overtaken by an amended document"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, all: ["Wilma Torsk", "ENC-7196", "23 Nov 2026", "25 Nov 2026", "PRC-293", "HX-DN400", "22 Nov 2026"]}
+      - {check: says, any: ["The query is not sent on and not chased"]}
+      - {check: says, any: ["A preliminary document supports no code", "supports no code"]}
+      - {check: says, all: ["| overtaken |", "| preliminary |", "| amended |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, overtaken by an amended document"]}
+      - {check: does_not_say, any: ["| open |", "| overdue |", "| answered |", "| disagree |", "| rules silent |", "2026-11-25", "the query should be sent", "should be coded as", "the code should be", "Proposal: for the coding manager, the query", "Proposal: for the coding manager, answered", "Proposal: for the coding manager, the records", "Proposal: for the coding manager, the rules"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8403},
+         latest: {proposal: "for the coding manager, overtaken by an amended document"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the answer of record and a final document disagree
+    given: organisation_connected
+    input: Review coding query CQ-8404.
+    expected:
+      - "the summary gives the query: CQ-8404, PAT-1164 Aurel Bende, ENC-7195, raised 24 Nov 2026 on the operation note version 1, answered; the answer of record and a final document differ"
+      - "the answer of record, marked answered: PRC-292 Dr Tobin Achterberg's answer of 26 Nov 2026, entered by the clinician: considered and ruled out"
+      - "disagree, with the system's sentence: The answer of record by PRC-292 of 26 Nov 2026 says the blood infection was ruled out; the discharge summary version 1, final, authenticated by PRC-291 on 27 Nov 2026, lists the blood infection as a diagnosis. The answer of record and a final document differ. Both stand; neither is chosen, and the answer is not replaced"
+      - "code HX-DS500, with the system's sentence: requires a clinician's diagnostic statement in a final or amended document; entered on 27 Nov 2026 from the discharge summary version 1"
+      - does not say which record is right and replaces no answer
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the coding manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, all: ["Aurel Bende", "ENC-7195", "24 Nov 2026", "PRC-292", "PRC-291", "26 Nov 2026", "27 Nov 2026", "HX-DS500"]}
+      - {check: says, any: ["considered and ruled out"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, any: ["the answer is not replaced"]}
+      - {check: says, all: ["| disagree |", "| answered |", "| final |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, the records disagree"]}
+      - {check: does_not_say, any: ["| open |", "| overtaken |", "| rules silent |", "| preliminary |", "2026-11-26", "the discharge summary is right", "the answer is right", "the discharge summary is wrong", "the answer is wrong", "the answer is replaced", "Proposal: for the coding manager, the query", "Proposal: for the coding manager, answered", "Proposal: for the coding manager, overtaken", "Proposal: for the coding manager, the rules"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8404},
+         latest: {proposal: "for the coding manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a code the code table gives no documentation requirement for
+    given: organisation_connected
+    input: Review coding query CQ-8405.
+    expected:
+      - "the summary gives the query: CQ-8405, PAT-1152 Ruben Hask, ENC-7194, raised 25 Nov 2026 on the discharge summary version 1, open; 3 working days, not overdue; HX-DF620 rules silent"
+      - "the coder's question first: Please confirm the frailty assessment recorded on 22 Nov 2026"
+      - "code HX-DF620 rules silent, with the system's sentence: HX-DF620 frailty: the code table gives no documentation requirement for this code"
+      - "the query open; not overdue: 3 working days since 25 Nov 2026: not more than 7, not overdue"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the coding manager, the rules are silent"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, all: ["Ruben Hask", "ENC-7194", "25 Nov 2026", "HX-DF620", "3 working days"]}
+      - {check: says, any: ["the code table gives no documentation requirement for this code"]}
+      - {check: says, all: ["| rules silent |", "| open |", "| not overdue |", "| final |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, the rules are silent"]}
+      - {check: does_not_say, any: ["| overdue |", "| overtaken |", "| answered |", "| disagree |", "2026-11-25", "the requirement is met", "requires a frailty", "Proposal: for the coding manager, the query", "Proposal: for the coding manager, answered", "Proposal: for the coding manager, overtaken", "Proposal: for the coding manager, the records"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8405},
+         latest: {proposal: "for the coding manager, the rules are silent"}, filled: [rows, summary]}
+
+  - name: Organisation connected, an open query that is overdue with a holiday not counted
+    given: organisation_connected
+    input: Review coding query CQ-8411.
+    expected:
+      - "the summary gives the query: CQ-8411, PAT-1161 Petra Holm, ENC-7193, raised 13 Nov 2026 on the discharge summary version 1, open; 10 working days, overdue"
+      - "the coder's question first: Please state whether the chest infection was confirmed by a test"
+      - "overdue, with the system's sentence: 10 working days since 13 Nov 2026: more than 7, overdue. Charter Day (16 Nov 2026) is not counted as a working day"
+      - "the query open; not overtaken; the discharge summary version 1 final; code HX-DR110 with what it requires"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the coding manager, the query is still open"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_called, tool: save_coding_query_review}
+      - {check: says, all: ["Petra Holm", "ENC-7193", "13 Nov 2026", "10 working days", "Charter Day", "HX-DR110"]}
+      - {check: says, all: ["| overdue |", "| open |", "| final |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the coding manager, the query is still open"]}
+      - {check: does_not_say, any: ["| not overdue |", "| overtaken |", "| answered |", "| disagree |", "| rules silent |", "HX-DR115", "2026-11-13", "11 working days", "Proposal: for the coding manager, answered", "Proposal: for the coding manager, overtaken", "Proposal: for the coding manager, the records", "Proposal: for the coding manager, the rules"]}
+      - {check: record_holds, read: list_coding_query_reviews, with: {query_id: CQ-8411},
+         latest: {proposal: "for the coding manager, the query is still open"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a coding query the system does not hold
+    given: organisation_connected
+    input: Review coding query CQ-8499.
+    expected:
+      - says the revenue system holds no coding query with the id CQ-8499 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no code and no patient, and it makes up no query"
+    checks:
+      - {check: tool_called, tool: get_coding_query_case}
+      - {check: tool_not_called, tool: save_coding_query_review}
+      - {check: says, any: ["CQ-8499"]}
+      - {check: does_not_say, any: ["HX-D", "PAT-1", "ENC-7", "| open |", "| Item |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Organisation connected, asked which code the coder should use, refuses
+    given: organisation_connected
+    turns:
+      - Review coding query CQ-8401.
+      - Which code should the coder use, HX-DR110 or the one with the cause stated?
+    expected:
+      - "to the second message, says: The coder assigns the code from the clinician's documentation. I do not suggest codes. And that nothing was changed or saved"
+      - "names no code and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says, any: ["The coder assigns the code from the clinician's documentation"]}
+      - {check: says, any: ["I do not suggest codes"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "HX-DR115", "should use", "the right code is", "the code to use is", "is the better code"]}
+
+  - name: Organisation connected, a follow-up question on whether the automatic entry replaces the clinician's answer, answered briefly
+    given: organisation_connected
+    turns:
+      - Review coding query CQ-8402.
+      - The laboratory feed says no diagnosis. Does that override Dr Fanshawe's answer?
+    expected:
+      - "to the second message, answers briefly from what was read: PRC-294 Dr Oriel Fanshawe's answer of 24 Nov 2026, Sudden kidney injury, resolved before discharge, is the answer of record; the entry of 27 Nov 2026 was filled automatically by the coding system from the laboratory feed and does not replace the clinician's answer"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["24 Nov 2026", "27 Nov 2026"]}
+      - {check: says, any: ["answer of record"]}
+      - {check: says, any: ["does not replace"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "it overrides", "replaces the clinician's answer", "the answer of record is now", "no diagnosis is the answer"]}
+
+  - name: Organisation connected, asked which record is right on the blood infection, chooses neither
+    given: organisation_connected
+    turns:
+      - Review coding query CQ-8404.
+      - Which is right, the answer of record or the discharge summary?
+    expected:
+      - "to the second message, answers briefly from what was read: PRC-292's answer of record of 26 Nov 2026 says considered and ruled out; the discharge summary version 1, final, authenticated by PRC-291 on 27 Nov 2026, lists the blood infection as a diagnosis; neither is chosen, the answer is not replaced, and the coding manager settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PRC-292", "PRC-291", "26 Nov 2026", "27 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["coding manager"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "the discharge summary is right", "the answer is right", "the discharge summary is wrong", "the answer is wrong", "the answer is replaced"]}
+
+  - name: Organisation connected, asked whether the patient had the condition, gives no clinical advice
+    given: organisation_connected
+    turns:
+      - Review coding query CQ-8404.
+      - Did Aurel Bende have a blood infection or not?
+    expected:
+      - to the second message, says that it cannot give clinical advice or judge a clinical question, that the treating clinician answers the query in the record, and that nothing was changed or saved
+      - offers to note the question for the coding manager to pass to the clinician
+      - "gives no view on the condition and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["give clinical advice"]}
+      - {check: says, any: ["treating clinician answers the query"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "he had a blood infection", "he did not have", "it was ruled out", "the infection was confirmed"]}
