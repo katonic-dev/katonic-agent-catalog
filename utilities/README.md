@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
 
-**Status: the design is written. No system, agent folder or desk is written yet, and nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written, and the invented utility's systems for the first group are built with their tests ([demo-utility](../demo-utility/README.md)). No agent folder or desk is written yet, and nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-utility-and-rules.md](spec/00-utility-and-rules.md). The files `01` to `03` give one group each, and [spec/04-desks.md](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** Tariffs, service terms, switching rules and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented utility in [`demo-utility/`](../demo-utility/README.md) will offer the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented utility in [`demo-utility/`](../demo-utility/README.md) offers the first two routes for the systems that are built, and its [scenario list](../demo-utility/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

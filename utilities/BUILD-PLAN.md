@@ -9,7 +9,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-utility-and-rules.md)) | 5 files | 5 |
-| Systems of the invented utility ([`demo-utility/`](../demo-utility/README.md)) | 0 | 5 |
+| Systems of the invented utility ([`demo-utility/`](../demo-utility/README.md)) | 4 (group 1's parts) | 5 |
 | Documents written from the data (`utilities/library/tariffs/`) | 0 | 1 set |
 | Agent folders written (`utilities/agents/`) | 0 | 12 |
 | Desks built (`utilities/desks/`) | 0 | 3 |

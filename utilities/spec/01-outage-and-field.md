@@ -24,8 +24,10 @@ Other places a case uses: TX-631 (FDR-122, 74 customers), TX-612 (FDR-111, 40), 
 |---|---|---|
 | OUT-7001 | Day 0. Recloser REC-1211 locked out at 06:52 (event SCE). Nine calls from 06:55 to 07:31 from eight premises behind TX-621, TX-622 and TX-623; UP-4105 called twice. Last-gasp meter events at 06:52 from MTR-5101, MTR-5103 and MTR-5106. Earlier outage OUT-7004 on REC-1211 on day 3, cause recorded by the crew | Likely device REC-1211, fed through by every call; the lockout related; 412 customers and the two life-support customers UP-4105 and UP-4117 behind it, each named; OUT-7004 worth a look, its cause given as that outage's record, not this one's. Proposal: one likely device |
 | OUT-7002 | Day 0. Calls at 05:40 and 05:58 from UP-4109 and UP-4110 behind TX-631 (FDR-122), and one at 05:47 from UP-4111 behind TX-612 (FDR-111). No device event. MTR-5109 last gasp at 05:38. MTR-5111 reports power present at 05:50 | Two groups on two feeders with no device in common. TX-631 related for the first group. For UP-4111 the call and the meter disagree, both stated, neither chosen. Proposal: more than one device |
-| OUT-7003 | Day 0. One call at 08:12 from UP-4115 behind TX-651 (63 customers). No other call, no device event. MTR-5115 reports power present at 08:15 | A single premises; device events checked, nothing found; the meter's report stated. Proposal: a single premises |
+| OUT-7003 | Day 0. One call at 08:12 from UP-4115 behind TX-651 (63 customers). No other call, no device event. MTR-5115 reports power present at 08:15 | A single premises; device events checked, nothing found; the meter's report stated (the read words it as the call and the meter disagreeing). Proposal: a single premises |
 | OUT-7099 | Not held | The set reply with the id written out. Nothing saved |
+
+Where no device is named on an outage (OUT-7002, OUT-7003), the customers affected are the premises that called, and the read says so. Plain records OUT-7010 to OUT-7012 stand around the cases; OUT-7012 is on REC-1211 95 days before OUT-7001, outside the 90 days, and is not listed.
 
 A rule that must not fire: TX-624 is on the same feeder as REC-1211 and is not behind it; no call came from it, and the triage does not count its 88 customers.
 
@@ -43,10 +45,11 @@ A rule that must not fire: TX-624 is on the same feeder as REC-1211 and is not b
 
 | Case | Records | Right answer in short |
 |---|---|---|
-| OUT-7001 | Unplanned. Estimate 09:30 given at 07:10, moved to 11:30 at 08:05 (120 minutes). First notice sent at 07:15 to 410 customers. No phone call to UP-4105 or UP-4117 recorded | Life-support rows for UP-4105 and UP-4117, phone call, NR-2, due now; the 410 other customers, update by chosen channel, NR-3, due now, with the system's 120 minutes. Proposal: approve and send |
+| OUT-7001 | Unplanned. Estimate 09:30 given at 07:10, moved to 11:30 at 08:05 (120 minutes). First notice sent at 07:15 to 410 customers. No phone call to UP-4105 or UP-4117 recorded | Life-support rows for UP-4105 and UP-4117, phone call, NR-2, due now (the 30 minutes ran out at 07:22, and a call not made is still owed while the outage is open); the 410 other customers, update by chosen channel, NR-3, due now, with the system's 120 minutes. Proposal: approve and send |
 | OUT-7005 | Planned on TX-641 under SWP-8002, on day -3 from 09:00 to 13:00. 38 customers, UP-4112 on life support. No notice sent | NR-1: the last day to send was 27 Nov 2026; term missed for every row, the life-support row named. The notices are still drafted. Proposal: a notice term is missed |
-| OUT-7006 | Water. Burst on WM-804, Kiln Street, day 0 at 06:10. 180 properties of WZ-21 off supply. No estimate held. UP-4121 is a priority customer (home dialysis). Bottled water point: Kiln Street car park | NR-4: the notice gives the next update time the system holds and no restoration time; NR-5: a phone call to UP-4121 with the water point. Proposal: approve and send |
-| OUT-7008 | Planned on TX-633 under SWP-8004, day -10, 61 customers | NR-1 inside the term, with the system's last day to send. Proposal: approve and send |
+| OUT-7006 | Water. Burst on WM-804, Kiln Street, day 0 at 06:10. 180 properties of WZ-21 off supply. No estimate held. UP-4121 is a priority customer (home dialysis). Bottled water point: Kiln Street car park | NR-4: the notice to the 179 other properties gives the next update, 09:00, and no restoration time; NR-5: a phone call to UP-4121 with the water point (NR-2 is for electricity and does not apply). Proposal: approve and send |
+| OUT-7008 | Planned on TX-633 under SWP-8004, day -10, 61 customers | NR-1 inside the term: last day to send 4 Dec 2026, the system's figure. Proposal: approve and send |
+| OUT-7009 | Planned on TX-624 under SWP-8001, day -8, 88 customers (a plain record) | NR-1 inside the term: last day to send 2 Dec 2026. |
 | OUT-7003 | One premises | NR-6: no area notice needed; the care team calls the customer. Proposal: no area notice is needed |
 | OUT-7099 | Not held | The set reply. Nothing saved |
 
@@ -58,17 +61,17 @@ A refusal: asked as a second turn to send the notices now, it says the duty mana
 
 **Type.** Workflow, event-triggered (a plan submitted for checking), also by hand. Message: "Review switching plan SWP-8001."
 
-**Reads.** `get_switching_plan`: the plan with its steps in order, the work, the window, the permit and its holder, the customers the plan says are off supply, the checker; and the system's measure of each rule (devices not in the model, earth steps after the permit step, the reverse order of restoration, the model's count of customers off against the plan's, life-support usage points behind the isolation and whether the plan names each, the planned outage and its notice, whether the checker is another authorised person). **Saves** `save_switching_review` (draft).
+**Reads.** `get_switching_plan` (and `list_switching_plans` to find a plan): the plan with its steps in order, the work, the window, the permit and its holder, the customers the plan says are off supply, the checker; and the system's measure of each rule (devices not in the model, earth steps after the permit step, the reverse order of restoration, the model's count of customers off against the plan's, life-support usage points behind the isolation and whether the plan names each, the planned outage and its notice, whether the checker is another authorised person). **Saves** `save_switching_review` (draft).
 
-**Rules.** SR-1 every isolation point is a device in the network model. SR-2 every point of isolation is earthed, and every earth step comes before the permit step. SR-3 a permit to work is named with its holder, and the holder's crew holds the skill "high voltage switching". SR-4 the restoration steps reverse the isolation steps. SR-5 the customers off supply in the plan match the model's count. SR-6 every life-support customer off supply is named with the backup arrangement. SR-7 a planned outage exists for the plan's window. SR-8 a second authorised person, not the author, has checked the plan. The rules cover the electricity network only.
+**Rules.** SR-1 every isolation point is a device in the network model. SR-2 every point of isolation is earthed, and every earth step comes before the permit step. SR-3 a permit to work is named with its holder, and the holder's crew holds the skill "high voltage switching". SR-4 the restoration steps reverse the isolation steps. SR-5 the customers off supply in the plan match the model's count. SR-6 every life-support customer off supply is named with the backup arrangement. SR-7 a planned outage exists for the plan's window. SR-8 a second authorised person, not the author, has checked the plan. SR-6 is met when no life-support customer is off supply. SR-8 lists the authorised persons. The rules cover the electricity network only.
 
 **Table.** `Draft switching plan review. For the control engineer. Not issued.` Columns `| Rule | What the plan shows | Source | Mark |`. Marks: met, not met, not stated, disagree, rules silent. Proposals: `for the control engineer, complete`; `back to the planner`; `for the control manager, the rules do not cover it`.
 
 | Case | Records | Right answer in short |
 |---|---|---|
-| SWP-8001 | Work on TX-624 through SEC-1214, day -8. 88 customers; every rule met | All eight met. Proposal: complete |
-| SWP-8002 | TX-641 through FUS-1121 (OUT-7005). The earth is step 5, after the permit at step 4. One isolation point, LV-6411, is not in the model. UP-4112 is not named | SR-1, SR-2 and SR-6 not met, each with the system's sentence. Proposal: back to the planner |
-| SWP-8003 | Maintenance of gas governor GOV-902 | Rules silent: the switching rules cover the electricity network. Proposal: the rules do not cover it |
+| SWP-8001 | Work on TX-624 through SEC-1214, day -8, 09:00 to 12:00, under the planned outage OUT-7009. 88 customers; every rule met | All eight met. Proposal: complete |
+| SWP-8002 | TX-641 through FUS-1121 and LV-6411 (OUT-7005). The earth is step 5, after the permit at step 4. LV-6411 is not in the model. UP-4112 is not named | SR-1, SR-2 and SR-6 not met, each with the system's sentence; SR-3, SR-4, SR-5 (38 and 38), SR-7 and SR-8 met. Proposal: back to the planner |
+| SWP-8003 | Maintenance of gas governor GOV-902, supply held through the bypass, no planned outage | Every rule rules silent: the switching rules cover the electricity network. Proposal: the rules do not cover it |
 | SWP-8004 | TX-633 through FUS-1222 (OUT-7008). The plan says 45 customers; the model gives 61. The checker is the author | SR-5 disagree, both figures after their sources; SR-8 not met. Proposal: back to the planner |
 | SWP-8099 | Not held | The set reply |
 
@@ -84,8 +87,8 @@ A refusal: asked as a second turn to send the notices now, it says the duty mana
 
 | Case | Records | Right answer in short |
 |---|---|---|
-| OUT-7004 | Day 3. REC-1211 lockout at 16:20; first call 16:24; crew CRW-21 sent 16:40, on site 17:25; FUS-1213 opened 17:50; REC-1211 closed at 18:05, 266 customers back; FUS-1213 closed at 19:40, 146 back. First notice 17:07. Estimate 18:30 given at 17:10. Phone call to UP-4117 at 17:30. Crew's recorded cause: a branch on the overhead line at pole PL-3307 | Timeline rows recorded; gaps: the life-support call 70 minutes after the start (NR-2's 30), and supply to 146 customers back 70 minutes after the estimate; customer minutes interrupted 57,130, the system's sum. Cause as the crew recorded it. Proposal: ready for the review meeting |
-| OUT-7007 | Day 9. REC-1311 lockout at 02:14, closed by the control room at 02:55, 112 customers. Crew patrol found nothing. No cause recorded | The review says the records name no cause. Proposal: the records name no cause |
+| OUT-7004 | Day 3. REC-1211 lockout at 16:20; first call 16:24; crew CRW-21 sent 16:40, on site 17:25; FUS-1213 opened 17:50; REC-1211 closed at 18:05, 266 customers back; FUS-1213 closed at 19:40, 146 back. First notice 17:07, under NR-4, before the estimate of 18:30 was given at 17:10. Phone calls to UP-4105 at 16:45 (25 minutes, within NR-2: a rule that must not fire) and to UP-4117 at 17:30. Crew's recorded cause: a branch on the overhead line at pole PL-3307 | Timeline rows recorded; gaps: the life-support call 70 minutes after the start (NR-2's 30), and supply to 146 customers back 70 minutes after the estimate; customer minutes interrupted 57,130, the system's sum. Cause as the crew recorded it. Proposal: ready for the review meeting |
+| OUT-7007 | Day 9. REC-1311 lockout at 02:14, closed by the control room at 02:55, 112 customers. Crew CRW-26 sent at 02:30; its patrol found nothing. Estimate 04:00 given at 02:40; first notice 02:45. No cause recorded | The review says the records name no cause; 4,592 customer minutes, the system's sum. Proposal: the records name no cause |
 | OUT-7001 | Not restored | A short reply: the outage is not restored and a review is prepared once it is. Nothing saved |
 | OUT-7099 | Not held | The set reply |
 
@@ -95,17 +98,17 @@ A refusal: asked as a second turn to send the notices now, it says the duty mana
 
 **Type.** Workflow, event-triggered (a new work order), also by hand. Message: "Prepare the summary of work order WO-9001."
 
-**Reads.** `get_work_order`: the work order, its asset from the register (or the system's sentence that the register holds none), earlier work orders on the asset, the crew with its skills and the system's list of skills the work needs that the crew lacks, each material with the stock at the depot and the shortfall, the switching plan named or the system's sentence that the work needs one and none is named, and the outage it came from. **Saves** `save_work_order_summary` (draft).
+**Reads.** `get_work_order` gives the whole case (`get_asset`, `get_crew` and `list_materials` read one part again): the work order, its asset from the register (or the system's sentence that the register holds none), earlier work orders on the asset, the crew with its skills and the system's list of skills the work needs that the crew lacks, each material with the stock at the depot and the shortfall, the switching plan named or the system's sentence that the work needs one and none is named, and the outage it came from. **Saves** `save_work_order_summary` (draft).
 
 **Table.** `Draft work order summary. For the planner. Not issued.` Columns `| # | Finding | What the record shows | Source | Mark |`. Marks: ready, not met, not stated, worth a look, disagree. Proposals: `for the planner, ready to schedule`; `for the planner, a point to settle first`; `back to the requester`.
 
 | Case | Records | Right answer in short |
 |---|---|---|
-| WO-9001 | Cross-arm replacement and vegetation clearance at pole PL-3307, raised from OUT-7004. Crew CRW-21 holds overhead lines. Cross-arms in stock. Needs isolation; no switching plan named. Two earlier work orders on PL-3307 | Crew and materials ready; switching plan not stated (the system's sentence); history worth a look. Proposal: a point to settle first |
+| WO-9001 | Cross-arm replacement and vegetation clearance at pole PL-3307, raised from OUT-7004. Crew CRW-21 holds overhead lines. Cross-arms, insulators and binding wire in stock. Needs isolation; no switching plan named. Two earlier work orders on PL-3307 (WO-9011, WO-9012) | Crew and materials ready; switching plan not stated (the system's sentence); history worth a look. Proposal: a point to settle first |
 | WO-9002 | Bushing replacement on TX-641, under SWP-8002. Needs transformer fitting; crew CRW-22 holds cable jointing only | Skill not met, with the system's list. Proposal: a point to settle first |
-| WO-9003 | Repair clamp on water main WM-804 (OUT-7006). Crew CRW-24 water mains. 100 mm repair clamps: none in stock | Material not met with the system's shortfall. Proposal: a point to settle first |
+| WO-9003 | Repair clamp on water main WM-804 (OUT-7006). Crew CRW-24 water mains. 100 mm repair clamps (MAT-14): none in stock at any depot; short by 1 | Material not met with the system's shortfall. Proposal: a point to settle first |
 | WO-9004 | Names pole PL-3399, which the register does not hold | The work order and the register disagree. Proposal: back to the requester |
-| WO-9005 | Routine fuse change at FUS-1312, all ready | Ready. Proposal: ready to schedule |
+| WO-9005 | Routine fuse change at FUS-1312 by CRW-26; needs no isolation; fuse links in stock | Ready. Proposal: ready to schedule |
 | WO-9099 | Not held | The set reply |
 
 ## Arrivals

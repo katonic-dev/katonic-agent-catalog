@@ -23,7 +23,7 @@ The systems use the words of the common information model of IEC 61968 and 61970
 |---|---|---|---|
 | network | `/network` | The network model: three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 electricity customers in all), the named usage points, two water supply zones with their mains, one gas pressure area with its governors. Later: connection applications | 1 (connections: 3) |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent and the estimated restoration times; the notice rules and templates; switching plans with their steps and the switching rules; the post-outage review format. Later: the reliability return | 1 (reliability: 3) |
-| assets | `/assets` | The asset register (poles, transformers, water mains, gas governors) with condition, the crews with their skills, the materials in stock, work orders. Later: inspection rounds and the condition rules | 1 (condition: 3) |
+| assets | `/assets` | The asset register (poles) with condition, read together with the transformers, switchgear, water mains and gas governors of the network model; the crews with their skills; the materials in stock at each depot; work orders. Later: inspection rounds and the condition rules | 1 (condition: 3) |
 | meter | `/meter` | Meters and their events (last gasp, power restored, power present). Later: readings, validation exceptions | 1 (reads: 2) |
 | customer | `/customer` | Customers, accounts, bills with their lines and reads, payments, tariffs and the service terms as numbered sections, payment arrangement requests and the arrangement policy | 2 |
 
