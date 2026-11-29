@@ -1,0 +1,58 @@
+id: payment-arrangement-assessment
+name: Payment Arrangement Assessment
+pack: utilities
+area: Customer care and billing
+summary: >
+  For a customer's request to pay a debt in instalments, checks the account
+  against the arrangement policy, one row for each rule with the system's
+  measure, and sets out the instalment options the system works out. It
+  prepares the assessment for the care agent. It agrees no arrangement,
+  waives no fee and never proposes a disconnection.
+
+type: workflow
+form: event-triggered
+started_by: A payment arrangement request being logged by care, or handed to the desk
+
+meets_people_through: application
+application: Customer care desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# request's id and reads the reply. One read gives the whole case: the request
+# as logged, the account and the customer, the balance with each bill owed,
+# the payments, missed payments and broken arrangements of the last 12 months,
+# the hardship register and any note on hardship, the usage points registered
+# for life support, each policy rule with its text, a standing and a sentence,
+# and the instalment options. So the agent holds no read of the policy, the
+# account or the bills: the request's read already gives each of them.
+needs:
+  - id: customer-system
+    kind: api
+    required: true
+    label: The utility's customer system, to read a payment arrangement request with the account measured against the policy, and to save a draft assessment
+    operations:
+      - get_arrangement_request
+      - save_arrangement_assessment
+
+demo_utility_systems: [customer]
+
+stops_for_a_person:
+  - The care agent offers the options and agrees an arrangement. The agent agrees nothing and chooses no option.
+  - A team leader decides a request outside the policy, such as two broken arrangements in 12 months, or a hardship standing the records disagree on. The agent refers it and decides nothing.
+  - No customer is disconnected while a request is being considered, and no one registered for life support is disconnected. The agent never proposes a disconnection, and names each usage point registered for life support in a row of its own.
+  - Where a note on the account and the hardship register disagree, the agent shows both and chooses neither, and the options are shown without the fee.
+
+# Saving an assessment is a draft kept with its author, a time and a version
+# number. The request stays being considered: no arrangement is agreed, no fee
+# is waived and no one is disconnected.
+changes:
+  - {tool: save_arrangement_assessment, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

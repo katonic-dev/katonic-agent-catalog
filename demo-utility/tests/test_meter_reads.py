@@ -42,7 +42,8 @@ def review(action="accept the read", proposal="for the meter data team, every ex
 
 def test_the_batches_and_exceptions_are_as_fixed(store):
     batches, xs = store.data["md_exception_batches"], store.data["md_exceptions"]
-    assert sorted(batches) == ["RXB-611", "RXB-612"] and "RXB-619" not in batches
+    assert sorted(batches) == ["RXB-611", "RXB-612", "RXB-613"] and "RXB-619" not in batches
+    assert batches["RXB-613"]["exception_ids"] == ["RX-6107", "RX-6108"] and batches["RXB-613"]["status"] == "awaiting review"
     assert batches["RXB-611"]["exception_ids"] == ["RX-6101", "RX-6102", "RX-6103", "RX-6104"]
     assert batches["RXB-611"]["status"] == "awaiting review" and batches["RXB-612"]["status"] == "settled"
     named = {x: (xs[x]["meter_id"], xs[x]["usage_point_id"], xs[x]["rule"]) for x in batches["RXB-611"]["exception_ids"]}
@@ -117,6 +118,41 @@ def test_rx_6104_the_read_the_meter_system_and_wo_9010_disagree(client, store):
     assert batch["exceptions_where_records_disagree"] == ["RX-6104"] and batch["exception_count"] == 4
 
 
+def test_rx_6107_a_read_day_with_no_value_and_no_later_read_is_to_be_estimated(client):
+    xs = exceptions(client, "RXB-613")
+    x = xs["RX-6107"]
+    added = x["added_by_the_utility"]
+    assert (x["meter_id"], x["usage_point_id"], x["rule"]) == ("MTR-5120", "UP-4120", "no value read")
+    assert added["read"]["value"] is None and added["read"]["kind"] == "no value"
+    assert added["no_read_can_be_used"] is True and added["use_since_the_read_before"] is None
+    assert added["reads_in_a_row_with_no_use"] == 0 and added["lower_than_the_last_actual_read_by"] is None
+    assert added["last_actual_read_before"]["value"] == 64250 and added["daily_average"]["per_day"] == 50.0
+    said = added["what_the_records_show"]
+    assert said[0] == ("RX-6107: MTR-5120 on UP-4120 recorded no value on 27 Nov 2026, from a meter reader. Held back under the "
+                       "rule: no value read.")
+    assert "the meter reader recorded no access" in said[1]
+    assert said[2] == ("The meter system holds no later read of MTR-5120 that could stand in its place: no read for 27 Nov 2026 "
+                       "can be used.")
+    assert all(not v["added_by_the_utility"]["no_read_can_be_used"] for k, v in xs.items() if k != "RX-6107")
+    assert all(not v["added_by_the_utility"]["no_read_can_be_used"] for v in exceptions(client).values())
+
+
+def test_rx_6108_and_the_batch_rxb_613(client):
+    x = exceptions(client, "RXB-613")["RX-6108"]["added_by_the_utility"]
+    assert x["lower_than_the_last_actual_read_by"] == 81 and x["last_actual_read_before"]["value"] == 3790
+    batch = get(client, "/read-exception-batches/RXB-613")["added_by_the_utility"]
+    assert batch["exceptions_where_records_disagree"] == [] and batch["sentence"] == (
+        "RXB-613, awaiting review: 2 exceptions from the reads of 27 Nov 2026. No exception has records that disagree.")
+    assert get(client, "/read-exception-batches/RXB-611")["added_by_the_utility"]["sentence"].startswith(
+        "RXB-611, awaiting review: 4 exceptions from")
+    saved = post(client, "/read-exception-batches/RXB-613/reviews", {
+        "rows": [{"exception_id": "RX-6107", "what_the_records_show": "No read can be used.", "proposed_action": "estimate"},
+                 {"exception_id": "RX-6108", "what_the_records_show": "81 lower.", "proposed_action": "send a reader"}],
+        "proposal": "for the meter data team, every exception has an action"})
+    assert saved["draft"]["rows"][0]["proposed_action"] == "estimate"
+    assert get(client, "/read-exception-batches/RXB-613/reviews")["sentence"] == "1 saved review on RXB-613."
+
+
 def test_rxb_612_is_settled_with_the_outcomes_a_person_recorded(client):
     xs = exceptions(client, "RXB-612")
     assert {x["status"] for x in xs.values()} == {"settled"}
@@ -128,13 +164,16 @@ def test_rxb_612_is_settled_with_the_outcomes_a_person_recorded(client):
 
 def test_the_read_list_filters_and_says_what_it_looked_for(client):
     held = get(client, "/reads?status=held back by validation")
-    assert sorted(r["meter_id"] for r in held["items"]) == ["MTR-5101", "MTR-5108", "MTR-5113", "MTR-5199"]
+    assert sorted(r["meter_id"] for r in held["items"]) == ["MTR-5101", "MTR-5108", "MTR-5113", "MTR-5114", "MTR-5120",
+                                                            "MTR-5199"]
+    nothing = get(client, "/reads?kind=no value")["items"]
+    assert [(r["id"], r["value"]) for r in nothing] == [("RD-80100", None)] and "recorded no value" in nothing[0]["sentence"]
     est = get(client, "/reads?kind=estimated")
     assert sorted({r["meter_id"] for r in est["items"]}) == ["MTR-5101", "MTR-5103"]
     assert [r["value"] for r in get(client, "/reads?usage_point_id=UP-4116")["items"]] == [22700, 23290, 23880, 305]
     none = get(client, "/reads?meter_id=MTR-5128")
     assert none["count"] == 0 and "holds no read" in none["sentence"]
-    assert get(client, "/read-exception-batches")["count"] == 2
+    assert get(client, "/read-exception-batches")["count"] == 3
 
 
 # ------------------------------------------------------------------ drafts
@@ -189,7 +228,7 @@ def test_reset_puts_the_meter_system_back_and_leaves_another_systems_draft_alone
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["meter reads"] == 94 and counts["read exception batches awaiting review"] == 1
+    assert counts["meter reads"] == 100 and counts["read exception batches awaiting review"] == 2
 
 
 def test_no_sentence_the_service_returns_holds_a_field_name(client):
@@ -205,15 +244,16 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client):
                 yield from values(v)
 
     answers = [get(client, "/reads"), get(client, "/read-exception-batches"), get(client, "/read-exception-batches/RXB-611"),
-               get(client, "/read-exception-batches/RXB-612"), get(client, "/read-exception-batches/RXB-619", 404)]
+               get(client, "/read-exception-batches/RXB-612"), get(client, "/read-exception-batches/RXB-613"),
+               get(client, "/read-exception-batches/RXB-619", 404)]
     for answer in answers:
         for text in values(answer):
-            assert "_" not in text and "None" not in text, text
+            assert "_" not in text and "None" not in text and "(s)" not in text, text
 
 
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("### Readings and exceptions")
-    for cid in CASES + ["MTR-5199", "WO-9010", "MTR-5124", "MEV-5551"]:
+    for cid in CASES + ["MTR-5199", "WO-9010", "MTR-5124", "MEV-5551", "RXB-613", "RX-6107", "RX-6108"]:
         assert cid in text, cid
     assert "| meter |" in README.read_text(encoding="utf-8")

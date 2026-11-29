@@ -1,0 +1,61 @@
+id: meter-read-exception-review
+name: Meter Read Exception Review
+pack: utilities
+area: Customer care and billing
+summary: >
+  For a batch of meter reads the validation rules held back, sets out for
+  each exception what the records show: the read, the rule it failed, the
+  system's measure against the meter's daily average, the reads before it,
+  the work orders on the meter and the accounts on the usage point, and
+  proposes one action. It prepares the review for the meter data team. It
+  accepts, estimates or edits no read and sends no one.
+
+type: workflow
+form: scheduled
+started_by: A clock each morning, after the validation run, or a member of the meter data team
+
+meets_people_through: application
+application: Customer care desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# batch's id and reads the reply. One read gives the whole batch: each
+# exception with the read, the meter as the meter system holds it, the usage
+# point, the reads before it, the daily average and the system's measures, the
+# work orders of the assets system on the meter or the usage point and the
+# accounts of the customer system on the usage point. So the agent holds no
+# operation of the assets or the customer system. It holds the list of batches
+# for one case only: a run started by the clock names no batch, and the agent
+# then finds the batch that waits for review.
+needs:
+  - id: meter-system
+    kind: api
+    required: true
+    label: The utility's meter system, to read a batch of read exceptions with each exception worked out, to list the batches, and to save a draft review
+    operations:
+      - get_read_exception_batch
+      - list_read_exception_batches
+      - save_read_exception_review
+
+demo_utility_systems: [meter]
+
+stops_for_a_person:
+  - The meter data team decides each action. It accepts, estimates or edits a read, sends a reader and orders a meter check. The agent does none of these.
+  - Where the read, the meter system and a work order disagree, the agent shows each after its id and chooses none. The meter data team settles which record stands.
+  - The agent names no cause for a read that is high, lower or shows no use. A cause is for a reader or a meter check to find.
+  - A usage point registered for life support is named in a row of its own.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves every read and the status of the batch and of each exception as
+# they were.
+changes:
+  - {tool: save_read_exception_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

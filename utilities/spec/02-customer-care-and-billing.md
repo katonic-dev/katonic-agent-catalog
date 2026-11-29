@@ -38,6 +38,8 @@ The customer system holds customers CUS-2001 and up, their accounts ACC-3001 and
 | RXB-611, RX-6102 | MTR-5108, the read 8,670 is 90 kWh lower than the last actual read 8,760 | Send a reader |
 | RXB-611, RX-6103 | MTR-5113, no use on three reads in a row, 139 days; ACC-3012 moved out on 13 Jul 2026 and ACC-3013 moved in on 30 Sep 2026 (day 61), 60 of the days since the move-in | Meter check |
 | RXB-611, RX-6104 | The read names meter MTR-5199; the usage point UP-4116 has MTR-5116 installed; work order WO-9010 records a meter exchange there on day 20 | Records disagree, each record after its id. Proposal of the batch: a record to settle first |
+| RXB-613, RX-6107 | MTR-5120 at UP-4120: the read day holds no value; no read came from the meter and the meter reader recorded no access; the meter system holds no later read; the system's measure says no read can be used | Estimate, with the last actual read and the daily average as the system gives them |
+| RXB-613, RX-6108 | MTR-5114, the read is 81 kWh lower than the last actual read | Send a reader. Proposal of the batch: every exception has an action |
 | RXB-619 | Not held | The set reply |
 
 A rule that must not fire: RX-6101 is high, and the reads before it explain it; it is not sent for a meter check.

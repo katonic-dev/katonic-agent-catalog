@@ -79,6 +79,10 @@ def _stem(word: str) -> str:
     return word
 
 
+def _plural(n, one: str, many: str) -> str:
+    return f"{n:,} {one if n == 1 else many}"
+
+
 def _join(items) -> str:
     items = list(items)
     if not items:
@@ -333,7 +337,8 @@ def build(ctx: Ctx):
                 "billed_on_estimates": billed, "use_of_this_period_at_that_average": at_avg, "catch_up": catch,
                 "catch_up_usd_at_the_rate": _m(_d(catch) * _d(rate)) if rate is not None else None,
                 "daily_average_without_the_catch_up": round(at_avg / days, 2) if days else None,
-                "sentence": (f"The {len(chain)} bill(s) before {b['id']} ({_join(x['id'] for x in chain)}) were made from estimated "
+                "sentence": (f"The {_plural(len(chain), 'bill', 'bills')} before {b['id']} ({_join(x['id'] for x in chain)}) "
+                             f"{'was' if len(chain) == 1 else 'were'} made from estimated "
                              f"reads and charged {_units(billed, unit)} for {est_days} days. The actual closing read "
                              f"{closing['value']:,} of {long_date(closing['read_on'])} against the last actual read {last['value']:,} "
                              f"of {long_date(last['read_on'])} shows {_units(use, unit)} in {span} days, "
@@ -411,7 +416,7 @@ def build(ctx: Ctx):
             extra = this["days"] - p["days"]
             supply = next((ln for ln in vs_prev["lines"] if ln["charge"] == "supply charge"), None)
             points.append({"what_changed": "days in the period", "standing": "explained", "sentence": (
-                f"{this['days']} days against {p['days']} on {prev['id']}" + (f": {abs(extra)} days {'more' if extra > 0 else 'fewer'}" if extra else ": the same length")
+                f"{this['days']} days against {p['days']} on {prev['id']}" + (f": {_plural(abs(extra), 'day', 'days')} {'more' if extra > 0 else 'fewer'}" if extra else ": the same length")
                 + (f"; the supply charge is {usd(supply['this_bill_usd'])} against {usd(supply['that_bill_usd'])}." if supply else "."))})
         if catch.get("closing_estimated"):
             points.append({"what_changed": "the reads", "standing": "worth a look", "sentence": catch["sentence"]})
@@ -473,12 +478,21 @@ def build(ctx: Ctx):
             points.append({"what_changed": "the same period a year before", "standing": standing, "sentence": said})
         else:
             points.append({"what_changed": "the same period a year before", "standing": "cannot be told",
-                           "sentence": "The customer system holds no bill for the same period a year before."})
-        not_explained = [p["what_changed"] for p in points if p["standing"] != "explained"]
+                           "sentence": "The customer system holds no bill for the same period a year before: this point cannot be "
+                                       "told, and that alone does not leave the bill unexplained."})
+        # No bill a year before is held: that point cannot be told, and that alone leaves the bill no less explained.
+        no_year = not year
+        counted = [p for p in points if not (no_year and p["what_changed"] == "the same period a year before")]
+        not_explained = [p["what_changed"] for p in counted if p["standing"] != "explained"]
+        standings = {p["standing"] for p in counted}
+        overall = next((w for w in ("disagree", "worth a look", "cannot be told") if w in standings), "explained")
+        year_note = (" No bill of the same period a year before is held: that point cannot be told, and that alone does not "
+                     "leave the bill unexplained." if no_year else "")
         return {"this_bill": this, "against_the_bill_before": vs_prev, "against_the_same_period_a_year_before": vs_year,
                 "estimated_reads": catch, "rates": rates, "meter_flags": flags, "points_worked_out": points,
-                "points_sentence": (f"Points that are not explained: {_join(not_explained)}." if not_explained
-                                    else "Every point the system checks is explained.")}
+                "overall_standing": overall,
+                "points_sentence": (f"Points that are not explained: {_join(not_explained)}. Overall: {overall}." if not_explained
+                                    else "Every point the system checks is explained. Overall: explained.") + year_note}
 
     # ------------------------------------------------------------ the arrangement measure
     def life_support_of(acc: dict) -> list[dict]:
@@ -558,7 +572,7 @@ def build(ctx: Ctx):
                                                      f"{most}." + ("" if ok else f" {n} is more than {most}."),
                  instalments_asked=n, most=most)
         rule("PA-3", "met" if len(broken) <= most_broken else "not met",
-             (f"{len(broken)} broken arrangement(s) in the last 12 months ({long_date(start)} to {long_date(today_iso)})"
+             (f"{_plural(len(broken), 'broken arrangement', 'broken arrangements')} in the last 12 months ({long_date(start)} to {long_date(today_iso)})"
               + (f": {_join(a['id'] + ', broken ' + long_date(a['ended_on']) for a in broken)}" if broken else "")
               + (f". No more than {most_broken} is allowed: met." if len(broken) <= most_broken else
                  f". Two or more go to a team leader: not met.")
@@ -618,7 +632,8 @@ def build(ctx: Ctx):
                 else f"{r['account_id']} owes nothing.",
                 "twelve_months_from": start, "payments_in_the_last_12_months": pays, "missed_payments_in_the_last_12_months": len(missed),
                 "bills_missed": missed,
-                "missed_sentence": (f"{len(missed)} bill(s) with a due date in the last 12 months were not paid in full by that "
+                "missed_sentence": (f"{_plural(len(missed), 'bill', 'bills')} with a due date in the last 12 months "
+                                    f"{'was' if len(missed) == 1 else 'were'} not paid in full by that "
                                     f"date: {_join(missed)}." if missed else "Every bill due in the last 12 months was paid in "
                                                                              "full by its due date."),
                 "arrangements": arrs, "broken_arrangements_in_the_last_12_months": len(broken),
@@ -646,7 +661,7 @@ def build(ctx: Ctx):
         entry = hardship_of(c["id"])
         return {**c, "added_by_the_utility": {
             "accounts": rows, "life_support": life, "on_the_hardship_register": bool(entry), "hardship_register_entry": entry,
-            "sentence": (f"{c['id']} {c['name']} holds {len(rows)} account(s): {_join(r['id'] + ' (' + r['service'] + ', ' + r['status'] + ')' for r in rows)}. "
+            "sentence": (f"{c['id']} {c['name']} holds {_plural(len(rows), 'account', 'accounts')}: {_join(r['id'] + ' (' + r['service'] + ', ' + r['status'] + ')' for r in rows)}. "
                          + (f"Registered for life support: {_join(x['usage_point_id'] for x in life)}. " if life else "")
                          + ("On the hardship register." if entry else "Not on the hardship register."))}}
 
@@ -671,7 +686,7 @@ def build(ctx: Ctx):
             "bills": bills, "payments": payments_of(a["id"]), "balance_usd": balance,
             "on_the_hardship_register": bool(entry),
             "sentence": (f"{a['id']} is the {a['status']} {a['service']} account of {a['customer_id']} at {a['premises']}, on "
-                         f"{a['tariff_section_id']}. {len(bills)} bill(s) held; balance {usd(balance)}.")}}
+                         f"{a['tariff_section_id']}. {_plural(len(bills), 'bill', 'bills')} held; balance {usd(balance)}.")}}
 
     @reg(app, "get", "/bills", "list_bills", "List bills",
          "List the bills the customer system holds, oldest first: id, account, period, issued and due dates, total, what was paid, "
@@ -720,7 +735,10 @@ def build(ctx: Ctx):
          "events in the period, the days with continuous flow over 24 hours with the first and last, and any read the meter "
          "system holds for the bill's read dates that differs from the bill's, with the difference; and points_worked_out, one "
          "entry each for days in the period, the reads, the use, the rates, the meter and the same period a year before, each "
-         "with a standing in the words of the marks (explained, worth a look, disagree, cannot be told) and a sentence. A daily "
+         "with a standing in the words of the marks (explained, worth a look, disagree, cannot be told) and a sentence; then "
+         "overall_standing, the first of disagree, worth a look and cannot be told that a point holds, else explained. Where no "
+         "bill of the same period a year before is held, that point cannot be told and is left out of the overall standing: "
+         "that alone does not leave a bill unexplained. A daily "
          "average that moved by 15 percent or less, exactly 15 included, is about the same. Percentages are rounded to one "
          "place. The read changes no bill and offers no credit. Saved explanations are not part of this read: drafts_on_file "
          "only counts them. An id the system does not hold answers 404 with the id written out.")
@@ -736,7 +754,7 @@ def build(ctx: Ctx):
     def list_bill_explanations(bill_id: str = bill_p):
         b = bill_or_404(bill_id)
         items = b.get("explanation_drafts", [])
-        return listing(items, bill_id=b["id"], sentence=(f"{len(items)} saved explanation(s) on {b['id']}." if items
+        return listing(items, bill_id=b["id"], sentence=(f"{_plural(len(items), 'saved explanation', 'saved explanations')} on {b['id']}." if items
                                                          else f"No explanation is saved on {b['id']}."))
 
     @reg(app, "post", "/bills/{bill_id}/explanations", "save_bill_explanation",
@@ -812,7 +830,7 @@ def build(ctx: Ctx):
     def list_arrangement_assessments(request_id: str = par_p):
         r = request_or_404(request_id)
         items = r.get("assessment_drafts", [])
-        return listing(items, request_id=r["id"], sentence=(f"{len(items)} saved assessment(s) on {r['id']}." if items
+        return listing(items, request_id=r["id"], sentence=(f"{_plural(len(items), 'saved assessment', 'saved assessments')} on {r['id']}." if items
                                                             else f"No assessment is saved on {r['id']}."))
 
     @reg(app, "post", "/arrangement-requests/{request_id}/assessments", "save_arrangement_assessment",
@@ -881,7 +899,7 @@ def build(ctx: Ctx):
             sentence = held
         elif items:
             sentence = (f"{len(items)} of {len(sections)} sections hold one or more of the words {', '.join(words)}. "
-                        + (f"No section holds the word(s) {', '.join(none)}. " if none else "") + held)
+                        + (f"No section holds the {'word' if len(none) == 1 else 'words'} {', '.join(none)}. " if none else "") + held)
         else:
             sentence = f"No section holds any of the words {', '.join(words)}. " + held
         return listing(items, sections_held=len(sections), looked_for=", ".join(words) if words else "every section",

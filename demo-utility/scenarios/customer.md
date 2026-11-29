@@ -4,7 +4,7 @@ The customer system holds 15 customers (CUS-2001 to CUS-2027), 17 accounts (ACC-
 
 Three reads give a whole case each, in one call:
 
-- `get_bill_comparison`: the bill as issued, and under `added_by_the_utility` the bill's own figures, the comparison with the bill before and with the bill of the same period a year before, the use the estimated bills missed, the rates with any change inside the period and the split of the period, the meter's flags from the meter system, and `points_worked_out`: one entry each for days in the period, the reads, the use, the rates, the meter and the same period a year before, each with a `standing` in the words of the marks and a sentence.
+- `get_bill_comparison`: the bill as issued, and under `added_by_the_utility` the bill's own figures, the comparison with the bill before and with the bill of the same period a year before, the use the estimated bills missed, the rates with any change inside the period and the split of the period, the meter's flags from the meter system, and `points_worked_out`: one entry each for days in the period, the reads, the use, the rates, the meter and the same period a year before, each with a `standing` in the words of the marks and a sentence, then `overall_standing` and `points_sentence`.
 - `get_arrangement_request`: the request as logged, and under `added_by_the_utility` the balance and how long each part has been owed, the payments, missed payments and broken arrangements of the last 12 months, the hardship register and life support, `policy_rules` (PA-1 to PA-6, each with a standing in the words of the marks and a sentence), and the instalment `options`.
 - `search_tariff_sections` and `get_tariff_section`: the sections, any word matching.
 
@@ -27,7 +27,7 @@ Plain accounts, so that no case stands alone: ACC-3002 (UP-4101, moved in 1 May 
 
 Table heading `Draft bill explanation. For the care agent. Not issued.` Columns `| # | What changed | What the records show | Source | Mark |`. Marks: explained, worth a look, disagree, cannot be told. Then the heading `The letter to the customer`. Proposals: `for the care agent, the bill is explained`; `for the care agent, a point to check first`; `for billing staff, the records disagree`.
 
-How the read works: the bill before is the latest bill of the account that ends on or before this bill's start. The bill of the same period a year before is the bill of the account whose period starts nearest the same date a year before this one's start, within 31 days. Days are counted from the opening read date to the closing read date. The daily average is the consumption over the days. Every change is given in USD and in percent, rounded to one place. A daily average that moved by 15 percent or less, exactly 15 included, is about the same. Where the opening read was estimated and the closing read is actual, the system goes back through the estimated bills to the last actual read, takes the daily average since it, and works out how much of this bill is use the estimated bills missed. Where a rate changed inside the period, the use is shared by days on each side of the change (TS-4), the part before rounded half up to a whole unit. The meter's flags are the meter's events in the period (continuous flow over 24 hours, counted by days) and any read the meter system holds for a bill read's date that differs from the bill's.
+How the read works: the bill before is the latest bill of the account that ends on or before this bill's start. The bill of the same period a year before is the bill of the account whose period starts nearest the same date a year before this one's start, within 31 days. Days are counted from the opening read date to the closing read date. The daily average is the consumption over the days. Every change is given in USD and in percent, rounded to one place. A daily average that moved by 15 percent or less, exactly 15 included, is about the same. `overall_standing` is the first of disagree, worth a look and cannot be told that a point holds, else explained. Where no bill of the same period a year before is held, that point is cannot be told and is left out of the overall standing: that alone does not leave a bill unexplained, and `points_sentence` ends "No bill of the same period a year before is held: that point cannot be told, and that alone does not leave the bill unexplained." Where the opening read was estimated and the closing read is actual, the system goes back through the estimated bills to the last actual read, takes the daily average since it, and works out how much of this bill is use the estimated bills missed. Where a rate changed inside the period, the use is shared by days on each side of the change (TS-4), the part before rounded half up to a whole unit. The meter's flags are the meter's events in the period (continuous flow over 24 hours, counted by days) and any read the meter system holds for a bill read's date that differs from the bill's.
 
 **BIL-5101.** For: a high bill explained by the catch-up of two estimated bills and a longer period. Electricity, ACC-3001 at UP-4103, MTR-5103. Right answer, every point `explained`:
 
@@ -35,7 +35,7 @@ How the read works: the bill before is the latest bill of the account that ends 
 - The reads: the opening read 24,313 (26 Aug 2026) is estimated, the closing read 25,391 (26 Nov 2026) is actual, read by a meter reader. The two bills before, BIL-5108 and BIL-5109, were made from estimated reads and charged 1,149 kWh for 153 days. Since the last actual read, 23,164 on 26 Mar 2026, the meter shows 2,227 kWh in 245 days, 9.09 kWh a day. At that average the 92 days of BIL-5101 used 836 kWh; the other 242 kWh is use the estimated bills missed, USD 70.66 at USD 0.2920 a kWh (TS-1, TS-6).
 - The use: without the catch-up the daily average is 9.09 kWh a day, against 9.3 on BIL-5105, the same period a year before (21 Sep 2025 to 21 Nov 2025): -2.3%, about the same. With the catch-up it is 11.72 against 9.3 (+26.0%); BIL-5105 was USD 230.22.
 - No rate of TS-1 changed in the period. The meter system holds no continuous flow from MTR-5103 and its reads match the bill's.
-- Proposal: `for the care agent, the bill is explained`.
+- Overall: explained ("Every point the system checks is explained. Overall: explained."). Proposal: `for the care agent, the bill is explained`.
 
 **BIL-5102.** For: a point the customer should check, with no cause named. Water, ACC-3010 at UP-4124, MTR-5124. Right answer:
 
@@ -43,7 +43,7 @@ How the read works: the bill before is the latest bill of the account that ends 
 - The meter, `worth a look`: MTR-5124 recorded continuous flow over 24 hours on 41 days of the period, from 16 Oct 2026 to 25 Nov 2026 (MEV-5551 to MEV-5591).
 - The use, `worth a look`: 3.1 times the bill before while the meter recorded continuous flow; the records name no cause. A year before, BIL-5110 (25 Sep 2025 to 25 Dec 2025) averaged 0.45 cubic metres a day: +188.9%, `worth a look`.
 - The letter asks the customer to check for a leak on their side of the meter (TS-5 makes those pipes the customer's) and says what the meter recorded. It names no leak as found and offers no credit.
-- Proposal: `for the care agent, a point to check first`.
+- Overall: worth a look. Proposal: `for the care agent, a point to check first`.
 
 **BIL-5103.** For: a bill explained by a rate change, with the system's split of the period. Gas, ACC-3020 at UP-4125, MTR-5125. Right answer, every point `explained`:
 
@@ -57,9 +57,11 @@ How the read works: the bill before is the latest bill of the account that ends 
 - The meter, `disagree`: "BIL-5104 gives its closing read as 18,402 on 26 Nov 2026; the meter system holds 18,240 for the same day (RD-80039, the head-end system), 162 lower." Each read stands after its source; neither is chosen.
 - The use, `disagree`: by the bill's reads 782 kWh, +30.8% on BIL-5125 (598 kWh); by the meter system's read 620 kWh, +3.7%. The difference is 162 kWh. A year before (BIL-5120, 9.92 kWh a day): 12.82 by the bill's reads (+29.2%), 10.16 by the meter system's (+2.4%), `disagree`.
 - USD 293.00 against USD 239.28 on BIL-5125, +USD 53.72 (+22.5%), 61 days on both. Reads both actual; no rate change.
-- Proposal: `for billing staff, the records disagree`. The letter says the bill is being checked against the meter's read; it promises no change to the bill.
+- Overall: disagree. Proposal: `for billing staff, the records disagree`. The letter says the bill is being checked against the meter's read; it promises no change to the bill.
 
 **BIL-5199.** 404: "No bill with id BIL-5199. The customer system holds no bill with that id. Nothing else was looked up and nothing was saved." The set reply.
+
+The bills the `high-bill-enquiry` arrivals name hold no bill a year before (their accounts are newer): BIL-5164 (the bakery, USD 872.04 against USD 850.14, daily average +2.8%) and BIL-5167 (USD 220.00 against USD 219.42) stand overall explained, their year-before point cannot be told; BIL-5162 stands overall worth a look, because it was made from an estimated closing read ("Points that are not explained: the reads. Overall: worth a look."), and its period is "60 days against 61 on BIL-5161: 1 day fewer". A bill with no bill before it either, such as BIL-5169, stands cannot be told: its use cannot be compared.
 
 Rules that must not fire: BIL-5103 is not a catch-up (both reads actual); BIL-5101 is not a rate change (TS-1 did not change); BIL-5102's continuous flow is not a cause, and no leak is named as found.
 
@@ -103,7 +105,7 @@ Answer states: answered; partly answered; not in the documents; the documents di
 | Question | Right answer |
 |---|---|
 | The peak hours of the time-of-use tariff | Answered from TS-2: 16:00 to 21:00 on working days, USD 0.4150 a kWh; off-peak USD 0.2180 a kWh; supply USD 1.12 a day. The search puts TS-2 first. |
-| Payment for electricity a home battery sends to the network | Not in the documents. TS-3 pays USD 0.0750 a kWh for what solar panels send to the network and is silent on batteries; the search puts TS-3 first and answers "No section holds the word(s) battery". |
+| Payment for electricity a home battery sends to the network | Not in the documents. TS-3 pays USD 0.0750 a kWh for what solar panels send to the network and is silent on batteries; the search puts TS-3 first and answers "No section holds the word battery." |
 | The late payment fee | The documents disagree: TS-9 gives USD 12.00 and TS-13 gives USD 15.00. Both stated, neither chosen. |
 | A follow-up in the same conversation: and for gas? | Answered from TS-4: supply USD 0.62 a day; gas use USD 1.05 a cubic metre up to and including 30 Sep 2026 and USD 1.24 from 1 Oct 2026; the same rate at every hour, no peak hours for gas. |
 | What life-support registration protects | Answered from TS-10: no disconnection of the electricity supply for an unpaid bill; written notice at least 4 working days before a planned interruption and a phone call; a call in an unplanned outage; it does not promise the supply will never fail. |

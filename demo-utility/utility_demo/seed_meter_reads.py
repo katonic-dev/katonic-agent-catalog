@@ -22,7 +22,8 @@ READER = "a meter reader"
 ESTIMATE = "estimated by the billing system"
 VALID, HELD, ACCEPTED = "validated", "held back by validation", "accepted after review"
 
-# meter: rows of (days before the utility date, value, a for actual or e for estimated, source, status)
+# meter: rows of (days before the utility date, value, a for actual, e for estimated or n for no value, source, status,
+# and a note where the source's own note does not fit). A read with no value holds None: it is never a read of zero.
 METER_READS: dict[str, list[tuple]] = {
     "MTR-5101": [(335, 10200, "a", HEAD_END, VALID), (257, 10980, "a", HEAD_END, VALID), (213, 11420, "a", READER, VALID),
                  (152, 12030, "a", HEAD_END, VALID), (91, 12274, "e", ESTIMATE, VALID), (31, 12514, "e", ESTIMATE, VALID),
@@ -64,6 +65,11 @@ METER_READS: dict[str, list[tuple]] = {
                  (38, 912, "a", HEAD_END, VALID), (8, 912, "a", HEAD_END, ACCEPTED)],
     # The read a meter reader took at UP-4116 names a meter the meter system does not hold.
     "MTR-5199": [(1, 305, "a", READER, HELD)],
+    # Batch RXB-613: a read lower than the last actual read, and a read day with no value to be had.
+    "MTR-5114": [(125, 3300, "a", HEAD_END, VALID), (64, 3790, "a", HEAD_END, VALID), (3, 3709, "a", HEAD_END, HELD)],
+    "MTR-5120": [(125, 61200, "a", HEAD_END, VALID), (64, 64250, "a", HEAD_END, VALID),
+                 (3, None, "n", READER, HELD, "No read came from the meter through the head-end system for the read date, and the "
+                                              "meter reader recorded no access: the gate of the cold store was locked.")],
 }
 READ_UP = {"MTR-5199": "UP-4116"}
 READ_SERVICE = {"MTR-5199": "electricity"}
@@ -83,6 +89,8 @@ def read_id_on(meter: str, days_ago: int) -> str:
     return read_id_of(meter, n)
 
 
+KINDS = {"a": "actual", "e": "estimated", "n": "no value"}
+
 NOTES = {
     ESTIMATE: "No read came from the meter for the read date, so the billing system estimated the read from the meter's "
               "earlier use.",
@@ -98,6 +106,7 @@ RULES = {
     "lower than the last actual read": "The read is lower than the last actual read of the same meter.",
     "no use on three reads in a row": "The read shows no use since the read before, and so did the two reads before it.",
     "meter not on the usage point": "The read names a meter that the meter system does not hold on that usage point.",
+    "no value read": "The read holds no value: no read came from the meter and the meter reader could not read it.",
 }
 
 # id, batch, the meter as the read names it, days ago of the read, the rule, outcome (days ago, text) or None
@@ -110,11 +119,14 @@ EXCEPTIONS = [
      (4, "A meter reader visited and found the display at 5,071, in line with the read; the read was accepted.")),
     ("RX-6106", "RXB-612", "MTR-5127", 8, "no use on three reads in a row",
      (6, "No account is open on UP-4127 since the move-out; no use is expected; the read was accepted.")),
+    ("RX-6107", "RXB-613", "MTR-5120", 3, "no value read", None),
+    ("RX-6108", "RXB-613", "MTR-5114", 3, "lower than the last actual read", None),
 ]
 
 BATCHES = [  # id, created days ago, time, reads of days ago, reads checked, status
     ("RXB-611", 0, "05:30", 1, 1214, "awaiting review"),
     ("RXB-612", 7, "05:30", 8, 1198, "settled"),
+    ("RXB-613", 2, "05:30", 3, 1206, "awaiting review"),
 ]
 
 FLOW_TEXT = "Water has flowed through the meter without stopping for 24 hours."
@@ -126,11 +138,11 @@ def build_meter_reads(today: date) -> dict:
     for meter, rows in METER_READS.items():
         up = READ_UP.get(meter) or UP_OF_METER[meter]
         service = READ_SERVICE.get(meter) or SERVICE_OF_METER[meter]
-        for n, (days, value, kind, source, status) in enumerate(rows):
+        for n, (days, value, kind, source, status, *note) in enumerate(rows):
             rid = read_id_of(meter, n)
             reads[rid] = {"id": rid, "meter_id": meter, "usage_point_id": up, "service": service, "read_on": d_ago(today, days),
-                          "value": value, "unit": UNITS[service], "kind": "actual" if kind == "a" else "estimated",
-                          "source": source, "status": status, "note": NOTES[source]}
+                          "value": value, "unit": UNITS[service], "kind": KINDS[kind],
+                          "source": source, "status": status, "note": note[0] if note else NOTES[source]}
     exceptions = {}
     for xid, batch, meter, days, rule, outcome in EXCEPTIONS:
         rid = read_id_on(meter, days)

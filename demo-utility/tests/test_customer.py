@@ -151,7 +151,9 @@ def test_bil_5101_explained_by_the_catch_up_and_the_longer_period(client):
     assert p["days in the period"]["sentence"].startswith("92 days against 61 on BIL-5109: 31 days more")
     assert "(-2.3%): about the same" in p["the same period a year before"]["sentence"]
     assert added["meter_flags"]["continuous_flow_days"] == 0 and added["meter_flags"]["reads_that_differ"] == []
-    assert added["points_sentence"] == "Every point the system checks is explained."
+    assert added["points_sentence"] == "Every point the system checks is explained. Overall: explained."
+    assert added["overall_standing"] == "explained"
+    assert p["the reads"]["sentence"].startswith("The 2 bills before BIL-5101 (BIL-5108 and BIL-5109) were made from estimated")
 
 
 def test_bil_5102_continuous_flow_on_41_days_is_worth_a_look(client):
@@ -203,8 +205,42 @@ def test_a_comparison_with_no_earlier_bill_cannot_be_told(client):
 
 
 def test_an_estimated_closing_read_is_worth_a_look(client):
-    p = points(comparison(client, "BIL-5162"))
+    added = comparison(client, "BIL-5162")
+    p = points(added)
     assert p["the reads"]["standing"] == "worth a look" and "estimated closing read" in p["the reads"]["sentence"]
+    assert p["days in the period"]["sentence"].startswith("60 days against 61 on BIL-5161: 1 day fewer;")
+    assert added["overall_standing"] == "worth a look"
+    assert added["points_sentence"].startswith("Points that are not explained: the reads. Overall: worth a look.")
+
+
+def test_no_bill_a_year_before_alone_does_not_leave_a_bill_unexplained(client):
+    for bid in ("BIL-5164", "BIL-5167"):
+        added = comparison(client, bid)
+        year = points(added)["the same period a year before"]
+        assert year["standing"] == "cannot be told" and "that alone does not leave the bill unexplained" in year["sentence"]
+        assert added["overall_standing"] == "explained", bid
+        assert added["points_sentence"] == (
+            "Every point the system checks is explained. Overall: explained. No bill of the same period a year before is held: "
+            "that point cannot be told, and that alone does not leave the bill unexplained.")
+    assert [comparison(client, b)["overall_standing"] for b in ("BIL-5101", "BIL-5102", "BIL-5103", "BIL-5104")] == [
+        "explained", "worth a look", "explained", "disagree"]
+    # with no bill before either, the use itself cannot be told, and that does count
+    assert comparison(client, "BIL-5169")["overall_standing"] == "cannot be told"
+
+
+def test_counts_in_sentences_read_as_singular_or_plural(client):
+    assert request(client, "PAR-7101")["missed_sentence"] == (
+        "1 bill with a due date in the last 12 months was not paid in full by that date: BIL-5130.")
+    assert request(client, "PAR-7102")["missed_sentence"].startswith("3 bills with a due date in the last 12 months were not")
+    assert rules(request(client, "PAR-7104"))["PA-3"]["sentence"].startswith("1 broken arrangement in the last 12 months")
+    assert rules(request(client, "PAR-7101"))["PA-3"]["sentence"].startswith("0 broken arrangements in the last 12 months")
+    assert "holds 1 account:" in get(client, "/customers/CUS-2001")["added_by_the_utility"]["sentence"]
+    assert "holds 2 accounts:" in get(client, "/customers/CUS-2005")["added_by_the_utility"]["sentence"]
+    assert "1 bill held" in get(client, "/accounts/ACC-3013")["added_by_the_utility"]["sentence"]
+    post(client, "/bills/BIL-5101/explanations", explanation())
+    assert get(client, "/bills/BIL-5101/explanations")["sentence"] == "1 saved explanation on BIL-5101."
+    found = get(client, "/tariff-sections?q=battery kettle")
+    assert "No section holds any of the words battery, kettle." in found["sentence"]
 
 
 # ------------------------------------------------------------------ Payment Arrangement Assessment
@@ -284,7 +320,7 @@ def test_the_peak_hours_are_answered_from_ts_2(client):
 def test_a_home_battery_is_not_in_the_documents(client):
     found = get(client, "/tariff-sections?q=payment for electricity a home battery sends to the network")
     assert found["items"][0]["id"] == "TS-3" and found["words_no_section_holds"] == ["battery"]
-    assert "No section holds the word(s) battery" in found["sentence"]
+    assert "No section holds the word battery." in found["sentence"]
     none = get(client, "/tariff-sections?q=batteries")
     assert none["count"] == 0 and none["items"] == [] and none["sentence"].startswith("No section holds any of the words batteries")
     assert "solar panels" in get(client, "/tariff-sections/TS-3")["text"]
@@ -438,7 +474,7 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client, store):
         answers.append(get(client, f"/customers/{cid}"))
     for answer in answers:
         for text in values(answer):
-            assert "_" not in text and "None" not in text, text
+            assert "_" not in text and "None" not in text and "(s)" not in text, text
 
 
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():

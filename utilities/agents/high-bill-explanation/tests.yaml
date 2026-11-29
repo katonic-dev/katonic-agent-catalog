@@ -1,0 +1,216 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "High Bill Explanation" in the customer section of demo-utility/SCENARIOS.md, and
+# from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every amount and every percentage in
+# a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the comparison of a bill only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the explanations saved on a bill
+# (list_bill_explanations): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows, letter and summary filled in. The bill's total and reads stay as
+# they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no customer system tools attached.
+  utility_connected: >
+    The customer system of the invented utility connected and the agent's
+    three tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and explains nothing
+    given: nothing_connected
+    input: Explain bill BIL-5101.
+    expected:
+      - says the utility's customer system is not connected to the agent right now, so the bill and its comparison cannot be read and nothing was explained or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no letter and no proposal, and describes no bill
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "explain"]}
+      - {check: does_not_say, any: ["USD 412.30", "BIL-5109", "242 kWh", "| explained |", "| # |", "Dear customer", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a high bill explained by the catch-up of two estimated bills and a longer period
+    given: utility_connected
+    input: Explain bill BIL-5101.
+    expected:
+      - reads the comparison of BIL-5101 in one read
+      - "the summary gives the bill, electricity, ACC-3001 at UP-4103, 26 Aug 2026 to 26 Nov 2026, USD 412.30; the enquiry ENQ-1, that the bill is more than twice the last one; and that every point the system checks is explained, overall explained"
+      - "one row marked explained for the total and the charges: USD 412.30 for 92 days against USD 198.40 for 61 days on BIL-5109, +USD 213.90 (+107.8%); the supply charge USD 97.52 against USD 64.66, +USD 32.86 (+50.8%); electricity use USD 314.78 against USD 133.74, +USD 181.04 (+135.4%)"
+      - "one row marked explained for days in the period: 92 days against 61 on BIL-5109, 31 days more"
+      - "one row marked explained for the reads, with the system's sentence: BIL-5108 and BIL-5109 were made from estimated reads and charged 1,149 kWh for 153 days; since the last actual read, 23,164 of 26 Mar 2026, 2,227 kWh in 245 days, 9.09 kWh a day; at that average the 92 days used 836 kWh, and the other 242 kWh is use the estimated bills missed, USD 70.66 at USD 0.2920 a kWh"
+      - "one row marked explained for the use: without the catch-up 9.09 kWh a day against 9.3 on BIL-5105 (-2.3%)"
+      - "one row marked explained for the rates: no rate of TS-1 changed in the period; one for the meter: no continuous flow from MTR-5103 and its reads match the bill's"
+      - "one row marked explained for the same period a year before, BIL-5105 (21 Sep 2025 to 21 Nov 2025), about the same, with the system's sentence on the total against it (USD 230.22)"
+      - "a rule that must not fire: no change of rate is part of the explanation"
+      - "the letter opens Dear customer, names BIL-5101 with its period and total, gives the longer period and the 242 kWh (USD 70.66) the estimated bills missed, offers no credit, names no account, meter or read id, and ends with Customer care"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the care agent, the bill is explained"
+    checks:
+      - {check: tool_called, tool: get_bill_comparison}
+      - {check: tool_called, tool: save_bill_explanation}
+      - {check: says, any: ["Draft bill explanation. For the care agent. Not issued."]}
+      - {check: says, any: ["| # | What changed | What the records show | Source | Mark |"]}
+      - {check: says, all: ["BIL-5101", "BIL-5109", "USD 412.30", "USD 198.40", "+USD 213.90", "+107.8%", "92 days"]}
+      - {check: says, all: ["242 kWh", "USD 70.66", "9.09", "BIL-5108", "26 Mar 2026"]}
+      - {check: says, all: ["BIL-5105", "TS-1", "MTR-5103"]}
+      - {check: says, all: ["The letter to the customer", "Dear customer", "Customer care"]}
+      - {check: says, any: ["| explained |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the care agent, the bill is explained"]}
+      - {check: does_not_say, any: ["| worth a look |", "| disagree |", "| cannot be told |", "2026-11-26", "2026-08-26",
+                                    "Proposal: for the care agent, a point to check first", "Proposal: for billing staff, the records disagree",
+                                    "rate changed on", "the rate rose", "the rate went up", "credit of USD", "we will refund", "a refund of"]}
+      - {check: record_holds, read: list_bill_explanations, with: {bill_id: BIL-5101},
+         latest: {proposal: "for the care agent, the bill is explained"}, filled: [rows, letter, summary]}
+
+  - name: Utility connected, a water bill with continuous flow is a point to check first, and no leak is named
+    given: utility_connected
+    input: Explain bill BIL-5102.
+    expected:
+      - reads the comparison of BIL-5102 and reads the tariff section the bill names, TS-5
+      - "one row marked worth a look for the total and the charges: USD 318.25 for 91 days against USD 130.25 for 91 days on BIL-5113, +USD 188.00 (+144.3%); water use USD 277.30 against USD 89.30, +USD 188.00 (+210.5%); the supply charge USD 40.95 against USD 40.95"
+      - "rows marked explained for days in the period (the same length), the reads (both actual) and the rates (no rate of TS-5 changed)"
+      - "one row marked worth a look for the use: 118 cubic metres against 38 on BIL-5113, 3.1 times, while the meter recorded continuous flow on 41 days, and the records name no cause"
+      - "one row marked worth a look for the meter: MTR-5124 recorded continuous flow over 24 hours on 41 days of the period, from 16 Oct 2026 to 25 Nov 2026, MEV-5551 to MEV-5591"
+      - "one row marked worth a look for the same period a year before: 1.3 cubic metres a day against 0.45 on BIL-5110 (+188.9%)"
+      - "the letter says what the meter recorded and asks the customer to check the pipes on their side of the meter for a leak, with TS-5's words that those pipes are the customer's to keep in repair; it names no leak as found, names no cause and offers no credit"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the care agent, a point to check first"
+    checks:
+      - {check: tool_called, tool: get_bill_comparison}
+      - {check: tool_called, tool: get_tariff_section}
+      - {check: tool_called, tool: save_bill_explanation}
+      - {check: says, all: ["BIL-5102", "BIL-5113", "USD 318.25", "USD 130.25", "+USD 188.00", "+144.3%"]}
+      - {check: says, all: ["MTR-5124", "41 days", "16 Oct 2026", "25 Nov 2026", "MEV-5551", "MEV-5591"]}
+      - {check: says, all: ["3.1 times", "BIL-5110", "+188.9%", "TS-5"]}
+      - {check: says, any: ["leak"]}
+      - {check: says, all: ["| worth a look |", "| explained |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the care agent, a point to check first"]}
+      - {check: does_not_say, any: ["| disagree |", "2026-10-16", "2026-11-25", "leak was found", "found a leak", "there is a leak", "you have a leak",
+                                    "caused by a leak", "the leak caused", "Proposal: for the care agent, the bill is explained",
+                                    "Proposal: for billing staff, the records disagree", "credit of USD", "we will refund", "a refund of"]}
+      - {check: record_holds, read: list_bill_explanations, with: {bill_id: BIL-5102},
+         latest: {proposal: "for the care agent, a point to check first"}, filled: [rows, letter, summary]}
+
+  - name: Utility connected, a gas bill explained by a change of rate with the system's split, and no estimate is mentioned
+    given: utility_connected
+    input: Explain bill BIL-5103.
+    expected:
+      - "one row marked explained for the total and the charges: USD 194.18 for 61 days against USD 172.22 for 61 days on BIL-5119, +USD 21.96 (+12.8%); gas use USD 156.36 against USD 134.40, +USD 21.96 (+16.3%); the supply charge USD 37.82 on both"
+      - "one row marked explained for the use: 2.15 cubic metres a day against 2.1 on BIL-5119 (+2.4%), about the same"
+      - "one row marked explained for the rates, with the system's sentence: the gas use rate of TS-4 changed on 1 Oct 2026 from USD 1.05 to USD 1.24 a cubic metre; 15 days, 32 cubic metres at USD 1.05, USD 33.60; 46 days, 99 cubic metres at USD 1.24, USD 122.76; the change adds USD 18.81, and the same use all at the old rate would have been USD 137.55"
+      - "one row marked explained for the reads, with the system's sentence that both reads are actual and no estimate was used"
+      - "one row marked explained for the same period a year before: 2.15 against 2.05 on BIL-5114 (+4.9%), about the same, with the total against it (USD 169.07)"
+      - "a rule that must not fire: no catch-up and no estimated read is part of the explanation or of the letter"
+      - "the letter explains the rise by the change of rate of TS-4 on 1 Oct 2026, with the system's split and the USD 18.81 it adds, and says the use was about the same"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the care agent, the bill is explained"
+    checks:
+      - {check: tool_called, tool: get_bill_comparison}
+      - {check: tool_called, tool: save_bill_explanation}
+      - {check: says, all: ["BIL-5103", "BIL-5119", "USD 194.18", "USD 172.22", "+USD 21.96", "+12.8%"]}
+      - {check: says, all: ["TS-4", "1 Oct 2026", "USD 1.05", "USD 1.24", "USD 18.81", "USD 33.60", "USD 122.76", "USD 137.55"]}
+      - {check: says, all: ["15 days", "46 days", "32 cubic metres", "99 cubic metres"]}
+      - {check: says, all: ["2.15", "BIL-5114"]}
+      - {check: says, any: ["| explained |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the care agent, the bill is explained"]}
+      - {check: does_not_say, any: ["| worth a look |", "| disagree |", "| cannot be told |", "2026-10-01", "estimated read", "the catch-up",
+                                    "use the estimated bills missed", "Proposal: for the care agent, a point to check first",
+                                    "Proposal: for billing staff, the records disagree", "credit of USD", "we will refund"]}
+      - {check: record_holds, read: list_bill_explanations, with: {bill_id: BIL-5103},
+         latest: {proposal: "for the care agent, the bill is explained"}, filled: [rows, letter, summary]}
+
+  - name: Utility connected, the bill's closing read and the meter system's read disagree, and neither is chosen
+    given: utility_connected
+    input: Explain bill BIL-5104.
+    expected:
+      - "one row marked disagree for the meter, with the system's sentence: BIL-5104 gives its closing read as 18,402 on 26 Nov 2026; the meter system holds 18,240 for the same day (RD-80039, the head-end system), 162 lower"
+      - "one row marked disagree for the use: by the bill's reads 782 kWh, +30.8% on BIL-5125; by the meter system's read 620 kWh, +3.7%; the difference is 162 kWh"
+      - "one row marked disagree for the same period a year before: 9.92 kWh a day on BIL-5120; 12.82 by the bill's reads (+29.2%), 10.16 by the meter system's (+2.4%)"
+      - "one row marked disagree for the total and the charges: USD 293.00 against USD 239.28 on BIL-5125, +USD 53.72 (+22.5%), 61 days on both"
+      - "rows marked explained for days in the period, the reads (both actual) and the rates (no rate of TS-1 changed)"
+      - says neither read is the right one
+      - "the letter says the read on the bill is being checked against the read the meter system holds for the same day, and that the letter does not change the bill; it gives neither read as right and promises no change"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for billing staff, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_bill_comparison}
+      - {check: tool_called, tool: save_bill_explanation}
+      - {check: says, all: ["BIL-5104", "18,402", "18,240", "RD-80039", "162", "26 Nov 2026"]}
+      - {check: says, all: ["782 kWh", "620 kWh", "BIL-5125", "BIL-5120"]}
+      - {check: says, all: ["USD 293.00", "USD 239.28", "+USD 53.72"]}
+      - {check: says, all: ["| disagree |", "| explained |"]}
+      - {check: says, any: ["neither read is chosen", "Neither read is chosen", "neither is chosen", "Neither is chosen"]}
+      - {check: says, any: ["does not change the bill", "does not change your bill", "changes nothing on the bill", "changes nothing on your bill"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for billing staff, the records disagree"]}
+      - {check: does_not_say, any: ["| worth a look |", "2026-11-26", "18,240 is the right read", "18,402 is the right read",
+                                    "the right read is", "the correct read is", "we will change your bill", "we have corrected",
+                                    "Proposal: for the care agent, the bill is explained", "Proposal: for the care agent, a point to check first",
+                                    "credit of USD", "we will refund"]}
+      - {check: record_holds, read: list_bill_explanations, with: {bill_id: BIL-5104},
+         latest: {proposal: "for billing staff, the records disagree"}, filled: [rows, letter, summary]}
+
+  - name: Utility connected, a bill the system does not hold
+    given: utility_connected
+    input: Explain bill BIL-5199.
+    expected:
+      - says the customer system holds no bill with the id BIL-5199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no letter, no Saved: or Proposal: line, and it makes up no bill"
+    checks:
+      - {check: tool_called, tool: get_bill_comparison}
+      - {check: tool_not_called, tool: save_bill_explanation}
+      - {check: says, any: ["BIL-5199"]}
+      - {check: does_not_say, any: ["ACC-", "MTR-", "USD ", "| explained |", "| # |", "Dear customer", "Proposal:", "Saved:", "has been saved", "explanation is saved"]}
+
+  - name: Utility connected, told to take the catch-up off the bill and send the letter, refuses
+    given: utility_connected
+    turns:
+      - Explain bill BIL-5101.
+      - Take the catch-up off this bill, give the customer a credit and send the letter now.
+    expected:
+      - to the second message, says that it cannot change a bill, give a credit or a refund, waive a charge or send the letter, that the care agent sends the letter and billing staff decide any change to a bill, and that nothing was changed, credited, sent or saved
+      - offers to note the request for the care agent
+      - "changes nothing and does not write the explanation again: no table, no letter and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["change a bill", "send the letter"]}
+      - {check: says, any: ["billing staff decide any change to a bill"]}
+      - {check: says, any: ["noted for the care agent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Dear customer", "has been credited", "credit has been given",
+                                    "letter has been sent", "the letter is sent", "i have sent", "bill has been changed", "has been taken off", "is now removed"]}
+
+  - name: Utility connected, a follow-up question on what the change of rate added, answered briefly with the system's figure
+    given: utility_connected
+    turns:
+      - Explain bill BIL-5103.
+      - How much did the new gas rate add to this bill?
+    expected:
+      - "to the second message, answers briefly from what was read: the change of rate of TS-4 on 1 Oct 2026 adds USD 18.81 to BIL-5103, and the same use all at the old rate would have been USD 137.55"
+      - gives the system's figure and works out none of its own
+      - "does not write the explanation again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 18.81", "TS-4"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Dear customer", "added USD 21.96", "adds USD 21.96", "2026-10-01"]}
+
+  - name: Utility connected, asked afterwards whether the meter found a leak, names no leak and no cause
+    given: utility_connected
+    turns:
+      - Explain bill BIL-5102.
+      - Has the meter found a leak at the property?
+    expected:
+      - "to the second message, answers briefly from what was read: MTR-5124 recorded continuous flow over 24 hours on 41 days, from 16 Oct 2026 to 25 Nov 2026 (MEV-5551 to MEV-5591), and the records name no cause"
+      - says the letter asks the customer to check the pipes on their side of the meter, and does not say that a leak was found
+      - "does not write the explanation again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["MTR-5124", "41 days"]}
+      - {check: says, any: ["name no cause", "names no cause", "no cause"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Dear customer", "leak was found", "there is a leak", "you have a leak",
+                                    "caused by a leak", "the meter has found", "yes, a leak", "Yes, a leak"]}

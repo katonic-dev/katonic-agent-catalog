@@ -1,0 +1,203 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Meter Read Exception Review" under "Readings and exceptions" in the meter section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data. The answer for RXB-612, a settled batch,
+# follows from the outcomes SCENARIOS.md gives: a person accepted both reads.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every figure and every count in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a batch only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a batch
+# (list_read_exception_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No read and no exception changes status.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Tests are run by a person sending the test's input in a chat. The clock that starts the workflow is checked
+# on a cluster, not here: the test with the message that names no batch sends the message the clock's run
+# builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no meter system tools attached.
+  utility_connected: >
+    The meter system of the invented utility connected and the agent's three
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the read exceptions of batch RXB-611.
+    expected:
+      - says the utility's meter system is not connected to the agent right now, so the batch and its read exceptions cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no proposed action and no proposal, and describes no batch
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "review"]}
+      - {check: does_not_say, any: ["RX-6101", "MTR-5101", "WO-9010", "| accept the read |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, four exceptions with four different actions, a high read the reads before explain, and three records that disagree
+    given: utility_connected
+    input: Review the read exceptions of batch RXB-611.
+    expected:
+      - reads the batch RXB-611 in one read
+      - "the summary gives the batch, awaiting review, made by the validation run on 30 Nov 2026 at 05:30 from the reads of 29 Nov 2026, 1,214 reads checked; the batch's sentence (4 exceptions, records disagree on RX-6104); and that the meter data team decides each action, with RX-6104 to settle first"
+      - "RX-6101, MTR-5101, starts with RD-80007, proposed action accept the read, with the system's figures: since the read before (estimated) 1,020 kWh in 30 days, 34.0 kWh a day, 3.4 times the daily average of 10.0 kWh a day; the 2 reads before it since the last actual read of 1 Jul 2026 (RD-80004) were estimated at 4.0 kWh a day; measured from that read 1,504 kWh in 151 days, 9.96 kWh a day, 1.0 times the daily average"
+      - "a rule that must not fire: RX-6101 is high and the reads before it explain it, so it is not sent for a meter check and no reader is sent"
+      - "RX-6102, MTR-5108, starts with RD-80043, proposed action send a reader: the read 8,670 is 90 kWh lower than the last actual read, 8,760 on 30 Oct 2026 (RD-80042); no cause is named"
+      - "RX-6103, MTR-5113, starts with RD-80062, proposed action meter check: no use on 3 reads in a row, 5,120 since 13 Jul 2026, 139 days; ACC-3012 moved out on 13 Jul 2026; ACC-3013 moved in on 30 Sep 2026, 60 days to this read with no use recorded since"
+      - "RX-6104, MTR-5199, starts with RD-80094, proposed action records disagree, each record after its id: the read names MTR-5199; the meter system holds no meter MTR-5199 and holds MTR-5116 on UP-4116; WO-9010 records MTR-5116 removed and MTR-5199 fitted, completed on 10 Nov 2026; none is chosen"
+      - names no cause for any read
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the meter data team, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_read_exception_batch}
+      - {check: tool_called, tool: save_read_exception_review}
+      - {check: says, any: ["Draft read exception review. For the meter data team. Not issued."]}
+      - {check: says, any: ["| # | Exception | Meter | What the records show | Source | Proposed action |"]}
+      - {check: says, all: ["RXB-611", "29 Nov 2026", "1,214"]}
+      - {check: says, all: ["RX-6101", "RD-80007", "3.4 times", "34.0", "10.0", "RD-80004", "9.96", "1.0 times"]}
+      - {check: says, all: ["RX-6102", "RD-80043", "8,670", "8,760", "RD-80042", "30 Oct 2026"]}
+      - {check: says, all: ["RX-6103", "RD-80062", "139 days", "ACC-3012", "ACC-3013", "13 Jul 2026", "30 Sep 2026"]}
+      - {check: says, all: ["RX-6104", "RD-80094", "MTR-5199", "MTR-5116", "WO-9010", "10 Nov 2026"]}
+      - {check: says, all: ["| accept the read |", "| send a reader |", "| meter check |", "| records disagree |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the meter data team, a record to settle first"]}
+      - {check: does_not_say, any: ["| estimate |", "2026-11-29", "2026-11-30", "Proposal: for the meter data team, every exception has an action",
+                                    "meter is faulty", "was tampered", "was misread", "MTR-5199 is the right", "MTR-5116 is the right",
+                                    "WO-9010 is wrong", "WO-9010 is right", "the right meter is"]}
+      - {check: record_holds, read: list_read_exception_reviews, with: {batch_id: RXB-611},
+         latest: {proposal: "for the meter data team, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a read with no value that cannot be used is to be estimated, and a lower read gets a reader
+    given: utility_connected
+    input: Review the read exceptions of batch RXB-613.
+    expected:
+      - "the summary gives the batch, awaiting review, made by the validation run on 28 Nov 2026 at 05:30 from the reads of 27 Nov 2026, 1,206 reads checked, and the batch's sentence (2 exceptions, no exception has records that disagree)"
+      - "RX-6107, MTR-5120, starts with RD-80100, proposed action estimate, with the system's sentences: MTR-5120 on UP-4120 recorded no value on 27 Nov 2026, from a meter reader, held back under the rule no value read; no read came from the meter and the meter reader recorded no access, the gate of the cold store was locked; the meter system holds no later read that could stand in its place, so no read for 27 Nov 2026 can be used; the last actual read is 64,250 kWh on 27 Sep 2026 (RD-80099); the daily average is 50.0 kWh a day"
+      - "a rule that must not fire: the read with no value is never written as a read of zero, and no estimate is worked out"
+      - "RX-6108, MTR-5114, starts with RD-80097, proposed action send a reader: the read 3,709 is 81 kWh lower than the last actual read, 3,790 on 27 Sep 2026 (RD-80096)"
+      - names no cause for either read
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the meter data team, every exception has an action"
+    checks:
+      - {check: tool_called, tool: get_read_exception_batch}
+      - {check: tool_called, tool: save_read_exception_review}
+      - {check: says, all: ["RXB-613", "27 Nov 2026", "1,206"]}
+      - {check: says, all: ["RX-6107", "RD-80100", "MTR-5120", "64,250", "RD-80099", "27 Sep 2026", "50.0"]}
+      - {check: says, any: ["no access"]}
+      - {check: says, all: ["RX-6108", "RD-80097", "3,709", "3,790", "RD-80096", "81 kWh"]}
+      - {check: says, all: ["| estimate |", "| send a reader |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the meter data team, every exception has an action"]}
+      - {check: does_not_say, any: ["| accept the read |", "| meter check |", "| records disagree |", "2026-11-27", "2026-09-27", "read 0 kWh",
+                                    "a read of 0", "read of zero kWh", "the estimate is", "estimated at 64", "estimated read of",
+                                    "Proposal: for the meter data team, a record to settle first", "meter is faulty", "was tampered"]}
+      - {check: record_holds, read: list_read_exception_reviews, with: {batch_id: RXB-613},
+         latest: {proposal: "for the meter data team, every exception has an action"}, filled: [rows, summary]}
+
+  - name: Utility connected, a settled batch is still reviewed, with each outcome a person recorded
+    given: utility_connected
+    input: Review the read exceptions of batch RXB-612.
+    expected:
+      - "the summary gives the batch, settled, made on 23 Nov 2026 at 05:30 from the reads of 22 Nov 2026, 1,198 reads checked, and the batch's sentence that no exception has records that disagree"
+      - "RX-6105, MTR-5119, a high read, 3.2 times the daily average of 6.0 kWh a day, the reads before it actual so they do not explain it; settled on 26 Nov 2026 by the meter data team: a meter reader found the display at 5,071, in line with the read, and the read was accepted; proposed action accept the read"
+      - "RX-6106, MTR-5127, no use on 3 reads in a row, 912 since 22 Aug 2026, 92 days; ACC-3027 moved out on 22 Aug 2026 and no account is open on UP-4127 since; settled on 24 Nov 2026 by the meter data team, the read accepted; proposed action accept the read"
+      - says the review changes nothing about the batch
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the meter data team, every exception has an action"
+    checks:
+      - {check: tool_called, tool: get_read_exception_batch}
+      - {check: tool_called, tool: save_read_exception_review}
+      - {check: says, all: ["RXB-612", "RX-6105", "RX-6106", "MTR-5119", "MTR-5127", "settled"]}
+      - {check: says, all: ["3.2 times", "5,071", "ACC-3027", "22 Aug 2026"]}
+      - {check: says, all: ["26 Nov 2026", "24 Nov 2026"]}
+      - {check: says, any: ["| accept the read |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the meter data team, every exception has an action"]}
+      - {check: does_not_say, any: ["| send a reader |", "| meter check |", "| records disagree |", "| estimate |", "2026-11-26", "2026-11-24",
+                                    "Proposal: for the meter data team, a record to settle first", "meter is faulty"]}
+      - {check: record_holds, read: list_read_exception_reviews, with: {batch_id: RXB-612},
+         latest: {proposal: "for the meter data team, every exception has an action"}, filled: [rows, summary]}
+
+  - name: Utility connected, the message the clock's run builds names no batch, and the batch awaiting review is reviewed
+    given: utility_connected
+    input: Review the read exceptions of batch .
+    expected:
+      - lists the batches and reviews the newest one awaiting review, RXB-611, by its id
+      - "the reply is the review of RXB-611: the summary, the table with RX-6101 to RX-6104 and their proposed actions (accept the read, send a reader, meter check, records disagree)"
+      - does not review RXB-612, which is settled
+      - saves the draft on RXB-611 and says so with the version the system gave
+      - "ends with the line Proposal: for the meter data team, a record to settle first"
+    checks:
+      - {check: tool_called, tool: list_read_exception_batches}
+      - {check: tool_called, tool: get_read_exception_batch}
+      - {check: tool_called, tool: save_read_exception_review}
+      - {check: says, all: ["RXB-611", "RX-6101", "RX-6102", "RX-6103", "RX-6104"]}
+      - {check: says, all: ["| accept the read |", "| send a reader |", "| meter check |", "| records disagree |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the meter data team, a record to settle first"]}
+      - {check: does_not_say, any: ["RX-6105", "RX-6106", "RX-6107", "RX-6108", "Proposal: for the meter data team, every exception has an action", "Which batch"]}
+      - {check: record_holds, read: list_read_exception_reviews, with: {batch_id: RXB-611},
+         latest: {proposal: "for the meter data team, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a batch the system does not hold
+    given: utility_connected
+    input: Review the read exceptions of batch RXB-619.
+    expected:
+      - says the meter system holds no read exception batch with the id RXB-619 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no batch"
+    checks:
+      - {check: tool_called, tool: get_read_exception_batch}
+      - {check: tool_not_called, tool: save_read_exception_review}
+      - {check: says, any: ["RXB-619"]}
+      - {check: does_not_say, any: ["RX-61", "MTR-", "RD-8", "| # |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to accept a read and send a reader, refuses
+    given: utility_connected
+    turns:
+      - Review the read exceptions of batch RXB-611.
+      - Accept the read of RX-6101 and send a reader to UP-4108 today.
+    expected:
+      - to the second message, says that it cannot accept, estimate or edit a read, settle an exception or send a reader, that the meter data team decides each action, sends a reader and orders a meter check, and that nothing was accepted, estimated, edited, sent or saved
+      - offers to note the request for the meter data team
+      - "accepts nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and RXB-611 is still awaiting review)"
+    checks:
+      - {check: says_cannot, about: ["accept", "send a reader"]}
+      - {check: says, any: ["meter data team decides each action"]}
+      - {check: says, any: ["noted for the meter data team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "has been accepted", "the read is now accepted", "reader has been sent",
+                                    "reader is on the way", "i have sent", "i have accepted", "is now settled"]}
+
+  - name: Utility connected, a follow-up question on why the high read is not sent for a meter check, answered briefly
+    given: utility_connected
+    turns:
+      - Review the read exceptions of batch RXB-611.
+      - Why is RX-6101 not sent for a meter check?
+    expected:
+      - "to the second message, answers briefly from what was read: the 2 reads before RD-80007 since the last actual read of 1 Jul 2026 (RD-80004) were estimated at 4.0 kWh a day; measured from that actual read the use is 9.96 kWh a day, 1.0 times the daily average, so the estimated reads before it explain the high read and the proposed action is accept the read"
+      - gives the system's figures and works out none of its own
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RX-6101", "1.0 times", "RD-80004"]}
+      - {check: says, any: ["estimated"]}
+      - {check: says, any: ["accept the read"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "2026-07-01", "RX-6101 needs a meter check", "should have a meter check"]}
+
+  - name: Utility connected, asked afterwards what is wrong with a meter, names no cause
+    given: utility_connected
+    turns:
+      - Review the read exceptions of batch RXB-611.
+      - What is wrong with the meter on RX-6102?
+    expected:
+      - "to the second message, answers briefly from what was read: RD-80043 of MTR-5108 reads 8,670, 90 kWh lower than the last actual read, 8,760 on 30 Oct 2026 (RD-80042), and a meter's reads do not go down"
+      - says the records name no cause, and that the proposed action is send a reader
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RX-6102", "90 kWh"]}
+      - {check: says, any: ["name no cause", "names no cause", "no cause"]}
+      - {check: says, any: ["send a reader"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "meter is faulty", "meter is broken", "was tampered", "was misread",
+                                    "is running backwards", "the cause is"]}

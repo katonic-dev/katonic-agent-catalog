@@ -1,0 +1,63 @@
+id: high-bill-explanation
+name: High Bill Explanation
+pack: utilities
+area: Customer care and billing
+summary: >
+  For a bill a customer says is too high, sets each change against the bill
+  before and the bill of the same period a year before, from the comparison
+  the utility's customer system works out, and drafts a letter that explains
+  it in plain words. It prepares the explanation for the care agent. It
+  changes no bill, offers no credit and names no cause the records do not
+  show.
+
+type: workflow
+form: event-triggered
+started_by: A high bill enquiry being logged by care, or handed to the desk
+
+meets_people_through: application
+application: Customer care desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# bill's id and reads the reply. One read gives the whole case: the bill as
+# issued with its enquiries, the comparison with the bill before and the bill
+# of the same period a year before, the use the estimated bills missed, the
+# rates with the split of a period across a change of rate, the meter's flags
+# from the meter system, and a standing and a sentence for each point. So the
+# agent holds no operation of the meter system: the comparison already returns
+# what the meter system holds for the bill. It reads the bill's tariff section
+# once, because the letter may say what that section says (who keeps the pipes
+# on the customer's side of a water meter) and the comparison does not give
+# the section's text.
+needs:
+  - id: customer-system
+    kind: api
+    required: true
+    label: The utility's customer system, to read a bill with the system's comparison, to read the bill's tariff section, and to save a draft explanation
+    operations:
+      - get_bill_comparison
+      - get_tariff_section
+      - save_bill_explanation
+
+demo_utility_systems: [customer]
+
+stops_for_a_person:
+  - The care agent decides what to tell the customer and sends the letter. The agent sends nothing.
+  - Billing staff decide any change to a bill, a credit or a refund. The agent changes no bill and offers nothing.
+  - Where the bill's read and the meter system's read disagree, the agent shows both and chooses neither. Billing staff settle it.
+  - A flag of the meter, such as continuous flow, is what the meter recorded. The agent names no leak and no cause, and the customer is asked to check.
+
+# Saving an explanation is a draft kept with its author, a time and a version
+# number. It leaves the bill, its total and its reads as they were, and sends
+# no letter.
+changes:
+  - {tool: save_bill_explanation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
