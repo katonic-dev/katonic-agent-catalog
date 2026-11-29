@@ -1,6 +1,6 @@
-# Building the first two groups on a cluster
+# Building the first three groups on a cluster
 
-This page is for whoever builds the first two groups of the telecom pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact for the six network operations agents and the four fraud and security agents. Read step 5 there first: it gives the method and the rules. This page gives what is particular to these two groups. Finish the first group before the second.
+This page is for whoever builds the first three groups of the telecom pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact for the six network operations agents, the four fraud and security agents and the seven customer care and billing agents. Read step 5 there first: it gives the method and the rules. This page gives what is particular to these three groups. Finish one group before the next.
 
 Nothing here is secret. The address of your cluster, your sign-in and the operator's key are yours: they are not in this repository and must never be put into it.
 
@@ -8,13 +8,13 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 
 | | Done | Of |
 |---|---|---|
-| The invented operator's systems for these groups ([demo-operator](../demo-operator/README.md)) | 6 | 6 |
-| Agent folders written | 10 | 10 |
-| Desks built and tested against a stand-in agent | 3 | 3 |
+| The invented operator's systems for these groups ([demo-operator](../demo-operator/README.md)) | 9 | 9 |
+| Agent folders written | 17 | 17 |
+| Desks built and tested against a stand-in agent | 5 | 5 |
 | The operator running on a cluster | 0 | 1 |
-| Tool connections | 0 | 6 |
-| Agents built and passing every test five runs in a row | 0 | 10 |
-| Workflows that wrap an agent, started from Automations and checked | 0 | 8 |
+| Tool connections | 0 | 9 |
+| Agents built and passing every test five runs in a row | 0 | 17 |
+| Workflows that wrap an agent, started from Automations and checked | 0 | 13 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -41,10 +41,10 @@ On a cluster the service does not start without the key, and it refuses `OPERATO
 Check before going on:
 
 - `GET <operator>/health` gives `"operator_date": "2026-11-28"` and `"key_check": "on"`.
-- `GET <operator>/<system>/openapi.json` answers for `inventory`, `assurance`, `performance`, `change`, `customer` and `fraud`.
+- `GET <operator>/<system>/openapi.json` answers for `inventory`, `assurance`, `performance`, `change`, `customer`, `fraud`, `catalogue`, `care` and `billing`.
 - `GET <operator>/assurance/tickets/TT-6002` with the key gives the ticket, and without the key gives 401.
 
-## Step 2: six tool connections
+## Step 2: nine tool connections
 
 In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each system: authentication "API key (header)", header name `X-API-Key`, the key as its value, and the access group of the team that will own the agents.
 
@@ -54,14 +54,17 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 | `Larkstone demo operator: assurance` | 20 |
 | `Larkstone demo operator: performance` | 8 |
 | `Larkstone demo operator: change` | 13 |
-| `Larkstone demo operator: customer` | 4 |
+| `Larkstone demo operator: customer` | 15 |
 | `Larkstone demo operator: fraud` | 19 |
+| `Larkstone demo operator: catalogue` | 8 |
+| `Larkstone demo operator: care` | 10 |
+| `Larkstone demo operator: billing` | 16 |
 
-No agent of these groups holds a tool of the inventory or of the customer system. Those connections are there for the later groups, and so that a person can look a piece of equipment or an account up. If the assurance connection was imported before the security alerts were added, import it again: a connection does not learn a new operation by itself.
+No agent of these groups holds a tool of the inventory. Its connection is there for the later groups, and so that a person can look a piece of equipment up. If the assurance connection was imported before the security alerts were added, or the customer connection before its two further parts, import it again: a connection does not learn a new operation by itself.
 
 ## Step 3: what waits for approval, before the first publish
 
-Nine tools of these groups save a draft, and one look-up is sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, before the agent that holds it is published:
+Sixteen tools of these groups save a draft, and two look-ups are sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, before the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -75,11 +78,18 @@ Nine tools of these groups save a draft, and one look-up is sent as a POST. Each
 | `check_recent_sim_change` (a look-up sent as a POST; it saves nothing) | SIM Swap Check |
 | `save_scam_triage` | Scam Report Triage |
 | `save_security_writeup` | Network Security |
+| `save_call_back_request` | Bill Explanation |
+| `save_complaint_response` | Complaint Handling |
+| `save_contact_summary` | Contact Summary |
+| `save_retention_list` | Churn Prediction |
+| `save_revenue_assurance_findings` | Billing & Revenue |
+| `sum_revenue_assurance_rows` (a sum sent as a POST; it saves nothing) | Billing & Revenue |
+| `save_dispute_investigation` | Bill Dispute Investigation |
 
-Seven tools change a record: `add_trouble_ticket_note`, `update_trouble_ticket_status`, `record_change_decision`, `send_planned_work_notice`, `record_fraud_decision`, `decide_sim_swap` and `submit_blocking_request`. No chat agent of these groups holds any of them, and no workflow of the second group has a step that decides, so no agent needs a "Requires approval" rule. `send_planned_work_notice` is a step of one workflow, after that workflow's approval step (step 5 below). Whether the workspace also wants a "Requires approval" rule in Control Room, Policies for it is for the person who governs the workspace to decide and to create.
+Twelve tools change a record: `add_trouble_ticket_note`, `update_trouble_ticket_status`, `record_change_decision`, `send_planned_work_notice`, `record_fraud_decision`, `decide_sim_swap`, `submit_blocking_request`, `save_case_note_to_case`, `send_complaint_response`, `record_complaint_remedy`, `record_billing_correction` and `record_dispute_outcome`. No chat agent of these groups holds any of them, and no workflow of the second or the third group has a step that decides, so no agent needs a "Requires approval" rule. `send_planned_work_notice` is a step of one workflow, after that workflow's approval step (step 5 below). Whether the workspace also wants a "Requires approval" rule in Control Room, Policies for it is for the person who governs the workspace to decide and to create.
 
 
-## Step 4: build and test the ten chat agents
+## Step 4: build and test the seventeen chat agents
 
 For each agent, as [BUILD-PLAN.md](BUILD-PLAN.md) step 5c sets out, and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 in full with its rules that keep the result honest.
 
@@ -95,14 +105,21 @@ For each agent, as [BUILD-PLAN.md](BUILD-PLAN.md) step 5c sets out, and [insuran
 | [Scam Report Triage](agents/scam-report-triage/) | reasoning | fraud | `list_scam_reports`, `get_scam_report_groups`, `get_blocking_procedure`, `save_scam_triage` | 10 |
 | [Fraud Detection](agents/fraud-detection/) | reasoning | fraud | `list_flagged_accounts`, `run_fraud_patterns`, `get_fraud_patterns`, `save_fraud_referral` | 13 |
 | [Network Security](agents/network-security/) | reasoning | assurance | `get_security_alert`, `save_security_writeup` | 10 |
+| [Plan and Product Q&A](agents/plan-and-product-qa/) | balanced | catalogue | `search_catalogue`, `get_plan`, `get_roaming_rates`, `get_published_terms` | 16 |
+| [Bill Explanation](agents/bill-explanation/) | balanced | billing, care | `get_bill`, `save_call_back_request` | 14 |
+| [Contact Summary](agents/contact-summary/) | reasoning | customer | `get_transcript`, `save_contact_summary` | 12 |
+| [Complaint Handling](agents/complaint-handling/) | reasoning | care | `get_complaint`, `get_complaints_code`, `save_complaint_response` | 13 |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/) | reasoning | billing | `get_bill_dispute`, `get_adjustment_rules`, `save_dispute_investigation` | 11 |
+| [Billing & Revenue](agents/billing-and-revenue/) | reasoning | billing | `get_revenue_assurance_run`, `sum_revenue_assurance_rows`, `save_revenue_assurance_findings` | 9 |
+| [Churn Prediction](agents/churn-prediction/) | reasoning | customer, catalogue | `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `list_approved_retention_offers`, `save_retention_list` | 16 |
 
-The order of the table is a good order to build in: the first two are the simplest, and the last four are the second group. SIM Swap Check has two tests in a state of its own, with the look-up of the network not attached: its `tests.yaml` says how. Network Security is specified as an autonomous agent and is built as a chat agent; the platform's research kind may be tried as well, and how it comes out is recorded. The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
+The order of the table is a good order to build in: the first two are the simplest, the next eight end the first two groups, and the last seven are the third group. SIM Swap Check has two tests in a state of its own, with the look-up of the network not attached: its `tests.yaml` says how. Network Security is specified as an autonomous agent and is built as a chat agent; the platform's research kind may be tried as well, and how it comes out is recorded. The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
 ### The operator is shared, and needs no reset
 
 A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset`, with or without a system, while anyone is testing.
 
-- After a run that should save, read the drafts from the operator and record what the newest one holds: `GET <operator>/assurance/...` for a ticket's enrichments and an incident's reviews, `GET <operator>/change/...` for a change's reviews and its sets of notices, `GET <operator>/performance/...` for the capacity recommendations. The operations are `list_ticket_enrichments`, `list_incident_reviews`, `list_security_writeups`, `list_change_reviews`, `list_planned_work_notices`, `list_capacity_recommendations`, `list_fraud_referrals`, `list_sim_swap_checks` and `list_scam_triages`; each system's `openapi.json` gives the path.
+- After a run that should save, read the drafts from the operator and record what the newest one holds: `GET <operator>/assurance/...` for a ticket's enrichments and an incident's reviews, `GET <operator>/change/...` for a change's reviews and its sets of notices, `GET <operator>/performance/...` for the capacity recommendations. The operations are `list_ticket_enrichments`, `list_incident_reviews`, `list_security_writeups`, `list_change_reviews`, `list_planned_work_notices`, `list_capacity_recommendations`, `list_fraud_referrals`, `list_sim_swap_checks`, `list_scam_triages`, `list_call_back_requests`, `list_complaint_responses`, `list_contact_summaries`, `list_retention_lists` and `list_billing_drafts`; each system's `openapi.json` gives the path. One test of Bill Explanation saves a call-back request on every run: they add up, and they go back to the start only with the operator.
 - Judge "saved, with the version the system gave" against what the operator holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that the ticket's status, the change's status and the record of notices sent are as they were.
 
@@ -112,7 +129,9 @@ After Runbook Q&A's tests pass with the runbooks read as numbered records, run t
 
 The same for the three agents of the fraud desk, each with its rules as a document from [library/fraud](library/fraud/README.md) in a knowledge source and without the read that serves the rules: the fraud patterns for Fraud Detection, the identity procedure for SIM Swap Check, the categories and the blocking procedure for Scam Report Triage.
 
-## Step 5: the eight workflows
+The same for Plan and Product Q&A, with the documents of [library/catalogue](library/catalogue/README.md) in a knowledge source and without the reads. No document holds a worked cost, so its two roaming tests are expected to come out differently in that run: record them as they come out and do not repair them.
+
+## Step 5: the thirteen workflows
 
 Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [BUILD-PLAN.md](BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
 
@@ -126,8 +145,13 @@ Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, 
 | SIM Swap Check (automation) | the arrival `sim-swap-request`, or by hand | the request's id | `Check SIM swap request <id> against the identity procedure.` |
 | Scam Report Triage (automation) | a daily clock, or by hand | the last day of the period, may be empty | `Prepare the scam report triage for the period to <last day>.` |
 | Fraud Detection (automation) | a nightly clock, or by hand | one account's id, may be empty | `Prepare the fraud referral for account <id>.` |
+| Complaint Handling (automation) | the arrival `complaint`, or by hand | the complaint's id | `Prepare the draft response to complaint <id>.` |
+| Contact Summary (automation) | a call, or by hand | the transcript's id | `Prepare the case note of transcript <id>.` |
+| Bill Dispute Investigation (automation) | the arrival `bill-dispute`, or by hand | the dispute's id | `Investigate bill dispute <id>.` |
+| Billing & Revenue (automation) | the arrival `bill-cycle-closed`, or by hand | the run's id | `Prepare the revenue assurance findings for run <id>.` |
+| Churn Prediction (automation) | a weekly clock, or by hand | the segment, one of two | `Prepare the retention list for the <segment> segment.` |
 
-Network Security has no workflow: it is started with an alert's id and works to the end.
+Network Security has no workflow: it is started with an alert's id and works to the end. Runbook Q&A, Plan and Product Q&A and Bill Explanation are chat agents and have none.
 
 Things to know for these groups:
 
@@ -136,6 +160,8 @@ Things to know for these groups:
 - **A run that drafts no notice ends at the work step.** A change that is not approved (`CHG-9012`), a change the system does not hold, or a draft with no notice gives nothing to approve and nothing to send.
 - **Two forms have a field that may be empty.** Scam Report Triage with no last day takes the operator date, and Fraud Detection with no account takes the whole night's list. Each folder's `workflow.yaml` says what message the work step builds then, and one test sends exactly that message. What the platform puts into the message for an empty field is not known: check it on the first run, and if it is not what the test sends, record it and stop for the person's decision.
 - **Post-incident Review starts by a call.** The operator has no arrival for a closed incident, so show the start by a call by hand.
+- **Contact Summary starts by a call too.** The operator's arrival `contact-ended` adds a new transcript with its case: use it to show a start by a call.
+- **A run of Billing & Revenue or Churn Prediction saves one draft for the whole run or list.** A run for a business segment, or for a run the system does not hold, saves nothing, and the result says so.
 - **One real start by a clock and one by an event.** Network Optimization by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One of the three event workflows by an arrival: point a subscription (`POST <operator>/admin/subscriptions`) at the workflow's webhook and send `POST <operator>/admin/simulate/trouble-ticket`. On a cluster the operator sends events only to a public `https` address, unless the host is listed in the operator's setting `OPERATOR_WEBHOOK_HOSTS`. Setting it means deploying the operator again, which puts its data back to the start: do it when no test is running.
 
 ## Step 6: record the result
@@ -148,6 +174,6 @@ Then update the tables on this page and in BUILD-PLAN.md, run the operator's tes
 
 - A person has not yet looked at the desks on a desktop screen and a phone screen.
 - No desk has been run against the agents on a cluster. Each was tested against a stand-in agent that returns the right answers.
-- The network operations desk has three of its four kinds of work. Fault joins it when its group is built.
+- The network operations desk has three of its four kinds of work. Fault joins it when its group is built. The revenue assurance desk has one of its two: Settlement statement joins with its group.
 - The desk engine cannot draw a few things the desks wanted. Each desk's README lists them. The engine was not changed.
 - For planned work that needs no notice, Planned Work Notification still proposes that the service manager check and send, because the design names two proposals only. If that reads badly on a cluster, the cure is a third proposal in the folder and in the [area file](spec/01-network-operations.md).
