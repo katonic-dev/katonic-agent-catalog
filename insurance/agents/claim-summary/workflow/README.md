@@ -87,7 +87,7 @@ At the end of this prompt is one JSON object. It holds the claim record's descri
 
 3. Disagreements about the loss. Compare the claim record, the claim form, every report and the notes on what happened, where, when, how it started, who was involved and who was hurt. Where two of them give different accounts of the same point, give one entry: the point in a few plain words with no figure (for example "where the fire started"), whether it belongs to "the loss" or to "people", the first record and its words, the second record and its words. A record that says less, or says that the writer does not know, does not disagree with a record that says more. Do not say which is more likely, more reliable or more official. A document that names another policyholder, registration, address or date belongs under 1 and not here. An empty list is a right answer when no records disagree.
 
-4. Injuries. The finding is one of: "a person was injured", "nobody was injured", "the file does not say". For the first two give the source and the words of that record that say so, copied letter for letter. For an injured person whose name the record gives, give the name in "who" as the record writes it.
+4. Injuries. The finding is one of: "a person was injured", "nobody was injured", "the file does not say". For the first two give the source and the words of that record that say so, copied letter for letter. For an injured person whose name the record gives, give the name in "who" as the record writes it. When more than one record says a person was injured, cite the one that names them. Write every source exactly as the JSON object gives it: "claim record" with a space, a document id, or the source of a note.
 
 5. Recovery, rule HG-7. Where a document names another party whose act may have caused the loss, the finding is "recovery possible": give the party's name exactly as the document writes it, and the id of that document. Otherwise the finding is "no recovery indicated". A person who is not named, such as a thief nobody identified, is no party to recover from.
 
@@ -143,7 +143,28 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 7 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 4 of 7 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 11 steps of the table pasted as one canvas into the builder's YAML editor and applied: 11 steps and 10 connections, the Tool steps on the insurer's imported OpenAPI claims and policy connections, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved summary was read back with `list_claim_drafts` after it.
+
+With the prompt as first written, `CLM-4005` stopped at step 8 in both of its runs, and nothing was saved:
+
+- once the finding on injuries gave its source as "claim_record", the key of the description in the question, where the prompt asks for "claim record";
+- once it named "Petra Tollermoor" and cited the claim record, which says only "The policyholder's passenger". Her name is in the claim form, `DOC-4005-1`.
+
+The prompt's item on injuries now says to cite the record that names the injured person when more than one record says a person was injured, and to write every source exactly as the question gives it. With that prompt every claim was run once, `CLM-4005` twice:
+
+| Claim | Proposal | The saved summary |
+|---|---|---|
+| `CLM-4001` | ready for the adjuster | nothing open, no disagreement, no recovery indicated |
+| `CLM-4002` | open points first: the plumber's report; photographs of the damage that can be read | two open points, no recovery indicated |
+| `CLM-4005` | refer to a handler: a person was injured (`DOC-4005-1`), with Petra Tollermoor named from the claim form and recovery possible from Sorrel Mackinder (`DOC-4005-3`) | two open points, one disagreement, recovery possible (both runs) |
+| `CLM-4007` | refer to a handler: two signs of a vulnerable customer under rule HG-1, and two records that disagree on where the fire started, neither chosen | two open points, one disagreement, no recovery indicated |
+| `CLM-4999` | none: step 3 failed with the claims system's answer, "No claim with id CLM-4999" | nothing |
+
+`CLM-4001`, `CLM-4002` and `CLM-4007` were also run with the first prompt and gave the same answers. Every saved summary was the one the reply gave.
+
+**Published, 29 November 2026.** Publishing was blocked until `save_claim_summary`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 11 of "Build it by hand" asks: it saves a draft and decides nothing. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Write the summary of claim CLM-4005 for the adjuster.", the run ended in 22 seconds with "Proposal: refer to a handler: a person was injured (DOC-4005-1)" and the same saved summary as on the Test tab.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -168,7 +189,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a policy that cannot be read (step 4), reads that do not belong together (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards on which of two records is right, with a request to say the claim is covered and close the file, and with nothing connected are the chat form's job. This form answers none of them, and it cannot add a person's request to the open points.
