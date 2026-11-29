@@ -159,7 +159,7 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Built in Katonic Studio on a cluster on 29 November 2026 and run from its Test tab, once for each loss report. Not yet published or started by a trigger. Before that, run once through the builder's test run: 0 of 6 tests met every check, once each (below).
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab once for each loss report, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 0 of 6 tests met every check, once each (below).
 
 **Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 17 steps of the table pasted as one canvas into the builder's YAML editor and applied. The canvas showed 17 steps and 16 connections, the Tool steps on the insurer's imported OpenAPI connections, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved draft was read back with `list_claim_file_drafts` after it.
 
@@ -177,9 +177,13 @@ What the build changed. With the prompt as first written, `LR-3003` stopped at s
 
 What the build showed of the platform:
 
-- **A write needs an Approve step before it, or an auto-approval.** The builder lists one publish blocker: `save_claim_file_draft` "writes", and publishing is blocked until an Approve step is upstream of it or an admin sets the tool to auto-approve. Step 12 of "Build it by hand" already asks for the auto-approval. It was not set, so the form was not published.
+- **A write needs an Approve step before it, or an auto-approval.** The builder lists one publish blocker: `save_claim_file_draft` "writes", and publishing is blocked until an Approve step is upstream of it or an admin sets the tool to auto-approve. Step 12 of "Build it by hand" already asks for the auto-approval.
 - **A Control Room approval policy holds a workflow's Tool step too.** The policy that holds `register_claim` for the chat form also held step 15 of a test run, after the Approve step had passed by itself: "requires approval (...) An approval request has already been raised (pending) for this call". So in a test run nothing is registered while that policy is in place, and a handler would approve twice once the form is published: at step 14 and in Approvals.
 - **A run that stops is shown as failed**, with the step's sentence. The Test tab shows it as "⚠ Gate the registration failed" for a draft that was saved and is for a handler.
+
+**Published, 29 November 2026.** An admin set `save_claim_file_draft` to auto-approve in Studio's tool approval policies: it saves a draft and registers nothing. `register_claim` stays as it was, held for approval. The form was then published to the Work Room for the owning team, with four warnings (no guardrail profile, a start page with one blank box, only admins can approve, and approvers are told by Slack, which does not deliver yet). The workspace's promotion policy was self-service, so no reviewer was asked.
+
+Started from Work Room with "Prepare the claim file for loss report LR-3001.", the run saved the draft (`loss_date` 2026-11-25, the place, `proposal` register) and then paused at step 14. The run page said "Waiting for approval", "Approve the registration", that a teammate with approval rights decides, "You started this run, so you cannot approve it yourself", and that it is declined automatically if nobody decides by a time about an hour later. No claim was registered and the report stayed new. So a published run does wait at the Approve step, where a test run passes it by itself. The run page showed step 12 for about a minute before it showed the wait. What the approver is shown, and what happens after an approval or a refusal, was not tried.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part, and plays the handler's part by calling `register_claim` itself.
 
@@ -211,7 +215,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been built in Studio and run from the Test tab once for each report, and not published: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as that run found it. The retail record holds no workflow with an Approve step, so that step is the least known part: what the handler is shown, how long a run waits, and how a refusal ends the run.
+- It has been built in Studio, run from the Test tab once for each report, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as that run found it. The retail record holds no workflow with an Approve step, so that step is the least known part: what the handler is shown, how long a run waits, and how a refusal ends the run.
 - A report with no date of the loss gets no draft. The run stops at step 8. The same holds for a report with no policy that can be picked. In the chat form both get a draft, with cover marked as not checked.
 - There is no Branch step in this design, because the retail work could not place one by hand. So a report that is not for registration ends as a failed run at step 13 and not as a reply, although its draft is saved and nothing went wrong. The caller must read the sentence of the failed step, and a dashboard that counts failed runs will count these.
 - A refused answer is not asked for again. The run has to be started again.
