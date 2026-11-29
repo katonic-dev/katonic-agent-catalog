@@ -49,7 +49,7 @@ The register is fixed here, and every system reads it. Groups 2 and 3 change non
 | PRC-229 | Dr Elodie Fenn | consultant | cardiology |
 | PRC-230 | Rafe Calder | patient flow manager | the hospital |
 
-**Patients.** Each cover runs from before 1 Jan 2026 to after 31 Dec 2027 unless the row says otherwise. "Self-pay" is a recorded choice to pay for themselves. Only the two flags shown are held; every other patient has none.
+**Patients.** Each cover runs from before 1 Jan 2026 to after 31 Dec 2027 unless the row says otherwise. "Self-pay" is a recorded choice to pay for themselves. Among PAT-1101 to PAT-1140 only the flags shown are held; groups 2 and 3 add flags on their own patients.
 
 | Id | Name | Date of birth | Cover | Practice | Contact preference | Flag and the register's reason |
 |---|---|---|---|---|---|---|

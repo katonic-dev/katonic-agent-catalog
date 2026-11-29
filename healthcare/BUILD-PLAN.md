@@ -8,7 +8,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 
 | | Done | Of |
 |---|---|---|
-| Design written ([spec](spec/00-organisation-and-rules.md)) | 3 files | 5 |
+| Design written ([spec](spec/00-organisation-and-rules.md)) | 5 files | 5 |
 | Systems of the invented organisation ([`demo-health/`](../demo-health/README.md)) | 0 | 5 |
 | Documents written from the data (`healthcare/library/guide/`) | 0 | 1 set |
 | Agent folders written (`healthcare/agents/`) | 0 | 12 |

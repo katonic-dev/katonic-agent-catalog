@@ -2,9 +2,9 @@
 
 A starter pack: twelve agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
-**Status: the design is being written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
 
-- To read the design, start at [spec/00-organisation-and-rules.md](spec/00-organisation-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
+- To read the design, start at [spec/00-organisation-and-rules.md](spec/00-organisation-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
 
@@ -31,11 +31,11 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | 6 | Claim Denial Review | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk | Specified. Not yet written |
 | 7 | Coding Query Review | Sets out where a coder's query to a clinician stands against the documents; it never suggests a code | Workflow, API | Revenue cycle desk | Specified. Not yet written |
 | 8 | Patient Bill Explanation | Explains a bill line by line against the claim response and drafts the letter; the billing team leader approves before it is sent | Workflow, event-triggered, with an approval | Revenue cycle desk | Specified. Not yet written |
-| | **Quality and compliance** | | | | |
-| 9 | Incident Report Review | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk | Planned |
-| 10 | Clinical Audit Sample Check | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk | Planned |
-| 11 | Credentialing and Privileges Check | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk | Planned |
-| 12 | Patient and Staff Guide Q&A | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat | Planned |
+| | **Quality and compliance** ([spec](spec/03-quality-and-compliance.md)) | | | | |
+| 9 | Incident Report Review | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk | Specified. Not yet written |
+| 10 | Clinical Audit Sample Check | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk | Specified. Not yet written |
+| 11 | Credentialing and Privileges Check | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk | Specified. Not yet written |
+| 12 | Patient and Staff Guide Q&A | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat | Specified. Not yet written |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 
@@ -43,9 +43,9 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Patient access and flow desk | Referral Triage, Waiting List Validation, Discharge Readiness Review, Capacity Huddle Summary | The referral coordinator and the grading clinician; the waiting list manager; the ward manager and the consultant; the site manager | Planned |
-| Revenue cycle desk | Prior Authorisation Check, Claim Denial Review, Coding Query Review, Patient Bill Explanation | The authorisation officer; the billing officer; the coding manager; the billing team leader | Planned |
-| Quality and compliance desk | Incident Report Review, Clinical Audit Sample Check, Credentialing and Privileges Check | The patient safety manager; the clinical audit lead; the medical staffing officer and the credentials committee | Planned |
+| Patient access and flow desk | Referral Triage, Waiting List Validation, Discharge Readiness Review, Capacity Huddle Summary | The referral coordinator and the grading clinician; the waiting list manager; the ward manager and the consultant; the site manager | Specified. Not yet built |
+| Revenue cycle desk | Prior Authorisation Check, Claim Denial Review, Coding Query Review, Patient Bill Explanation | The authorisation officer; the billing officer; the coding manager; the billing team leader | Specified. Not yet built |
+| Quality and compliance desk | Incident Report Review, Clinical Audit Sample Check, Credentialing and Privileges Check | The patient safety manager; the clinical audit lead; the medical staffing officer and the credentials committee | Specified. Not yet built |
 
 ## How an agent reaches the organisation's systems
 
