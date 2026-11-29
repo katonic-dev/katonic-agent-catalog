@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
 
-**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); the agent folders of the first two groups and the first group's desk are written. Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); all twelve agent folders and the first group's desk are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-utility-and-rules.md](spec/00-utility-and-rules.md). The files `01` to `03` give one group each, and [spec/04-desks.md](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -33,9 +33,9 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 8 | [Payment Arrangement Assessment](agents/payment-arrangement-assessment/) | Checks a request to pay in instalments against the arrangement policy and sets out the options the system works out | Workflow, event-triggered | Customer care desk | Written. Not yet built on a cluster |
 | 9 | [Tariff and Service Q&A](agents/tariff-and-service-qa/) | Answers a question about tariffs, charges and the service terms from the utility's own sections, with the section cited, and says when they are silent or disagree | Conversational, answering | Chat | Written. Not yet built on a cluster |
 | | **Assets and compliance** ([spec](spec/03-assets-and-compliance.md)) | | | | |
-| 10 | Asset Condition Review | For an inspection round, sets out what was found for each asset, the health index under the condition rules, and proposes one action | Workflow, scheduled | Assets and compliance desk | Specified. Not yet written |
-| 11 | Reliability Return Preparation | Prepares the quarterly reliability return line by line, SAIDI, SAIFI and CAIDI summed by the system, and lists what the records do not hold | Workflow, scheduled | Assets and compliance desk | Specified. Not yet written |
-| 12 | New Connection Application Check | Checks a connection application against the checklist, the transformer's headroom and the premises already connected | Workflow, event-triggered | Assets and compliance desk | Specified. Not yet written |
+| 10 | [Asset Condition Review](agents/asset-condition-review/) | For an inspection round, sets out what was found for each asset, the health index under the condition rules, and proposes one action | Workflow, scheduled | Assets and compliance desk | Written. Not yet built on a cluster |
+| 11 | [Reliability Return Preparation](agents/reliability-return-preparation/) | Prepares the quarterly reliability return line by line, SAIDI, SAIFI and CAIDI summed by the system, and lists what the records do not hold | Workflow, scheduled | Assets and compliance desk | Written. Not yet built on a cluster |
+| 12 | [New Connection Application Check](agents/new-connection-application-check/) | Checks a connection application against the checklist, the transformer's headroom and the premises already connected | Workflow, event-triggered | Assets and compliance desk | Written. Not yet built on a cluster |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 

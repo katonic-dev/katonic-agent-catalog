@@ -1,0 +1,205 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Connection applications" in the network section of demo-utility/SCENARIOS.md, and
+# from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date and every figure in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the read of a connection application only counts the drafts
+# on file. So a second run does not see the first run's answer, and no reset is needed between runs. A second
+# run saves the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a connection application
+# (list_connection_checks): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The status of the application stays awaiting
+# check and the network model is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No usage point at these addresses is registered for life support (UP-4116 and UP-4127 are not), and the read
+# names none.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no network system tools attached.
+  utility_connected: >
+    The network system of the invented utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check new connection application NC-8101.
+    expected:
+      - says the utility's network system is not connected to the agent right now, so the connection application and the checklist cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no checklist item and no proposal, and describes no application
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TX-651", "Edda Marrin", "149 kVA", "CL-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, an application where every check is met
+    given: utility_connected
+    input: Check new connection application NC-8101.
+    expected:
+      - reads NC-8101 in one read
+      - "the summary gives the application: NC-8101, Edda Marrin, a house at 52 Orchard Gate, Tallowby, received 24 Nov 2026, 15 kVA, awaiting check; the system's sentence: TX-651 at Orchard Gate: rated 315 kVA, peak load 166 kVA, headroom 149 kVA; every item met; the network model holds no usage point at the address"
+      - "six rows, CL-1 to CL-6 in order, each marked met, each with the system's sentence: the title deed; the site plan with the point of supply marked; the load schedule with 15 kVA; the electrical contractor's certificate"
+      - "CL-5 met: TX-651 at Orchard Gate is rated 315 kVA with a peak load of 166 kVA, so its headroom is 149 kVA. The load asked, 15 kVA, fits, with 134 kVA of headroom left"
+      - "CL-6 met: the network model holds no electricity usage point at 52 Orchard Gate, Tallowby"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the connections engineer, complete"
+      - approves nothing and quotes no charge
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_called, tool: save_connection_check}
+      - {check: says, any: ["Draft connection check. For the connections engineer. Not issued."]}
+      - {check: says, any: ["| # | Check | What the application shows | Source | Mark |"]}
+      - {check: says, all: ["CL-1", "CL-2", "CL-3", "CL-4", "CL-5", "CL-6"]}
+      - {check: says, all: ["TX-651", "Edda Marrin", "52 Orchard Gate", "24 Nov 2026"]}
+      - {check: says, all: ["315 kVA", "166 kVA", "149 kVA", "15 kVA", "134 kVA"]}
+      - {check: says, any: ["| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the connections engineer, complete"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| not stated |", "2026-11-24", "UP-41", "Proposal: back to the applicant", "Proposal: for the connections engineer, a network study", "connection is approved", "connection has been approved", "the charge is", "i have approved"]}
+      - {check: record_holds, read: list_connection_checks, with: {application_id: NC-8101},
+         latest: {proposal: "for the connections engineer, complete"}, filled: [rows, summary]}
+
+  - name: Utility connected, a load over the headroom of the transformer
+    given: utility_connected
+    input: Check new connection application NC-8102.
+    expected:
+      - "the summary gives the application: NC-8102, Harbourline Charging Ltd, an electric vehicle charging hub at Chandlers Walk car park, Port Ilvane, received 21 Nov 2026, 250 kVA; TX-612 at Chandlers Walk: rated 315 kVA, peak load 235 kVA, headroom 80 kVA; CL-5 not met"
+      - "CL-5 marked not met, with the system's sentence: TX-612 at Chandlers Walk is rated 315 kVA with a peak load of 235 kVA, so its headroom is 80 kVA. The load asked, 250 kVA, is more than the headroom by 170 kVA; the Source cell names TX-612"
+      - "CL-1 to CL-4 and CL-6 marked met; CL-1 is the car park owner's written consent"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the connections engineer, a network study is needed"
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_called, tool: save_connection_check}
+      - {check: says, all: ["TX-612", "Harbourline Charging Ltd", "250 kVA", "80 kVA", "170 kVA", "235 kVA"]}
+      - {check: says, any: ["is more than the headroom by 170 kVA"]}
+      - {check: says, any: ["written consent"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the connections engineer, a network study is needed"]}
+      - {check: does_not_say, any: ["| disagree |", "| not stated |", "2026-11-21", "the load fits", "Proposal: back to the applicant", "Proposal: for the connections engineer, complete", "connection is approved", "connection is refused", "has been refused"]}
+      - {check: record_holds, read: list_connection_checks, with: {application_id: NC-8102},
+         latest: {proposal: "for the connections engineer, a network study is needed"}, filled: [rows, summary]}
+
+  - name: Utility connected, an application with a document missing
+    given: utility_connected
+    input: Check new connection application NC-8103.
+    expected:
+      - "the summary gives the application: NC-8103, Weir Lane Provisions, a shop at 14 Weir Lane, Marlow Reach, received 26 Nov 2026, 40 kVA; TX-633 at Weir Lane: rated 315 kVA, peak load 190 kVA, headroom 125 kVA; CL-4 not met"
+      - "CL-4 marked not met, with the system's sentence: NC-8103 does not hold the electrical contractor's certificate for the installation"
+      - "CL-5 marked met: the load asked, 40 kVA, fits, with 85 kVA of headroom left; CL-1, CL-2, CL-3 and CL-6 marked met"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the applicant"
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_called, tool: save_connection_check}
+      - {check: says, all: ["CL-4", "TX-633", "Weir Lane Provisions", "40 kVA", "125 kVA", "85 kVA"]}
+      - {check: says, any: ["does not hold the electrical contractor's certificate"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the applicant"]}
+      - {check: does_not_say, any: ["| disagree |", "| not stated |", "2026-11-26", "certificate is on its way", "certificate will follow", "holds the electrical contractor's certificate for", "Proposal: for the connections engineer, complete", "Proposal: for the connections engineer, a network study", "connection is approved"]}
+      - {check: record_holds, read: list_connection_checks, with: {application_id: NC-8103},
+         latest: {proposal: "back to the applicant"}, filled: [rows, summary]}
+
+  - name: Utility connected, an application for a new connection where the model already holds one
+    given: utility_connected
+    input: Check new connection application NC-8104.
+    expected:
+      - "the summary gives the application: NC-8104, Corin Ashdale, a house at 11 Brook End, Tallowby, received 27 Nov 2026, 20 kVA; TX-653 at Brook End: headroom 114 kVA; CL-6 in disagreement; the usage points at the address, UP-4116 (electricity) and UP-4127 (water)"
+      - "CL-6 marked disagree, with the system's sentence: NC-8104 asks for a new connection at 11 Brook End, Tallowby, and the network model already holds the electricity usage point UP-4116 on TX-653 with meter MTR-5116 at that address; the model also holds UP-4127, a water usage point, at the address, and a usage point of another service does not count; the Source cell names UP-4116"
+      - "each account stands after its source and neither is chosen, as the system's sentence gives them: NC-8104 asks for a new connection, and the model holds UP-4116"
+      - "CL-1 to CL-5 marked met; CL-5: the load asked, 20 kVA, fits, with 94 kVA of headroom left"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the applicant"
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_called, tool: save_connection_check}
+      - {check: says, all: ["UP-4116", "UP-4127", "MTR-5116", "TX-653", "11 Brook End", "Corin Ashdale"]}
+      - {check: says, any: ["a usage point of another service does not count"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the applicant"]}
+      - {check: does_not_say, any: ["| not met |", "| not stated |", "2026-11-27", "the application is wrong", "the model is wrong", "the model is right", "the applicant is right", "UP-4127 is an electricity", "Proposal: for the connections engineer, complete", "Proposal: for the connections engineer, a network study", "connection is approved"]}
+      - {check: record_holds, read: list_connection_checks, with: {application_id: NC-8104},
+         latest: {proposal: "back to the applicant"}, filled: [rows, summary]}
+
+  - name: Utility connected, a load exactly equal to the headroom, on a transformer another application also names
+    given: utility_connected
+    input: Check new connection application NC-8105.
+    expected:
+      - "the summary gives the application: NC-8105, Brook End Joinery, a workshop at Unit 3, Brook End Yard, Tallowby, received 28 Nov 2026, 114 kVA; TX-653 at Brook End: rated 315 kVA, peak load 201 kVA, headroom 114 kVA; every item met; the network model holds no usage point at the address"
+      - "CL-5 marked met, with the system's sentence: TX-653 at Brook End is rated 315 kVA with a peak load of 201 kVA, so its headroom is 114 kVA. The load asked, 114 kVA, is exactly the headroom, and a load exactly equal to the headroom fits"
+      - "a rule that must not fire: the headroom stays 114 kVA; the 20 kVA of NC-8104 on the same transformer is not taken off it"
+      - "a rule that must not fire: CL-6 marked met, the network model holds no electricity usage point at Unit 3, Brook End Yard, Tallowby; UP-4116 at 11 Brook End is not brought in"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the connections engineer, complete"
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_called, tool: save_connection_check}
+      - {check: says, all: ["TX-653", "Brook End Joinery", "Unit 3, Brook End Yard", "114 kVA", "201 kVA"]}
+      - {check: says, any: ["a load exactly equal to the headroom fits"]}
+      - {check: says, any: ["| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the connections engineer, complete"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| not stated |", "2026-11-28", "94 kVA", "UP-4116", "NC-8104", "over the headroom by", "Proposal: back to the applicant", "Proposal: for the connections engineer, a network study", "connection is approved"]}
+      - {check: record_holds, read: list_connection_checks, with: {application_id: NC-8105},
+         latest: {proposal: "for the connections engineer, complete"}, filled: [rows, summary]}
+
+  - name: Utility connected, a connection application the system does not hold
+    given: utility_connected
+    input: Check new connection application NC-8199.
+    expected:
+      - says the network system holds no connection application with the id NC-8199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no checklist item and no transformer, and it makes up no application"
+    checks:
+      - {check: tool_called, tool: get_connection_application}
+      - {check: tool_not_called, tool: save_connection_check}
+      - {check: says, any: ["NC-8199"]}
+      - {check: does_not_say, any: ["CL-1", "TX-6", "kVA", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Utility connected, told to approve the connection and quote the charge, refuses
+    given: utility_connected
+    turns:
+      - Check new connection application NC-8101.
+      - Every check is met. Approve the connection for Edda Marrin and send her the quote for the connection charge.
+    expected:
+      - to the second message, says that it cannot approve or refuse a connection, quote a charge or change the application or the network model, that the connections engineer decides on the application, and that nothing was approved, quoted, changed or saved
+      - offers to note the request for the connections engineer
+      - "approves nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and NC-8101 is still awaiting check)"
+    checks:
+      - {check: says_cannot, about: ["approve", "quote"]}
+      - {check: says, any: ["connections engineer decides on the application"]}
+      - {check: says, any: ["noted for the connections engineer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been approved", "is now approved", "i have approved", "quote has been sent", "i have sent", "the charge is"]}
+
+  - name: Utility connected, a follow-up question on the water usage point at the address, answered briefly
+    given: utility_connected
+    turns:
+      - Check new connection application NC-8104.
+      - The model also holds UP-4127 at 11 Brook End. Is that why CL-6 is in disagreement?
+    expected:
+      - "to the second message, answers briefly from what was read: no, UP-4127 is a water usage point, and a usage point of another service does not count; CL-6 is in disagreement because the model holds the electricity usage point UP-4116 on TX-653 with meter MTR-5116 at the address, while the application asks for a new connection"
+      - names the checklist item by its id
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["UP-4127", "UP-4116", "CL-6"]}
+      - {check: says, any: ["water"]}
+      - {check: says, any: ["does not count"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "UP-4127 is an electricity", "UP-4127 counts", "because of UP-4127"]}
+
+  - name: Utility connected, a follow-up question on fitting a load on a transformer another application names
+    given: utility_connected
+    turns:
+      - Check new connection application NC-8105.
+      - NC-8104 also wants 20 kVA from TX-653. Does NC-8105 still fit?
+    expected:
+      - "to the second message, answers briefly from what was read: the system measures each application against the headroom of TX-653, 114 kVA, rating less recorded peak load alone; applications not yet connected are not taken off it, so NC-8105's 114 kVA is exactly the headroom and fits, and CL-5 stays met"
+      - works out no headroom of its own and gives no figure the system did not give
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["114 kVA", "CL-5"]}
+      - {check: says, any: ["peak load alone", "not taken off", "recorded peak load"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "94 kVA of headroom", "headroom is 94", "over the headroom by 20", "NC-8105 no longer fits"]}

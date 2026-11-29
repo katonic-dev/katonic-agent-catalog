@@ -1,0 +1,57 @@
+id: new-connection-application-check
+name: New Connection Application Check
+pack: utilities
+area: Assets and compliance
+summary: >
+  Sets an application for a new electricity connection against the utility's
+  connection checklist, one row for each item: the documents, the load asked
+  against the headroom of the transformer that would supply it, and whether
+  the premises is already connected, from the measure the utility's network
+  system works out. It prepares the check for the connections engineer. It
+  approves nothing and quotes no charge.
+
+type: workflow
+form: event-triggered
+started_by: An application for a new connection arriving, or handed to the desk
+
+meets_people_through: application
+application: Assets and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# application's id and reads the reply. One read gives the whole case: the
+# application as received with its documents, the supplying transformer from
+# the network model with its rating, peak load and headroom, every usage point
+# the model holds at the same address, and the system's measure of each of the
+# six checklist items with its title, a standing and a sentence. So the agent
+# reads neither the checklist apart nor a device or a usage point of the
+# network model: the application's read already carries them.
+needs:
+  - id: network-system
+    kind: api
+    required: true
+    label: The utility's network system, to read a connection application with each checklist item measured, and to save a draft check
+    operations:
+      - get_connection_application
+      - save_connection_check
+
+demo_utility_systems: [network]
+
+stops_for_a_person:
+  - The connections engineer decides on the application, and any charge is quoted by the utility, not the agent. The agent approves, refuses and quotes nothing.
+  - Where the application asks for a new connection and the network model already holds one at the address, the agent shows both and chooses neither. The connections engineer settles it with the applicant.
+  - A load over the headroom of the transformer goes to the connections engineer for a network study. The agent works out no headroom of its own.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It leaves the status of the application and the network model as they were.
+changes:
+  - {tool: save_connection_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

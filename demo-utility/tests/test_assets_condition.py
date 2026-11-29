@@ -147,7 +147,9 @@ def test_gov_902_not_inspected_and_47_days_overdue(client):
     i = m["inspection"]
     assert i["inspected_in_the_round"] is False and i["overdue"] is True and i["days_overdue"] == 47
     assert i["due_on"] == d_ago(TODAY_D, 47)
-    assert "Its inspection was due on 14 Oct 2026, 47 days before the utility date, so it is overdue by 47 days." in i["sentence"]
+    assert i["sentence"] == ("GOV-902 was not inspected in INS-311. The governor kiosk at Beacon Hill could not be opened on "
+                             "18 Nov 2026, because the lock had been changed and no key was held. Its inspection was due on "
+                             "14 Oct 2026, 47 days before the utility date, so it is overdue by 47 days.")
     assert m["findings_from"] == "the last inspection, on 14 Oct 2025" and m["health_index"] == 2
 
 

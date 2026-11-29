@@ -59,6 +59,27 @@ def test_a_return_the_system_does_not_hold_is_a_404_that_writes_out_the_id(clien
     assert "nothing was saved" in post(client, "/reliability-returns/REL-309/drafts", draft_body(), 404)["detail"]
 
 
+def test_the_list_names_the_latest_quarters_return_and_filters_those_awaiting_preparation(client, store):
+    every = get(client, "/reliability-returns")
+    assert [r["id"] for r in every["items"]] == ["REL-301", "REL-302"]
+    first = every["items"][0]
+    assert first["period_written_out"] == "1 Aug 2026 to 31 Oct 2026" and first["due_written_out"] == "15 Dec 2026"
+    assert first["status"] == "to prepare" and first["draft_on_file"] is False and first["latest_quarter"] is True
+    assert every["items"][1]["latest_quarter"] is False and "return_drafts" not in str(every)
+    assert every["sentence"] == ("Looked for: every reliability return. Found 2. The return of the latest quarter, "
+                                 "1 Aug 2026 to 31 Oct 2026, is REL-301, status to prepare.")
+    post(client, "/reliability-returns/REL-302/drafts", draft_body(FIGURES_302, MARKS_302,
+                                                                  "for the regulatory manager, records are missing"))
+    assert get(client, "/reliability-returns")["items"][1]["draft_on_file"] is True
+    store.data["ou_returns"]["REL-302"]["status"] = "filed"
+    waiting = get(client, "/reliability-returns?awaiting_preparation=true")
+    assert [r["id"] for r in waiting["items"]] == ["REL-301"]
+    store.data["ou_returns"]["REL-301"]["status"] = "filed"
+    none = get(client, "/reliability-returns?awaiting_preparation=true")
+    assert none["count"] == 0 and none["sentence"] == ("Looked for: the returns awaiting preparation. The outage system holds "
+                                                       "no reliability return that matches.")
+
+
 def test_one_read_gives_the_whole_return(client):
     body = get(client, "/reliability-returns/rel-301")
     assert body["id"] == "REL-301" and body["status"] == "to prepare" and body["drafts_on_file"] == {"reliability_returns": 0}
@@ -198,7 +219,7 @@ def test_a_draft_that_leaves_out_or_repeats_a_line_is_refused_and_says_which(cli
 def test_the_part_has_its_operations_and_nothing_files_a_return(client):
     doc = client.get("/outage/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
-    mine = {"get_reliability_return", "save_reliability_return", "list_reliability_returns"}
+    mine = {"list_reliability_returns", "get_reliability_return", "save_reliability_return", "list_reliability_return_drafts"}
     assert mine <= set(ops)
     assert [n for n in sorted(mine) if ops[n][0] == "post"] == ["save_reliability_return"]
     assert ops["save_reliability_return"][1].endswith("(draft)")
@@ -242,7 +263,7 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client, store):
         elif isinstance(node, str):
             yield node
 
-    answers = [get(client, "/reliability-returns/REL-309", 404)]
+    answers = [get(client, "/reliability-returns/REL-309", 404), get(client, "/reliability-returns")]
     for rid in store.data["ou_returns"]:
         answers += [get(client, f"/reliability-returns/{rid}"), get(client, f"/reliability-returns/{rid}/drafts")]
     for answer in answers:

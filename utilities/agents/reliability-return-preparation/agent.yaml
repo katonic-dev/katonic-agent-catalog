@@ -1,0 +1,63 @@
+id: reliability-return-preparation
+name: Reliability Return Preparation
+pack: utilities
+area: Assets and compliance
+summary: >
+  Prepares the quarterly reliability return to the regulator from the outage
+  records, line by line in the regulator's format. Every figure, SAIDI, SAIFI
+  and CAIDI included, is the sum the utility's outage system works out; the
+  return says which interruptions are left out of the indices and why, and
+  what the records do not hold. It prepares the return for the regulatory
+  manager. It files nothing and signs nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock at the start of each quarter, or the regulatory manager
+
+meets_people_through: application
+application: Assets and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# return's id and reads the reply. One read gives the whole return: the period
+# and the due date, the customers served from the network model, every
+# electricity interruption of the quarter from the outages and the
+# interruption records with its standing and a sentence, the water and gas
+# outages kept apart, the sums and the three indices, each of the 12 lines of
+# the regulator's format with its figure, source, standing and sentence, the
+# records missing and the format itself. So the agent holds no operation of
+# the network system: the read already counts the customers served and every
+# interruption. It holds the list of returns for one case only: a run started
+# by the clock names no return, and the agent then finds the return of the
+# latest quarter that awaits preparation.
+needs:
+  - id: outage-system
+    kind: api
+    required: true
+    label: The utility's outage system, to read a reliability return with every line worked out, to list the returns, and to save a draft of the return
+    operations:
+      - get_reliability_return
+      - list_reliability_returns
+      - save_reliability_return
+
+demo_utility_systems: [outage]
+
+stops_for_a_person:
+  - The regulatory manager checks the return, signs it and files it with the regulator. The agent files nothing and signs nothing.
+  - Where an interruption cannot be counted, the agent lists it as missing with the system's sentence and fills in nothing. The regulatory manager settles the record.
+  - Every figure is the system's sum. The agent works out no index again and moves no interruption from one standing to another.
+
+# Saving a draft of the return keeps it with its author, a time and a version
+# number. It files nothing and leaves the status of the return and every
+# outage as they were.
+changes:
+  - {tool: save_reliability_return, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

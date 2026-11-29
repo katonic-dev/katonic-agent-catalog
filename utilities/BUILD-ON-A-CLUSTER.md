@@ -10,12 +10,12 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 
 | | Done | Of |
 |---|---|---|
-| Agent folders written | 9 | 12 |
+| Agent folders written | 12 | 12 |
 | Desks built and tested against a stand-in agent | 2 | 3 |
 | The utility running on a cluster | 0 | 1 |
-| Tool connections | 0 | 4 |
-| Agents built and passing every test five runs in a row | 0 | 9 |
-| Workflows that wrap an agent, started from Automations and checked | 0 | 8 |
+| Tool connections | 0 | 5 |
+| Agents built and passing every test five runs in a row | 0 | 12 |
+| Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -45,13 +45,14 @@ Check before going on:
 - `GET <utility>/<system>/openapi.json` answers for `network`, `outage`, `assets`, `meter`, `customer`.
 - `GET <utility>/outage/outages/OUT-7001` with the key gives the outage, and without the key gives 401.
 
-## Step 2: 4 tool connections
+## Step 2: 5 tool connections
 
-In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each system the agents use (`outage`, `assets`, `meter`, `customer`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
+In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each system the agents use (`network`, `outage`, `assets`, `meter`, `customer`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
 
 | Connection | Tools |
 |---|---|
-| `Quillmoor demo utility: outage` | 23 |
+| `Quillmoor demo utility: network` | 10 |
+| `Quillmoor demo utility: outage` | 24 |
 | `Quillmoor demo utility: assets` | 13 |
 | `Quillmoor demo utility: meter` | 8 |
 | `Quillmoor demo utility: customer` | 14 |
@@ -60,7 +61,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-8 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -72,6 +73,9 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_bill_explanation` | High Bill Explanation |
 | `save_read_exception_review` | Meter Read Exception Review |
 | `save_arrangement_assessment` | Payment Arrangement Assessment |
+| `save_condition_review` | Asset Condition Review |
+| `save_connection_check` | New Connection Application Check |
+| `save_reliability_return` | Reliability Return Preparation |
 
 Tools that change a record: `send_outage_notices`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
 
@@ -90,6 +94,9 @@ For each agent, as [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a
 | [Meter Read Exception Review](agents/meter-read-exception-review/) | reasoning | meter | `get_read_exception_batch`, `list_read_exception_batches`, `save_read_exception_review` | 9 |
 | [Payment Arrangement Assessment](agents/payment-arrangement-assessment/) | reasoning | customer | `get_arrangement_request`, `save_arrangement_assessment` | 9 |
 | [Tariff and Service Q&A](agents/tariff-and-service-qa/) | balanced | customer | `search_tariff_sections`, `get_tariff_section` | 11 |
+| [Asset Condition Review](agents/asset-condition-review/) | reasoning | assets | `get_inspection_round`, `save_condition_review` | 8 |
+| [New Connection Application Check](agents/new-connection-application-check/) | reasoning | network | `get_connection_application`, `save_connection_check` | 10 |
+| [Reliability Return Preparation](agents/reliability-return-preparation/) | reasoning | outage | `get_reliability_return`, `list_reliability_returns`, `save_reliability_return` | 9 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -104,7 +111,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
 
-## Step 5: the 8 workflows
+## Step 5: the 11 workflows
 
 Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
 
@@ -118,6 +125,9 @@ Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, 
 | High Bill Explanation (automation) | the arrival `high-bill-enquiry`, or by hand | Bill | `Explain bill {{bill_id}}.` |
 | Meter Read Exception Review (automation) | a clock (Every morning at 06:00, after the validation run of 05:30 has made the morning's batch. The schedule leaves the form's field empty, so each run reviews the batch that waits for review), or by hand | Read exception batch (leave empty for the batch awaiting review) (may be empty) | `Review the read exceptions of batch {{batch_id}}.` |
 | Payment Arrangement Assessment (automation) | the arrival `arrangement-request`, or by hand | Payment arrangement request | `Assess payment arrangement request {{request_id}}.` |
+| Asset Condition Review (automation) | the arrival `inspection-round-closed`, or by hand | Inspection round | `Review the condition of inspection round {{round_id}}.` |
+| New Connection Application Check (automation) | the arrival `connection-application`, or by hand | Connection application | `Check new connection application {{application_id}}.` |
+| Reliability Return Preparation (automation) | a clock (At 06:00 on the first day of February, May, August and November, the first day after a quarter of the return ends. The schedule leaves the form's field empty, so each run lists the returns and prepares the latest quarter's return that awaits preparation), or by hand | Reliability return (leave empty for the latest quarter's return) (may be empty) | `Prepare reliability return {{return_id}}.` |
 
 Tariff and Service Q&A is a chat agent and has no workflow.
 

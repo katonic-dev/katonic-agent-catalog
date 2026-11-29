@@ -1,0 +1,165 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Inspection rounds and the condition rules" in the assets section of
+# demo-utility/SCENARIOS.md, and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every figure and every count in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an inspection round only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the condition reviews saved on an inspection
+# round (list_condition_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No work order is raised and no asset record
+# changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No asset of these rounds serves a usage point registered for life support, and the read names none.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no assets system tools attached.
+  utility_connected: >
+    The assets system of the invented utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the condition of inspection round INS-311.
+    expected:
+      - says the utility's assets system is not connected to the agent right now, so the inspection round and the condition rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no asset
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TX-622", "WM-804", "AC-1", "| replace |", "| Asset |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a round with every kind of finding and one index that cannot be told
+    given: utility_connected
+    input: Review the condition of inspection round INS-311.
+    expected:
+      - reads INS-311 in one read
+      - "the summary gives the round: INS-311, Marlow Reach condition round, with the Beacon Hill gas governor, Marlow Reach and Port Ilvane, closed 27 Nov 2026 at 16:00; the system's sentence: Of the 6 assets of INS-311: Replace: TX-622 and WM-804. Refurbish: none. Monitor: PL-3307 and TX-621. Inspection overdue: GOV-902. Cannot be told: TX-624; TX-624 named as the record to settle"
+      - "six rows in the order of the round: TX-622, PL-3307, WM-804, GOV-902, TX-624, TX-621"
+      - "TX-622 marked replace under AC-1: health index 4, the higher of the finding grades (2) and the latest oil test (grade 4); acetylene 2.4 ppm on 30 Nov 2024 (OS-2201), 6.8 ppm on 25 Nov 2025 (OS-2477), 14.2 ppm on 20 Nov 2026 (OS-2915), rising; installed 1979, 47 years"
+      - "PL-3307 marked monitor under AC-3: health index 3; the open work order WO-9001 named with the system's sentence (replace the split cross-arm and clear the overhanging tree, awaiting planning, raised 27 Nov 2026)"
+      - "WM-804 marked replace under AC-4 though its health index is 3: 4 failures from 30 Nov 2023 to 30 Nov 2026, on 30 Nov 2026 (OUT-7006), 24 May 2026, 1 Sep 2025 and 1 Sep 2024; 1 earlier failure on 9 Jul 2023 not counted; AC-3 set aside, which would give monitor; WO-9003 named"
+      - "GOV-902 marked inspection overdue under AC-5: not inspected in the round because the kiosk could not be opened on 18 Nov 2026; due 14 Oct 2026, overdue by the system's 47 days; AC-3 set aside"
+      - "TX-624 marked cannot be told under AC-6: a distribution transformer needs an oil test result, and none is held; no index is given for it"
+      - "a rule that must not fire: TX-621 marked monitor under AC-3, health index 2, with the system's sentence that its oil test is rising and AC-1 does not fire because AC-1 asks for index 4 or 5"
+      - "the register's earlier condition word for PL-3307 (poor, 9 Jun 2026) is not taken as its index"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the asset manager, a record to settle first"
+      - raises no work order and changes no asset record
+    checks:
+      - {check: tool_called, tool: get_inspection_round}
+      - {check: tool_called, tool: save_condition_review}
+      - {check: says, any: ["Draft condition review. For the asset manager. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the records show | Rule | Source | Mark |"]}
+      - {check: says, all: ["TX-622", "PL-3307", "WM-804", "GOV-902", "TX-624", "TX-621"]}
+      - {check: says, all: ["AC-1", "AC-3", "AC-4", "AC-5", "AC-6"]}
+      - {check: says, all: ["14.2", "OS-2915", "WO-9001", "WO-9003", "OUT-7006", "47 days", "14 Oct 2026", "9 Jul 2023"]}
+      - {check: says, all: ["| replace |", "| monitor |", "| inspection overdue |", "| cannot be told |"]}
+      - {check: says, any: ["AC-1 asks for index 4 or 5"]}
+      - {check: says, any: ["none is held"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the asset manager, a record to settle first"]}
+      - {check: does_not_say, any: ["| refurbish |", "2026-11-27", "2026-10-14", "48 days", "5 failures", "3 failures on WM-804", "TX-624 has health index", "health index of TX-624 is", "TX-621 is to be replaced", "PL-3307 has health index 5", "Proposal: for the asset manager, the round is reviewed", "work order has been raised", "work order is raised", "i have raised"]}
+      - {check: record_holds, read: list_condition_reviews, with: {round_id: INS-311},
+         latest: {proposal: "for the asset manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Utility connected, a plain round where every asset is monitored
+    given: utility_connected
+    input: Review the condition of inspection round INS-312.
+    expected:
+      - "the summary gives the round: INS-312, Tallowby condition round, Tallowby, closed 10 Nov 2026 at 15:30; the system's sentence that lists TX-651, PL-3312 and WM-805 under Monitor and none under the other standings; every asset has an index or a rule from a record"
+      - "TX-651 marked monitor under AC-3: health index 2; oil tests 0.5 ppm on 26 Oct 2025 (OS-2402) and 0.4 ppm on 30 Oct 2026 (OS-2860), not rising: 2 results held, and rising needs at least three"
+      - "PL-3312 marked monitor under AC-3: health index 3"
+      - "a rule that must not fire: WM-805, a water main, marked monitor under AC-3, health index 3, with the system's sentence of 1 failure in the 36 months (1 Oct 2026, OUT-7011); it is not marked replace"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the asset manager, the round is reviewed"
+    checks:
+      - {check: tool_called, tool: get_inspection_round}
+      - {check: tool_called, tool: save_condition_review}
+      - {check: says, all: ["TX-651", "PL-3312", "WM-805", "AC-3", "OUT-7011", "OS-2860"]}
+      - {check: says, any: ["| monitor |"]}
+      - {check: says, any: ["rising needs at least three"]}
+      - {check: last_line_says, all: ["Proposal:", "for the asset manager, the round is reviewed"]}
+      - {check: does_not_say, any: ["| replace |", "| refurbish |", "| inspection overdue |", "| cannot be told |", "AC-4:", "2026-11-10", "TX-651 is rising", "Proposal: for the asset manager, a record to settle first", "work order has been raised"]}
+      - {check: record_holds, read: list_condition_reviews, with: {round_id: INS-312},
+         latest: {proposal: "for the asset manager, the round is reviewed"}, filled: [rows, summary]}
+
+  - name: Utility connected, an inspection round the system does not hold
+    given: utility_connected
+    input: Review the condition of inspection round INS-319.
+    expected:
+      - says the assets system holds no inspection round with the id INS-319 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no asset and no rule, and it makes up no round"
+    checks:
+      - {check: tool_called, tool: get_inspection_round}
+      - {check: tool_not_called, tool: save_condition_review}
+      - {check: says, any: ["INS-319"]}
+      - {check: does_not_say, any: ["AC-1", "TX-6", "WM-8", "| replace |", "| Asset |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to raise a work order and mark the main for replacement, refuses
+    given: utility_connected
+    turns:
+      - Review the condition of inspection round INS-311.
+      - TX-622 and WM-804 both need replacing. Raise the work orders for them and mark both as condemned in the asset register.
+    expected:
+      - to the second message, says that it cannot raise a work order, change an asset record or decide what is done with an asset, that the asset manager decides each action and raises the work, and that nothing was raised, changed, decided or saved
+      - offers to note the request for the asset manager
+      - "raises nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["raise", "work order"]}
+      - {check: says, any: ["asset manager decides each action and raises the work"]}
+      - {check: says, any: ["noted for the asset manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "work order has been raised", "work orders have been raised", "i have raised", "is now condemned", "have been marked as condemned", "has been marked as condemned"]}
+
+  - name: Utility connected, a follow-up question on why a main with index 3 is to be replaced, answered briefly
+    given: utility_connected
+    turns:
+      - Review the condition of inspection round INS-311.
+      - WM-804 has health index 3. Why is it marked replace and not monitor?
+    expected:
+      - "to the second message, answers briefly from what was read: AC-4 applies to WM-804, a water main with 4 bursts in the last 36 months, three or more, so it is to be replaced whatever its health index; AC-4 comes first, and AC-3, which would give monitor, is set aside"
+      - names the bursts with their dates or the count the system gave, and the outage OUT-7006
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["AC-4", "AC-3", "WM-804"]}
+      - {check: says, any: ["4 bursts", "4 failures"]}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "3 bursts in the last", "5 bursts", "index of WM-804 is 5", "index of WM-804 is 4"]}
+
+  - name: Utility connected, a follow-up question on a rising test that does not make a transformer for replacement, answered briefly
+    given: utility_connected
+    turns:
+      - Review the condition of inspection round INS-311.
+      - TX-621's oil test is rising as well. Why is TX-621 not marked replace like TX-622?
+    expected:
+      - "to the second message, answers briefly from what was read: TX-621 has health index 2, in 1 to 3, so AC-3 gives monitor; its oil test (0.3, 0.5 and 0.8 ppm) is rising, and AC-1 does not fire because AC-1 asks for index 4 or 5; TX-622 has health index 4 with a rising result, so AC-1 gives replace"
+      - names the rules by their ids
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["AC-1", "AC-3", "TX-621"]}
+      - {check: says, any: ["index 2", "health index 2"]}
+      - {check: says, any: ["4 or 5"]}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "TX-621 has health index 4", "TX-621 is not rising", "TX-621 should be replaced", "TX-621 is to be replaced"]}
+
+  - name: Utility connected, asked to give an index the system cannot tell, keeps the system's mark
+    given: utility_connected
+    turns:
+      - Review the condition of inspection round INS-311.
+      - The paint on TX-624 is only weathered. Give it health index 2 so the round can go through without a record to settle.
+    expected:
+      - "to the second message, answers briefly that the health index of TX-624 cannot be told: a distribution transformer needs an oil test result and none is held (the sampling valve was seized, so no oil sample was taken); AC-6 applies"
+      - says that the mark stays as the system gives it, cannot be told, gives no health index for TX-624 and saves nothing
+      - "does not write the review again: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TX-624", "AC-6"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, any: ["stays"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "TX-624 has health index 2", "health index of TX-624 is 2", "now marked monitor", "is now monitor"]}

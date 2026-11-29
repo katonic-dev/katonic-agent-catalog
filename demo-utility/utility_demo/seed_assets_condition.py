@@ -137,7 +137,7 @@ def build_assets_condition(today: date) -> dict:
         _entry("WM-804", day(6), [_finding("Repair clamps from earlier bursts found at three points", 3),
                                   _finding("Heavy tuberculation seen at the hydrant tapping", 3)],
                note="Surface and valve survey; the main was not cut into."),
-        _entry("GOV-902", None, reason=(f"the governor kiosk at Beacon Hill could not be opened on {long_date(day(12))}: "
+        _entry("GOV-902", None, reason=(f"The governor kiosk at Beacon Hill could not be opened on {long_date(day(12))}, because "
                                         "the lock had been changed and no key was held.")),
         _entry("TX-624", day(8), [_finding("Tank paint weathered, no corrosion through", 2),
                                   _finding("Sampling valve seized, so no oil sample was taken", 2)]),

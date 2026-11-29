@@ -112,6 +112,7 @@ def test_nc_8104_the_model_already_holds_up_4116_at_the_address(client):
     _, added = application(client, "NC-8104")
     assert added["standing_by_item"] == {**{i: "met" for i in ITEMS}, "CL-6": "disagree"}
     assert [u["id"] for u in added["usage_points_at_the_address"]] == ["UP-4116", "UP-4127"]
+    assert [u["life_support_registered"] for u in added["usage_points_at_the_address"]] == [False, False]
     cl6 = added["checklist_measures"][5]
     assert cl6["facts"]["electricity_usage_points"] == ["UP-4116"] and cl6["facts"]["other_usage_points"] == ["UP-4127"]
     assert cl6["sentence"] == ("NC-8104 asks for a new connection at 11 Brook End, Tallowby, and the network model already holds "

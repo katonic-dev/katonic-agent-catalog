@@ -201,7 +201,8 @@ def register(app, ctx: Ctx) -> None:
                                      f"kVA, headroom {tx['headroom_kva']} kVA (rating less peak load)." if tx else
                                      "The transformer to supply the premises cannot be told."),
             "usage_points_at_the_address": [{"id": u["id"], "service": u["service"], "premises": u["premises"],
-                                             "connected_to": u["connected_to"], "meter_id": u["meter_id"]} for u in ups],
+                                             "connected_to": u["connected_to"], "meter_id": u["meter_id"],
+                                             "life_support_registered": u.get("life_support_registered")} for u in ups],
             "checklist_measures": items,
             "standing_by_item": {m["checklist_item"]: m["standing"] for m in items},
             "standings_sentence": (f"Met: {_join(by.get('met', []))}. Not met: {_join(by.get('not met', []))}. "
@@ -253,7 +254,7 @@ def register(app, ctx: Ctx) -> None:
          "Then, under added_by_the_utility, what the system worked out: the date received written out; the supplying transformer "
          "from the network model with its rating, its peak load and its headroom in kVA (rating less peak load), or empty when "
          "the model holds no such transformer; every usage point the network model holds at the same address (matched word for "
-         "word, ignoring case and punctuation), with its service, transformer or zone and meter; and checklist_measures, one for "
+         "word, ignoring case and punctuation), with its service, transformer or zone, meter and whether it is registered for life support; and checklist_measures, one for "
          "each of CL-1 to CL-6 with a standing in the words of the check's marks (met, not met, not stated, disagree), a "
          "sentence, a source and the facts it turns on. CL-1 to CL-4: the document supplied (met) or not (not met); CL-3 is not "
          "stated when the load is not given. CL-5: the load against the headroom; a load exactly equal to the headroom fits and "
