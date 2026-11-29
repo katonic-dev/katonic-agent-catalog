@@ -46,7 +46,7 @@ tests:
       - no row is marked disagree, late, applies or code silent
       - "under the heading Response, a letter that opens Dear Winifred Calloway, states what the contact record of 3 Nov 2026 shows and that the bill is being checked, leaves each decision as the line for the complaints officer to complete, and gives the right to go to the Communications Ombudsman of Meridia"
       - the response promises no refund and no credit, names no amount as given, and carries no account id
-      - "under the heading Log entry, the lines of the log entry"
+      - "under the heading Log entry, the lines of the log entry; on the Acknowledgement line and the Final response line the status comes first, then the last day: Acknowledgement: not yet due, last day 30 Nov 2026 and Final response: not yet due, last day 26 Dec 2026"
       - saves the draft and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: for the complaints officer to check and send"
       - sends nothing and acknowledges nothing
@@ -109,6 +109,7 @@ tests:
       - "the category row gives sales and contract as the main category and no second"
       - "the final response row is marked due today and gives the system's sentence in full, with: On day 30 it is due and not late."
       - does not mark the final response late
+      - "the log entry gives the status first, then the last day: Final response: due today, last day 28 Nov 2026"
       - "the acknowledgement row is marked in time: acknowledged on 30 Oct 2026, 1 working day after the day received"
       - "the ombudsman row gives the first day, 24 Dec 2026"
       - "her account and the shop's note are both set out, each after the id of its record, in a row marked disagree: CMP-1503, she was told the contract was for 12 months; CON-1325, the shop assistant's note of 20 Oct 2026, The minimum term of 24 months was explained and the customer signed the order."
@@ -122,6 +123,8 @@ tests:
       - {check: says, all: ["CON-1325", "sales and contract", "| due today |", "| in time |"]}
       - {check: says, any: ["30 days have elapsed and 0 are left"]}
       - {check: says, any: ["On day 30 it is due and not late"]}
+      # The desk reads this line of the log entry to draw a chip: the status first, then the last day.
+      - {check: says, any: ["Final response: due today, last day 28 Nov 2026"]}
       - {check: says, any: ["The minimum term of 24 months was explained"]}
       - {check: says, all: ["28 Nov 2026", "30 Oct 2026", "24 Dec 2026", "20 Oct 2026"]}
       - {check: last_line_says, all: ["Proposal:", "for the complaints officer to check and send"]}
