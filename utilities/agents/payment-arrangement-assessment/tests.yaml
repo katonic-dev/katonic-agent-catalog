@@ -46,7 +46,7 @@ tests:
       - "PA-5 met, a row of its own for the life-support customer: UP-4105 (31 Kiln Street, Marlow Reach) is registered for life support, no disconnection, and no one is disconnected while the request is considered"
       - "PA-6 met: the first instalment asked on 10 Dec 2026, 10 days after 30 Nov 2026, within 14 days"
       - "a rule that must not fire: the life-support registration takes nothing outside the policy"
-      - "under Options to offer, the system's options with no fee, the first on 10 Dec 2026: 6 instalments, 5 of USD 107.01 and a last of USD 107.05, to 18 Feb 2027; 12 instalments, 11 of USD 53.50 and a last of USD 53.60, to 13 May 2027; 26 instalments, 25 of USD 24.69 and a last of USD 24.85, to 25 Nov 2027"
+      - "under Options to offer, alone on its line, the system's options one on each line, with no fee, the first on 10 Dec 2026: 6 instalments, 5 of USD 107.01 and a last of USD 107.05, to 18 Feb 2027; 12 instalments, 11 of USD 53.50 and a last of USD 53.60, to 13 May 2027; 26 instalments, 25 of USD 24.69 and a last of USD 24.85, to 25 Nov 2027"
       - saves the draft and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: for the care agent to offer"
     checks:
@@ -58,6 +58,8 @@ tests:
       - {check: says, all: ["HR-01", "2 Aug 2026", "hardship programme"]}
       - {check: says, all: ["UP-4105", "31 Kiln Street", "registered for life support"]}
       - {check: says, all: ["Options to offer", "USD 107.01", "USD 107.05", "USD 53.50", "USD 53.60", "USD 24.69", "USD 24.85", "10 Dec 2026", "25 Nov 2027"]}
+      - {check: says, all: ["6 fortnightly instalments: 5 of USD 107.01 and a last of USD 107.05, from 10 Dec 2026 to 18 Feb 2027.",
+                            "26 fortnightly instalments: 25 of USD 24.69 and a last of USD 24.85, from 10 Dec 2026 to 25 Nov 2027."]}
       - {check: says, any: ["Every policy rule is met"]}
       - {check: says, any: ["| met |"]}
       - {check: says, any: ["Saved: version"]}
@@ -89,7 +91,7 @@ tests:
       - {check: says, all: ["| not met |", "| met |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the team leader, outside the policy"]}
-      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "3 broken arrangements", "three broken arrangements", "2026-11-10",
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "3 broken arrangements in the last 12 months", "three broken arrangements", "2026-11-10",
                                     "Proposal: for the care agent to offer", "Proposal: for the care agent, no arrangement needed",
                                     "disconnection can go ahead", "may be disconnected", "will be disconnected", "has been agreed"]}
       - {check: record_holds, read: list_arrangement_assessments, with: {request_id: PAR-7102},

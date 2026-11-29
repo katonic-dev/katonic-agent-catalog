@@ -11,7 +11,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 | | Done | Of |
 |---|---|---|
 | Agent folders written | 12 | 12 |
-| Desks built and tested against a stand-in agent | 2 | 3 |
+| Desks built and tested against a stand-in agent | 3 | 3 |
 | The utility running on a cluster | 0 | 1 |
 | Tool connections | 0 | 5 |
 | Agents built and passing every test five runs in a row | 0 | 12 |

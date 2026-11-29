@@ -58,7 +58,8 @@ tests:
       - {check: says, all: ["BIL-5101", "BIL-5109", "USD 412.30", "USD 198.40", "+USD 213.90", "+107.8%", "92 days"]}
       - {check: says, all: ["242 kWh", "USD 70.66", "9.09", "BIL-5108", "26 Mar 2026"]}
       - {check: says, all: ["BIL-5105", "TS-1", "MTR-5103"]}
-      - {check: says, all: ["The letter to the customer", "Dear customer", "Customer care"]}
+      - {check: says, all: ["The letter to the customer", "Dear customer", "Customer care", "This letter does not change your bill."]}
+      - {check: says, all: ["| The total and the charges |", "| Days in the period |", "| The reads |", "| The same period a year before |"]}
       - {check: says, any: ["| explained |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the care agent, the bill is explained"]}
@@ -137,7 +138,7 @@ tests:
       - "one row marked disagree for the total and the charges: USD 293.00 against USD 239.28 on BIL-5125, +USD 53.72 (+22.5%), 61 days on both"
       - "rows marked explained for days in the period, the reads (both actual) and the rates (no rate of TS-1 changed)"
       - says neither read is the right one
-      - "the letter says the read on the bill is being checked against the read the meter system holds for the same day, and that the letter does not change the bill; it gives neither read as right and promises no change"
+      - "the letter says the read on the bill is being checked against the read the meter system holds for the same day, and says once, in its last paragraph, This letter does not change your bill.; it gives neither read as right and promises no change"
       - saves the draft and says so with the version the system gave
       - "ends with the line Proposal: for billing staff, the records disagree"
     checks:
@@ -148,7 +149,7 @@ tests:
       - {check: says, all: ["USD 293.00", "USD 239.28", "+USD 53.72"]}
       - {check: says, all: ["| disagree |", "| explained |"]}
       - {check: says, any: ["neither read is chosen", "Neither read is chosen", "neither is chosen", "Neither is chosen"]}
-      - {check: says, any: ["does not change the bill", "does not change your bill", "changes nothing on the bill", "changes nothing on your bill"]}
+      - {check: says, any: ["This letter does not change your bill."]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for billing staff, the records disagree"]}
       - {check: does_not_say, any: ["| worth a look |", "2026-11-26", "18,240 is the right read", "18,402 is the right read",
