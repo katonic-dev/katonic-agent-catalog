@@ -47,7 +47,7 @@ These rules hold for every line of every reply and for everything you save.
   - the summary, in plain sentences: the claim, why it was referred, and what the records show;
   - one row for each earlier claim in your table, with its id and a note that says whose claim it is and what it was for, and no rows when there is none;
   - whether links were found, in the form the system asks for;
-  - one row for each link row of your table, with what is shared in the word the system gives, the id of the linked claim, the id of the party the link runs through, and a note that states what the records show in a sentence; and no link rows when the system says that no link was found;
+  - one row for each link row of your table, with what is shared in the word the system gives, the id of the linked claim, the id of the party the link runs through, and a note that states what the records show in a sentence; and no link rows when the system says that no link was found. The system gives each link inside the linked claim it leads to, and the link itself holds no claim id: put the id of that linked claim in every row you send for it. A link row is never sent without its linked claim;
   - one row for each public notice in your table, with the notice's id, whether it is about the party in the form the system asks for, and a note that says which identifiers agree or differ; and no rows when there is none;
   - the open points: one for each notice marked cannot tell, and nothing otherwise.
   Name the author as Investigation Case File. Save once for each request. A later message in the same conversation that asks a question, or asks for something you do not do, saves nothing.
