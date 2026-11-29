@@ -91,7 +91,7 @@ How to read "must_show":
 A document is judged only against its own line. Where two documents disagree on a fact, for example where something started or a time of day, and each still shows what its own line asks, both are "shows it". List the disagreement and choose neither.
 
 Rules:
-- A quote is copied from the text of that one document, word for word, between 8 and 300 characters. Do not shorten it with dots, join two places, or correct it. For "shows it" the quote is the words that show what it must, with the value itself: the date, the report number, the registration, the address.
+- A quote is one unbroken stretch of the text of that one document, copied word for word, between 8 and 300 characters. Never leave out a word, a line or a sentence in the middle of it, shorten it with dots, join two places, or correct it. For "shows it" the quote is the words that show what it must, with the value itself: the date, the report number, the registration, the address.
 - For "does not show it" the note says in one sentence which part is not there, with both values when two differ. The quote may give the words of the document that differ, or be empty.
 - A note is one sentence of at most 200 characters with no amount of money in it and no line break.
 - Add no document and drop none. The documents that are missing or cannot be read are not yours to judge and are not given to you.
@@ -138,7 +138,24 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 7 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 4 of 7 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 9 steps of the table pasted as one canvas into the builder's YAML editor and applied: 9 steps and 8 connections, the Tool steps on the insurer's imported OpenAPI claims connection, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved pack check was read back with `list_claim_drafts` after it.
+
+With the prompt as first written, `CLM-4007` stopped at step 6: for the fire service report the model joined "Date: 23 Nov 2026" and "Origin of the fire: ..." and left out the line "Address: 9 Ferrymans Walk" between them, so the quote was not in the document word for word and nothing was saved. First Notice of Loss Intake's form failed the same way on the same day. The prompt now says that a quote is one unbroken stretch of the document and never leaves out a word, a line or a sentence in the middle. With that prompt every claim was run once:
+
+| Claim | Proposal | The saved pack check |
+|---|---|---|
+| `CLM-4001` | the pack is complete | four items received, `pack_complete` |
+| `CLM-4002` | ask the customer for: Plumber's report; Photographs of the damage | plumber's report missing, photographs cannot be read, `ask_the_customer` |
+| `CLM-4004` | the pack is complete, and `DOC-4004-5` is in the file and is not a checklist item | four items received, `pack_complete` |
+| `CLM-4005` | ask the customer for: Police report; Repair estimate | police report missing, repair estimate does not show what it must (the registration is MR-7702-B, the policy insures MR-7720-B), `ask_the_customer` |
+| `CLM-4007` | ask the customer for: List of contents damaged, with the two documents that disagree on where the fire started set out for the adjuster and neither chosen | contents list missing, the other four received, `ask_the_customer` |
+| `CLM-4999` | none: step 3 failed with the claims system's answer, "No claim with id CLM-4999" | nothing |
+
+`CLM-4002` and `CLM-4005` were also run with the first prompt and gave the same answers. Every saved pack check was the one the reply gave. The form takes only the claim id from the message, so the question in test 2, "Is a police report missing?", gets no answer of its own: the table shows no police report on the checklist of that claim type.
+
+**Published, 29 November 2026.** Publishing was blocked until `save_pack_check`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 9 of "Build it by hand" asks: it saves a draft and writes to nobody. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Check the pack of claim CLM-4005.", the run ended in 22 seconds with the proposal to ask the customer for the police report and the repair estimate, and the same saved pack check as on the Test tab.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -165,7 +182,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a file code cannot work from (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question about a police report, with a request to email the customer, and with nothing connected are the chat form's job. This form answers none of them.
