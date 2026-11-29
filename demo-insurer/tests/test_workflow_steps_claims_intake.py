@@ -40,6 +40,21 @@ def wording_checks(agent: str, asked: str, reply: str, not_held: tuple = ()):
     assert held >= 3, "the test of the agent's folder holds too few checks on the words"
 
 
+def record_checks(agent: str, asked: str, drafts: list, not_held: tuple = ()):
+    """The record check of the agent's own test that starts with this message, held to the newest draft this form saved.
+    It keeps the values the chat form's tests expect in the record in step with what the form, run on the seed, saves."""
+    tests = yaml.safe_load((AGENTS / agent / "tests.yaml").read_text(encoding="utf-8"))["tests"]
+    mine = [t for t in tests if str(t.get("input", "")).startswith(asked) and t["given"] == "insurer_connected"]
+    checks = [c for c in mine[0]["checks"] if c["check"] == "record_holds"]
+    assert len(mine) == 1 and len(checks) == 1, asked
+    newest = drafts[-1]
+    for field, value in checks[0]["latest"].items():
+        if field not in not_held:
+            assert newest[field] == value, (field, newest[field], value)
+    for field in checks[0].get("filled", []):
+        assert newest[field], f"{field} is empty in the saved draft"
+
+
 def refused(stop, *words):
     said = str(stop.value)
     assert said.startswith("The model's answer was not accepted: "), said
@@ -597,6 +612,8 @@ def test_intake_a_complete_report_is_saved_then_registered_after_the_gate_and_th
         "POL-2011", "motor_own_damage", "2026-11-25", "no", "no", "yes", [], "register", s.AUTHOR)
     saved = post(client, "/claims/loss-reports/%s/claim-file" % report_id, body)
     assert saved["applied"] is True and saved["draft"]["version"] == 1
+    # the form signs its drafts as itself, so the author the chat form's test expects is not held here
+    record_checks(INTAKE, PREPARE % report_id, file_drafts(client, report_id), not_held=("drafted_by",))
 
     # the gate hands on the body of the registration; the Approve step stands between it and register_claim
     registration = s.register_body(report, by_number, by_name, judged, cover, saved)
@@ -648,6 +665,7 @@ def test_intake_a_report_for_a_handler_is_saved_and_stops_at_the_gate_before_the
         assert marks[5] == "needs a person" and "Corisande Whitlocke" in made["rows"][5]["note"] and "Tobin Halewood" in made["rows"][6]["note"]
         assert body["people_injured"] == "yes" and "Ansel Whitlocke" in section("Loss reports (system: claims)")
     saved = post(client, "/claims/loss-reports/%s/claim-file" % report_id, body)
+    record_checks(INTAKE, PREPARE % report_id, file_drafts(client, report_id), not_held=("drafted_by",))
     with pytest.raises(SystemExit) as stop:
         s.register_body(report, by_number, by_name, judged, cover, saved)
     assert str(stop.value) == ("Loss report %s was not sent for registration: %s. The claim file was saved as a draft, version 1. "

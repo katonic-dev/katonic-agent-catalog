@@ -35,6 +35,8 @@ Operations that only read are plain reads. Operations that write come in two kin
 - A draft (a claim file, how a claim is sorted, a pack check, a summary, a coverage check, a settlement calculation, a letter; in the health system an assessment of a pre-authorisation request, a suggested determination on a held claim, a list of invoice differences, a call-back request) is stored with who wrote it, a time and a version number. Earlier versions are kept. A draft changes no status, sends nothing and pays nothing. Its summary ends in "(draft)".
 - A change (`register_claim`, `record_claim_decision`, `send_claim_letter`, `record_claim_payment`, and in the health system `decide_pre_authorisation`, `decide_medical_claim`, `record_invoice_query`) is for a named person. It is refused with 409 and a readable message when a precondition fails. Its summary ends in "(change)".
 
+A call that names an argument the operation does not have is refused and sends nothing, through MCP and through the API. The MCP answer names each unknown name, the argument it most likely meant ("date_of_loss (the argument is loss_date)") and the operation's arguments. An empty `"arguments": {}` is let through, because some platforms wrap every call in one. Before 29 November 2026 such names were dropped: an optional field sent under a guessed name was lost and the save still answered that it was applied.
+
 Things to know:
 
 - **Wordings are records here.** A real insurer keeps its wordings as documents. Here each wording is a list of numbered clauses that an operation returns, so that an agent can be tried before any document store is connected. `insurance/` says which agents were also tried with the wording as a document.

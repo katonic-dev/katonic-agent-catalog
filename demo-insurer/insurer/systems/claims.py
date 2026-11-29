@@ -128,6 +128,12 @@ class SettlementRequest(ForgivingModel):
     excluded_lines: list[ExcludedLine] = Field(default_factory=list, description="The lines the wording does not cover, each with its "
                                                "clause. Leave the list empty when every line is covered. Limits and the deductible are "
                                                "applied by the system: do not list a line here because a limit applies to it.")
+    # The calculation saves nothing, so it reads only excluded_lines. It takes the two other fields of the save so that one body
+    # can go to both operations, as the settlement workflow form sends it; unknown fields are refused, so they are named here.
+    notes: str = Field("", description="Not used by the calculation, which saves nothing. Accepted so that the body of "
+                                       "save_settlement_calculation can be sent as it is.")
+    drafted_by: str = Field("", description="Not used by the calculation, which saves nothing. Accepted so that the body of "
+                                            "save_settlement_calculation can be sent as it is.")
 
 
 class SettlementDraft(SettlementRequest):
