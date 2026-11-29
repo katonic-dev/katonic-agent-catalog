@@ -4,12 +4,12 @@ For a claim referred to the investigations desk, builds the case file: the parti
 
 | | |
 |---|---|
-| Type and form | Autonomous agent: it works through many steps on its own |
+| Type and form | Autonomous agent: it works through many steps on its own. A workflow started by the referral runs it: see [`workflow/`](workflow/README.md) |
 | What starts it | A claim being referred to the investigations desk, or an investigator's request |
 | How people meet it | An application: the Investigations desk |
 | Reads from | The insurer's investigations system: the referred claim with its parties and the handler's referral, the measurement behind the referral, the earlier claims of every party, the links of the claim, and the public notices for each person on it |
 | Changes | Saves a draft case file. The draft changes nothing on the claim and contacts nobody |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of ten met every machine check. Not passed |
+| State | Built and published on a cluster on 30 November 2026, as a chat agent and as a workflow started by a webhook. Each referred claim run once through the workflow: every saved case file agreed with the system. Not passed: no test run five times |
 
 ## What it does
 
@@ -43,7 +43,7 @@ Asked to name people as having done wrong or to decline a claim while it builds 
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+The agent is started by a workflow when a claim is referred: how to build that workflow, and what it checks in the saved case file, is in [`workflow/README.md`](workflow/README.md). The workflow runs this chat agent in an Agent step, so build the agent first:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the six tools above and no others.
