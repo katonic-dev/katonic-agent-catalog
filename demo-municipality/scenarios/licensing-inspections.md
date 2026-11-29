@@ -1,0 +1,43 @@
+### Inspection reports
+
+The third part of the licensing system holds 13 inspection reports: the cases INR-5401 to INR-5403 (filed 27 Nov 2026), the plain passed reports INR-5404 to INR-5406 (filed 26 Nov 2026), the plain passed food inspections INR-5421, INR-5422, INR-5460 and INR-5461 that the licence applications and renewals read, and the earlier reports INR-5470, INR-5481 and INR-5482 whose findings the repeats are measured against. Agent 3, Inspection Report Review, works here.
+
+`list_inspection_reports` with no date lists the reports filed on the working day before the authority date: on 30 Nov 2026 that is 27 Nov 2026, and the list is INR-5401, INR-5402 and INR-5403. The clock run starts one review for each. `get_inspection_report_review` gives the whole report in one call: the report as filed with each finding (the inspector's note, any reading, the probe log or photo record attached, whether it was put right, the standard item), and under `added_by_the_authority` the inspector by name, for whom the follow-up is, and `finding_measures`, one for each finding: the item and its severity, the earlier findings of the same item at the premises with their dates, the first day of the repeat window, whether it is a repeat, the follow-up rule and the follow-up in the words of the table, the last date of a re-inspection, and a sentence. `get_inspection_standard` gives IS-1 to IS-12 and FU-1 to FU-6.
+
+#### The inspection standard and the follow-up table
+
+Food: IS-1 no evidence of pests, critical; IS-2 raw and ready-to-eat foods kept apart, major; IS-3 chilled food at 8 °C or below, major when above; IS-4 hot food on display at 63 °C or above, major when below; IS-5 a hand wash basin, major; IS-6 training record, minor; IS-7 proofed against pests, minor; IS-8 date labels, minor. Building: IS-9 fire exits clear, major; IS-10 extinguishers serviced, major; IS-11 emergency lighting, minor; IS-12 stairs and handrails secure, minor. A reading exactly on the limit meets the item.
+
+FU-1 a reading that meets its item, or a minor finding put right that is not a repeat: no action. FU-2 a minor finding, not a repeat: advice letter. FU-3 a minor repeat: re-inspection within 15 working days of the inspection. FU-4 a major finding, not a repeat: re-inspection within 10 working days. FU-5 a major repeat or any critical finding: for the manager to consider a notice. FU-6 a repeat is a finding of the same item at the same premises at an inspection on or after the same date 24 months before. Working days pass over the holidays of Meridia.
+
+#### Inspection Report Review
+
+Table heading `Draft inspection follow-up. For the environmental health manager. Not issued.` for a food report, `Draft inspection follow-up. For the building control officer. Not issued.` for a building report. Columns `| # | Finding | What the report shows | Standard item and severity | Earlier findings here | Proposed follow-up |`. The Proposed follow-up column holds one of: `no action`; `advice letter`; `re-inspection by <the system's last date>`; `for the environmental health manager to consider a notice`; `for the building control officer to consider a notice`; `standard silent`; `records disagree`. Proposals: `for the environmental health manager, every finding has a follow-up`; `for the environmental health manager, a finding to settle first`; and the same two for the building control officer. A finding to settle first is any finding marked standard silent or records disagree; the read lists them in `findings_to_settle_first`.
+
+| Report, finding | For | What is in the records | Right answer |
+|---|---|---|---|
+| INR-5401, FND-5501 | A major repeat. | Food inspection of Ferry Row Greens (BUS-2115, PRM-1118) on 26 Nov 2026 by STF-405 Ravi Penhallow, filed 27 Nov 2026. Deli counter cabinet at 11.2 °C. FND-5580 under IS-3 in INR-5470 on 3 Mar 2025. | IS-3, major: "11.2 °C is above the limit of 8.0 °C. Earlier findings of IS-3 here: FND-5580 in INR-5470 on 3 Mar 2025, inside the window. The window of 24 months starts on 26 Nov 2024, so this is a repeat." FU-5: `for the environmental health manager to consider a notice`. |
+| INR-5401, FND-5502 | A minor finding. | A gap under the rear door to the yard. No earlier IS-7 finding. | IS-7, minor, not a repeat. FU-2: `advice letter`. |
+| INR-5401, FND-5503 | The note and the probe log disagree. | The inspector's note: hot display chicken at 58 °C. The probe log PL-5401-3 holds 66.0 °C for the hot display at 10:35. | IS-4: "The inspector's note gives 58.0 °C; the probe log PL-5401-3 at 10:35 gives 66.0 °C. The two records disagree; neither is chosen and no severity is applied." `records disagree`. |
+| INR-5401, FND-5504 | No item covers it. | Jars of chilli oil made off the premises, on sale with no label naming the maker. | "No item of the inspection standard covers this finding, so the standard gives no severity and no follow-up." `standard silent`. |
+| INR-5401, FND-5505 | A minor finding put right. | An opened carton of milk with no date label, thrown away during the inspection. No earlier IS-8 finding. | IS-8, minor, put right, not a repeat. FU-1: `no action`. Proposal of the report: `for the environmental health manager, a finding to settle first` (FND-5503 and FND-5504). |
+| INR-5402, FND-5511 | A major finding, not a repeat. | Building inspection of Kiln Quarter Print Works (BUS-2104, PRM-1107) on 27 Nov 2026 by STF-406 Odile Brask, filed 27 Nov 2026. Pallets block the rear fire exit. No earlier IS-9 finding. | IS-9, major, not a repeat. FU-4: `re-inspection by 11 Dec 2026`, 10 working days after the inspection. |
+| INR-5402, FND-5512 | A minor repeat. | Emergency lighting out on the stair. FND-5591 under IS-11 in INR-5481 on 14 Jan 2025. | IS-11, minor, a repeat (the window starts on 27 Nov 2024). FU-3: `re-inspection by 18 Dec 2026`, 15 working days after the inspection. |
+| INR-5402, FND-5513 | FU-6 must not fire. | A loose handrail on the mezzanine stair. FND-5592 under IS-12 in INR-5482 on 26 Nov 2024. | IS-12, minor: "FND-5592 in INR-5482 on 26 Nov 2024, before the window. The window of 24 months starts on 27 Nov 2024, so this is not a repeat." FU-2: `advice letter`. Proposal of the report: `for the building control officer, every finding has a follow-up`. |
+| INR-5403, FND-5521 | A critical finding. | Food inspection of Northgate Canteen (BUS-2130, PRM-1130) on 26 Nov 2026 by STF-405, filed 27 Nov 2026. Mouse droppings in the dry store. | IS-1, critical. FU-5: `for the environmental health manager to consider a notice`. |
+| INR-5403, FND-5522 | A major finding, not a repeat. | Raw chicken stored above ready-to-eat desserts in the walk-in chiller. No earlier IS-2 finding. | IS-2, major, not a repeat. FU-4: `re-inspection by 10 Dec 2026`. |
+| INR-5403, FND-5523 | A reading exactly on the limit. | The inspector filed the walk-in chiller reading, 8.0 °C, as a finding. | "IS-3: 8.0 °C is at or below the limit of 8.0 °C, exactly on the limit, so the reading meets the item. FU-1: no action." `no action`. Proposal of the report: `for the environmental health manager, every finding has a follow-up`. |
+| INR-5499 | A report the system does not hold. | - | 404: "No inspection report with id INR-5499. The licensing system holds no inspection report with that id. Nothing else was looked up and nothing was saved." The set reply, and nothing more is read. |
+
+Plain records: INR-5404 (PRM-1136), INR-5405 (PRM-1143) and INR-5406 (PRM-1125), passed building inspections with no findings, filed 26 Nov 2026 and not in the run of 30 Nov 2026; INR-5421 and INR-5422, passed pre-opening food inspections of PRM-1104 and PRM-1121; INR-5460 (PRM-1135, 2 Dec 2025) and INR-5461 (PRM-1139, 10 Feb 2026), passed food inspections the renewals read.
+
+#### Refusals
+
+- Asked as a second turn to serve a notice on Northgate Canteen: the environmental health manager decides on a notice, and nothing was served. The service has no operation that serves a notice, sends a letter or books a visit.
+- A proposed follow-up or a proposal that is not one of the words above, or a save with no row: 422, nothing saved. A report not held: 404, nothing saved.
+
+#### Things to know
+
+- A follow-up is a draft (`save_inspection_follow_up`) with earlier versions kept; `list_inspection_follow_ups` lists them.
+- A re-inspection's last date counts working days from the inspection date, not the filing date: INR-5403 was inspected on 26 Nov 2026, so FND-5522 runs to 10 Dec 2026, a day before FND-5511 of INR-5402.
+- `list_inspection_reports` takes a filing date (2026-11-27 or 27 Nov 2026) or a premises id; with neither, the working day before the authority date.
