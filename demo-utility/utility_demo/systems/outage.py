@@ -1,0 +1,1041 @@
+"""Outage: outages with their calls, the control system's device events, the crews sent, the estimates, the notices and the
+restoration steps; the notice rules and templates; the post-outage review format. Part 2 (switching plans and the
+switching rules) is added by outage_switching.register."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Literal
+
+from fastapi import HTTPException, Path, Query
+from pydantic import Field, field_validator
+
+from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..seed_common import clock, days_between, is_working_day, long_date, long_time, minutes_between, working_days_after
+from ..seed_network import (customers_behind, downstream, lowest_common_device, transformers_behind, upstream_path,
+                            usage_points_behind)
+from ..store import now_iso
+from . import outage_switching
+
+KEY = "outage"
+TITLE = "Outage"
+LINE = ("Outages with their calls, the control system's device events, the crews sent, the estimates of restoration, the "
+        "notices and the restoration steps; the notice rules NR-1 to NR-6 and templates; the post-outage review format; "
+        "switching plans and the switching rules.")
+
+DRAFT_SETS = ("triage_drafts", "notice_drafts", "review_drafts")
+DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
+NOTICE_TERM_DAYS = 4
+LIFE_SUPPORT_MINUTES = 30
+UPDATE_MINUTES = 60
+LOOK_BACK_MINUTES = 60
+EARLIER_DAYS = 90
+
+TRIAGE_MARK = Literal["related", "worth a look", "checked", "nothing found", "disagree", "not checked"]
+TRIAGE_PROPOSAL = Literal["for the control room, one likely device", "for the control room, more than one device",
+                          "for the control room, a single premises"]
+NOTICE_MARK = Literal["due now", "inside the term", "term missed", "no notice needed", "not stated"]
+NOTICE_PROPOSAL = Literal["for the duty manager to approve and send", "for the duty manager, a notice term is missed",
+                          "for the duty manager, no area notice is needed"]
+NOTICE_RULE = Literal["NR-1", "NR-2", "NR-3", "NR-4", "NR-5", "NR-6"]
+TEMPLATE = Literal["TPL-U1", "TPL-U2", "TPL-U3", "TPL-U4"]
+REVIEW_MARK = Literal["recorded", "gap", "disagree"]
+REVIEW_PROPOSAL = Literal["for the network operations manager, ready for the review meeting",
+                          "for the network operations manager, the records name no cause"]
+
+WORDS_NOTE = ("The words follow the common information model of IEC 61968 and 61970: outage, usage point, end device event, "
+              "switching plan, crew. The utility is not an implementation of that standard. The network model holds only each "
+              "device's normal state; a device opened or closed during an outage is a record of this system (a device event or "
+              "a restoration step), never a change to the network.")
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.strip().lower().replace("_", " ").split())
+
+
+def _clean_proposal(value, choices):
+    """A proposal may arrive as the agent wrote it in its reply: with the word Proposal in front, or a full stop at the end."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if text.lower().startswith("proposal:"):
+        text = text[len("proposal:"):].strip()
+    text = text.rstrip(".").strip()
+    for choice in choices:
+        if _flat(choice) == _flat(text):
+            return choice
+    return text
+
+
+def _words(text: str) -> list[str]:
+    return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in text).split() if w]
+
+
+def shift(iso: str, minutes: int) -> str:
+    return (datetime.fromisoformat(iso) + timedelta(minutes=minutes)).isoformat(timespec="minutes")
+
+
+def last_day_to_send(start: str, n: int = NOTICE_TERM_DAYS) -> str:
+    """The latest working day that leaves n working days after it, up to and including the day the work starts."""
+    day = date.fromisoformat(start[:10]) - timedelta(days=1)
+    while not (is_working_day(day) and working_days_after(day.isoformat(), start) >= n):
+        day -= timedelta(days=1)
+    return day.isoformat()
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+# ------------------------------------------------------------------ request bodies
+class TriageRow(ForgivingModel):
+    finding: str = Field(..., min_length=1, description="What the row is about, in a few words, for example: the device every call "
+                         "is fed through; the lockout of REC-1211; life-support customer UP-4105.")
+    what_the_record_shows: str = Field(..., min_length=1, description="What the records show, in one line, with the figures and "
+                                       "times as the system gave them. Where nothing was found, say so in plain words, for example: "
+                                       "no device event on TX-651 or its path.")
+    source: str = Field("-", description="The id of the record the fact comes from: a call, a device event, a meter event, a meter, "
+                        "a usage point, a device or another outage. A hyphen when there is no record to name.")
+    mark: TRIAGE_MARK = Field(..., description="related: the record bears on the likely device. worth a look: an earlier outage or a "
+                              "fact the control room may want to read. checked: the system looked and the row says what it found. "
+                              "nothing found: the system looked and found nothing. disagree: two records say different things, "
+                              "for example a call and a meter. not checked: the records do not let it be looked at.")
+
+
+class OutageTriage(ForgivingModel):
+    rows: list[TriageRow] = Field(..., min_length=1, description="One row for each finding, in the order of the reply's table.")
+    likely_devices: list[str] = Field(default_factory=list, description="The device or devices the triage names as likely, by id, "
+                                      "for example REC-1211. Leave empty for a single premises or when no device can be named.")
+    proposal: TRIAGE_PROPOSAL = Field(..., description="for the control room, one likely device: every group of calls is fed through "
+                                      "one device. for the control room, more than one device: the calls fall in groups with no "
+                                      "device in common. for the control room, a single premises: the calls come from one premises "
+                                      "and no device event bears on them. Send the words without the word Proposal in front.")
+    summary: str = Field("", description="The few lines of summary. May be left empty.")
+    drafted_by: str = DRAFTED_BY
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return _clean_proposal(value, TRIAGE_PROPOSAL.__args__)
+
+
+class NoticeRow(ForgivingModel):
+    who_is_told: str = Field(..., min_length=1, description="Who is told: a usage point with its id and premises, for example UP-4105 "
+                             "31 Kiln Street, or a group, for example the 410 other customers behind REC-1211.")
+    how: str = Field("-", description="How they are told, as the read gave it: phone call, written notice, each customer's chosen "
+                     "channel, a call from the customer care team. A hyphen when it cannot be named.")
+    rule_id: NOTICE_RULE = Field(..., description="The notice rule the row is for: one of NR-1 to NR-6.")
+    last_time_to_send: str = Field("-", description="The last day or time to send as the system gave it, for example 27 Nov 2026 or "
+                                   "30 Nov 2026 at 07:22, or now. A hyphen when there is none.")
+    mark: NOTICE_MARK = Field(..., description="The standing the system gave for this row. due now: an unplanned outage notice or "
+                              "call is owed now. inside the term: a planned notice whose last day has not passed. term missed: a "
+                              "planned notice whose last day has passed. no notice needed: the rules ask for no notice to this "
+                              "party. not stated: the records do not let it be told.")
+    template_id: TEMPLATE | None = Field(None, description="The notice template used. Leave empty when no notice is written.")
+    notice_text: str = Field("", description="The whole text of the notice or the call as it would go. Required when the mark is due "
+                             "now, inside the term or term missed (a notice is drafted also when the term is missed). Leave empty "
+                             "when the mark is no notice needed or not stated.")
+
+
+class OutageNotices(ForgivingModel):
+    rows: list[NoticeRow] = Field(..., min_length=1, description="One row for each party the read of the notice case lists.")
+    proposal: NOTICE_PROPOSAL = Field(..., description="for the duty manager to approve and send: notices are due and no term is "
+                                      "missed. for the duty manager, a notice term is missed: at least one row is term missed. for the "
+                                      "duty manager, no area notice is needed: the fault is at one premises. Send the words without "
+                                      "the word Proposal in front.")
+    summary: str = Field("", description="The few lines of summary. May be left empty.")
+    drafted_by: str = DRAFTED_BY
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return _clean_proposal(value, NOTICE_PROPOSAL.__args__)
+
+
+class SendNotices(ForgivingModel):
+    sent_by: str = Field(..., min_length=1, description="The name of the duty manager who approved and sent the notices. Required. "
+                         "Never an agent.")
+    draft_version: int | None = Field(None, ge=1, description="The version of the saved set of notices to send, as the save returned "
+                                      "it. Leave empty to send the latest saved version.")
+
+
+class ReviewRow(ForgivingModel):
+    time: str = Field("-", description="The time of the event as the read wrote it, for example 27 Nov 2026 at 16:20. A hyphen when "
+                      "the row has no time, for example a gap that is a missing record.")
+    what_happened: str = Field(..., min_length=1, description="What happened, in one line, with the figures as the system gave them.")
+    source: str = Field("-", description="The id of the record: a call, a device event, a crew, the outage's notices or estimates. "
+                        "A hyphen when there is no record to name.")
+    mark: REVIEW_MARK = Field(..., description="recorded: the event is in the records and no rule turns on it. gap: the system names "
+                              "a gap against a rule or the format here. disagree: two records give different accounts.")
+
+
+class PostOutageReview(ForgivingModel):
+    rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each timed event and each gap, in time order.")
+    review_text: str = Field("", description="The review in the sections of the review format, as it would go to the review meeting. "
+                             "May be left empty when only the table is saved.")
+    proposal: REVIEW_PROPOSAL = Field(..., description="for the network operations manager, ready for the review meeting: the records "
+                                      "name a cause as the crew recorded it. for the network operations manager, the records name no "
+                                      "cause: no cause is recorded. Send the words without the word Proposal in front.")
+    summary: str = Field("", description="The few lines of summary. May be left empty.")
+    drafted_by: str = DRAFTED_BY
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return _clean_proposal(value, REVIEW_PROPOSAL.__args__)
+
+
+# ------------------------------------------------------------------ the system
+def build(ctx: Ctx):
+    app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
+        "The outage system of the invented utility. It holds the outages of electricity and water, each with the calls that came "
+        "in, the crews sent, the estimates of restoration with when each was given, the notices and life-support phone calls "
+        "made, the restoration steps with the customers back at each, and the cause the crew recorded; the device events of the "
+        "control system; the notice rules NR-1 to NR-6 and the notice templates; the format of a post-outage review; and the "
+        "switching plans with the switching rules. For an outage it works out every figure a decision turns on, so that nobody "
+        "has to count: the groups of calls and the lowest device each group is fed through, the customers and life-support "
+        "customers behind it, the last day a planned notice may go, the minutes an estimate moved, the minutes from the start to "
+        "each life-support call, and the customer minutes interrupted. A draft is saved with who wrote it, a time and a version "
+        "number. Sending notices is a change for a named duty manager. Nothing here restores supply, operates a device or sends "
+        "a notice for an agent. " + WORDS_NOTE))
+    st = ctx.store
+
+    def d() -> dict:
+        return st.data
+
+    def today() -> date:
+        return ctx.settings.utility_today
+
+    out_p = Path(..., description="The outage's id, for example OUT-7099.")
+
+    # ------------------------------------------------------------ look-ups
+    def outage_or_404(outage_id: str) -> dict:
+        o = d()["ou_outages"].get(outage_id.strip().upper())
+        if o is None:
+            raise not_found("outage", outage_id.strip().upper(), "The outage system holds no outage with that id. Nothing else was "
+                            "looked up and nothing was saved.")
+        return o
+
+    def received(o: dict) -> dict:
+        """The outage as it is held, without the drafts saved on it."""
+        return {**{k: v for k, v in o.items() if k not in DRAFT_SETS},
+                "drafts_on_file": {"outage_triages": len(o.get("triage_drafts", [])),
+                                   "outage_notices": len(o.get("notice_drafts", [])),
+                                   "post_outage_reviews": len(o.get("review_drafts", []))}}
+
+    def devices() -> dict:
+        return d().get("nw_devices", {})
+
+    def up(uid: str) -> dict:
+        return d().get("nw_usage_points", {}).get(uid, {})
+
+    def premises(uid: str) -> str:
+        return up(uid).get("premises", "premises not held in the network model")
+
+    def calls_of(o: dict) -> list[dict]:
+        return sorted((c for c in d()["ou_calls"].values() if c["outage_id"] == o["id"]), key=lambda c: (c["received_at"], c["id"]))
+
+    def crew_name(crew_id: str) -> str | None:
+        return d().get("am_crews", {}).get(crew_id, {}).get("name")
+
+    def crew_words(crew_id: str) -> str:
+        name = crew_name(crew_id)
+        return f"{crew_id} ({name})" if name else crew_id
+
+    def life_support_behind(device_id: str) -> list[dict]:
+        return [u for u in usage_points_behind(d(), device_id) if u["life_support_registered"]]
+
+    def ls_view(u: dict) -> dict:
+        return {"usage_point_id": u["id"], "premises": u["premises"], "contact_by": u["contact_by"],
+                "transformer_id": u["connected_to"]}
+
+    def earlier_outages(o: dict, device_id: str) -> list[dict]:
+        found = []
+        for x in sorted(d()["ou_outages"].values(), key=lambda x: x["start"]):
+            if x["id"] == o["id"] or x.get("device_id") != device_id or x["start"] >= o["start"]:
+                continue
+            n = days_between(x["start"], o["start"])
+            if n > EARLIER_DAYS:
+                continue
+            cause = x.get("cause_recorded_by_crew")
+            found.append({"outage_id": x["id"], "kind": x["kind"], "status": x["status"], "start": x["start"], "end": x["end"],
+                          "days_before_this_outage": n, "cause_recorded_by_the_crew_of_that_outage": cause,
+                          "sentence": (f"{x['id']} on {device_id} started on {long_time(x['start'])}, {_plural(n, 'day')} before "
+                                       f"this outage, and is {x['status']}. "
+                                       + (f"The cause recorded by the crew of {x['id']}: {cause} That is the record of {x['id']}, "
+                                          f"not of {o['id']}." if cause else f"No cause is recorded on {x['id']}."))})
+        return found
+
+    # ------------------------------------------------------------ triage
+    def meter_reports(o: dict, calls: list[dict], since: str) -> list[dict]:
+        out, seen = [], []
+        for c in calls:
+            uid = c["usage_point_id"]
+            if uid in seen:
+                continue
+            seen.append(uid)
+            mid = up(uid).get("meter_id")
+            times = [x["received_at"] for x in calls if x["usage_point_id"] == uid]
+            evs = sorted((e for e in d().get("md_events", {}).values() if e["meter_id"] == mid and e["at"] >= since),
+                         key=lambda e: (e["at"], e["id"]))
+            gasp = [e for e in evs if e["kind"] == "last gasp"]
+            present = [e for e in evs if e["kind"] == "power present"]
+            call_words = f"{uid} called at {_and([clock(t) for t in times])} to report no supply."
+            if gasp:
+                g = gasp[0]
+                standing = "agrees with the call"
+                sentence = (f"{call_words} {mid} at the same premises sent a last gasp at {clock(g['at'])} ({g['id']}), "
+                            f"{minutes_between(g['at'], times[0])} minutes before the first call from that premises. The meter agrees with the call.")
+            elif present:
+                p = present[0]
+                standing = "disagrees with the call"
+                sentence = (f"{call_words} {mid} at the same premises reported power present at {clock(p['at'])} ({p['id']}). "
+                            "The call and the meter disagree. Both are stated; neither is chosen.")
+            else:
+                standing = "cannot be told"
+                sentence = (f"{call_words} {mid or 'No meter'} sent no event since {clock(since)}. That says nothing either way "
+                            "about the supply at the premises.")
+            out.append({"usage_point_id": uid, "premises": premises(uid), "meter_id": mid, "calls_at": times,
+                        "meter_events": evs, "standing": standing, "sentence": sentence})
+        return out
+
+    def device_events_on(path: list[str], since: str, first_call: str, device_id: str) -> list[dict]:
+        evs = sorted((e for e in d()["ou_device_events"].values() if e["device_id"] in path and e["at"] >= since),
+                     key=lambda e: (e["at"], e["id"]))
+        out = []
+        for e in evs:
+            before = minutes_between(e["at"], first_call)
+            when = (f"{before} minutes before the first call of the group" if before > 0 else
+                    "at the time of the first call of the group" if before == 0 else
+                    f"{-before} minutes after the first call of the group")
+            out.append({**e, "on": "the device itself" if e["device_id"] == device_id else "a device on its path",
+                        "minutes_before_the_first_call": before,
+                        "sentence": f"{e['id']}: {e['device_id']} {e['kind']} at {clock(e['at'])} on {long_date(e['at'])}, "
+                                    f"{when}. {e['text']}"})
+        return out
+
+    def electricity_group(o: dict, feeder_id: str, cs: list[dict]) -> dict:
+        ups = list(dict.fromkeys(c["usage_point_id"] for c in cs))
+        txs = sorted({up(u).get("connected_to") for u in ups} - {None})
+        lcd = lowest_common_device(d(), txs)
+        first = cs[0]["received_at"]
+        since = shift(first, -LOOK_BACK_MINUTES)
+        dev = devices().get(lcd, {})
+        path = upstream_path(d(), lcd) if lcd else []
+        evs = device_events_on(path, since, first, lcd) if lcd else []
+        ls = life_support_behind(lcd) if lcd else []
+        custs = customers_behind(d(), lcd) if lcd else None
+        feeder = d().get("nw_feeders", {}).get(feeder_id, {})
+        behind = set(transformers_behind(d(), lcd)) if lcd else set()
+        on_feeder = sorted(i for i, x in devices().items() if x["kind"] == "distribution transformer"
+                           and x["feeder_id"] == feeder_id and i not in behind)
+        call_rows = [{"call_id": c["id"], "usage_point_id": c["usage_point_id"], "premises": premises(c["usage_point_id"]),
+                      "transformer_id": up(c["usage_point_id"]).get("connected_to"), "received_at": c["received_at"],
+                      "life_support_registered": up(c["usage_point_id"]).get("life_support_registered", False)} for c in cs]
+        ev_words = (f"Device events on {lcd} and its path ({', '.join(path)}) from {clock(since)}: "
+                    + ("; ".join(f"{e['id']} {e['device_id']} {e['kind']} at {clock(e['at'])}" for e in evs) + "."
+                       if evs else "none."))
+        ls_words = ("Registered for life support behind it: " + "; ".join(f"{u['id']} ({u['premises']})" for u in ls) + "."
+                    if ls else "No usage point registered for life support is behind it.")
+        sentence = (f"{_plural(len(cs), 'call')} from {len(ups)} premises behind {', '.join(txs)} on {feeder_id} "
+                    f"({feeder.get('name', 'feeder not held')}). "
+                    + ((f"Every one of them is fed through {lcd} ({dev.get('kind')} at {dev.get('place')}), the lowest device they "
+                        f"share. " if len(cs) > 1 else f"It is fed through {lcd} ({dev.get('kind')} at {dev.get('place')}). ")
+                       + f"{custs:,} customers are behind {lcd}. " if lcd else "No device feeds all of them. ")
+                    + ls_words + " " + ev_words)
+        not_counted = (f"Not behind {lcd} on the same feeder, and not counted: "
+                       + "; ".join(f"{t} ({devices()[t]['customers']} customers)" for t in on_feeder) + "."
+                       if on_feeder and lcd else "")
+        return {"group": feeder_id, "kind": "feeder", "feeder_id": feeder_id, "feeder_name": feeder.get("name"),
+                "calls": call_rows, "call_count": len(cs), "premises_count": len(ups), "usage_points": ups,
+                "transformers_called_from": txs, "lowest_common_device": lcd, "device_kind": dev.get("kind"),
+                "device_place": dev.get("place"), "path_to_the_substation": path, "customers_behind_the_device": custs,
+                "life_support_usage_points_behind_the_device": [ls_view(u) for u in ls],
+                "first_call_at": first, "device_events_looked_at_from": since, "device_events": evs,
+                "transformers_on_the_feeder_not_behind_the_device": on_feeder, "not_counted_sentence": not_counted,
+                "earlier_outages_on_the_device": earlier_outages(o, lcd) if lcd else [],
+                "sentence": sentence}
+
+    def water_group(o: dict, zone_id: str, cs: list[dict]) -> dict:
+        zone = d().get("nw_water_zones", {}).get(zone_id, {})
+        main = d().get("nw_water_mains", {}).get(o.get("main_id") or "", {})
+        ups = list(dict.fromkeys(c["usage_point_id"] for c in cs))
+        priority = [u for u in d().get("nw_usage_points", {}).values()
+                    if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+        sentence = (f"{_plural(len(cs), 'call')} from {len(ups)} premises in water supply zone {zone_id} "
+                    f"({zone.get('name', 'zone not held')}). The outage names main {o.get('main_id') or 'none'}"
+                    + (f" ({main.get('place')}, {main.get('material')}, {main.get('diameter_mm')} mm, laid {main.get('year_laid')})"
+                       if main else "") + f". Properties off supply on the outage: {o.get('customers_affected')}. "
+                    + ("Priority customers off supply: " + "; ".join(f"{u['id']} ({u['premises']})" for u in priority) + "."
+                       if priority else "No priority customer is named off supply.")
+                    + " The control system watches the electricity network only, so there are no device events for water.")
+        return {"group": zone_id, "kind": "water supply zone", "zone_id": zone_id, "zone_name": zone.get("name"),
+                "main": main or None, "calls": [{"call_id": c["id"], "usage_point_id": c["usage_point_id"],
+                                                 "premises": premises(c["usage_point_id"]), "received_at": c["received_at"]}
+                                                for c in cs],
+                "call_count": len(cs), "premises_count": len(ups), "usage_points": ups,
+                "properties_off_supply": o.get("customers_affected"),
+                "priority_usage_points_off_supply": [ls_view(u) for u in priority], "device_events": [],
+                "earlier_outages_on_the_device": [], "sentence": sentence}
+
+    def triage_of(o: dict) -> dict:
+        calls = calls_of(o)
+        first = calls[0]["received_at"] if calls else o["start"]
+        since = shift(first, -LOOK_BACK_MINUTES)
+        groups: dict = {}
+        for c in calls:
+            conn = up(c["usage_point_id"]).get("connected_to")
+            key = devices()[conn]["feeder_id"] if conn in devices() else (conn or "not in the network model")
+            groups.setdefault(key, []).append(c)
+        views = [electricity_group(o, k, cs) if k in d().get("nw_feeders", {}) else water_group(o, k, cs)
+                 for k, cs in groups.items()]
+        all_txs = sorted({t for v in views for t in v.get("transformers_called_from", [])})
+        elec = [v for v in views if v["kind"] == "feeder"]
+        shared = lowest_common_device(d(), all_txs) if all_txs else None
+        ups = list(dict.fromkeys(c["usage_point_id"] for c in calls))
+        n_events = sum(len(v["device_events"]) for v in views)
+        single = (o["kind"] == "unplanned" and o["service"] == "electricity" and len(ups) == 1 and n_events == 0
+                  and not o.get("device_id"))
+        meters = meter_reports(o, calls, since)
+        disagree = [m["sentence"] for m in meters if m["standing"] == "disagrees with the call"]
+        if not calls:
+            overall = f"No call is recorded on {o['id']}."
+        elif single:
+            overall = (f"Every call comes from one premises, {ups[0]} ({premises(ups[0])}), and no device event of the control "
+                       f"system bears on it. The system reads this as a single premises.")
+        elif len(elec) > 1 and shared is None:
+            overall = (f"The calls fall in {len(elec)} groups on {len(elec)} feeders ({', '.join(v['feeder_id'] for v in elec)}). "
+                       "No device feeds every group: they share no device.")
+        elif len(elec) == 1:
+            overall = f"Every call is fed through {elec[0]['lowest_common_device']}."
+        elif elec:
+            overall = f"Every call is fed through {shared}."
+        else:
+            overall = "The calls come from a water supply zone. No electricity device is involved."
+        device_check = None
+        if o.get("device_id") and o["service"] == "electricity" and all_txs:
+            fed = [t for t in all_txs if o["device_id"] in upstream_path(d(), t)]
+            device_check = {"device_id_on_the_outage": o["device_id"], "every_call_is_fed_through_it": len(fed) == len(all_txs),
+                            "sentence": (f"The outage names {o['device_id']}. Every call is fed through it." if len(fed) == len(all_txs)
+                                         else f"The outage names {o['device_id']}. Calls behind "
+                                              f"{', '.join(t for t in all_txs if t not in fed)} are not fed through it.")}
+        return {"outage_date": today().isoformat(), "first_call_at": first, "looked_back_from": since,
+                "call_count": len(calls), "premises_count": len(ups), "groups": views, "group_count": len(views),
+                "device_all_calls_share": shared if len(elec) > 1 else (elec[0]["lowest_common_device"] if elec else None),
+                "single_premises": single, "device_event_count": n_events,
+                "device_events_sentence": (f"{_plural(n_events, 'device event')} found on the devices and paths of the groups."
+                                           if n_events else "The system checked the device events of the control system on the "
+                                           "device of each group and its path from an hour before the first call: none found."),
+                "outage_device_check": device_check, "meter_reports": meters, "disagreements": disagree,
+                "sentence": overall}
+
+    # ------------------------------------------------------------ notice case
+    def estimates_of(o: dict) -> list[dict]:
+        out, prev = [], None
+        for e in o.get("estimates", []):
+            moved = minutes_between(prev["estimated_restoration"], e["estimated_restoration"]) if prev else None
+            big = None if moved is None else abs(moved) > UPDATE_MINUTES
+            out.append({**e, "moved_minutes_from_the_one_before": moved, "moved_by_more_than_60_minutes": big,
+                        "sentence": (f"Estimate {clock(e['estimated_restoration'])} on {long_date(e['estimated_restoration'])}, "
+                                     f"given at {clock(e['given_at'])}." if moved is None else
+                                     f"Estimate moved from {clock(prev['estimated_restoration'])} to "
+                                     f"{clock(e['estimated_restoration'])} at {clock(e['given_at'])}: {abs(moved)} minutes "
+                                     f"{'later' if moved >= 0 else 'earlier'}. "
+                                     + (f"That is more than {UPDATE_MINUTES} minutes, so NR-3 asks for an update." if big else
+                                        f"That is not more than {UPDATE_MINUTES} minutes, so NR-3 asks for no update."))})
+            prev = e
+        return out
+
+    def notice_case(o: dict) -> dict:
+        start, oid = o["start"], o["id"]
+        rows, rules = [], {}
+        templates = list(d()["ou_notice_templates"].values())
+        ests = estimates_of(o)
+        held = ests[-1] if ests else None
+        sent = sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])
+        calls_made = {c["usage_point_id"]: c for c in o.get("phone_calls", [])}
+        tri = triage_of(o)
+
+        def row(who, uid, how, rule, last, standing, template, sentence):
+            rows.append({"who_is_told": who, "usage_point_id": uid, "how": how, "rule_id": rule, "last_time_to_send": last,
+                         "standing": standing, "template_id": template, "sentence": sentence})
+
+        def silent(rid, why):
+            rules[rid] = {"rule_id": rid, "applies": False, "sentence": why}
+
+        if o["status"] == "restored":
+            for rid in ("NR-1", "NR-2", "NR-3", "NR-4", "NR-5", "NR-6"):
+                silent(rid, f"{oid} is restored. No notice is due now under {rid}.")
+            overall = f"{oid} is restored: supply was back on {long_time(o['end'])}. No notice is due now."
+            return finish(o, rows, rules, ests, sent, templates, overall)
+
+        if o["kind"] == "planned":
+            tx = o.get("device_id")
+            last = last_day_to_send(start)
+            missed = today() > date.fromisoformat(last)
+            standing = "term missed" if missed else "inside the term"
+            ls = life_support_behind(tx) if tx else []
+            n = o.get("customers_affected") or 0
+            given = working_days_after(last, start)
+            nr1_sent = [x for x in sent if x["rule_id"] == "NR-1"]
+            left = 0 if missed else working_days_after(today().isoformat(), last)
+            past = days_between(last, today().isoformat()) if missed else 0
+            if missed:
+                why = (f"The work starts on {long_time(start)}. NR-1 asks for a written notice at least {NOTICE_TERM_DAYS} working "
+                       f"days before, so the last day to send was {long_date(last)}, which leaves {given} working days. The utility "
+                       f"date {long_date(today().isoformat())} is past it by {_plural(past, 'day')}: the term is missed. "
+                       + ("A written notice is recorded." if nr1_sent else "No written notice is recorded."))
+            else:
+                why = (f"The work starts on {long_time(start)}. NR-1 asks for a written notice at least {NOTICE_TERM_DAYS} working "
+                       f"days before, so the last day to send is {long_date(last)}, which leaves {given} working days. From the "
+                       f"utility date {long_date(today().isoformat())} to the last day there are {_plural(left, 'working day')}. "
+                       "The notice is inside the term. " + ("A written notice is recorded." if nr1_sent else
+                                                            "No written notice is recorded yet."))
+            rules["NR-1"] = {"rule_id": "NR-1", "applies": True, "start": start, "last_day_to_send": last,
+                             "last_day_to_send_written_out": long_date(last), "working_days_from_the_last_day_to_the_start": given,
+                             "working_days_left_to_send": left, "days_past_the_last_day": past, "term_missed": missed,
+                             "standing": standing, "notices_recorded": nr1_sent, "sentence": why}
+            rules["NR-2"] = {"rule_id": "NR-2", "applies": bool(ls), "life_support_usage_points": [ls_view(u) for u in ls],
+                             "last_day_to_call": last if ls else None, "standing": standing if ls else None,
+                             "sentence": (f"Registered for life support behind {tx}: " + "; ".join(f"{u['id']} ({u['premises']})" for u in ls)
+                                          + f". Each gets a phone call as well as the written notice, by {long_date(last)}: {standing}."
+                                          if ls else f"No usage point registered for life support is behind {tx}. NR-2 asks for nothing.")}
+            for rid in ("NR-3", "NR-4", "NR-6"):
+                silent(rid, f"{rid} is for unplanned outages. {oid} is planned.")
+            silent("NR-5", f"NR-5 is for water interruptions. {oid} is an electricity outage.")
+            for u in ls:
+                row(f"{u['id']} {u['premises']}", u["id"], "written notice", "NR-1", long_date(last), standing, "TPL-U3",
+                    f"{u['id']} is registered for life support. Written notice under NR-1: {standing}.")
+                row(f"{u['id']} {u['premises']}", u["id"], "phone call", "NR-2", long_date(last), standing, "TPL-U4",
+                    f"{u['id']} is registered for life support. A phone call as well under NR-2, by {long_date(last)}: {standing}.")
+            others = n - len(ls)
+            row(f"the {others:,} {'other ' if ls else ''}customers behind {tx}", None, "written notice", "NR-1", long_date(last),
+                standing, "TPL-U3", f"Written notice under NR-1 to {others:,} customers: {standing}.")
+            overall = why
+            return finish(o, rows, rules, ests, sent, templates, overall)
+
+        # unplanned
+        silent("NR-1", f"NR-1 is for planned interruptions. {oid} is unplanned.")
+        if o["service"] == "electricity" and tri["single_premises"]:
+            uid = tri["groups"][0]["usage_points"][0]
+            for rid in ("NR-2", "NR-3", "NR-4"):
+                silent(rid, f"The fault is at one premises, so NR-6 applies and {rid} asks for no area notice.")
+            silent("NR-5", f"NR-5 is for water interruptions. {oid} is an electricity outage.")
+            rules["NR-6"] = {"rule_id": "NR-6", "applies": True, "usage_point_id": uid, "premises": premises(uid),
+                             "sentence": f"Every call comes from {uid} ({premises(uid)}) and no device event bears on it: a fault "
+                                         "at one premises. NR-6: no area notice; the customer care team calls the customer."}
+            row(f"{uid} {premises(uid)}", uid, "a call from the customer care team", "NR-6", "-", "no notice needed",
+                None, "NR-6: no area notice is needed. The customer care team calls the customer.")
+            return finish(o, rows, rules, ests, sent, templates, rules["NR-6"]["sentence"])
+        silent("NR-6", f"The calls of {oid} do not come from one premises alone, so NR-6 does not apply.")
+
+        if o["service"] == "water":
+            silent("NR-2", f"NR-2 is for customers registered for life support on the electricity network. {oid} is a water "
+                           "outage: NR-5 covers its priority customers.")
+            priority = [u for u in d().get("nw_usage_points", {}).values()
+                        if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+            point = o.get("water_point")
+            calls5 = []
+            for u in priority:
+                made = calls_made.get(u["id"])
+                calls5.append({**ls_view(u), "called_at": made["called_at"] if made else None,
+                               "minutes_from_the_start": minutes_between(start, made["called_at"]) if made else None})
+                if not made:
+                    row(f"{u['id']} {u['premises']}", u["id"], "phone call with the place of the bottled water point", "NR-5", "now",
+                        "due now", "TPL-U4", f"{u['id']} is a priority customer. No phone call is recorded. NR-5: a phone call "
+                        f"that gives the bottled water point ({point or 'no water point is recorded'}) is due now.")
+            rules["NR-5"] = {"rule_id": "NR-5", "applies": True, "priority_usage_points": calls5, "water_point": point,
+                             "sentence": ("Priority customers off supply: " + "; ".join(
+                                 f"{c['usage_point_id']} ({c['premises']}), " + (f"called at {clock(c['called_at'])}" if c['called_at']
+                                                                                 else "no phone call recorded") for c in calls5)
+                                          + f". The bottled water point: {point or 'none recorded'}." if calls5 else
+                                          "No priority customer is named off supply. NR-5 asks for nothing.")}
+            group_words = f"the {(o.get('customers_affected') or 0) - len(priority):,} other properties of {o.get('area_id')} off supply"
+        else:
+            silent("NR-5", f"NR-5 is for water interruptions. {oid} is an electricity outage.")
+            dev = o.get("device_id")
+            if not dev:
+                for rid in ("NR-2", "NR-3", "NR-4"):
+                    rules[rid] = {"rule_id": rid, "applies": None, "sentence": f"No device is named on {oid}, so who is off supply "
+                                  f"cannot be told from the records. The triage of the outage comes first. {rid} cannot be applied yet."}
+                return finish(o, rows, rules, ests, sent, templates,
+                              f"No device is named on {oid}, so who is off supply cannot be told. No row can be drafted until the "
+                              "control room names the device.")
+            ls = life_support_behind(dev)
+            limit = shift(start, LIFE_SUPPORT_MINUTES)
+            calls2 = []
+            for u in ls:
+                made = calls_made.get(u["id"])
+                mins = minutes_between(start, made["called_at"]) if made else None
+                calls2.append({**ls_view(u), "called_at": made["called_at"] if made else None, "minutes_from_the_start": mins,
+                               "within_30_minutes": None if mins is None else mins <= LIFE_SUPPORT_MINUTES,
+                               "last_time_to_call": limit})
+                if not made:
+                    row(f"{u['id']} {u['premises']}", u["id"], "phone call", "NR-2", long_time(limit), "due now", "TPL-U4",
+                        f"{u['id']} is registered for life support. No phone call is recorded. NR-2 asks for one within "
+                        f"{LIFE_SUPPORT_MINUTES} minutes of the start at {clock(start)}, that is by {clock(limit)}. The call is still owed "
+                        "while the outage is open, so it is due now.")
+            rules["NR-2"] = {"rule_id": "NR-2", "applies": bool(ls), "start": start, "last_time_to_call": limit,
+                             "life_support_usage_points": calls2,
+                             "sentence": ("Registered for life support behind " + dev + ": " + "; ".join(
+                                 f"{c['usage_point_id']} ({c['premises']}), " + (
+                                     f"called at {clock(c['called_at'])}, {c['minutes_from_the_start']} minutes after the start"
+                                     if c["called_at"] else "no phone call recorded") for c in calls2)
+                                          + f". NR-2 asks for a call by {clock(limit)}, {LIFE_SUPPORT_MINUTES} minutes after the "
+                                            f"start; a call exactly at {LIFE_SUPPORT_MINUTES} minutes is within the rule."
+                                          if ls else f"No usage point registered for life support is behind {dev}. NR-2 asks for nothing.")}
+            priority = ls
+            group_words = f"the {(o.get('customers_affected') or 0) - len(ls):,} {'other ' if ls else ''}customers behind {dev}"
+
+        # NR-3 and NR-4: the area notice
+        if held:
+            silent("NR-4", f"An estimate is held on {oid}, so NR-3 applies and not NR-4.")
+            last_move = ests[-1]["moved_minutes_from_the_one_before"]
+            after_move = [x for x in sent if x["sent_at"] >= ests[-1]["given_at"]]
+            if not sent:
+                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice is "
+                                                "recorded. NR-3: a notice by each customer's chosen channel is due now.")
+            elif ests[-1]["moved_by_more_than_60_minutes"] and not after_move:
+                need, words = "update", (f"The estimate moved by {abs(last_move)} minutes at {clock(ests[-1]['given_at'])}, more "
+                                         f"than {UPDATE_MINUTES}, and no notice is recorded since. NR-3: an update by each "
+                                         "customer's chosen channel is due now.")
+            else:
+                need, words = None, ("A notice is recorded and the estimate has not moved by more than "
+                                     f"{UPDATE_MINUTES} minutes since. NR-3 asks for nothing more now.")
+            rules["NR-3"] = {"rule_id": "NR-3", "applies": True, "estimate_held": held["estimated_restoration"],
+                             "last_move_minutes": last_move, "notice_due": need, "update_due": need == "update",
+                             "notices_recorded": sent, "sentence": words}
+            if need:
+                row(group_words, None, "each customer's chosen channel", "NR-3", "now", "due now", "TPL-U1",
+                    words + (f" The system's figure: {abs(last_move)} minutes." if need == "update" else ""))
+            else:
+                row(group_words, None, "each customer's chosen channel", "NR-3", "-", "no notice needed", None, words)
+        else:
+            silent("NR-3", f"No estimate of restoration is held on {oid}, so NR-4 applies and not NR-3.")
+            nxt = o.get("next_update_at")
+            if not sent:
+                words = (f"No estimate of restoration is held and no notice is recorded. NR-4: the notice gives the time of the "
+                         + (f"next update, {clock(nxt)} on {long_date(nxt)}, " if nxt else "next update (no time is recorded on the "
+                            "outage), ") + "and no restoration time. It is due now.")
+                row(group_words, None, "each customer's chosen channel", "NR-4", "now", "due now", "TPL-U2", words)
+            else:
+                words = "A notice without a restoration time is recorded. NR-4 asks for nothing more now."
+                row(group_words, None, "each customer's chosen channel", "NR-4", "-", "no notice needed", None, words)
+            rules["NR-4"] = {"rule_id": "NR-4", "applies": True, "next_update_at": nxt, "notices_recorded": sent, "sentence": words}
+        due = sum(1 for r in rows if r["standing"] == "due now")
+        overall = f"{_plural(due, 'row')} due now for {oid}."
+        return finish(o, rows, rules, ests, sent, templates, overall)
+
+    def finish(o, rows, rules, ests, sent, templates, overall) -> dict:
+        order = ("NR-1", "NR-2", "NR-3", "NR-4", "NR-5", "NR-6")
+        standings = {}
+        for r in rows:
+            standings[r["standing"]] = standings.get(r["standing"], 0) + 1
+        affected = []
+        if o["service"] == "electricity" and o.get("device_id"):
+            ls = life_support_behind(o["device_id"])
+            affected.append({"group": f"customers behind {o['device_id']}", "customers": o.get("customers_affected"),
+                             "life_support_usage_points": [ls_view(u) for u in ls]})
+        elif o["service"] == "water":
+            pr = [u for u in d().get("nw_usage_points", {}).values()
+                  if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+            affected.append({"group": f"properties of {o.get('area_id')} off supply", "customers": o.get("customers_affected"),
+                             "priority_usage_points": [ls_view(u) for u in pr]})
+        return {**received(o), "added_by_the_utility": {
+            "utility_date": today().isoformat(), "affected": affected, "estimates_worked_out": ests,
+            "notices_recorded": sent, "phone_calls_recorded": o.get("phone_calls", []),
+            "rule_measures": [rules[r] for r in order if r in rules], "rows": rows, "row_count": len(rows),
+            "standings_counted": standings, "sentence": overall},
+            "notice_rules": list(d()["ou_notice_rules"].values()), "notice_templates": templates}
+
+    # ------------------------------------------------------------ timeline
+    def timeline_of(o: dict) -> dict:
+        start, oid = o["start"], o["id"]
+        rows: list[dict] = []
+        gaps: list[dict] = []
+        dev = o.get("device_id")
+        steps = sorted(o.get("restoration_steps", []), key=lambda s: s["at"])
+        stepped_events = {s.get("device_event_id") for s in steps}
+        end = o.get("end")
+
+        def add(when, what, source, kind, gap=None):
+            rows.append({"at": when, "time_written_out": long_time(when), "what_happened": what, "source": source, "kind": kind,
+                         "mark_worked_out": "gap" if gap else "recorded", "gap": gap})
+
+        for c in calls_of(o):
+            add(c["received_at"], f"Call from {c['usage_point_id']} ({premises(c['usage_point_id'])}): {c['what_the_caller_said']}",
+                c["id"], "call")
+        if dev and dev in devices():
+            near = set(upstream_path(d(), dev)) | set(downstream(d(), dev))
+            lo = shift(start, -LOOK_BACK_MINUTES)
+            for e in sorted(d()["ou_device_events"].values(), key=lambda e: e["at"]):
+                if e["device_id"] in near and e["at"] >= lo and (end is None or e["at"] <= end) and e["id"] not in stepped_events:
+                    add(e["at"], f"{e['device_id']} {e['kind']}. {e['text']}", e["id"], "device event")
+        if not any(r["at"] == start for r in rows):
+            add(start, f"Start of the outage as the control room recorded it: {o['title']}.", oid, "start")
+        for cr in o.get("crews_sent", []):
+            who = crew_words(cr["crew_id"])
+            add(cr["sent_at"], f"Crew {who} sent. {cr.get('note', '')}".strip(), cr["crew_id"], "crew")
+            if cr.get("on_site_at"):
+                add(cr["on_site_at"], f"Crew {who} on site, {minutes_between(cr['sent_at'], cr['on_site_at'])} minutes after it "
+                                      "was sent.", cr["crew_id"], "crew")
+            if cr.get("finished_at"):
+                add(cr["finished_at"], f"Crew {who} finished.", cr["crew_id"], "crew")
+        for e in o.get("estimates", []):
+            add(e["given_at"], f"Estimate of restoration {clock(e['estimated_restoration'])} given by {e['given_by']}.",
+                f"{oid} estimates", "estimate")
+        for n in o.get("notices_sent", []):
+            add(n["sent_at"], f"Notice under {n['rule_id']} ({n['template_id']}) to {n['customers']:,} customers by "
+                              f"{n['channel']}, {minutes_between(start, n['sent_at'])} minutes after the start. {n['what']}",
+                f"{oid} notices", "notice")
+
+        # life-support and priority calls
+        if o["service"] == "electricity" and dev:
+            who_ls = life_support_behind(dev)
+        else:
+            who_ls = [u for u in d().get("nw_usage_points", {}).values()
+                      if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+        made = {c["usage_point_id"]: c for c in o.get("phone_calls", [])}
+        ls_rows = []
+        for u in who_ls:
+            c = made.get(u["id"])
+            mins = minutes_between(start, c["called_at"]) if c else None
+            timed = o["service"] == "electricity"
+            late = timed and mins is not None and mins > LIFE_SUPPORT_MINUTES
+            gap = None
+            if late:
+                gap = (f"The phone call to {u['id']}, registered for life support, was made {mins} minutes after the start. NR-2 "
+                       f"asks for it within {LIFE_SUPPORT_MINUTES} minutes.")
+            elif c is None:
+                gap = f"No phone call to {u['id']} ({u['premises']}), registered for {'life support' if timed else 'priority'}, is recorded."
+            ls_rows.append({**ls_view(u), "called_at": c["called_at"] if c else None, "minutes_from_the_start": mins,
+                            "within_30_minutes": (mins <= LIFE_SUPPORT_MINUTES) if (timed and mins is not None) else None,
+                            "rule_id": "NR-2" if timed else "NR-5"})
+            if c:
+                add(c["called_at"], f"Phone call to {u['id']} ({u['premises']}), registered for "
+                                    f"{'life support' if timed else 'priority'}, {mins} minutes after the start.",
+                    f"{oid} phone calls", "phone call", gap)
+            if gap:
+                gaps.append({"rule_id": "NR-2" if timed else "NR-5", "figure": mins, "sentence": gap})
+
+        # restoration steps against the estimates
+        ests = sorted(o.get("estimates", []), key=lambda e: e["given_at"])
+        cmi, step_rows, back = 0, [], 0
+        for s in steps:
+            mins = minutes_between(start, s["at"])
+            cm = s["customers_restored"] * mins
+            cmi += cm
+            back += s["customers_restored"]
+            in_force = [e for e in ests if e["given_at"] <= s["at"]]
+            est = in_force[-1]["estimated_restoration"] if in_force else None
+            against = minutes_between(est, s["at"]) if est else None
+            gap = None
+            if est and s["customers_restored"] and against > 0:
+                gap = (f"Supply to {s['customers_restored']:,} customers came back at {clock(s['at'])}, {against} minutes after the "
+                       f"estimate of {clock(est)}.")
+                gaps.append({"rule_id": None, "figure": against, "sentence": gap})
+            step_rows.append({**s, "minutes_from_the_start": mins, "customer_minutes": cm, "estimate_in_force": est,
+                              "minutes_after_the_estimate": against})
+            what = s["action"] + (f"; {s['customers_restored']:,} customers back, {mins} minutes after the start"
+                                  if s["customers_restored"] else "; no customer back at this step")
+            add(s["at"], what + ".", s.get("device_event_id") or s["recorded_by"], "restoration step", gap)
+
+        rows.sort(key=lambda r: (r["at"], r["kind"] != "device event"))
+        last_back = steps[-1]["at"] if steps else None
+        est_rows = [{**e, "last_customers_back_at": last_back,
+                     "minutes_from_the_estimate_to_the_last_customers_back": minutes_between(e["estimated_restoration"], last_back)
+                     if last_back else None,
+                     "sentence": (f"Estimate {clock(e['estimated_restoration'])}, given at {clock(e['given_at'])}. The last "
+                                  f"customers were back at {clock(last_back)}: "
+                                  + (f"{minutes_between(e['estimated_restoration'], last_back)} minutes after the estimate."
+                                     if minutes_between(e["estimated_restoration"], last_back) > 0 else
+                                     f"{-minutes_between(e['estimated_restoration'], last_back)} minutes before the estimate."
+                                     if minutes_between(e["estimated_restoration"], last_back) < 0 else "at the estimate.")
+                                  if last_back else "No customer is recorded back yet.")} for e in ests]
+        notices = sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])
+        first_notice = minutes_between(start, notices[0]["sent_at"]) if notices else None
+        cause = o.get("cause_recorded_by_crew")
+        restored = o["status"] == "restored"
+        affected = o.get("customers_affected")
+        counts_agree = (back == affected) if (restored and affected is not None) else None
+        fmt = next(iter(d()["ou_review_format"].values()), {})
+        crews = [{**cr, "crew_name": crew_name(cr["crew_id"]),
+                  "minutes_from_sent_to_on_site": minutes_between(cr["sent_at"], cr["on_site_at"]) if cr.get("on_site_at") else None}
+                 for cr in o.get("crews_sent", [])]
+        if not restored:
+            return {**received(o), "added_by_the_utility": {
+                "utility_date": today().isoformat(), "restored": False, "timeline_so_far": rows,
+                "sentence": (f"{oid} is not restored. A post-outage review is prepared once it is. The timeline so far is given; "
+                             "the customer minutes interrupted cannot be told until supply is back.")},
+                "review_format": fmt}
+        steps_words = "; ".join(f"{s['customers_restored']:,} customers back at {clock(s['at'])} after {s['minutes_from_the_start']} "
+                                f"minutes, {s['customer_minutes']:,} customer minutes" for s in step_rows if s["customers_restored"])
+        return {**received(o), "added_by_the_utility": {
+            "utility_date": today().isoformat(), "restored": True, "minutes_from_start_to_end": minutes_between(start, end),
+            "timeline": rows, "restoration_steps_worked_out": step_rows,
+            "customers_back_in_all": back, "customers_back_agrees_with_customers_affected": counts_agree,
+            "customer_minutes_interrupted": cmi,
+            "customer_minutes_sentence": f"Customer minutes interrupted: {cmi:,}, the sum over the restoration steps ({steps_words}).",
+            "minutes_to_the_first_notice": first_notice,
+            "first_notice_sentence": (f"The first notice went {first_notice} minutes after the start, at {clock(notices[0]['sent_at'])}."
+                                      if notices else "No notice is recorded on the outage."),
+            "life_support_calls": ls_rows, "estimates_against_restoration": est_rows, "crews": crews,
+            "gaps": gaps, "gap_count": len(gaps),
+            "cause_recorded_by_the_crew": cause, "crew_report": o.get("crew_report"),
+            "cause_sentence": (f"The cause as the crew recorded it: {cause}" if cause else
+                               f"The records name no cause. The crew's report: {o.get('crew_report') or 'none recorded'}"),
+            "sentence": (f"{oid} started on {long_time(start)} and supply was fully back on {long_time(end)}. "
+                         f"{_plural(len(gaps), 'gap')} found against the rules and the estimates.")},
+            "review_format": fmt}
+
+    # ------------------------------------------------------------ outages
+    @reg(app, "get", "/outages", "list_outages", "List outages",
+         "List the outages the system holds, as they were recorded: id, kind (unplanned or planned), service (electricity or "
+         "water), status (open or restored; a planned outage that has not started is open), title, description, region, start, "
+         "end (empty while open), the device (electricity) or water supply zone and main (water), the switching plan of a planned "
+         "outage, customers_affected with the basis of that count, the estimates, the notices and phone calls recorded, the crews "
+         "sent, the restoration steps and the cause the crew recorded. Four filters, all optional: status, kind, service and words. "
+         "The words match any word, never all of them, over the id, the title, the description, the region and the device, zone "
+         "and main ids; with no words everything is listed. A list that finds nothing answers with an empty list and a sentence. "
+         "The list holds no saved draft: drafts_on_file only counts them. It reads only.")
+    def list_outages(status: str | None = Query(None, description="open or restored."),
+                     kind: str | None = Query(None, description="unplanned or planned."),
+                     service: str | None = Query(None, description="electricity or water."),
+                     q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
+        words = _words(q or "")
+        want = {k: _flat(v or "") for k, v in (("status", status), ("kind", kind), ("service", service))}
+        items = []
+        for o in sorted(d()["ou_outages"].values(), key=lambda o: o["id"]):
+            if any(v and o[k] != v for k, v in want.items()):
+                continue
+            if words:
+                hay = set(_words(" ".join(str(x) for x in (o["id"], o["title"], o["description"], o["region"], o.get("device_id"),
+                                                           o.get("area_id"), o.get("main_id")) if x)))
+                if not hay & set(words):
+                    continue
+            items.append(received(o))
+        looked = "; ".join([f"{k} {v}" for k, v in want.items() if v] + ([f"any of the words {', '.join(words)}"] if words else []))
+        looked = looked or "every outage"
+        return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items
+                                        else f"Looked for: {looked}. The outage system holds no outage that matches."))
+
+    @reg(app, "get", "/outages/{outage_id}", "get_outage", "Get one outage as recorded, with its calls",
+         "Read one outage as it was recorded: id, kind, service, status, title, description, region, start, end (empty while "
+         "open), device_id (electricity) or area_id and main_id (water), switching_plan_id (empty when unplanned), "
+         "customers_affected with customers_affected_basis (the customers behind the named device as the network model counts "
+         "them, the properties off supply for water, or the premises that called when no device is named), the estimates with "
+         "when each was given, next_update_at, the bottled water point, the notices sent, the phone calls made, the crews sent "
+         "with their times, the restoration steps, and the cause the crew recorded (empty when none). calls lists the calls that "
+         "came in, each with its usage point, time, channel and what the caller said. Saved drafts are not part of this read: "
+         "drafts_on_file only counts them. For the worked-out triage, the notice case or the timeline, use the reads named for "
+         "them. An id the system does not hold answers 404 with the id written out.")
+    def get_outage(outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        return {**received(o), "calls": calls_of(o)}
+
+    @reg(app, "get", "/outages/{outage_id}/triage", "get_outage_triage", "Get the whole triage case of an outage",
+         "Read the whole triage case of one outage in one call. First the outage as recorded, then calls (every call with its usage "
+         "point, time, channel and words). Under added_by_the_utility, what the system worked out: groups, one for each feeder the "
+         "calls sit on (or each water supply zone), each with its calls (premises, transformer, whether the premises is registered "
+         "for life support), the transformers called from, the lowest device every call of the group is fed through (for one "
+         "transformer, the transformer itself), its kind, place and path to the substation, the customers behind it and the usage "
+         "points registered for life support behind it, by name; the control system's device events on that device and on its "
+         "path from 60 minutes before the first call of the group onward (an event exactly 60 minutes before is included), each "
+         "with the minutes before the first call; the transformers on the same feeder that are not behind the device and are not "
+         "counted; and earlier outages on the same device whose start is within the 90 days before this outage's start (exactly "
+         "90 days is included), each with the cause its own crew recorded. Then for the outage as a whole: the device all the "
+         "groups share (empty when they share none), whether the calls come from a single premises (one usage point, no device "
+         "event, no device named), whether every call is fed through the device the outage names, meter_reports (for each calling "
+         "premises, the meter's events from 60 minutes before the first call, and whether the meter agrees with the call, "
+         "disagrees with it, or cannot be told: no event says nothing either way), the disagreements as sentences, and a sentence. "
+         "The read names no cause and judges no device. An id the system does not hold answers 404 with the id written out.")
+    def get_outage_triage(outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        return {**received(o), "calls": calls_of(o), "added_by_the_utility": triage_of(o)}
+
+    @reg(app, "get", "/outages/{outage_id}/triages", "list_outage_triages", "List the triages saved on an outage",
+         "Read every triage saved on one outage, oldest first, each with its version number, who wrote it and when, its rows "
+         "(finding, what the record shows, source, mark), the likely devices, its proposal and its summary. A saved triage is a "
+         "proposal for the control room, not a fact of the outage. With none saved the list is empty and a sentence says so.")
+    def list_outage_triages(outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        items = o.get("triage_drafts", [])
+        return listing(items, outage_id=o["id"], sentence=(f"{len(items)} saved triage(s) on {o['id']}." if items
+                                                           else f"No triage is saved on {o['id']}."))
+
+    @reg(app, "post", "/outages/{outage_id}/triages", "save_outage_triage", "Save a triage of an outage (draft)",
+         "Save the triage of one outage: rows (finding, what the record shows, source, mark: related, worth a look, checked, "
+         "nothing found, disagree, not checked), the likely devices by id, the proposal (for the control room, one likely device; "
+         "for the control room, more than one device; for the control room, a single premises) and an optional summary. This is "
+         "a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: "
+         "the outage's status, device and counts stay as they were, and no device is operated. Refused with 422, and nothing "
+         "saved, when no row is sent or a mark or proposal is not one of the choices. An id the system does not hold answers 404.")
+    def save_outage_triage(body: OutageTriage, outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        v = st.add_draft(o, "triage_drafts", {"outage_id": o["id"], "rows": [r.model_dump() for r in body.rows],
+                                              "likely_devices": [x.strip().upper() for x in body.likely_devices],
+                                              "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
+                "message": f"Triage version {v['version']} is saved on {o['id']} as a draft. The outage itself is unchanged."}
+
+    # ------------------------------------------------------------ notices
+    @reg(app, "get", "/outages/{outage_id}/notice-case", "get_outage_notice_case", "Get the whole notice case of an outage",
+         "Read the whole notice case of one outage in one call: the outage as recorded, then under added_by_the_utility what the "
+         "system worked out. affected: the customers behind the device (or the properties of the water zone off supply) with the "
+         "usage points registered for life support or priority, by name. estimates_worked_out: each estimate with when it was "
+         "given and the minutes it moved from the one before, and whether that is more than 60 minutes (exactly 60 needs no "
+         "update). The notices and phone calls already recorded. rule_measures: one entry for each of NR-1 to NR-6 with whether "
+         "it applies and a sentence; NR-1 gives the last day a planned notice may go, the latest working day that leaves 4 "
+         "working days after it up to and including the day the work starts, counted with the public holidays of Meridia passed "
+         "over, the working days left or the days past, and the standing (a notice on the last day itself is inside the term; the "
+         "term is missed once the utility date is past it); NR-2 gives the last time for each life-support call, 30 minutes after "
+         "an unplanned start (a call exactly at 30 minutes is within), and the minutes from the start to each call made; NR-3 "
+         "says whether a first notice or an update is due; NR-4 gives the next update time when no estimate is held; NR-5 the "
+         "priority customers and the bottled water point; NR-6 whether the fault is at one premises. rows: who is to be told, "
+         "how, under which rule, the last time to send, the standing (due now, inside the term, term missed, no notice needed, "
+         "not stated), the template and a sentence; a life-support or priority customer always has a row of its own. A restored "
+         "outage has no rows. Then the notice rules and the templates. The read sends nothing. Saved notices are not part of it: "
+         "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
+    def get_outage_notice_case(outage_id: str = out_p):
+        return notice_case(outage_or_404(outage_id))
+
+    @reg(app, "get", "/notice-rules", "list_notice_rules", "List the notice rules NR-1 to NR-6",
+         "Read the six notice rules in order. Each gives its id, a title, what it applies to, the rule as one sentence, its figure "
+         "and unit where it has one, and which way a value exactly on the limit falls. The rules cover electricity and water "
+         "outages. The operation judges no outage: the notice case of an outage applies the rules.")
+    def list_notice_rules():
+        return listing(list(d()["ou_notice_rules"].values()),
+                       sentence="The notice rules are NR-1 to NR-6 and nothing else. A matter none of them speaks of is for the "
+                                "duty manager to decide.")
+
+    @reg(app, "get", "/notice-templates", "list_notice_templates", "List the notice templates",
+         "Read the four notice templates: id, title, the rule each serves, the channel and the text with its gaps in braces, for "
+         "example {estimated_restoration}. TPL-U1 an unplanned outage with an estimate; TPL-U2 an unplanned outage with no "
+         "estimate (it gives the next update time); TPL-U3 a planned interruption; TPL-U4 a phone call to a life-support or "
+         "priority customer. It reads only.")
+    def list_notice_templates():
+        return listing(list(d()["ou_notice_templates"].values()), sentence="Notice templates: TPL-U1 to TPL-U4.")
+
+    @reg(app, "get", "/outages/{outage_id}/notices", "list_outage_notices", "List the sets of notices saved on an outage",
+         "Read every set of notices saved on one outage, oldest first, each with its version number, who wrote it and when, its "
+         "rows (who is told, how, the rule, the last time to send, the mark, the template and the text) and its proposal. The "
+         "answer also holds each set a duty manager recorded as sent. A saved set is a draft for the duty manager, not a notice "
+         "that went out. With nothing saved the list is empty and a sentence says so.")
+    def list_outage_notices(outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        items = o.get("notice_drafts", [])
+        return listing(items, outage_id=o["id"], notice_sets_sent=o.get("notice_sets_sent", []),
+                       sentence=(f"{len(items)} saved set(s) of notices on {o['id']}." if items
+                                 else f"No set of notices is saved on {o['id']}."))
+
+    @reg(app, "post", "/outages/{outage_id}/notices", "save_outage_notices", "Save the customer notices of an outage (draft)",
+         "Save the notices prepared for one outage: one row for each party told (who is told, how, the rule NR-1 to NR-6, the last "
+         "time to send, the mark: due now, inside the term, term missed, no notice needed, not stated; the template and the whole "
+         "text), then the proposal (for the duty manager to approve and send; for the duty manager, a notice term is missed; for "
+         "the duty manager, no area notice is needed) and an optional summary. This is a draft: stored with who wrote it, a time "
+         "and a version number, with earlier versions kept. It sends nothing, tells no customer and changes no status. Refused "
+         "with 409, and nothing saved, when the outage is restored: no notice is prepared for a restored outage. Refused with 422, "
+         "and nothing saved, when a row marked due now, inside the term or term missed has no text.")
+    def save_outage_notices(body: OutageNotices, outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        if o["status"] == "restored":
+            raise conflict(f"{o['id']} is restored: supply was back on {long_time(o['end'])}. No notice is prepared for a restored "
+                           "outage. Nothing was saved.")
+        empty = [r.who_is_told for r in body.rows if r.mark in ("due now", "inside the term", "term missed") and not r.notice_text.strip()]
+        if empty:
+            raise HTTPException(422, "A row marked due now, inside the term or term missed holds the whole text of its notice or "
+                                     f"call. No text for: {'; '.join(empty)}. Nothing was saved.")
+        v = st.add_draft(o, "notice_drafts", {"outage_id": o["id"], "rows": [r.model_dump() for r in body.rows],
+                                              "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
+                "message": f"Version {v['version']} of the notices is saved on {o['id']} as a draft. Nothing was sent."}
+
+    @reg(app, "post", "/outages/{outage_id}/notices/send", "send_outage_notices",
+         "Record that the duty manager approved and sent the notices of an outage (change)",
+         "Record that a named duty manager approved one saved set of notices and sent it. This is a change for a named person, "
+         "held for the duty manager and not for an agent; the wrapper of Customer Outage Notification calls it only after the duty "
+         "manager approves. The invented utility sends nothing real: it records on the outage which version was sent, by whom, "
+         "when, and to which parties. With no version given, the latest saved version is sent. Refused with 409, and nothing "
+         "changed, when no set of notices is saved, when no saved set has the version given, or when that version is already "
+         "recorded as sent. Refused with 422 when no name is given. It changes no status and restores nothing.")
+    def send_outage_notices(body: SendNotices, outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        drafts = o.get("notice_drafts", [])
+        if not drafts:
+            raise conflict(f"No set of notices is saved on {o['id']}. The notices are saved as a draft first and the duty manager "
+                           "approves them. Nothing was sent or changed.")
+        version = body.draft_version or len(drafts)
+        if version > len(drafts):
+            raise conflict(f"{o['id']} has no saved set of notices with version {version}. Nothing was sent or changed.")
+        if any(s["draft_version"] == version for s in o.get("notice_sets_sent", [])):
+            raise conflict(f"Version {version} of the notices of {o['id']} is already recorded as sent. Nothing was changed.")
+        draft = drafts[version - 1]
+        told = [r["who_is_told"] for r in draft["rows"] if r["notice_text"].strip()]
+        with st.lock:
+            record = {"draft_version": version, "sent_by": body.sent_by, "role": "duty manager", "sent_at": now_iso(),
+                      "parties_told": told, "notice_count": len(told)}
+            o.setdefault("notice_sets_sent", []).append(record)
+            st.save()
+        return {"applied": True, "kind": "change", "outage_id": o["id"], "sent": record,
+                "message": (f"Version {version} of the notices of {o['id']} is recorded as sent by {body.sent_by}: "
+                            f"{_plural(len(told), 'notice')}. Nothing real was sent: the utility is invented.")}
+
+    # ------------------------------------------------------------ timeline and review
+    @reg(app, "get", "/outages/{outage_id}/timeline", "get_outage_timeline", "Get the timeline of an outage for its review",
+         "Read the whole timeline of one outage in one call: the outage as recorded, then under added_by_the_utility what the "
+         "system worked out. timeline: every timed event in time order with its time written out, what happened, its source (a "
+         "call, a device event, a crew, the outage's estimates, notices or phone calls, or the restoration step's recorder) and "
+         "mark_worked_out, recorded or gap, with the gap as a sentence. Device events are those on the outage's device, its path "
+         "and the devices below it, from 60 minutes before the start to the end. restoration_steps_worked_out: each step with the "
+         "minutes from the start, the customers back, the customer minutes (customers times minutes) and the estimate in force "
+         "with the minutes after it. customer_minutes_interrupted: the sum over the steps. minutes_to_the_first_notice. "
+         "life_support_calls: each life-support (or, for water, priority) customer with the time of the call and the minutes from "
+         "the start; for electricity more than 30 minutes is a gap under NR-2 (exactly 30 is not), and no call is a gap. "
+         "estimates_against_restoration: each estimate against the time the last customers were back. A step that brings "
+         "customers back later than the estimate in force is a gap, with the minutes. The crews with names and minutes from sent "
+         "to on site, the cause as the crew recorded it (empty when none, with the sentence that the records name no cause), and "
+         "the review format with its sections. For an open outage it refuses nothing: restored is false, a sentence says the "
+         "outage is not restored, and the timeline so far is given without customer minutes. Saved reviews are not part of this "
+         "read: drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
+    def get_outage_timeline(outage_id: str = out_p):
+        return timeline_of(outage_or_404(outage_id))
+
+    @reg(app, "get", "/review-format", "get_post_outage_review_format", "Get the post-outage review format",
+         "Read the format of a post-outage review: its id, title and sections in order, each with its number, title and what goes "
+         "in it. It reads only.")
+    def get_post_outage_review_format():
+        return next(iter(d()["ou_review_format"].values()))
+
+    @reg(app, "get", "/outages/{outage_id}/reviews", "list_post_outage_reviews", "List the post-outage reviews saved on an outage",
+         "Read every post-outage review saved on one outage, oldest first, each with its version number, who wrote it and when, "
+         "its rows (time, what happened, source, mark), the review text, its proposal and its summary. A saved review is a draft "
+         "for the network operations manager. With none saved the list is empty and a sentence says so.")
+    def list_post_outage_reviews(outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        items = o.get("review_drafts", [])
+        return listing(items, outage_id=o["id"], sentence=(f"{len(items)} saved review(s) on {o['id']}." if items
+                                                           else f"No review is saved on {o['id']}."))
+
+    @reg(app, "post", "/outages/{outage_id}/reviews", "save_post_outage_review", "Save a post-outage review (draft)",
+         "Save the post-outage review of one restored outage: rows (time, what happened, source, mark: recorded, gap, disagree), "
+         "the review text in the sections of the format, the proposal (for the network operations manager, ready for the review "
+         "meeting; for the network operations manager, the records name no cause) and an optional summary. This is a draft: "
+         "stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else. Refused "
+         "with 409, and nothing saved, when the outage is not restored: a review is prepared once it is. Refused with 422 when no "
+         "row is sent or a mark or proposal is not one of the choices.")
+    def save_post_outage_review(body: PostOutageReview, outage_id: str = out_p):
+        o = outage_or_404(outage_id)
+        if o["status"] != "restored":
+            raise conflict(f"{o['id']} is not restored. A post-outage review is prepared once it is. Nothing was saved.")
+        v = st.add_draft(o, "review_drafts", {"outage_id": o["id"], "rows": [r.model_dump() for r in body.rows],
+                                              "review_text": body.review_text, "proposal": body.proposal,
+                                              "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
+                "message": f"Review version {v['version']} is saved on {o['id']} as a draft. The outage itself is unchanged."}
+
+    outage_switching.register(app, ctx)
+    return app
