@@ -81,10 +81,17 @@ def test_a_record_the_system_does_not_hold_answers_404_with_the_id(client, path,
     assert r.status_code == 404 and ident in r.json()["detail"] and r.json()["applied"] is False
 
 
-def test_the_customer_system_has_four_operations_and_every_one_reads(client, store):
+def test_the_first_part_has_four_operations_and_every_one_reads(client, store):
     doc = client.get("/customer/openapi.json").json()
     ops = {op["operationId"]: method for item in doc["paths"].values() for method, op in item.items()}
-    assert sorted(ops) == ["get_account", "get_customer", "get_line", "search_customers"] and set(ops.values()) == {"get"}
+    first_part = ["get_account", "get_customer", "get_line", "search_customers"]
+    assert all(ops[name] == "get" for name in first_part)
+    # the two other parts: the contact history with transcripts and cases, and the measures behind a subscriber leaving
+    assert {"list_contact_history", "get_transcript", "get_case", "save_contact_summary", "list_contact_summaries",
+            "save_case_note_to_case"} <= set(ops)
+    assert {"get_leaving_measures", "list_subscribers_with_leaving_signs", "get_subscriber_leaving_measures", "save_retention_list",
+            "list_retention_lists"} <= set(ops)
+    assert len(ops) == 15
     get(client, "/accounts/ACC-1190")
     assert store.data == build_all(TODAY_D)
 

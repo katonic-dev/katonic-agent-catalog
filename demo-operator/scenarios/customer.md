@@ -1,8 +1,8 @@
 ## Customer (system: customer)
 
-The customer system holds the people: customers, their accounts and their lines. It is a small first part. The contact history, the transcripts, the cases and the measures behind a subscriber leaving come with the customer care group.
+The customer system holds the people: customers, their accounts, their lines and the contacts each has had with the operator. It has three parts. The first, on this page down to "Things to know", gives the people. The second gives the contact history with transcripts and cases. The third gives the measures behind a subscriber leaving.
 
-No agent of the fraud and security group holds an operation of this system. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
+No agent of the fraud and security group holds an operation of this first part. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
 
 ### What it holds
 
@@ -20,6 +20,10 @@ Who is in it, by the area that gave them:
 | Fraud patterns | CUS-1101 to CUS-1108 | ACC-1101 to ACC-1108 | LIN-1301 to LIN-1315, without LIN-1310 |
 | SIM swap requests | CUS-1031 to CUS-1038 | ACC-1131 to ACC-1138 | LIN-1231 to LIN-1238 |
 | Scam reports | CUS-1109 and the customers who reported, from CUS-1140 | ACC-1109 and from ACC-1201 | LIN-1310 and from LIN-1401 |
+| Complaints | CUS-1021 to CUS-1027 | ACC-1321 to ACC-1327 | LIN-1221 to LIN-1227 |
+| Transcripts and cases | CUS-1121 to CUS-1126 | ACC-1331 to ACC-1336 | LIN-1331 to LIN-1337 |
+| Signs of leaving | CUS-1111 to CUS-1119 | ACC-1311 to ACC-1319 | LIN-1321 to LIN-1329 |
+| Bills and disputes | CUS-1040 to CUS-1052 | from ACC-1140 | from LIN-1240 |
 
 Phone numbers start `+999 555`, a country code no real country uses. A SIM's id has the operator's own form, `LKS-SIM-...`. An identity document number has the form `MID-...`.
 
@@ -39,3 +43,5 @@ Phone numbers start `+999 555`, a country code no real country uses. A SIM's id 
 - A note on an account is text as a member of staff wrote it. The system does not read it.
 - The record of how a line was opened may differ from what the account holds. Both are returned, each under its own name, and neither is corrected.
 - Every operation of this part reads. Nothing here changes a customer, an account or a line.
+- A contact is given to the customer system by the area whose case it belongs to, like a person. The contact history is read through the second part.
+- An account's tenure in months is worked out from the date it was opened: a month counts once its day of the month is reached.

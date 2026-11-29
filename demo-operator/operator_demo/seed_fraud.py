@@ -6,13 +6,13 @@ from __future__ import annotations
 from datetime import date
 
 from . import seed_fraud_patterns, seed_fraud_scams, seed_fraud_swaps
-from .seed_customer import build_customer
+from .seed_customer import build_people
 
 PARTS = (seed_fraud_patterns, seed_fraud_swaps, seed_fraud_scams)
 
 
 def build_fraud(today: date) -> dict:
-    people = build_customer(today)  # the same records the customer system serves, for a part that needs them while building
+    people = build_people(today)  # the same records the customer system serves, for a part that needs them while building
     data: dict = {}
     for part in PARTS:
         made = part.build_part(today, people)

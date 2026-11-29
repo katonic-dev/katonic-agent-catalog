@@ -19,7 +19,15 @@ CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-
          + ["SCM-1801", "SCM-1806", "SCM-1807", "SCM-1811", "SCM-1815", "SCM-1816", "SCM-1831", "SCM-1834", "SCM-1835", "SCM-1838"]
          + [f"SEC-190{n}" for n in range(1, 6)] + ["SEC-1999", "PSI-18", "PSI-22", "PSI-27", "PSI-31"]
          + [f"FP-{n}" for n in range(1, 8)] + [f"ID-{n}" for n in range(1, 8)] + [f"BP-{n}" for n in range(1, 8)]
-         + [f"SC-{n}" for n in range(1, 8)])
+         + [f"SC-{n}" for n in range(1, 8)]
+         # the third and fourth area files: customer care, billing and revenue
+         + [f"TRN-140{n}" for n in range(1, 8)] + ["TRN-1499"]
+         + [f"LIN-132{n}" for n in range(1, 10)] + ["LIN-1339"]
+         + [f"CMP-150{n}" for n in range(1, 8)] + ["CMP-1599"]
+         + [f"BIL-410{n}" for n in range(1, 7)] + ["BIL-4199"]
+         + [f"DSP-420{n}" for n in range(1, 7)] + ["DSP-4299", "RA-4301"]
+         + [f"PLN-0{n}" for n in range(1, 9)] + [f"OFR-{n}" for n in range(1, 7)]
+         + [f"CC-{n}" for n in range(1, 10)] + [f"CH-{n}" for n in range(1, 7)] + [f"ADJ-{n}" for n in range(1, 9)])
 
 
 def joiner():

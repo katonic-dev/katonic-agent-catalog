@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Six of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer and fraud. They serve the six network operations agents and the four fraud and security agents of the [telecom pack](../telecom/README.md). The customer system is a small first part. The other eight systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Nine of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care and billing. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). The other five systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
@@ -18,8 +18,11 @@ Licence: Apache-2.0.
 | assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them | 20 |
 | performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
 | change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
-| customer | `/customer` | A small first part: customers, their accounts with notes and changes, and their lines with the record of how each was opened and the SIM with the time it last changed | 4 |
+| customer | `/customer` | Customers, their accounts with notes and changes, their lines with the plan, the SIM and the record of how each was opened, and the contacts each has had with the operator; seven transcripts of calls and chats with their cases; the six measures behind a subscriber leaving, measured on nine lines | 15 |
 | fraud | `/fraud` | The fraud patterns FP-1 to FP-7 and the eight accounts the night's screening put up, each measured; eight SIM swap requests with the identity procedure ID-1 to ID-7 and the network's record of the last SIM change; thirty-eight scam reports with the categories SC-1 to SC-7 and the blocking procedure BP-1 to BP-7 | 19 |
+| catalogue | `/catalogue` | Eight plans, five add-ons, the roaming zones and rates, devices, the published terms as numbered clauses and the six approved retention offers with their conditions | 8 |
+| care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
+| billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -103,6 +106,34 @@ Fraud:
 - The three changes (`record_fraud_decision`, `decide_sim_swap`, `submit_blocking_request`) need a named person and are given to no agent. The first asks for a suspension and suspends no line, the second changes no SIM, the third blocks nothing.
 - The fraud desk's documents in [telecom/library/fraud](../telecom/library/fraud/README.md) are written from this data by `tools/make_fraud_documents.py`.
 
+Customer, its two further parts:
+
+- A contact is given to the customer system by the area whose case it belongs to, like a person. `list_contact_history` gives an account's contacts, oldest first.
+- `get_transcript` gives a call or a chat as numbered turns, each with a time and a speaker's role, with the counts of turns and minutes. The system does not say what was agreed.
+- The six measures CH-1 to CH-6 are measured for each line of the list, each with its value, its threshold and whether it is met. Exactly 40.0 percent meets CH-1, and exactly 60 days is within CH-3. The system does not read a note or a status history against a measure, and it does not choose an offer: it gives the facts an offer's conditions turn on.
+- `save_case_note_to_case` is for the named care agent who took the contact, and is given to no agent.
+
+Catalogue:
+
+- Every operation reads. A plan and an add-on use the words of TMF620 for the lifecycle status, the price and the term.
+- One plan is withdrawn and is on no search. One plan's record disagrees with a published term on purpose. The terms are silent on purpose on a few ordinary things. SCENARIOS.md says which.
+- An approved offer carries its conditions as text and as facts a system can check.
+- The documents in [telecom/library/catalogue](../telecom/library/catalogue/README.md) are written from this data by `tools/make_catalogue_documents.py`.
+
+Care:
+
+- Working days pass over Saturdays, Sundays and the four public holidays of Meridia. Every deadline, every count of days elapsed and left, and whether a thing is late comes from the system.
+- An acknowledgement on the second working day is in time. A final response on day 30 is due and not late.
+- `get_complaint` gives the complaint, the customer with the account and the line, the contact history of the last 180 days, the bills it concerns by id, the earlier complaints and the dates, in one call. A complaint's text is text: the system does not say whether it is a complaint or which clause bears on it.
+- A draft is refused for a complaint that is with a body outside the operator. The two changes (`send_complaint_response`, `record_complaint_remedy`) are for a named complaints officer.
+
+Billing:
+
+- Every price includes tax, so a bill adds up from its lines alone. Every total, difference and pro-rata amount is the system's, with its working in a sentence. A half cent is rounded up.
+- `get_bill` gives every line with the tariff or the rating rule behind it, the usage behind it, and the same line on the previous bill with the difference. A line with nothing behind it is returned as exactly that.
+- A revenue assurance run gives each difference as a numbered row. A difference of USD 0.01 or less, either way, is within tolerance. The system does not say why a row differs and does not group; `sum_revenue_assurance_rows` adds up the rows it is sent, and saves nothing.
+- The two changes (`record_billing_correction`, `record_dispute_outcome`) are for a named person and are given to no agent.
+
 ## Quick start
 
 ```
@@ -147,11 +178,15 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the four below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the eight below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
 - `POST /admin/simulate/sim-swap-request` makes one new SIM swap request arrive in the fraud system, received on the operator date and waiting for a decision.
+- `POST /admin/simulate/complaint` makes one new complaint arrive in the care system.
+- `POST /admin/simulate/contact-ended` makes one new transcript arrive in the customer system, with its case.
+- `POST /admin/simulate/bill-cycle-closed` makes one new revenue assurance run arrive in the billing system.
+- `POST /admin/simulate/bill-dispute` makes one new disputed charge arrive in the billing system.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

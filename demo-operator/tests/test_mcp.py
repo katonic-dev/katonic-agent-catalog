@@ -19,6 +19,9 @@ READ_CALLS = {
     "change": ("get_change_request", {"change_id": "CHG-9001"}, "id", "CHG-9001"),
     "customer": ("get_account", {"account_id": "ACC-1190"}, "id", "ACC-1190"),
     "fraud": ("get_sim_swap_request", {"request_id": "SWP-1701"}, "id", "SWP-1701"),
+    "catalogue": ("get_plan", {"plan_id": "PLN-01"}, "id", "PLN-01"),
+    "care": ("get_complaint", {"complaint_id": "CMP-1501"}, "id", "CMP-1501"),
+    "billing": ("get_tariff", {"tariff_id": "TF-11"}, "id", "TF-11"),
 }
 
 

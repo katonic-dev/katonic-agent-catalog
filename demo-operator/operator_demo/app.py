@@ -17,10 +17,10 @@ from .config import OPERATOR_NAME, INVENTED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import assurance, change, customer, fraud, inventory, performance
+from .systems import assurance, billing, care, catalogue, change, customer, fraud, inventory, performance
 
 log = logging.getLogger("demo-operator")
-SYSTEMS = [inventory, assurance, performance, change, customer, fraud]
+SYSTEMS = [inventory, assurance, performance, change, customer, fraud, catalogue, care, billing]
 
 
 class DemoHeaderMiddleware:

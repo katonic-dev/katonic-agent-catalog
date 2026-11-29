@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, whole_months_between
 
 
 def customer(cid: str, name: str, *, kind: str = "person", date_of_birth: str | None = None, document_kind: str | None = "identity card",
@@ -22,10 +22,14 @@ def customer(cid: str, name: str, *, kind: str = "person", date_of_birth: str | 
 
 def account(aid: str, customer_id: str, *, opened: str, service_address: str, contact_number: str, kind: str = "consumer",
             billing_address: str | None = None, security_answer_set: bool = True, authorised_people: list | None = None,
-            notes: list | None = None, changes: list | None = None, number_block: dict | None = None) -> dict:
+            notes: list | None = None, changes: list | None = None, number_block: dict | None = None,
+            bill_day: int = 20, unpaid_balance: float = 0.0) -> dict:
     """One account. notes are {author_role, date, text}. changes are {what, channel, date, changed_from, changed_to}.
-    authorised_people are {name, relation}. number_block is {first, last, purpose} for a business's own block of numbers."""
+    authorised_people are {name, relation}. number_block is {first, last, purpose} for a business's own block of numbers.
+    bill_day is the day of the month the bill cycle closes. unpaid_balance is in USD. The tenure in months is worked out
+    from the date opened when the data is built."""
     return {"id": aid, "customer_id": customer_id, "kind": kind, "status": "active", "opened": opened,
+            "bill_day": bill_day, "unpaid_balance": unpaid_balance, "tenure_months": None,
             "service_address": service_address, "billing_address": billing_address or service_address,
             "contact_number": contact_number, "security_answer_set": security_answer_set,
             "authorised_people": list(authorised_people or []), "notes": list(notes or []), "changes": list(changes or []),
@@ -34,18 +38,34 @@ def account(aid: str, customer_id: str, *, opened: str, service_address: str, co
 
 def line(lid: str, account_id: str, number: str, *, opened: str, kind: str = "mobile postpaid", plan_name: str = "Larkstone Everyday",
          sim_id: str | None = None, sim_last_changed: str | None = None, opened_with_document_number: str | None = None,
-         opened_at_address: str | None = None, status: str = "active") -> dict:
+         opened_at_address: str | None = None, status: str = "active", plan_id: str | None = None,
+         add_ons: list | None = None, minimum_term_ends: str | None = None, status_history: list | None = None) -> dict:
     """One line. opened_with is the line-opening record: the identity document number and the service address given when
-    the line was opened, which may differ from what the account holds. sim.last_changed is a date and a time."""
-    return {"id": lid, "account_id": account_id, "number": number, "kind": kind, "plan_name": plan_name, "status": status,
-            "opened": opened,
+    the line was opened, which may differ from what the account holds. sim.last_changed is a date and a time.
+    plan_id is the catalogue's id of the plan (PLN-..) and add_ons the catalogue's ids of the add-ons the line holds.
+    minimum_term_ends is a date, or None where no term runs. status_history is a list of
+    {status, from, to, reason}: to is None for the status the line has now."""
+    return {"id": lid, "account_id": account_id, "number": number, "kind": kind, "plan_id": plan_id, "plan_name": plan_name,
+            "add_ons": list(add_ons or []), "minimum_term_ends": minimum_term_ends, "status": status,
+            "status_history": list(status_history or []), "opened": opened,
             "opened_with": {"identity_document_number": opened_with_document_number, "service_address": opened_at_address},
             "sim": {"id": sim_id or f"LKS-SIM-{lid[4:]}", "last_changed": sim_last_changed}}
 
 
+def contact(cid: str, account_id: str, *, date: str, channel: str, note: str, line_id: str | None = None,
+            author_role: str = "care agent", about: str = "") -> dict:
+    """One contact with a customer (in the words of TMF683, a party interaction): a call, a chat, a shop visit, a letter or
+    an email. date is a date. note is what the member of staff wrote, as text. about is a few words on the matter."""
+    return {"id": cid, "account_id": account_id, "line_id": line_id, "date": date, "channel": channel, "status": "completed",
+            "author_role": author_role, "about": about, "note": note}
+
+
 def _contributors():
-    from . import seed_fraud_patterns, seed_fraud_scams, seed_fraud_swaps
-    return [seed_fraud_patterns.customer_records, seed_fraud_swaps.customer_records, seed_fraud_scams.customer_records]
+    from . import (seed_billing, seed_care, seed_customer_contacts, seed_customer_leaving, seed_fraud_patterns, seed_fraud_scams,
+                   seed_fraud_swaps)
+    return [seed_fraud_patterns.customer_records, seed_fraud_swaps.customer_records, seed_fraud_scams.customer_records,
+            seed_care.customer_records, seed_customer_contacts.customer_records, seed_customer_leaving.customer_records,
+            seed_billing.customer_records]
 
 
 def _own(today: date) -> dict:
@@ -62,10 +82,11 @@ def _own(today: date) -> dict:
     }
 
 
-def build_customer(today: date) -> dict:
-    customers, accounts, lines = {}, {}, {}
+def build_people(today: date) -> dict:
+    """Customers, accounts, lines and contacts, from every area that gives them. The same records for every system."""
+    customers, accounts, lines, contacts = {}, {}, {}, {}
     for part in [_own(today)] + [give(today) for give in _contributors()]:
-        for target, key in ((customers, "customers"), (accounts, "accounts"), (lines, "lines")):
+        for target, key in ((customers, "customers"), (accounts, "accounts"), (lines, "lines"), (contacts, "contacts")):
             for record in part.get(key, []):
                 if record["id"] in target:
                     raise ValueError(f"{record['id']} is given twice to the customer system")
@@ -80,12 +101,36 @@ def build_customer(today: date) -> dict:
         if ln["number"] in numbers:
             raise ValueError(f"{ln['id']} and {numbers[ln['number']]} hold the same number {ln['number']}")
         numbers[ln["number"]] = ln["id"]
+    for con in contacts.values():
+        if con["account_id"] not in accounts:
+            raise ValueError(f"{con['id']} names the account {con['account_id']}, which nobody gave")
+        if con["line_id"] and con["line_id"] not in lines:
+            raise ValueError(f"{con['id']} names the line {con['line_id']}, which nobody gave")
+    for acc in accounts.values():
+        acc["tenure_months"] = whole_months_between(acc["opened"], today.isoformat())
     return {"cu_customers": dict(sorted(customers.items())), "cu_accounts": dict(sorted(accounts.items())),
-            "cu_lines": dict(sorted(lines.items()))}
+            "cu_lines": dict(sorted(lines.items())), "cu_contacts": dict(sorted(contacts.items()))}
+
+
+def build_customer(today: date) -> dict:
+    from . import seed_customer_contacts, seed_customer_leaving
+    data = build_people(today)
+    for part in (seed_customer_contacts, seed_customer_leaving):
+        made = part.build_part(today, data)
+        clash = set(made) & set(data)
+        if clash:
+            raise ValueError(f"Two parts of the customer system use the same record set name: {sorted(clash)}")
+        data.update(made)
+    return data
 
 
 def counts(d: dict) -> dict:
-    return {"customers": len(d.get("cu_customers", {})), "accounts": len(d.get("cu_accounts", {})), "lines": len(d.get("cu_lines", {}))}
+    from . import seed_customer_contacts, seed_customer_leaving
+    out = {"customers": len(d.get("cu_customers", {})), "accounts": len(d.get("cu_accounts", {})), "lines": len(d.get("cu_lines", {})),
+           "contacts": len(d.get("cu_contacts", {}))}
+    out.update(seed_customer_contacts.counts(d))
+    out.update(seed_customer_leaving.counts(d))
+    return out
 
 
 # ------------------------------------------------------------------ whole records, for every system
@@ -103,6 +148,12 @@ def account_whole(d: dict, account_id: str) -> dict | None:
     return {**acc, "customer": d["cu_customers"][acc["customer_id"]], "lines": lines, "line_count": len(lines)}
 
 
+def contacts_of(d: dict, account_id: str, since: str | None = None) -> list[dict]:
+    """The contacts of one account, oldest first. since is a date: contacts on or after it. None for all of them."""
+    found = [c for c in d.get("cu_contacts", {}).values() if c["account_id"] == account_id and (since is None or c["date"] >= since)]
+    return sorted(found, key=lambda c: (c["date"], c["id"]))
+
+
 def line_by_number(d: dict, number: str) -> dict | None:
     """The line that holds a phone number, compared without spaces. None when no Larkstone line holds it."""
     want = "".join(number.split())
@@ -110,3 +161,11 @@ def line_by_number(d: dict, number: str) -> dict | None:
         if "".join(ln["number"].split()) == want:
             return ln
     return None
+
+
+def __getattr__(name):
+    """The arrivals of the customer system are those of its parts."""
+    if name == "EVENTS":
+        from . import seed_customer_contacts, seed_customer_leaving
+        return {**getattr(seed_customer_contacts, "EVENTS", {}), **getattr(seed_customer_leaving, "EVENTS", {})}
+    raise AttributeError(name)

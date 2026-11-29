@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import Path, Query
 
+from . import customer_contacts, customer_leaving
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_customer import account_whole, line_by_number, lines_of
 
@@ -22,8 +23,8 @@ def build(ctx: Ctx):
         "and the changes made on each, and their lines, each with its phone number, its plan, its SIM and the record of how it was "
         "opened. Every operation here reads. The words customer, account and status follow the public standard TMF629; everything "
         "else is the operator's own and is in plain words. The operator is not an implementation of that standard. Phone numbers "
-        "start +999 555, a country code no real country uses. The contact history, transcripts and cases come with a later part of "
-        "this system."))
+        "start +999 555, a country code no real country uses. The four reads of this first part give the people. Two more parts sit on the same system: the contact history "
+        "with transcripts and cases, and the measures behind a subscriber leaving."))
     st = ctx.store
 
     def d() -> dict:
@@ -90,5 +91,10 @@ def build(ctx: Ctx):
         acc = d()["cu_accounts"][ln["account_id"]]
         return {**ln, "account": acc, "customer": d()["cu_customers"][acc["customer_id"]],
                 "other_lines_on_the_account": len(lines_of(d(), acc["id"])) - 1}
+
+    # The contact history with transcripts and cases, and the signs of a subscriber leaving, are parts of this
+    # system kept in files of their own.
+    customer_contacts.register(app, ctx)
+    customer_leaving.register(app, ctx)
 
     return app

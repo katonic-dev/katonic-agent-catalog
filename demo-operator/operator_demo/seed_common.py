@@ -73,5 +73,43 @@ def working_days_between(first: str, second: str) -> int:
     return n
 
 
+def whole_months_between(first: str, second: str) -> int:
+    """Whole months from the first date to the second: a month counts once its day of the month is reached."""
+    a, b = date.fromisoformat(first[:10]), date.fromisoformat(second[:10])
+    months = (b.year - a.year) * 12 + (b.month - a.month)
+    return months - 1 if b.day < a.day else months
+
+
+# The four public holidays of Meridia, each year, as (month, day): Founding Day, Harbour Day, Lantern Day, Charter Day.
+MERIDIA_HOLIDAYS = {(3, 9): "Founding Day", (6, 22): "Harbour Day", (10, 12): "Lantern Day", (11, 16): "Charter Day"}
+
+
+def is_working_day(day: date) -> bool:
+    """A working day is not a Saturday, not a Sunday and not a public holiday of Meridia."""
+    return day.weekday() < 5 and (day.month, day.day) not in MERIDIA_HOLIDAYS
+
+
+def working_days_after(first: str, second: str) -> int:
+    """Working days after the first date, up to and including the second, with the public holidays of Meridia passed over.
+    The change rules count their working days with working_days_between, which knows no holiday: that rule is theirs."""
+    start, end = date.fromisoformat(first[:10]), date.fromisoformat(second[:10])
+    n, day = 0, start
+    while day < end:
+        day += timedelta(days=1)
+        if is_working_day(day):
+            n += 1
+    return n
+
+
+def add_working_days(first: str, n: int) -> str:
+    """The date that is n working days after the first date."""
+    day = date.fromisoformat(first[:10])
+    while n > 0:
+        day += timedelta(days=1)
+        if is_working_day(day):
+            n -= 1
+    return day.isoformat()
+
+
 def usd(amount: float) -> str:
     return f"USD {amount:,.2f}"
