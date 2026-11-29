@@ -88,7 +88,23 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 5 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 5 of 9 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 9 steps of the table pasted as one canvas into the builder's YAML editor and applied: 9 steps and 8 connections, the Tool steps on the insurer's imported OpenAPI investigations connection. The form has no model step. The investigations system was put back before each run, and the saved finding was read back after it. Each closed claim was run once:
+
+| Claim | How the run ended | The saved finding |
+|---|---|---|
+| `CLM-6101` | "Proposal: no action: CLM-6101 was paid within the handling standards" | saved |
+| `CLM-6102` | "Proposal: no action: CLM-6102 was paid within the handling standards" | paid within the standards |
+| `CLM-6103` | "Proposal: for the claims quality team: CLM-6103 was paid outside the handling standards; LS-1 not met; difference USD 250.00" | paid outside the standards, LS-1 not met: the deductible of USD 250.00 was not taken |
+| `CLM-6104` | "... LS-2 not met; difference USD 900.00" | saved |
+| `CLM-6106` | "... LS-3 not met; difference USD 0.00" | saved |
+| `CLM-6108` | "Proposal: cannot tell, needs a person: CLM-6108; Invoice DDD-2291 from Dunmere Drying and Decorating: payment CLM-6108-P2 of USD 1,930.00 was made against it and the invoice is not on the file" | saved |
+| `CLM-6199` | Step 3: the read failed with the system's 404 | nothing |
+
+The test that reviews every closed claim of the period was not run: this form reviews one claim per run. No change to the code was needed.
+
+**Published, 29 November 2026.** Publishing was blocked until `save_leakage_finding`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 9 of "Build it by hand" asks: it saves a finding and recovers nothing. The form was then published to the Work Room for the owning team, with three warnings (no guardrail profile, a start page with one blank box, and an external model provider named although the form has no model step). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Review closed claim CLM-6104.", the run ended in 16 seconds with LS-2 not met, difference USD 900.00, and the same saved finding.
 
 Checked on a laptop, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of the period and takes the eight claims one by one.
 
@@ -115,7 +131,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, run from the Test tab once for each closed claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - It does not review a period in one run and writes no table for a period. The lines "Paid outside the standards", "Cannot tell, needs a person" and "Paid within the standards" of the chat form's reply for a period, and its one proposal line for all claims, have to be put together by whoever collects the replies, or read from the saved findings.
 - Nothing in the form makes sure that every claim of the period gets a run. If the caller skips a claim, no step notices. The chat form's rule "leave none out" rests on the caller here.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a closed claim the system does not hold (step 3 fails with the system's own words), reads that do not agree (step 6). Nothing is saved in either. The caller must read the sentence of the failed step.
