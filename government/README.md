@@ -26,11 +26,11 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 2 | Building Permit Review | Sets the drawings' figures beside the system's working for each building rule: plot coverage, height, setbacks, parking, fire escape, the engineer's certificate, the heritage area, objections | Workflow, event-triggered | Licensing desk | Specified. Not yet written |
 | 3 | Inspection Report Review | For each finding of a food or building inspection, the standard item, its severity, earlier findings at the premises, and one proposed follow-up | Workflow, scheduled | Licensing desk | Specified. Not yet written |
 | 4 | Licence Renewal and Lapse Check | For a month, every licence due to expire or lapsed, with the renewal, conditions, money owed, the last day of grace, and one proposed action each | Workflow, scheduled | Licensing desk | Specified. Not yet written |
-| | **Citizen services** | | | | |
-| 5 | Citizen Case Triage | Sets out a new service request: the service, what it lacks, the routing rule and team, the due date the system works out, related open requests, a vulnerable resident | Workflow, event-triggered | Citizen service desk | Planned |
-| 6 | Citizen Correspondence Reply | Drafts the reply to a resident from the case record and the reply standards; the team leader approves before it is sent | Workflow, event-triggered, with an approval | Citizen service desk | Planned |
-| 7 | Benefit Eligibility Assessment | Checks a hardship assistance application rule by rule, with the income threshold and the difference the system works out, and lists the evidence still needed as questions | Workflow, event-triggered | Citizen service desk | Planned |
-| 8 | Service and Policy Q&A | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat | Planned |
+| | | **Citizen services** ([spec](spec/02-citizen-services.md)) | | | | |
+| 5 | Citizen Case Triage | Sets out a new service request: the service, what it lacks, the routing rule and team, the due date the system works out, related open requests, a vulnerable resident | Workflow, event-triggered | Citizen service desk | Specified. Not yet written |
+| 6 | Citizen Correspondence Reply | Drafts the reply to a resident from the case record and the reply standards; the team leader approves before it is sent | Workflow, event-triggered, with an approval | Citizen service desk | Specified. Not yet written |
+| 7 | Benefit Eligibility Assessment | Checks a hardship assistance application rule by rule, with the income threshold and the difference the system works out, and lists the evidence still needed as questions | Workflow, event-triggered | Citizen service desk | Specified. Not yet written |
+| 8 | Service and Policy Q&A | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat | Specified. Not yet written |
 | | **Grants and procurement** | | | | |
 | 9 | Grant Application Screening | Screens the applications of a closed grant round against the fund criteria, with the budget sums and earlier grant reports owed | Workflow, scheduled | Grants and procurement desk | Planned |
 | 10 | Tender Evaluation Support | Sets out the bids of a tender against the published criteria, with the weighted scores the system works out, missing documents, abnormally low prices and the evaluators' spread | Workflow, API | Grants and procurement desk | Planned |
@@ -44,7 +44,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
 | Licensing desk | Business Licence Application Check, Building Permit Review, Inspection Report Review, Licence Renewal and Lapse Check | The licensing officer; the licensing manager; the building control officer; the environmental health manager | Planned |
-| Citizen service desk | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Planned |
+| Citizen service desk | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Specified. Not yet built |
 | Grants and procurement desk | Grant Application Screening, Tender Evaluation Support, Supplier Due Diligence, Information Request Review | The grants panel secretary; the evaluation committee chair; the procurement officer; the information officer | Planned |
 
 ## How an agent reaches the authority's systems
