@@ -1,0 +1,63 @@
+id: inventory-reconciliation
+name: Inventory Reconciliation
+pack: telecom
+area: Orders and activation
+summary: >
+  For one region, reads every difference between what the inventory says is
+  in service and what the network itself reports, reads from the orders and
+  the changes behind each row what the likely cause is, puts the rows that
+  share a likely cause in one group, and prepares draft findings for the
+  inventory team. Every row and every count is the system's. It corrects no
+  record, releases no port and touches no equipment.
+
+type: workflow
+form: scheduled
+started_by: A clock, each day, once for each region. The workflow that wraps the agent hands the result to the order desk. Staff can also start a run by hand with the region
+
+meets_people_through: application
+application: Order desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# region's name and reads the reply. One read gives the whole reconciliation
+# of the region: the report taken from the network and whether it is
+# complete, the count of each kind of row, every row with what the inventory
+# holds and what the network reports, and behind each row the orders that
+# touched the record (each with its state, its dates and what the inventory's
+# own log holds of it), the changes carried out on the equipment and the
+# orders still open. So the agent holds no read of an order and no read of the
+# ports of a piece of equipment: the row already gives both.
+needs:
+  - id: inventory-system
+    kind: api
+    required: true
+    label: The operator's inventory system, to read the reconciliation of the inventory with the network for one region, with every row and the records behind it, and to save draft findings
+    operations:
+      - get_inventory_reconciliation
+      - save_reconciliation_findings
+
+demo_operator_systems: [inventory]
+
+stops_for_a_person:
+  - The inventory team reads the findings and decides what is corrected. The agent writes "likely cause" and never says that a cause was found.
+  - A named member of the inventory team corrects each record. The agent corrects no record and releases no port.
+  - Nothing is switched off on the network and no order is cancelled by the agent. It touches no equipment.
+  - Where no order and no change is behind a row, the agent says the records show no cause and guesses none. The inventory team looks into it.
+  - Where the network's report is not complete, the agent says so in the system's words, says the rows are not the whole picture of the region, and names the equipment that could not be compared.
+
+# Saving the findings is a draft kept with its author, a time and a version
+# number. It corrects no record and changes nothing on the network. The agent
+# never holds the operation that corrects a port record
+# (correct_inventory_record): that is a change for a named member of the
+# inventory team.
+changes:
+  - {tool: save_reconciliation_findings, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
