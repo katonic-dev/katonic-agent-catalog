@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one invented authority, Port Ilvane Municipality: the city authority of the harbour city of the invented country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund and buys works, goods and services.
 
-**Status: the design is written; the invented authority's six systems are built with their tests ([demo-municipality](../demo-municipality/README.md)), and the service guide is written as documents ([library/service-guide](library/service-guide/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented authority's six systems are built with their tests ([demo-municipality](../demo-municipality/README.md)), and the service guide is written as documents ([library/service-guide](library/service-guide/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-authority-and-rules.md](spec/00-authority-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -45,7 +45,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 |---|---|---|---|
 | [Licensing desk](desks/licensing/) | Business Licence Application Check, Building Permit Review, Inspection Report Review, Licence Renewal and Lapse Check | The licensing officer; the licensing manager; the building control officer; the environmental health manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | [Citizen service desk](desks/citizen-service/) | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Grants and procurement desk | Grant Application Screening, Tender Evaluation Support, Supplier Due Diligence, Information Request Review | The grants panel secretary; the evaluation committee chair; the procurement officer; the information officer | Specified. Not yet built |
+| [Grants and procurement desk](desks/grants-procurement/) | Grant Application Screening, Tender Evaluation Support, Supplier Due Diligence, Information Request Review | The grants panel secretary; the evaluation committee chair; the procurement officer; the information officer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 
 ## How an agent reaches the authority's systems
 

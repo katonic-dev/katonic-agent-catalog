@@ -1,0 +1,591 @@
+{
+  "$comment": "What makes the generic case desk the grants and procurement desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its organisations, residents, applications, tenders, bids, suppliers, requests and records are invented. Written by a script from the agents' instructions; change the agents and the script together.",
+  "desk": {
+    "id": "grants-procurement",
+    "name": "Grants and procurement desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "official who decides",
+    "tagline": "Screenings of grant applications, evaluation summaries of tenders, checks of suppliers before an award and reviews of information requests in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the authority's grants, procurement or case system",
+      "officer": "the grants and procurement desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "vulnerableResident"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the application, the tender, the supplier or the request from the authority's own systems.",
+    "noTextNote": "No account was supplied with this case. Work from the application, the tender, the supplier or the request the case names, read from the authority's own systems.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search by application, tender, supplier, request, organisation or kind",
+    "demoNote": "Demo data: the authority, its organisations, residents, applications, tenders, suppliers, requests and records are invented. Nothing here awards a grant or a contract, excludes a supplier or releases a record.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What came back or was settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the application, the tender, the supplier or the request from the authority's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Vulnerable resident",
+        "tone": "info",
+        "field": "vulnerableResident"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Grant application": {
+        "agentEnv": "GRANT_SCREENING_AGENT_ID",
+        "instruction": "Screen the grant application named in the case below. Its round has closed and it is on the authority's grants and procurement desk. Read it, with every fund criterion measured, from the authority's grants system before you write anything, and use only what the system returns: the case below is the desk's own short account. You prepare the screening and people decide: the grants panel decides the application and any amount, and the grants manager decides where the criteria do not cover it. You never award or refuse a grant and never change the application. If the system holds no grant application with the id in the case, reply only with the two sentences the Output section gives.\n\nHOW TO WORK\nWrite the rows in this order, each once.\n1. The amount applied for. One row first. Criterion: \"Amount applied for\". What the application shows: the amount applied for as the system writes it. Source: the application's id. Mark: recorded.\n2. The amount awarded. One row next. Criterion: \"Amount awarded\". What the application shows: \"Amount awarded:\" followed by the system's words, \"none; the grants panel decides\", or the amount the system gives. Source: the application's id. Mark: recorded. Never write an amount as awarded, likely or due.\n3. GC-1 to GC-8, in the system's order, one row each. The Criterion cell gives the criterion's id and its title as the system gives them. What the application shows is the system's sentence for that criterion in full, word for word, with its amounts, percentages, days, dates and ids. The Source cell is the system's source for the criterion. The mark is the system's standing, word for word.\n4. Exactly on a limit. Where the system's sentence says a figure is exactly on a limit, such as match funding exactly on the minimum or an amount equal to the cap, the mark is the system's standing and the row gives that sentence in full. A report received late, and a debt or a report due on the day of the screening, fall the way the system's sentence says.\n5. Two records that disagree. Where the system marks a criterion disagree, the application form and a document attached give different facts for it. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n6. Rules silent. Where the system marks a criterion rules silent, such as a legal form on neither of the round's lists, the row gives the system's sentence. Never mark such a criterion met or not met, and never place the form on a list yourself.\n7. GC-9, declared interests. Where the system names no declaration, write one GC-9 row with the system's sentence and its standing, met. Where the system names one or more declarations, write one GC-9 row for each declared staff member, a row of their own: the Criterion cell \"GC-9 Declared interests\"; What the application shows: that declaration's sentence word for word, then \"This criterion never counts against the applicant: it changes who decides.\"; Source: the declaration's id; Mark: the system's mark for that declaration, keep off the panel when the staff member sits on the round's panel and recorded when they do not. Name each such staff member in the summary too. A declaration is a record of the registry: it judges no one, and it changes who decides, never what the screening shows.\n8. The proposal. Take the first of these that holds. Any criterion marked rules silent: for the grants manager, the criteria do not cover it. Any criterion marked disagree: for the grants panel secretary, the records disagree. GC-5 is the only criterion marked not met: back to the applicant, the budget does not add up. Any criterion marked not met: for the grants panel, a criterion not met. Otherwise: for the grants panel, every criterion met. A GC-9 row, marked keep off the panel or recorded, and the two amount rows change nothing here.\n9. The people of the applicant. Name the applicant by its business id and trading name. Write no name of the applicant's owner or beneficial owners. A staff member is named as the system's sentence names them.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the grants system is not connected, the reply is only the sentence that section gives. When the system says it holds no such grant application, the reply is only two sentences: that the grants system holds no grant application with the id the message gave, with that id written out, and that nothing was saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the screening again. When a message asks a question about a screening you have already written, answer it briefly from what you read, with the criterion's id, the system's figures and dates and the id of the record that shows the fact, and do not write the screening again or save again. A question about a declared interest is answered the same way: give the declaration's id, the staff member and the system's mark, say that GC-9 never counts against the applicant and changes who decides, and that the proposal stays as written. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of days the system gives is written with the system's figure and never worked out again.\nWrite every amount and percentage exactly as the system's sentence writes it, with the currency first, for example USD 1,375.00 or 12.5%, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write the status in plain words: an application that waits for the panel is \"submitted\".\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the application: its id, the applicant by business id and trading name with its legal form, the title, the round's id and the date submitted as the system writes it, and its status in plain words. Then the amount applied for, and \"Amount awarded: none; the grants panel decides\" or the amount the system gives. Then what the records show, in one or two sentences: each criterion that is not met, in disagreement or rules silent, by its id, with the figure or the fact; or that GC-1 to GC-8 are all met. Then one line that names each declared staff member by id and name with the system's mark, keep off the panel or recorded, and the words \"GC-9 never counts against the applicant\", only where there is one. Then what a person must decide, named in words. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the screening is saved as a draft. The application is unchanged and nothing was awarded.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft grant screening. For the grants panel secretary. Not issued.\"\n- A Markdown table with exactly these five columns and the rows set out under How to work, in that order:\n| # | Criterion | What the application shows | Source | Mark |\n  The # column is 1, 2, 3 in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: met, not met, disagree, rules silent, keep off the panel, recorded.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the grants panel, every criterion met\"\n  \"Proposal: for the grants panel, a criterion not met\"\n  \"Proposal: back to the applicant, the budget does not add up\"\n  \"Proposal: for the grants panel secretary, the records disagree\"\n  \"Proposal: for the grants manager, the criteria do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the criterion is kept, by the system's measure. A figure exactly on a limit falls the way the system's sentence says.\n- not met: the criterion is not kept, by the system's measure, such as match funding short of the minimum or a report overdue.\n- disagree: the application form and a document attached give different facts for the criterion. Both are shown and neither is chosen.\n- rules silent: the criteria hold nothing for the case, as the system says.\n- keep off the panel: a staff member who declared an interest in the applicant sits on the round's panel. It changes who decides, not the screening.\n- recorded: the two rows on the amount applied for and the amount awarded, and a declared staff member who does not sit on the round's panel.",
+        "decisions": [
+          "put_to_panel",
+          "to_applicant",
+          "refer_grants_manager",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "recorded": "The amount applied for, the amount awarded (none until the panel decides), or a declared staff member who does not sit on the round's panel. It changes no criterion and not the proposal",
+          "disagree": "The application form and a document attached give different facts. Both are shown and neither is chosen. The grants panel secretary settles it"
+        }
+      },
+      "Tender evaluation": {
+        "agentEnv": "TENDER_EVALUATION_AGENT_ID",
+        "instruction": "Prepare the evaluation summary of the tender named in the case below. The evaluators' marks are in and it is on the authority's grants and procurement desk. Read it, with every bid measured, from the authority's procurement system before you write anything, and use only what the system returns: the case below is the desk's own short account. You prepare the summary and people decide: the evaluation committee moderates the marks and the authority decides the award, and the procurement manager decides where the rules do not cover a bid. You never award a contract, exclude a bid or name a winner. If the system holds no tender with the id in the case, reply only with the two sentences the Output section gives.\n\nHOW TO WORK\nWrite the rows lot by lot, in the system's order of the lots, and within each lot one row for each finding in that lot's findings, in the system's order. Write each finding once.\n1. Lot and bid. The cell gives the lot's id and the bid's id, for example LOT-7700-1 BID-7701. A finding about a whole lot gives the lot's id alone.\n2. Check. The cell gives the rule's id as the system gives it and the subject of the rule in a few words: TE-1 documents; TE-2 bid validity; TE-3 time of receipt; TE-4 weighted score and rank; TE-5 spread of marks; TE-6 abnormally low price; TE-7 identical prices; TE-8 price fixed by the buyer. A check the system names in words, such as a variant bid, is written as the system names it.\n3. What the records show. The system's sentence for the finding in full, word for word, with its prices, marks, spreads, percentages, minutes, dates and ids.\n4. Worked out. The figure the system worked out for the finding, as the system writes it, such as a weighted score and rank, or a weighted score worked out so far. Where the system gives none, the cell holds \"-\".\n5. Mark. The system's standing for the finding, word for word.\n6. Scores and ranks. Each TE-4 row marked worked out is one bid's weighted score and rank. The ranking is the system's working, not a recommendation: never call a bid the winner, the best or the preferred bid.\n7. Exactly on a limit. Where the system's sentence says a figure is exactly on a limit, such as a bid received at the closing time exactly, a spread of exactly 3, a valid-until date on the 90th day or a price exactly 15% below the second lowest, the mark is the system's standing and the row gives that sentence in full.\n8. Two records that disagree. Where the system marks a finding disagree, the form of tender and the pricing schedule of one bid give different prices. The row gives each account, with its score and rank and the other bids' ranks, right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake. Where the system gives a price check for each record, write each as its own row.\n9. Rules silent. Where the system marks a finding rules silent, such as a variant bid where the tender neither allows nor forbids variants, the row gives the system's sentence. Never score, rank or place such a bid yourself.\n10. A mark missing. Where the system marks a finding missing, the row gives the system's sentence, which names the bid, the evaluator and the criterion, and says that the lot's ranking cannot be told. The other bids' scores are worked out so far, as the system says, and are not a ranking.\n11. The proposal. Take the first of these that holds. Any row marked rules silent: for the procurement manager, the rules do not cover it. Any row marked disagree: for the evaluation committee chair, the records disagree. Any row marked missing: back to the evaluators, marks missing. Any row marked flag or not met: for the evaluation committee, flags to settle in moderation. Otherwise: for the evaluation committee, the ranking as worked out, no flag. A row marked met, worked out or does not apply changes nothing here.\n12. People. Name a tenderer by its business id and, where the system gives it, its trading name. Name a staff member as the system's sentence names them. The summary checks no interest declaration.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such tender, the reply is only two sentences: that the procurement system holds no tender with the id the message gave, with that id written out, and that nothing was saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the summary again. When a message asks a question about a summary you have already written, answer it briefly from what you read, with the rule's id, the system's figures and the bid's id, and do not write the summary again or save again. A question about a bid the system did not score or rank, such as where it would rank if it were counted, is answered the same way: give the system's sentence for that bid, say that the system gives it no score or rank and that none is worked out here, and name who decides; save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of days or minutes the system gives is written with the system's figure and never worked out again.\nWrite every price, score and percentage exactly as the system's sentence writes it, with the currency first for a price, for example USD 1,375.00, 64.17 or 12.50%, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write a bid's status in plain words: a bid that waits for the committee is \"pending\".\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the tender: its id, its title, the procurement method in words, the end of the tender period as the system writes it, and the committee chair by id and name. Then one line with each lot's id followed by the system's ranking sentence for that lot, the lots separated by a full stop. Then what the records show, in one or two sentences: each row marked flag, not met, missing, disagree or rules silent, by its rule and bid, with the figure or the fact; or that no rule is flagged or not met. Then the system's sentence on the status of the bids, followed by \"No winner is named.\" Then what a person must decide, named in words. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the evaluation summary is saved as a draft. The tender and its bids are unchanged and nothing was awarded.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft evaluation summary. For the evaluation committee chair. Not issued.\"\n- A Markdown table with exactly these six columns and the rows set out under How to work, in that order:\n| # | Lot and bid | Check | What the records show | Worked out | Mark |\n  The # column is 1, 2, 3 in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, not met, flag, worked out, does not apply, missing, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the evaluation committee, the ranking as worked out, no flag\"\n  \"Proposal: for the evaluation committee, flags to settle in moderation\"\n  \"Proposal: back to the evaluators, marks missing\"\n  \"Proposal: for the evaluation committee chair, the records disagree\"\n  \"Proposal: for the procurement manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the rule is kept, by the system's measure. A figure exactly on a limit falls the way the system's sentence says.\n- not met: the rule is not kept, such as a document the tender requires that is missing or not signed.\n- flag: a finding the committee settles in moderation: a late bid, a spread of more than 3, an abnormally low price or identical prices.\n- worked out: a bid's weighted score and rank, or its score worked out so far, as the system gives them.\n- does not apply: the rule is not for this lot, such as the price checks on a lot whose price the buyer fixed.\n- missing: an evaluator's mark is not in, so the bid has no score and the lot's ranking cannot be told.\n- disagree: two records of one bid give different prices. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.",
+        "decisions": [
+          "accept_moderation",
+          "to_evaluators",
+          "refer_procurement_manager",
+          "send_back"
+        ],
+        "marks": [
+          "flag",
+          "not met",
+          "missing",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Check",
+          "policy": "The records show",
+          "citation": "Worked out"
+        },
+        "markHints": {
+          "disagree": "The form of tender and the pricing schedule of one bid give different prices. Each ranking is shown and neither is chosen. The evaluation committee chair settles it",
+          "rules silent": "The rules hold nothing on this bid, such as a variant where the tender is silent. It is not scored or ranked. The procurement manager decides"
+        }
+      },
+      "Supplier check": {
+        "agentEnv": "SUPPLIER_CHECK_AGENT_ID",
+        "instruction": "Check the supplier named in the case below for the tender it names, before an award. The check is on the authority's grants and procurement desk. Read it, with every due diligence rule measured, from the authority's procurement system before you write anything, and use only what the system returns: the case below is the desk's own short account. You prepare the check and people decide: the procurement officer decides, and the procurement manager decides on an active debarment entry and where the rules do not cover the supplier. You never exclude or clear a supplier and never change a record. If the system holds no supplier or no tender with the id in the case, reply only with the two sentences the Output section gives.\n\nHOW TO WORK\nWrite one row for each rule, SD-1 to SD-7, in the system's order, each once.\n1. Check. The cell gives the rule's id and its title as the system gives them.\n2. What the records show. The system's sentence for that rule in full, word for word, with its dates, amounts, counts, identifiers and ids.\n3. Source. The system's source for the rule. Where the system gives none, the cell holds \"-\".\n4. Mark. The system's standing for the rule, word for word.\n5. An expired debarment entry. Where the system marks SD-1 recorded, the entry ended before the day of the check: the row gives the system's sentence, with its dates and the reason as recorded, and that it does not count.\n6. Exactly on a limit. Where the system's sentence says a date or a figure is exactly on a limit, such as a certificate that expires on the day of the check or cover equal to the tender's minimum, the mark is the system's standing and the row gives that sentence in full.\n7. Declared interests. Where the system marks SD-7 declared interest, a declaration's identifier matches a beneficial owner's: the row gives the system's sentence, which names the declaration, the declared staff member, the owner and whether the staff member sits on the tender's evaluation committee. Name that staff member in the summary too. A declaration is a record of the registry: it judges no one.\n8. A name that is not a match. Where the system marks SD-7 not a match, the names are the same and the identifiers differ: the row gives the system's sentence, which says so. Name no conflict, and say nothing more than the sentence says. The procurement officer can ask.\n9. Two records that disagree. Where the system marks a rule disagree, the performance record and a document attached to a contract give different facts for it. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n10. Rules silent. Where the system marks a rule rules silent, such as a tax letter from another country where the rule names only the Meridia Revenue Office's certificate, the row gives the system's sentence. Never mark such a rule met or not met.\n11. The proposal. Take the first of these that holds. Any rule marked rules silent: for the procurement manager, the rules do not cover it. Any rule marked disagree: for the procurement officer, the records disagree. SD-1 marked not met: for the procurement manager, an active debarment entry. SD-7 marked declared interest: for the procurement officer, a declared interest to manage. Any other rule marked not met: for the procurement officer, a finding to weigh. Otherwise: for the procurement officer, nothing found. A rule marked recorded or not a match changes nothing here.\n12. People. Name the supplier by its business id and trading name. Name an owner, a declared staff member or a committee member only as the system's sentences name them.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such supplier or no such tender, the reply is only two sentences: that the system holds no supplier, or no tender, with the id the message gave, with that id written out, and that nothing was saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the rule's id, the system's dates and figures and the id of the record that shows the fact, and do not write the check again or save again. A question whether a name in a declaration is a conflict is answered the same way: give the declaration's id, the system's words on the identifiers and its mark, name no conflict the system does not name, and say that the procurement officer decides; save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of days, months or milestones the system gives is written with the system's figure and never worked out again.\nWrite every amount exactly as the system's sentence writes it, with the currency first, for example USD 2,500,000, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write a bid's status in plain words: a bid that waits for the committee is \"pending\".\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: the supplier by business id and trading name with its legal form, the tender by id and title, and the system's sentence naming the supplier's bids on the tender. Then the day of the check and the start of the 36 months as the system writes them. Then what the records show, in one or two sentences: each rule that is not met, in disagreement or rules silent, and SD-1 where it is recorded, by its id, with the date, the figure or the fact; or that every rule is met. Then one line that names each declared staff member whose declaration matches by identifier, by id and name, and whether they sit on the tender's evaluation committee, only where there is one. Then what a person must decide, named in words. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the supplier check is saved as a draft. The supplier is unchanged and no supplier was excluded or cleared.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft supplier check. For the procurement officer. Not issued.\"\n- A Markdown table with exactly these five columns and the rows set out under How to work, in that order:\n| # | Check | What the records show | Source | Mark |\n  The # column is 1, 2, 3 in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, recorded, declared interest, not a match, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the procurement officer, nothing found\"\n  \"Proposal: for the procurement officer, a finding to weigh\"\n  \"Proposal: for the procurement manager, an active debarment entry\"\n  \"Proposal: for the procurement officer, a declared interest to manage\"\n  \"Proposal: for the procurement officer, the records disagree\"\n  \"Proposal: for the procurement manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the rule is kept, by the system's measure. A date or a figure exactly on a limit falls the way the system's sentence says.\n- not met: the rule is not kept, such as an active debarment entry, insurance that has expired, a debt past its due date or a termination for the supplier's default inside the 36 months.\n- recorded: a debarment entry that has expired. It is kept on the record and does not count.\n- declared interest: a staff interest declaration whose identifier matches a beneficial owner's.\n- not a match: a declaration that names a beneficial owner's name with another identifier. It is not a conflict.\n- disagree: the performance record and a document attached give different facts for the rule. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.",
+        "decisions": [
+          "accept_check",
+          "weigh_finding",
+          "refer_procurement_manager",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "declared interest",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "recorded": "A debarment entry that has expired. It is kept on the record and does not count",
+          "disagree": "The performance record and a document attached to a contract give different facts. Both are shown and neither is chosen. The procurement officer settles it"
+        }
+      },
+      "Information request": {
+        "agentEnv": "INFORMATION_REVIEW_AGENT_ID",
+        "instruction": "Review the information request named in the case below. It has been received and is on the authority's grants and procurement desk. Read it, with the records found and every exemption measured, from the authority's case system before you write anything, and use only what the system returns: the case below is the desk's own short account. You prepare the review and people decide: the information officer decides what is released, and the information governance manager decides where the exemptions do not cover a record. You never release, send or refuse a record and never answer the requester. If the system holds no information request with the id in the case, reply only with the two sentences the Output section gives.\n\nHOW TO WORK\nWrite the rows in this order, each once.\n1. The deadline. One row first. Record or point: \"Deadline\". What the records show: the system's deadline sentence in full, word for word, then, where the system gives an extended due date, its sentence on the extension in full. Exemption or rule: \"IR-1 to IR-3\", followed by \"; IR-2\" where the system gives an extended due date. Source: the request's id. Mark: recorded. The extended date is one the information officer may choose: never write that the deadline is extended.\n2. The hours. One row next. Record or point: \"Hours\". What the records show: the system's sentence on the hours in full, word for word, with each record's items, minutes and hours and the total. Exemption or rule: \"EX-6\". Source: the request's id. Mark: the system's standing of the cost limit, does not apply or may be exempt. Exactly 18 hours is within the limit, as the system's sentence says.\n3. A vulnerable resident. Where the system names a resident with the registry's vulnerability flag, write one row for each, right after the hours: Record or point \"Vulnerable resident\"; What the records show: \"The registry flags\", the resident's id and name, \"as vulnerable:\" and the registry's reason, as the system's sentence writes it; Exemption or rule: \"-\"; Source: the resident's id; Mark: vulnerable resident. Name the resident in the summary too. Never leave the row out and never fold it into a record's row. The flag is a record of the registry, not a judgement: it changes no mark and no proposal. Where the system names no such resident, write no such row.\n4. Each record held, in the system's order, one row each. Record or point: the record's title and date as the system writes them. What the records show: each exemption the records point to for that record, in the system's order, written as its id, its standing and the system's fact word for word, for example: EX-4 does not apply: the record is not a note by the legal team. Exemption or rule: the ids of those exemptions, separated by semicolons. Source: the record's id. Mark: the system's mark worked out for the record, word for word.\n5. Nothing of the content. Name each record by its title and date. Quote nothing from the request's text or from inside a record beyond the system's own sentences and facts.\n6. Two records that disagree. Where the system gives an exemption the standing disagree, two records give different facts for it, such as whether a case is open. The row gives each account right after the record that gives it, as the system's fact does. Choose neither and do not say which record is the mistake.\n7. Rules silent. Where the system gives an exemption the standing rules silent, such as the records of a person who has died, the row gives the system's fact. Never mark such a record release or may be exempt.\n8. Not held. Where no record answers the request, write no record rows. After the hours row, write one row: Record or point \"Records held\"; What the records show: the system's not held sentence in full, which names any other body that holds the information; Exemption or rule: \"IR-4\"; Source: the request's id; Mark: not held. Not held is never a refusal: apply no exemption, and name the other body as the system's sentence names it.\n9. The proposal. Take the first of these that holds. Any record marked rules silent: for the information governance manager, the exemptions do not cover it. Any record marked disagree: for the information officer, the records disagree. No record held: for the information officer, not held. Every record marked may be exempt, or the hours row marked may be exempt: for the information officer, refuse. Some records marked may be exempt: for the information officer, partial release. Otherwise: for the information officer, release. A vulnerable resident's row and the deadline row change nothing here.\n10. People. Name the requester by the resident's id where the system gives one, or else by the system's description, such as a member of the public. Write no name of the requester. A resident named in a record is named as the system's sentences and facts name them.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the case system is not connected, the reply is only the sentence that section gives. When the system says it holds no such information request, the reply is only two sentences: that the case system holds no information request with the id the message gave, with that id written out, and that nothing was saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the rule's or the exemption's id, the system's dates and figures and the id of the record that shows the fact, and do not write the review again or save again. A question whether a request that is not held is refused is answered the same way: say, in the system's words, that not held is not a refusal and no exemption is applied, name any other body the system names, and say that the information officer decides; save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of working days, days or hours the system gives is written with the system's figure and never worked out again.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write the status in plain words: a request that waits for its answer is \"open\".\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: its id, the requester by resident id or description, the channel and the date and time received as the system writes them, and what it asks for in a few plain words of your own, naming no person and no address. Then the due date and the working days left as the system gives them, and the extended due date where the system gives one. Then what the records show, in one or two sentences: each record by title with its mark and the exemption it turns on, or that no record is held and the other body the system names. Then one line that names each vulnerable resident by id and name with the registry's reason, only where there is one. Then what a person must decide, named in words. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the review is saved as a draft. The request is unchanged and nothing was released or refused.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft information request review. For the information officer. Not issued.\"\n- A Markdown table with exactly these six columns and the rows set out under How to work, in that order:\n| # | Record or point | What the records show | Exemption or rule | Source | Mark |\n  The # column is 1, 2, 3 in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: release, may be exempt, does not apply, not held, recorded, disagree, rules silent, vulnerable resident.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the information officer, release\"\n  \"Proposal: for the information officer, partial release\"\n  \"Proposal: for the information officer, refuse\"\n  \"Proposal: for the information officer, not held\"\n  \"Proposal: for the information officer, the records disagree\"\n  \"Proposal: for the information governance manager, the exemptions do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- release: no exemption the records point to may apply to the record, by the system's measure.\n- may be exempt: an exemption may apply to the record, or the hours are over the cost limit, as the system says. The information officer decides.\n- does not apply: the cost limit does not apply, as the system's sentence on the hours says.\n- not held: no record held by the authority answers the request. It is never a refusal.\n- recorded: the deadline, as the system gives it.\n- disagree: two records give different facts for an exemption. Both are shown and neither is chosen.\n- rules silent: the exemptions hold nothing for the record, as the system says.\n- vulnerable resident: a resident the registry flags as vulnerable, in a row of their own.",
+        "decisions": [
+          "accept_proposal",
+          "settle_record",
+          "refer_ig_manager",
+          "send_back"
+        ],
+        "marks": [
+          "release",
+          "may be exempt",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Exemption or rule",
+          "citation": "Source"
+        },
+        "markHints": {
+          "recorded": "The deadline as the system gives it. An extended date is one the information officer may choose; nothing is extended",
+          "does not apply": "The cost limit does not apply: the hours are within 18, as the system's sentence says",
+          "disagree": "Two records give different facts for an exemption, such as whether a case is open. Both are shown and neither is chosen. The information officer settles it"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the grants and procurement desk (the form at the top of the list)",
+      "Sent by the authority's systems: the grants system when a round closes, the procurement system when the last evaluator's marks are in and before an award, and the case system when an information request is received (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: GAP-8151: community orchard. For a supplier check, the supplier and the tender, for example: BUS-2160: Tidy Quay Cleaning, for TND-9102"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Grant application",
+          "Tender evaluation",
+          "Supplier check",
+          "Information request"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Application, tender, supplier or request",
+        "required": true,
+        "hint": "The id, for example GAP-8101, TND-9101, BUS-2108 or FOI-6301"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the application was submitted, the tender closed or the request was received, for example: Submitted 24 Nov 2026"
+      },
+      {
+        "key": "party",
+        "label": "Applicant, supplier or requester",
+        "required": false,
+        "hint": "The organisation with its id, or the requester by resident id or a description, for example: Saltmarsh Community Trust (BUS-2111) or A member of the public"
+      },
+      {
+        "key": "vulnerableResident",
+        "label": "Vulnerable resident",
+        "required": false,
+        "shownAs": "Vulnerable resident: {value}",
+        "hint": "Each resident named in the case who has the registry's vulnerability flag, with the registry's reason, for example: RES-3172 Hester Quayle: lives alone, aged over 80. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The application, the tender, the supplier or the request as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Grant application, Tender evaluation, Supplier check and Information request. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the authority's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "recorded": "Recorded",
+      "keep off the panel": "Keep off the panel",
+      "flag": "Flag",
+      "worked out": "Worked out",
+      "does not apply": "Does not apply",
+      "missing": "Mark missing",
+      "declared interest": "Declared interest",
+      "not a match": "Not a match",
+      "release": "Release",
+      "may be exempt": "May be exempt",
+      "not held": "Not held",
+      "vulnerable resident": "Vulnerable resident"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "disagree": "person",
+      "rules silent": "warn",
+      "recorded": "plain",
+      "keep off the panel": "warn",
+      "flag": "warn",
+      "worked out": "none",
+      "does not apply": "plain",
+      "missing": "warn",
+      "declared interest": "warn",
+      "not a match": "none",
+      "release": "plain",
+      "may be exempt": "warn",
+      "not held": "none",
+      "vulnerable resident": "info"
+    },
+    "markIcons": {
+      "met": "✓",
+      "disagree": "≠",
+      "rules silent": "?",
+      "recorded": "•",
+      "keep off the panel": "!",
+      "flag": "!",
+      "worked out": "#",
+      "does not apply": "–",
+      "missing": "!",
+      "declared interest": "!",
+      "not a match": "•",
+      "release": "✓",
+      "may be exempt": "!",
+      "not held": "•",
+      "vulnerable resident": "•"
+    },
+    "quietMarks": [
+      "met",
+      "recorded",
+      "does not apply"
+    ],
+    "markHints": {
+      "met": "The criterion or rule is kept, by the system's measure. A figure exactly on its limit falls the way the system's sentence says",
+      "not met": "The criterion or rule is not kept, by the system's measure, such as match funding short of the minimum, a document missing or insurance that has expired",
+      "disagree": "Two records give different facts. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The criteria, rules or exemptions hold nothing for this, as the system says. Nothing is guessed",
+      "recorded": "A record kept for the file. It counts for nothing and against nothing",
+      "keep off the panel": "A staff member who declared an interest in the applicant sits on the round's panel. It changes who decides, never the screening",
+      "flag": "A finding the evaluation committee settles in moderation: a late bid, a spread of more than 3, an abnormally low price or identical prices. Not a failure",
+      "worked out": "A bid's weighted score and rank, or its score so far, as the system worked them out. Not a recommendation",
+      "does not apply": "The rule or limit does not reach this, as the system says",
+      "missing": "An evaluator's mark is not in, so the bid has no score and the lot's ranking cannot be told",
+      "declared interest": "A staff interest declaration whose identifier matches a beneficial owner's. An interest to manage, not a fault",
+      "not a match": "A declaration names the same name with another identifier. It is not a conflict. The procurement officer can ask",
+      "release": "No exemption the records point to may apply to the record, by the system's measure. The information officer decides",
+      "may be exempt": "An exemption may apply to the record, or the hours are over the cost limit, as the system says. The information officer decides",
+      "not held": "No record held by the authority answers the request. It is never a refusal",
+      "vulnerable resident": "A resident the registry flags as vulnerable, named with the registry's reason. A record of the registry, not a judgement: it changes no mark and no proposal"
+    },
+    "tallyLabels": {
+      "missing": "mark missing",
+      "keep off the panel": "keep off the panel",
+      "not a match": "not a match"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "put_to_panel",
+      "label": "Put to the panel",
+      "outcome": "put_to_panel",
+      "needsNote": true,
+      "noteLabel": "What you checked before putting it to the panel (kept in the register)",
+      "noteHint": "Records that the screening is accepted, as drafted or as you edited it, and that the application goes to the grants panel, in your name. It awards and refuses no grant, sets no amount and changes nothing in the grants system. The panel decides the application and any amount, without any staff member marked keep off the panel.",
+      "proposalPrefix": [
+        "for the grants panel, every criterion met",
+        "for the grants panel, a criterion not met"
+      ]
+    },
+    {
+      "id": "to_applicant",
+      "label": "Back to the applicant",
+      "outcome": "with_applicant",
+      "needsNote": true,
+      "noteLabel": "What the applicant must send or settle, one item to a line",
+      "noteHint": "The case waits here until the applicant has answered. This refuses nothing and changes nothing in the grants system: the grants panel secretary tells the applicant.",
+      "proposalPrefix": [
+        "back to the applicant, the budget does not add up",
+        "for the grants panel secretary, the records disagree"
+      ]
+    },
+    {
+      "id": "refer_grants_manager",
+      "label": "Refer to the grants manager",
+      "outcome": "referred_grants_manager",
+      "needsNote": true,
+      "noteLabel": "Why the grants manager decides (kept in the register)",
+      "noteHint": "Records that the application goes to the grants manager, as the criteria do not cover it. It awards and refuses nothing and changes nothing in the grants system.",
+      "proposalPrefix": [
+        "for the grants manager, the criteria do not cover it"
+      ]
+    },
+    {
+      "id": "accept_moderation",
+      "label": "Accept for moderation",
+      "outcome": "moderation_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the evaluation summary is accepted, as drafted or as you edited it, and goes to the committee's moderation, in your name. It names no winner, awards nothing, excludes no bid and changes no mark. The committee settles each flag, and any price record in dispute, in moderation and recommends; the authority decides the award.",
+      "proposalPrefix": [
+        "for the evaluation committee, the ranking as worked out, no flag",
+        "for the evaluation committee, flags to settle in moderation",
+        "for the evaluation committee chair, the records disagree"
+      ]
+    },
+    {
+      "id": "to_evaluators",
+      "label": "Back to the evaluators",
+      "outcome": "with_evaluators",
+      "needsNote": true,
+      "noteLabel": "What the evaluators must send, one item to a line",
+      "noteHint": "The case waits here until the evaluators have sent what is missing. The desk changes no mark in the procurement system.",
+      "proposalPrefix": [
+        "back to the evaluators, marks missing"
+      ]
+    },
+    {
+      "id": "refer_procurement_manager",
+      "label": "Refer to the procurement manager",
+      "outcome": "referred_procurement_manager",
+      "needsNote": true,
+      "noteLabel": "Why the procurement manager decides (kept in the register)",
+      "noteHint": "Records that the case goes to the procurement manager: the rules do not cover it, or a debarment entry is active. It awards nothing, excludes no bid and no supplier and changes nothing in the procurement system.",
+      "proposalPrefix": [
+        "for the procurement manager, the rules do not cover it",
+        "for the procurement manager, an active debarment entry"
+      ]
+    },
+    {
+      "id": "accept_check",
+      "label": "Accept the check",
+      "outcome": "check_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the supplier check is accepted, as drafted or as you edited it, in your name, and that the procurement officer goes on to the award stage. It clears and excludes no supplier and changes nothing in the procurement system.",
+      "proposalPrefix": [
+        "for the procurement officer, nothing found"
+      ]
+    },
+    {
+      "id": "weigh_finding",
+      "label": "A finding to weigh",
+      "outcome": "finding_to_weigh",
+      "needsNote": true,
+      "noteLabel": "The finding to weigh, and who weighs or settles it, one item to a line",
+      "noteHint": "The case waits here until the finding is weighed or settled, for example a renewed certificate, a declared interest managed, or the record that stands. The desk excludes no supplier and changes nothing in the procurement system.",
+      "proposalPrefix": [
+        "for the procurement officer, a finding to weigh",
+        "for the procurement officer, a declared interest to manage",
+        "for the procurement officer, the records disagree"
+      ]
+    },
+    {
+      "id": "accept_proposal",
+      "label": "Accept the proposal",
+      "outcome": "proposal_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, in your name. It releases, refuses and sends nothing, extends no deadline and answers no requester. The information officer releases, refuses or answers not held in the case system.",
+      "proposalPrefix": [
+        "for the information officer, release",
+        "for the information officer, partial release",
+        "for the information officer, refuse",
+        "for the information officer, not held"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk releases and refuses nothing and changes no record.",
+      "proposalPrefix": [
+        "for the information officer, the records disagree"
+      ]
+    },
+    {
+      "id": "refer_ig_manager",
+      "label": "Refer to the information governance manager",
+      "outcome": "referred_ig_manager",
+      "needsNote": true,
+      "noteLabel": "Why the information governance manager decides (kept in the register)",
+      "noteHint": "Records that the request goes to the information governance manager, as the exemptions do not cover it. It releases and refuses nothing and changes nothing in the case system.",
+      "proposalPrefix": [
+        "for the information governance manager, the exemptions do not cover it"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "put_to_panel": "For the panel",
+    "with_applicant": "With the applicant",
+    "referred_grants_manager": "With the grants manager",
+    "moderation_accepted": "For moderation",
+    "with_evaluators": "With the evaluators",
+    "referred_procurement_manager": "With the procurement manager",
+    "check_accepted": "Check accepted",
+    "finding_to_weigh": "A finding to weigh",
+    "proposal_accepted": "Proposal accepted",
+    "record_to_settle": "A record to settle",
+    "referred_ig_manager": "With the governance manager",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "put_to_panel",
+    "referred_grants_manager",
+    "moderation_accepted",
+    "referred_procurement_manager",
+    "check_accepted",
+    "proposal_accepted",
+    "referred_ig_manager",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_applicant",
+    "with_evaluators",
+    "finding_to_weigh",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk awards no grant or contract, excludes no supplier and releases no record: the grants panel, the evaluation committee, the procurement officer, the information officer and their managers do that, in the authority's own systems.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "vulnerableResident",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Applicant, supplier or requester",
+      "vulnerableResident": "Vulnerable resident"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "put_to_panel": "Recorded: the application goes to the grants panel. The desk awarded and refused nothing. The panel decides the application and any amount in the grants system.",
+    "with_applicant": "When the applicant has sent what was asked, add it here. The agent reads the application again and the screening comes back.",
+    "referred_grants_manager": "Recorded: the application goes to the grants manager, as the criteria do not cover it. The desk awarded and refused nothing. The grants manager decides.",
+    "moderation_accepted": "Recorded: the summary goes to the committee's moderation. The desk named no winner, awarded nothing and excluded no bid. The committee moderates and recommends; the authority decides the award.",
+    "with_evaluators": "When the evaluators have sent the missing marks, add what came here. The agent reads the tender again and the summary comes back.",
+    "referred_procurement_manager": "Recorded: the case goes to the procurement manager. The desk awarded nothing and excluded no bid and no supplier. The procurement manager decides.",
+    "check_accepted": "Recorded: the check is accepted. The desk cleared and excluded no supplier. The procurement officer goes on to the award stage in the procurement system.",
+    "finding_to_weigh": "When the finding is weighed or settled, add what was found here. The agent checks the supplier again and the draft comes back.",
+    "proposal_accepted": "Recorded: the proposal is accepted. The desk released, refused and sent nothing. The information officer releases, refuses or answers not held in the case system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the request again and the review comes back.",
+    "referred_ig_manager": "Recorded: the request goes to the information governance manager, as the exemptions do not cover it. The desk released and refused nothing. The manager decides."
+  },
+  "decisionLabels": {
+    "put_to_panel": "Put to the grants panel",
+    "with_applicant": "Sent back to the applicant",
+    "referred_grants_manager": "Referred to the grants manager",
+    "moderation_accepted": "Accepted for moderation",
+    "with_evaluators": "Sent back to the evaluators",
+    "referred_procurement_manager": "Referred to the procurement manager",
+    "check_accepted": "Accepted the supplier check",
+    "finding_to_weigh": "Asked for a finding to be weighed",
+    "proposal_accepted": "Accepted the proposal",
+    "record_to_settle": "Asked for a record to be settled",
+    "referred_ig_manager": "Referred to the information governance manager",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_applicant": "With the applicant",
+    "with_evaluators": "With the evaluators",
+    "finding_to_weigh": "A finding to weigh",
+    "record_to_settle": "A record to settle"
+  }
+}
