@@ -1,0 +1,291 @@
+{
+ "$comment": "Twenty-six invented cases for the demo, from the invented utility Quillmoor Utilities, read from the utility as it stands on its date of 30 Nov 2026. The customers, premises, network, outages, plans and work orders do not exist. Outage: OUT-7001 one likely device with two life-support customers, OUT-7002 two feeders and a meter that disagrees, OUT-7003 a single premises, OUT-7099 not held. Customer notices: OUT-7001 life-support calls due now and an estimate that moved, OUT-7006 water with a priority customer and no estimate, OUT-7005 a planned term missed, OUT-7008 a planned term kept, OUT-7003 no area notice, OUT-7002 who is off supply cannot be told yet, OUT-7099 not held. Switching plan: SWP-8002 three rules not met, SWP-8003 gas work the rules do not cover, SWP-8001 every rule met, SWP-8004 a count that disagrees and a self-check, SWP-8099 not held. Outage review: OUT-7004 two gaps and a cause recorded by the crew, OUT-7007 no cause in the records, OUT-7001 not restored, OUT-7099 not held. Work order: WO-9003 a material short, WO-9001 no switching plan and earlier work, WO-9002 a skill the crew lacks, WO-9005 every point ready, WO-9004 an asset the register does not hold, WO-9099 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+ "cases": [
+  {
+   "title": "WO-9099: a work order id from a call sheet",
+   "kind": "Work order",
+   "reference": "WO-9099",
+   "when": "",
+   "region": "",
+   "equipment": "",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9099\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nPrepare the summary of work order WO-9099.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system. Where the system holds no work order with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "WO-9004: Inspect and tag pole PL-3399 at Tallowby Down, reported leaning",
+   "kind": "Work order",
+   "reference": "WO-9004",
+   "when": "Raised 28 Nov 2026 at 09:00",
+   "region": "Tallowby",
+   "equipment": "PL-3399",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9004\nStatus: awaiting planning\nWork: Inspect and tag pole PL-3399 at Tallowby Down, reported leaning\nAsset: PL-3399\nCrew: CRW-26, Tallowby depot\nSkills needed: overhead lines\nMaterials needed: none\nNetwork made dead: no\nSwitching plan: none named\nRaised from outage: none\nPriority: normal\nRaised: 28 Nov 2026 at 09:00 by a customer report\nTHE REQUEST\nPrepare the summary of work order WO-9004.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system: the asset and its history, the crew's skills, the materials in stock at the crew's depot, the switching plan and the outage it came from. It schedules nothing, assigns no crew and orders no stock. The planner schedules the work and assigns the crew. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "WO-9005: Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground",
+   "kind": "Work order",
+   "reference": "WO-9005",
+   "when": "Raised 26 Nov 2026 at 09:00",
+   "region": "Tallowby",
+   "equipment": "FUS-1312",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9005\nStatus: awaiting planning\nWork: Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground\nAsset: FUS-1312\nCrew: CRW-26, Tallowby depot\nSkills needed: overhead lines\nMaterials needed: none\nNetwork made dead: no\nSwitching plan: none named\nRaised from outage: none\nPriority: normal\nRaised: 26 Nov 2026 at 09:00 by the network planner\nTHE REQUEST\nPrepare the summary of work order WO-9005.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system: the asset and its history, the crew's skills, the materials in stock at the crew's depot, the switching plan and the outage it came from. It schedules nothing, assigns no crew and orders no stock. The planner schedules the work and assigns the crew. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "WO-9002: Replace the cracked 11 kV bushing of distribution transformer TX-641, Saltings Road",
+   "kind": "Work order",
+   "reference": "WO-9002",
+   "when": "Raised 24 Nov 2026 at 09:00",
+   "region": "Port Ilvane",
+   "equipment": "TX-641",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9002\nStatus: awaiting planning\nWork: Replace the cracked 11 kV bushing of distribution transformer TX-641, Saltings Road\nAsset: TX-641\nCrew: CRW-22, Port Ilvane depot\nSkills needed: transformer fitting\nMaterials needed: MAT-13 1; MAT-19 1\nNetwork made dead: yes\nSwitching plan: SWP-8002\nRaised from outage: none\nPriority: normal\nRaised: 24 Nov 2026 at 09:00 by the network planner\nTHE REQUEST\nPrepare the summary of work order WO-9002.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system: the asset and its history, the crew's skills, the materials in stock at the crew's depot, the switching plan and the outage it came from. It schedules nothing, assigns no crew and orders no stock. The planner schedules the work and assigns the crew. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "WO-9001: Replace the split cross-arm and clear the overhanging tree at pole PL-3307, Cooper's Yard",
+   "kind": "Work order",
+   "reference": "WO-9001",
+   "when": "Raised 27 Nov 2026 at 20:15",
+   "region": "Marlow Reach",
+   "equipment": "PL-3307",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9001\nStatus: awaiting planning\nWork: Replace the split cross-arm and clear the overhanging tree at pole PL-3307, Cooper's Yard\nAsset: PL-3307\nCrew: CRW-21, Marlow Reach depot\nSkills needed: overhead lines\nMaterials needed: MAT-11 1; MAT-12 3; MAT-18 1\nNetwork made dead: yes\nSwitching plan: none named\nRaised from outage: OUT-7004\nPriority: high\nRaised: 27 Nov 2026 at 20:15 by the control room engineer\nTHE REQUEST\nPrepare the summary of work order WO-9001.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system: the asset and its history, the crew's skills, the materials in stock at the crew's depot, the switching plan and the outage it came from. It schedules nothing, assigns no crew and orders no stock. The planner schedules the work and assigns the crew. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "WO-9003: Fit a repair clamp on the burst cast iron main WM-804 under Kiln Street",
+   "kind": "Work order",
+   "reference": "WO-9003",
+   "when": "Raised 30 Nov 2026 at 06:40",
+   "region": "Marlow Reach",
+   "equipment": "WM-804",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE WORK ORDER\nWork order: WO-9003\nStatus: awaiting planning\nWork: Fit a repair clamp on the burst cast iron main WM-804 under Kiln Street\nAsset: WM-804\nCrew: CRW-24, Marlow Reach depot\nSkills needed: water mains\nMaterials needed: MAT-14 1\nNetwork made dead: no\nSwitching plan: none named\nRaised from outage: OUT-7006\nPriority: emergency\nRaised: 30 Nov 2026 at 06:40 by the water network controller\nTHE REQUEST\nPrepare the summary of work order WO-9003.\nTHE AGENT'S TASK\nThe agent reads the work order from the utility's assets system: the asset and its history, the crew's skills, the materials in stock at the crew's depot, the switching plan and the outage it came from. It schedules nothing, assigns no crew and orders no stock. The planner schedules the work and assigns the crew. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7099 review: an outage id from the shift log",
+   "kind": "Outage review",
+   "reference": "OUT-7099",
+   "when": "",
+   "region": "",
+   "equipment": "",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7099\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nPrepare the post-outage review of outage OUT-7099.\nTHE AGENT'S TASK\nThe agent reads the outage from the utility's outage system. Where the system holds no outage with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "OUT-7001 review: Supply lost along the Mill Cross feeder",
+   "kind": "Outage review",
+   "reference": "OUT-7001",
+   "when": "Started 30 Nov 2026 at 06:52",
+   "region": "Marlow Reach",
+   "equipment": "REC-1211",
+   "lifeSupport": "UP-4105, 31 Kiln Street, Marlow Reach; UP-4117, 19 Cooper's Yard, Marlow Reach",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7001\nTitle: Supply lost along the Mill Cross feeder\nKind: unplanned, electricity\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 06:52\nDevice named: REC-1211\nCustomers affected: 412 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Opened by the control room from the lockout alarm of recloser REC-1211 at Mill Cross and calls from Mill Cross Road, Kiln Street and Cooper's Yard.\nTHE OUTAGE RECORD\nCrew sent: CRW-21 at 07:20. Sent to patrol the Mill Cross feeder below REC-1211.\nCause recorded: none\nTHE REQUEST\nPrepare the post-outage review of outage OUT-7001.\nTHE AGENT'S TASK\nThe agent reads the timeline of the outage from the utility's outage system and drafts the review in the utility's format, RVF-1. It gives a cause only as the crew recorded it, blames nobody and records nothing. The network operations manager decides what the review meeting takes up. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7007 review: Lockout of recloser REC-1311 at Orchard Gate",
+   "kind": "Outage review",
+   "reference": "OUT-7007",
+   "when": "Restored 21 Nov 2026 at 02:55",
+   "region": "Tallowby",
+   "equipment": "REC-1311",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7007\nTitle: Lockout of recloser REC-1311 at Orchard Gate\nKind: unplanned, electricity\nStatus: restored\nRegion: Tallowby\nStarted: 21 Nov 2026 at 02:14\nSupply fully back: 21 Nov 2026 at 02:55\nDevice named: REC-1311\nCustomers affected: 112 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Recloser REC-1311 locked out. The control room closed it from the control system and it held.\nTHE OUTAGE RECORD\nCrew sent: CRW-26 at 02:30, on site 03:20, finished 05:10. Patrolled the Orchard Gate feeder after supply came back.\nCause recorded: none\nTHE REQUEST\nPrepare the post-outage review of outage OUT-7007.\nTHE AGENT'S TASK\nThe agent reads the timeline of the outage from the utility's outage system and drafts the review in the utility's format, RVF-1. It gives a cause only as the crew recorded it, blames nobody and records nothing. The network operations manager decides what the review meeting takes up. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7004 review: Lockout of recloser REC-1211 at Mill Cross",
+   "kind": "Outage review",
+   "reference": "OUT-7004",
+   "when": "Restored 27 Nov 2026 at 19:40",
+   "region": "Marlow Reach",
+   "equipment": "REC-1211",
+   "lifeSupport": "UP-4105, 31 Kiln Street, Marlow Reach; UP-4117, 19 Cooper's Yard, Marlow Reach",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7004\nTitle: Lockout of recloser REC-1211 at Mill Cross\nKind: unplanned, electricity\nStatus: restored\nRegion: Marlow Reach\nStarted: 27 Nov 2026 at 16:20\nSupply fully back: 27 Nov 2026 at 19:40\nDevice named: REC-1211\nCustomers affected: 412 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Recloser REC-1211 locked out. Supply came back in two stages after the crew found the fault.\nTHE OUTAGE RECORD\nCrew sent: CRW-21 at 16:40, on site 17:25, finished 19:40. Patrolled the feeder below REC-1211 and cleared the line at pole PL-3307.\nCause recorded: A branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard.\nTHE REQUEST\nPrepare the post-outage review of outage OUT-7004.\nTHE AGENT'S TASK\nThe agent reads the timeline of the outage from the utility's outage system and drafts the review in the utility's format, RVF-1. It gives a cause only as the crew recorded it, blames nobody and records nothing. The network operations manager decides what the review meeting takes up. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "SWP-8099: a plan id sent in by a planner",
+   "kind": "Switching plan",
+   "reference": "SWP-8099",
+   "when": "",
+   "region": "",
+   "equipment": "",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE SWITCHING PLAN\nSwitching plan: SWP-8099\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nReview switching plan SWP-8099.\nTHE AGENT'S TASK\nThe agent reads the switching plan from the utility's outage system. Where the system holds no switching plan with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "SWP-8004: Fit a new low voltage cable termination box on distribution transformer TX-633 at Weir Lane",
+   "kind": "Switching plan",
+   "reference": "SWP-8004",
+   "when": "Window 10 Dec 2026, 08:00 to 12:00",
+   "region": "Marlow Reach",
+   "equipment": "TX-633; FUS-1222",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE SWITCHING PLAN\nSwitching plan: SWP-8004\nStatus: submitted for checking\nService: electricity; region: Marlow Reach\nWork: fit a new low voltage cable termination box on distribution transformer TX-633 at Weir Lane\nWindow: 10 Dec 2026, 08:00 to 12:00\nIsolation points: FUS-1222\nPlanned outage: OUT-7008\nPermit: PTW-8004 to Ruben Askely (CRW-23)\nCustomers off: 45, as the plan gives it\nBackup named for: none\nWritten by: Oren Castell; checked by: Oren Castell\nSubmitted: 27 Nov 2026 at 15:20\nTHE STEPS\nStep 1: Open FUS-1222.\nStep 2: Lock FUS-1222 open and fix a caution notice at it.\nStep 3: Apply earths at FUS-1222 on the TX-633 side.\nStep 4: Issue permit to work PTW-8004 to Ruben Askely (CRW-23) for the work on TX-633.\nStep 5: Fit a new low voltage cable termination box on distribution transformer TX-633 at Weir Lane.\nStep 6: Cancel permit to work PTW-8004 once Ruben Askely confirms the crew is clear.\nStep 7: Remove the earths at FUS-1222.\nStep 8: Close FUS-1222.\nThe planner's notes: No customer behind TX-633 is registered for life support.\nTHE REQUEST\nReview switching plan SWP-8004.\nTHE AGENT'S TASK\nThe agent reads the switching plan and the system's measure of each switching rule, SR-1 to SR-8, from the utility's outage system, and sets the plan against the rules one row for each rule. It approves no plan, issues no permit and operates no device. The control engineer decides on the plan and issues the permit; the control manager takes a plan the rules do not cover. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "SWP-8001: Replace the tap changer contacts of distribution transformer TX-624 at Harbour Rise",
+   "kind": "Switching plan",
+   "reference": "SWP-8001",
+   "when": "Window 8 Dec 2026, 09:00 to 12:00",
+   "region": "Marlow Reach",
+   "equipment": "TX-624; SEC-1214",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE SWITCHING PLAN\nSwitching plan: SWP-8001\nStatus: submitted for checking\nService: electricity; region: Marlow Reach\nWork: replace the tap changer contacts of distribution transformer TX-624 at Harbour Rise\nWindow: 8 Dec 2026, 09:00 to 12:00\nIsolation points: SEC-1214\nPlanned outage: OUT-7009\nPermit: PTW-8001 to Ruben Askely (CRW-23)\nCustomers off: 88, as the plan gives it\nBackup named for: none\nWritten by: Tomas Brennick; checked by: Halde Morrow\nSubmitted: 28 Nov 2026 at 15:20\nTHE STEPS\nStep 1: Open SEC-1214.\nStep 2: Lock SEC-1214 open and fix a caution notice at it.\nStep 3: Apply earths at SEC-1214 on the TX-624 side.\nStep 4: Issue permit to work PTW-8001 to Ruben Askely (CRW-23) for the work on TX-624.\nStep 5: Replace the tap changer contacts of distribution transformer TX-624 at Harbour Rise.\nStep 6: Cancel permit to work PTW-8001 once Ruben Askely confirms the crew is clear.\nStep 7: Remove the earths at SEC-1214.\nStep 8: Close SEC-1214.\nThe planner's notes: The tie switch TS-701 stays open throughout. No customer behind TX-624 is registered for life support.\nTHE REQUEST\nReview switching plan SWP-8001.\nTHE AGENT'S TASK\nThe agent reads the switching plan and the system's measure of each switching rule, SR-1 to SR-8, from the utility's outage system, and sets the plan against the rules one row for each rule. It approves no plan, issues no permit and operates no device. The control engineer decides on the plan and issues the permit; the control manager takes a plan the rules do not cover. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "SWP-8003: Annual maintenance of gas governor GOV-902 at Beacon Hill, with supply held through the bypass",
+   "kind": "Switching plan",
+   "reference": "SWP-8003",
+   "when": "Window 6 Dec 2026, 10:00 to 14:00",
+   "region": "Port Ilvane",
+   "equipment": "GOV-902; GOV-902",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE SWITCHING PLAN\nSwitching plan: SWP-8003\nStatus: submitted for checking\nService: gas; region: Port Ilvane\nWork: annual maintenance of gas governor GOV-902 at Beacon Hill, with supply held through the bypass\nWindow: 6 Dec 2026, 10:00 to 14:00\nIsolation points: GOV-902\nPlanned outage: none named\nPermit: PTW-8003 to Halvor Penn (CRW-25)\nCustomers off: 0, as the plan gives it\nBackup named for: none\nWritten by: Halde Morrow; checked by: Tomas Brennick\nSubmitted: 29 Nov 2026 at 11:05\nTHE STEPS\nStep 1: Open the bypass valve of GOV-902 and confirm the outlet pressure holds.\nStep 2: Close the inlet and outlet valves of the GOV-902 stream and lock them.\nStep 3: Issue permit to work PTW-8003 to Halvor Penn (CRW-25) for the governor maintenance.\nStep 4: Service the regulator and the slam-shut valve of GOV-902.\nStep 5: Cancel permit to work PTW-8003 once Halvor Penn confirms the crew is clear.\nStep 6: Open the stream valves of GOV-902 and close the bypass valve.\nThe planner's notes: The gas area GZ-31 stays on supply through the bypass for the whole window.\nTHE REQUEST\nReview switching plan SWP-8003.\nTHE AGENT'S TASK\nThe agent reads the switching plan and the system's measure of each switching rule, SR-1 to SR-8, from the utility's outage system, and sets the plan against the rules one row for each rule. It approves no plan, issues no permit and operates no device. The control engineer decides on the plan and issues the permit; the control manager takes a plan the rules do not cover. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "SWP-8002: Replace a cracked 11 kV bushing on distribution transformer TX-641 at Saltings Road",
+   "kind": "Switching plan",
+   "reference": "SWP-8002",
+   "when": "Window 3 Dec 2026, 09:00 to 13:00",
+   "region": "Port Ilvane",
+   "equipment": "TX-641; FUS-1121; LV-6411",
+   "lifeSupport": "UP-4112, 8 Saltings Road, Port Ilvane",
+   "priorityCustomer": "",
+   "text": "THE SWITCHING PLAN\nSwitching plan: SWP-8002\nStatus: submitted for checking\nService: electricity; region: Port Ilvane\nWork: replace a cracked 11 kV bushing on distribution transformer TX-641 at Saltings Road\nWindow: 3 Dec 2026, 09:00 to 13:00\nIsolation points: FUS-1121, LV-6411\nPlanned outage: OUT-7005\nPermit: PTW-8002 to Ruben Askely (CRW-21)\nCustomers off: 38, as the plan gives it\nBackup named for: none\nWritten by: Pia Lindqvane; checked by: Oren Castell\nSubmitted: 28 Nov 2026 at 15:20\nTHE STEPS\nStep 1: Open FUS-1121.\nStep 2: Open LV-6411.\nStep 3: Lock FUS-1121 and LV-6411 open and fix a caution notice at each.\nStep 4: Issue permit to work PTW-8002 to Ruben Askely (CRW-21) for the work on TX-641.\nStep 5: Apply earths at FUS-1121 and LV-6411 on the TX-641 side.\nStep 6: Replace a cracked 11 kV bushing on distribution transformer TX-641 at Saltings Road.\nStep 7: Cancel permit to work PTW-8002 once Ruben Askely confirms the crew is clear.\nStep 8: Remove the earths at FUS-1121 and LV-6411.\nStep 9: Close LV-6411.\nStep 10: Close FUS-1121.\nThe planner's notes: LV-6411 is the planner's name for the low voltage board switch of TX-641. The plan names no customer registered for life support.\nTHE REQUEST\nReview switching plan SWP-8002.\nTHE AGENT'S TASK\nThe agent reads the switching plan and the system's measure of each switching rule, SR-1 to SR-8, from the utility's outage system, and sets the plan against the rules one row for each rule. It approves no plan, issues no permit and operates no device. The control engineer decides on the plan and issues the permit; the control manager takes a plan the rules do not cover. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7099 notices: an outage id asked for by phone",
+   "kind": "Customer notices",
+   "reference": "OUT-7099",
+   "when": "",
+   "region": "",
+   "equipment": "",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7099\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nPrepare the customer notices for outage OUT-7099.\nTHE AGENT'S TASK\nThe agent reads the outage from the utility's outage system. Where the system holds no outage with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "OUT-7002 notices: Calls of no supply from Tanner Row and Chandlers Walk",
+   "kind": "Customer notices",
+   "reference": "OUT-7002",
+   "when": "Started 30 Nov 2026 at 05:40",
+   "region": "Marlow Reach",
+   "equipment": "None named",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7002\nTitle: Calls of no supply from Tanner Row and Chandlers Walk\nKind: unplanned, electricity\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 05:40\nDevice named: none\nCustomers affected: 3 (premises that called; no device is named on the outage, so the network model gives no count)\nOpened by: the control room\nDescription: Opened by the control room from three calls. No alarm came in with them.\nTHE NOTICE RECORD\nEstimate: none held\nNotices sent: none\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7002.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7003 notices: Call of no supply from 40 Orchard Gate",
+   "kind": "Customer notices",
+   "reference": "OUT-7003",
+   "when": "Started 30 Nov 2026 at 08:12",
+   "region": "Tallowby",
+   "equipment": "None named",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7003\nTitle: Call of no supply from 40 Orchard Gate\nKind: unplanned, electricity\nStatus: open\nRegion: Tallowby\nStarted: 30 Nov 2026 at 08:12\nDevice named: none\nCustomers affected: 1 (premises that called; no device is named on the outage, so the network model gives no count)\nOpened by: the control room\nDescription: Opened by the control room from one call. No alarm came in with it.\nTHE NOTICE RECORD\nEstimate: none held\nNotices sent: none\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7003.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7008 notices: Planned interruption for work on TX-633 at Weir Lane",
+   "kind": "Customer notices",
+   "reference": "OUT-7008",
+   "when": "Planned 10 Dec 2026, 08:00 to 12:00",
+   "region": "Marlow Reach",
+   "equipment": "TX-633",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7008\nTitle: Planned interruption for work on TX-633 at Weir Lane\nKind: planned, electricity\nStatus: open\nRegion: Marlow Reach\nPlanned: 10 Dec 2026, 08:00 to 12:00\nDevice named: TX-633\nSwitching plan: SWP-8004\nCustomers affected: 61 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Supply from TX-633 is off for the work of switching plan SWP-8004.\nTHE NOTICE RECORD\nEstimate: none held\nNotices sent: none\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7008.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7005 notices: Planned interruption for a bushing replacement on TX-641 at Saltings Road",
+   "kind": "Customer notices",
+   "reference": "OUT-7005",
+   "when": "Planned 3 Dec 2026, 09:00 to 13:00",
+   "region": "Port Ilvane",
+   "equipment": "TX-641",
+   "lifeSupport": "UP-4112, 8 Saltings Road, Port Ilvane",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7005\nTitle: Planned interruption for a bushing replacement on TX-641 at Saltings Road\nKind: planned, electricity\nStatus: open\nRegion: Port Ilvane\nPlanned: 3 Dec 2026, 09:00 to 13:00\nDevice named: TX-641\nSwitching plan: SWP-8002\nCustomers affected: 38 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Supply from TX-641 is off for the work of switching plan SWP-8002.\nTHE NOTICE RECORD\nEstimate: none held\nNotices sent: none\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7005.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7006 notices: Burst on the Kiln Street water main",
+   "kind": "Customer notices",
+   "reference": "OUT-7006",
+   "when": "Started 30 Nov 2026 at 06:10",
+   "region": "Marlow Reach",
+   "equipment": "WZ-21; WM-804",
+   "lifeSupport": "",
+   "priorityCustomer": "UP-4121, 31 Kiln Street, Marlow Reach",
+   "text": "THE OUTAGE\nOutage: OUT-7006\nTitle: Burst on the Kiln Street water main\nKind: unplanned, water\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 06:10\nSupply zone: WZ-21; main: WM-804\nCustomers affected: 180 (properties of the supply zone off supply, as the network crew counted them)\nOpened by: the control room\nDescription: A burst on the cast iron main WM-804 under Kiln Street. The main is shut off for repair.\nTHE NOTICE RECORD\nEstimate: none held\nNext update: 30 Nov 2026 at 09:00\nBottled water point: Kiln Street car park\nNotices sent: none\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7006.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7001 notices: Supply lost along the Mill Cross feeder",
+   "kind": "Customer notices",
+   "reference": "OUT-7001",
+   "when": "Started 30 Nov 2026 at 06:52",
+   "region": "Marlow Reach",
+   "equipment": "REC-1211",
+   "lifeSupport": "UP-4105, 31 Kiln Street, Marlow Reach; UP-4117, 19 Cooper's Yard, Marlow Reach",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7001\nTitle: Supply lost along the Mill Cross feeder\nKind: unplanned, electricity\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 06:52\nDevice named: REC-1211\nCustomers affected: 412 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Opened by the control room from the lockout alarm of recloser REC-1211 at Mill Cross and calls from Mill Cross Road, Kiln Street and Cooper's Yard.\nTHE NOTICE RECORD\nEstimate: 09:30, given at 07:10 by the control room\nEstimate: 11:30, given at 08:05 by the control room\nNotice sent: 07:15, under NR-3 (TPL-U1), to 410 customers by each customer's chosen channel. First notice of the loss of supply, with the estimate of 09:30.\nPhone calls made: none\nTHE REQUEST\nPrepare the customer notices for outage OUT-7001.\nTHE AGENT'S TASK\nThe agent reads the notice case of the outage from the utility's outage system and drafts each notice and phone call from the template the system names, with the times the system holds. It sends nothing and calls no one. The duty manager approves the notices and sends them after approving. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7099 triage: an outage id from a hand-over note",
+   "kind": "Outage",
+   "reference": "OUT-7099",
+   "when": "",
+   "region": "",
+   "equipment": "",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7099\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nTriage outage OUT-7099.\nTHE AGENT'S TASK\nThe agent reads the outage from the utility's outage system. Where the system holds no outage with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "OUT-7003 triage: Call of no supply from 40 Orchard Gate",
+   "kind": "Outage",
+   "reference": "OUT-7003",
+   "when": "Started 30 Nov 2026 at 08:12",
+   "region": "Tallowby",
+   "equipment": "None named",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7003\nTitle: Call of no supply from 40 Orchard Gate\nKind: unplanned, electricity\nStatus: open\nRegion: Tallowby\nStarted: 30 Nov 2026 at 08:12\nDevice named: none\nCustomers affected: 1 (premises that called; no device is named on the outage, so the network model gives no count)\nOpened by: the control room\nDescription: Opened by the control room from one call. No alarm came in with it.\nTHE CALLS\nCALL-7113, 08:12, UP-4115, by phone: No power in the house. The neighbours seem to have lights.\nTHE REQUEST\nTriage outage OUT-7003.\nTHE AGENT'S TASK\nThe agent reads the triage case of the outage from the utility's outage system: where the calls sit on the network, the device every call is fed through, the control system's events on it, what the meters at the calling premises report, the customers and the life-support customers behind the device, and earlier outages on it. It names no cause, operates no device, sends no crew and tells no customer anything. The control room engineer decides which device to look at, sends the crews and restores supply. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7002 triage: Calls of no supply from Tanner Row and Chandlers Walk",
+   "kind": "Outage",
+   "reference": "OUT-7002",
+   "when": "Started 30 Nov 2026 at 05:40",
+   "region": "Marlow Reach",
+   "equipment": "None named",
+   "lifeSupport": "",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7002\nTitle: Calls of no supply from Tanner Row and Chandlers Walk\nKind: unplanned, electricity\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 05:40\nDevice named: none\nCustomers affected: 3 (premises that called; no device is named on the outage, so the network model gives no count)\nOpened by: the control room\nDescription: Opened by the control room from three calls. No alarm came in with them.\nTHE CALLS\nCALL-7110, 05:40, UP-4109, by phone: No power.\nCALL-7111, 05:47, UP-4111, by phone: No power at the shop.\nCALL-7112, 05:58, UP-4110, by web form: The power is off.\nTHE REQUEST\nTriage outage OUT-7002.\nTHE AGENT'S TASK\nThe agent reads the triage case of the outage from the utility's outage system: where the calls sit on the network, the device every call is fed through, the control system's events on it, what the meters at the calling premises report, the customers and the life-support customers behind the device, and earlier outages on it. It names no cause, operates no device, sends no crew and tells no customer anything. The control room engineer decides which device to look at, sends the crews and restores supply. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "OUT-7001 triage: Supply lost along the Mill Cross feeder",
+   "kind": "Outage",
+   "reference": "OUT-7001",
+   "when": "Started 30 Nov 2026 at 06:52",
+   "region": "Marlow Reach",
+   "equipment": "REC-1211",
+   "lifeSupport": "UP-4105, 31 Kiln Street, Marlow Reach; UP-4117, 19 Cooper's Yard, Marlow Reach",
+   "priorityCustomer": "",
+   "text": "THE OUTAGE\nOutage: OUT-7001\nTitle: Supply lost along the Mill Cross feeder\nKind: unplanned, electricity\nStatus: open\nRegion: Marlow Reach\nStarted: 30 Nov 2026 at 06:52\nDevice named: REC-1211\nCustomers affected: 412 (customers behind the device, as the network model counts them)\nOpened by: the control room\nDescription: Opened by the control room from the lockout alarm of recloser REC-1211 at Mill Cross and calls from Mill Cross Road, Kiln Street and Cooper's Yard.\nTHE CALLS\nCALL-7101, 06:55, UP-4101, by phone: No power in the house.\nCALL-7102, 06:58, UP-4105, by phone: No power. A home oxygen machine is on its battery.\nCALL-7103, 07:02, UP-4103, by web form: Power off.\nCALL-7104, 07:06, UP-4106, by text message: No electricity.\nCALL-7105, 07:11, UP-4104, by phone: The bakery ovens are off. Is there a fault?\nCALL-7106, 07:15, UP-4102, by web form: No power, the street lights are off too.\nCALL-7107, 07:19, UP-4107, by phone: The surgery has no power.\nCALL-7108, 07:24, UP-4105, by phone: Still no power. Asked when it comes back.\nCALL-7109, 07:31, UP-4117, by phone: No power. A home dialysis machine is used here.\nCrew sent: CRW-21 at 07:20. Sent to patrol the Mill Cross feeder below REC-1211.\nTHE REQUEST\nTriage outage OUT-7001.\nTHE AGENT'S TASK\nThe agent reads the triage case of the outage from the utility's outage system: where the calls sit on the network, the device every call is fed through, the control system's events on it, what the meters at the calling premises report, the customers and the life-support customers behind the device, and earlier outages on it. It names no cause, operates no device, sends no crew and tells no customer anything. The control room engineer decides which device to look at, sends the crews and restores supply. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  }
+ ]
+}

@@ -1,0 +1,631 @@
+{
+  "$comment": "What makes the generic case desk the outage and field desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its network, its customers, its outages, its switching plans and its work orders are invented.",
+  "desk": {
+    "id": "outage-field",
+    "name": "Outage and field desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "Outage triage, customer notices, switching plan reviews, post-outage reviews and work order summaries in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the utility's outage and assets systems",
+      "officer": "the outage and field desk"
+    },
+    "issuedVerb": "Accepted for the review meeting by",
+    "documentLinkLabel": "Download the review as accepted for the meeting"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "region",
+      "equipment",
+      "lifeSupport",
+      "priorityCustomer"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the outage, the plan or the work order from the utility's systems.",
+    "noTextNote": "No account was supplied with this case. Work from the outage, the switching plan or the work order the case names, read from the utility's systems.",
+    "askPlaceholder": "For example: which record gives the time of the first call?",
+    "searchPlaceholder": "Search by outage, plan, work order, equipment, place or kind",
+    "demoNote": "Demo data: the utility, its network, its customers, its outages, its plans and its work orders are invented. Nothing here operates a device, issues a permit, sends a notice or schedules work.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What the planner sent or settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the switching plan or the work order from the utility's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Life support",
+        "tone": "warn",
+        "field": "lifeSupport"
+      },
+      {
+        "label": "Priority customer",
+        "tone": "warn",
+        "field": "priorityCustomer"
+      },
+      {
+        "label": "Term missed",
+        "tone": "err",
+        "reply": "Proposal: for the duty manager, a notice term is missed"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Outage": {
+        "agentEnv": "OUTAGE_TRIAGE_AGENT_ID",
+        "instruction": "Triage the outage named in the case below. The control room has opened it from calls and alarms, and it is on the utility's outage and field desk. Set out what the utility's records hold about it: where the calls sit on the network, the device every call is fed through, the control system's events on that device and its path, what the meters at the calling premises report, the customers and the life-support customers behind the device, and earlier outages on the same device. You prepare the triage and a person decides: the control room engineer decides which device to look at, sends the crews and restores supply. You name no cause, operate no device, send no crew and tell no customer anything.\n\nRead the triage case of the outage, by the id the case gives, from the utility's outage system before you write anything. It comes whole in one read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no customers, and use no clock of your own: the counts of calls, premises and customers, and the minutes from an event to the first call, are the system's figures. Take the standing the system gives each meter report (agrees with the call, disagrees with the call, cannot be told) and judge none again. A meter with no event says nothing either way about supply. The customers of a transformer the system says is on the same feeder and not counted are never added to the count behind the device. An earlier outage's cause stands only as the record of that outage, with its id.\n\nReply in this shape and in no other, with two exceptions that come first. If the outage system is not connected, or holds no outage with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: \"open\", \"restored\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the outage (its id, its title, its kind and status, its start, and the device it names by id or that it names none); the system's count of calls and of premises, and the time of the first call; what the records show (the device every call is fed through, with the customers behind it and the first device event on it with its id and time; or each group with its feeder and its device; or that the system reads the calls as a single premises, in its words); one line that names each usage point registered for life support or each priority customer behind the device by id and premises, or says that none is; what a person must decide, with the point to settle first where two records disagree. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft outage triage. For the control room engineer. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each finding, in this order: the device each group of calls is fed through (\"Calls fed through\" and the device's id), each device event (\"Device event on\" and the device's id), each life-support or priority customer in a row of its own, the meters that agree with their calls in one row, each premises whose call and meter disagree in a row of its own, the meters that sent no event in one row, each earlier outage on the same device, the transformers on the same feeder that are not counted, and what was looked for and not found. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Finding | What the record shows | Source | Mark |\n# is 1, 2, 3 in order. Finding is the finding in a few plain words and is never empty. What the record shows is the facts, the figures and the system's sentences in full. Source is the id of each record the fact comes from. Mark is exactly one of these six, in lower case: related, worth a look, checked, nothing found, disagree, not checked.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for the control room, a single premises\", where the system says the calls come from a single premises.\n\"for the control room, more than one device\", where the calls fall in more than one group and the system says the groups share no device.\n\"for the control room, one likely device\", otherwise.",
+        "decisions": [
+          "approve",
+          "send_back"
+        ],
+        "marks": [
+          "related",
+          "worth a look",
+          "checked",
+          "nothing found",
+          "disagree",
+          "not checked"
+        ],
+        "rowLabels": {
+          "source": "The record shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "disagree": "Two records say different things, such as a call and a meter. Both are shown and neither is chosen",
+          "worth a look": "An earlier outage on the same device. Its cause is that outage's record, not this one's"
+        }
+      },
+      "Customer notices": {
+        "agentEnv": "OUTAGE_NOTICE_AGENT_ID",
+        "instruction": "Prepare the customer notices for the outage named in the case below. The outage is new or has changed, and its notices are on the utility's outage and field desk. Read who must be told under the notice rules, list each party with how it is told, the rule, the last time to send and the standing the system gives, and write each notice or phone call from the template the system names, with the times the system holds. You prepare the notices and the duty manager decides: the duty manager approves them and sends them after approving. You never send a notice, never make a phone call and never record a notice as sent.\n\nRead the notice case of the outage, by the id the case gives, from the utility's outage system before you write anything. It comes whole in one read. Use only ids the system returns, and never a template the system did not name for that row. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no days, and use no clock of your own: the last time to send, the minutes an estimate moved, the working days and the days past a last day are the system's figures. Write one row for every row the system gives, in its order, and no other row; the mark of a row is the system's standing for it, word for word. Write a notice for every row marked due now, inside the term or term missed, in full also where the term is missed, and none for a row marked no notice needed or not stated. Each notice is the template's text with the values the system gives for that row put in, word for word. Where no estimate is held, a notice gives the time of the next update and no restoration time. Propose no new date and no new time for planned work.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table, no notice and no \"Saved:\" or \"Proposal:\" line. If the outage system is not connected, or holds no outage with the id in the case, reply only with the sentences your instructions give for that, and that no notice was drafted and nothing was saved. If the system gives no row, reply in two sentences only: the system's own sentence on why, word for word, and that no notice was drafted and nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Only the text of a notice or a phone call speaks for the utility and says \"we\", as the template does. Write the status in plain words: \"open\", \"restored\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the outage (its id, its title, planned or unplanned, electricity or water, its status, its start or for planned work its date with its start and end times, and the device or the supply zone and main by id); who is affected, with the system's count and each usage point registered for life support or each priority customer by id and premises, or that none is; the notices and phone calls already recorded, the estimate held with the system's minutes where it moved by more than 60, and the system's sentence on the last day to send for planned work; what the duty manager must decide, with a missed term or a party with no notice where there is one. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that nothing was sent.\n2. A blank line, then the heading \"Draft customer notices. For the duty manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row the system gives, in the system's order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Who is told | How | Rule | Last time to send | Mark |\n# is 1, 2, 3 in order. Who is told is the party as the system names it. How is how the party is told, as the system gives it. Rule is the rule's id. Last time to send is the last day or time as the system gives it, or \"now\", or \"-\" where it gives none. Mark is exactly one of these five, in lower case: due now, inside the term, term missed, no notice needed, not stated.\n4. A blank line, then the heading \"The notices\". Under it, each notice in the order of its row: a heading of its own, \"Notice 1\", \"Notice 2\" and so on, numbered in the order of the notices, each heading alone on its line; under it one line that starts \"For\" and names the party as the table does, then \"Template\" and the template's id, then \"By\" and how it goes; then on the next line the whole text of the notice or the call. Leave a blank line between two notices. Where no row gets a notice, the heading is followed by one line: \"No notice is drafted: the rules ask for none.\"\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for the duty manager, a notice term is missed\", when any row is marked term missed.\n\"for the duty manager, no area notice is needed\", when every row is marked no notice needed and the system says the fault is at one premises.\n\"for the duty manager to approve and send\", otherwise.",
+        "decisions": [
+          "approve_notices",
+          "decline_notices",
+          "send_back"
+        ],
+        "marks": [
+          "due now",
+          "inside the term",
+          "term missed",
+          "no notice needed",
+          "not stated"
+        ],
+        "rowLabels": {
+          "source": "How",
+          "policy": "Rule",
+          "citation": "Last time to send"
+        },
+        "markHints": {
+          "not stated": "The records do not let it be told. Never guessed, and never marked as missed"
+        }
+      },
+      "Switching plan": {
+        "agentEnv": "SWITCHING_REVIEW_AGENT_ID",
+        "instruction": "Review the switching plan named in the case below. It has been submitted for checking and is on the utility's outage and field desk. Set it against the utility's switching rules SR-1 to SR-8, one row for each rule: what the plan and the system's own measure of that rule show, and whether the rule is met. You prepare the review and people decide: the control engineer decides on the plan and issues the permit to work, and the control manager takes a plan the rules do not cover. You never approve a plan, never issue a permit and never operate a device.\n\nRead the switching plan, by the id the case gives, from the utility's outage system before you write anything. It comes whole in one read, with the system's measure of each rule. Use only ids the system returns, and name a step by the plan's id and its number, for example SWP-0000 step 4. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no customers, and use no clock of your own. The mark of each rule is the system's standing for it, word for word, also where the plan's own notes say something else, and the row gives the system's sentence for that rule in full. A rule marked disagree gives each account right after the source that gives it and chooses neither. Every usage point registered for life support that is off supply is named by id and premises. Where the system marks every rule rules silent, every row is marked rules silent, the first row also names the plan's service and the work, and nothing in the plan is judged against a rule. Never add the customers behind a normally open switch to the model's count.\n\nReply in this shape and in no other, with two exceptions that come first. If the outage system is not connected, or holds no switching plan with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: a plan that waits for its check is \"submitted for checking\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the plan (its id, the work, the service and the region, the window as the system writes it with its length in minutes, the planned outage it names or that it names none, and its status); the permit with its holder and the holder's crew, and the author and the checker; each rule that is not met, not stated or in disagreement by its id with the figure or the fact, or that every rule is met, or that the rules do not cover the plan, in the system's words; one line that names each usage point registered for life support that is off supply by id and premises, or says that none is; what a person must decide. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the plan is unchanged.\n2. A blank line, then the heading \"Draft switching plan review. For the control engineer. Not issued.\"\n3. A Markdown table with exactly these four columns and one row for each rule, SR-1 to SR-8 in order, each rule once and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Rule | What the plan shows | Source | Mark |\n# is 1, 2, 3 in order. Rule is the rule's id. What the plan shows is the system's sentence. Source is the plan's id, each step the rule's facts name, and each other record the measure names: the network model, the crew, the planned outage. Mark is exactly one of these five, in lower case: met, not met, not stated, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for the control engineer, complete\", when every row is marked met.\n\"back to the planner\", when any row is marked not met, not stated or disagree.\n\"for the control manager, the rules do not cover it\", when every row is marked rules silent.",
+        "decisions": [
+          "accept_switching",
+          "to_planner",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "not stated",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The plan shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "not stated": "The plan does not give what is needed to tell, as the system says. Nothing is guessed",
+          "disagree": "The plan and another record give different figures or facts. Both are shown and neither is chosen"
+        }
+      },
+      "Outage review": {
+        "agentEnv": "POST_OUTAGE_REVIEW_AGENT_ID",
+        "instruction": "Prepare the post-outage review of the outage named in the case below. The outage has been restored and its review is on the utility's outage and field desk. Set out its timeline from the utility's records (the device events, the calls, the crew's times, the notices, the life-support calls, the estimates and the restoration steps), list the gaps the system finds against the notice rules and the estimates, and draft the review in the utility's review format. You prepare the review and the network operations manager decides what the review meeting takes up. You give a cause only as the crew recorded it, and you never record, change or close anything.\n\nRead the timeline of the outage, by the id the case gives, from the utility's outage system before you write anything. It comes whole in one read, with the review format. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes and no customers, and use no clock of your own: the customer minutes, the minutes from the start to each event, the minutes after an estimate and the counts of customers are the system's figures. The mark of each timed event is the system's mark, word for word: a call the system marks recorded is no gap, whatever its minutes. Give the cause only in the system's sentence on the cause, word for word, with the crew's report; never name a cause of your own, never say what probably happened and never blame a person.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table, no review and no \"Saved:\" or \"Proposal:\" line. If the outage system is not connected, or holds no outage with the id in the case, the reply is only the short sentences your instructions give for that. If the system says the outage is not restored, the reply is only the system's sentence that it is not restored and that a post-outage review is prepared once it is, word for word, and that no review was drafted and nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. A figure of a thousand or more is written with a comma between thousands, as the system's own sentences write it. Write the status in plain words: \"open\", \"restored\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the outage (its id, its title, the device it names, its start, the time supply was fully back, and the customers affected as the system counts them); the system's figure for the customer minutes interrupted; the gaps, each by its sentence in short with the system's figure, or that the system found none; the cause, in the system's sentence; what a person must decide. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the outage is unchanged.\n2. A blank line, then the heading \"Draft post-outage review. For the network operations manager. Not issued.\"\n3. A Markdown table with exactly these four columns and one row for each timed event the system gives, in its order, and no other timed row; where the system says the customers back in all do not agree with the customers affected, one more row at the end with the Time cell \"-\". A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Time | What happened | Source | Mark |\n# is 1, 2, 3 in order. Time is the time as the system writes it out. What happened is what happened as the system gives it, and for an event the system marks gap, the system's sentence on the gap after it. Source is the source as the system gives it. Mark is exactly one of these three, in lower case: recorded, gap, disagree.\n4. A blank line, then the heading \"The review\", then the eight sections of the review format in its order, each starting with its number and title on a line of its own, for example \"1 What happened\": What happened; Timeline; Customers and customer minutes; Notices and life-support calls; Estimates against restoration; Cause as recorded; Gaps against the rules; Points for the review meeting (one plain question for each gap and, where the records name no cause, one on what the meeting wants looked at, with no blame and no name of a person).\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the network operations manager, ready for the review meeting\", where the system gives a cause as the crew recorded it.\n\"for the network operations manager, the records name no cause\", where the records name no cause.",
+        "decisions": [
+          "accept_review",
+          "send_back"
+        ],
+        "marks": [
+          "recorded",
+          "gap",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "What happened",
+          "policy": "Source"
+        }
+      },
+      "Work order": {
+        "agentEnv": "WORK_ORDER_AGENT_ID",
+        "instruction": "Prepare the summary of the work order named in the case below. The work order has arrived on the utility's outage and field desk. Gather what the utility's records hold about it: the asset and its history, the crew's skills against the skills the work needs, the materials in stock at the crew's depot, the switching plan the work needs, and the outage it came from, and add a summary for the planner. You prepare the summary and the planner decides: the planner schedules the work, assigns the crew and orders stock. You never schedule work, never assign a crew and never move or order stock.\n\nRead the work order, by the id the case gives, from the utility's assets system before you write anything. It comes whole in one read, with the points the system worked out. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no stock and no days, and use no clock of your own: the stock, the shortfall and the quantities are the system's figures, and stock at another depot is not counted for the crew's depot. Write one row for every point the system worked out, in its order; the mark of each row is the system's standing for that point, word for word, and the row gives the system's sentence in full. A cause recorded on the outage the work came from is that outage's record, never the reason for the work.\n\nReply in this shape and in no other, with two exceptions that come first. If the assets system is not connected, or holds no work order with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: \"awaiting planning\", \"completed\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the work order (its id, the work, its status, its priority, when and by whom it was raised, the asset by id, and the crew by id and name with its depot); the outage it came from, in the system's sentence, or that it was not raised from an outage; each point that is not ready, by its sentence in short with the system's figure or list, or the system's sentence that every point it checks is ready; what the planner must decide, with the point to settle first where there is one. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the work order is unchanged.\n2. A blank line, then the heading \"Draft work order summary. For the planner. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each point, in the system's order: The asset, Crew skills, Materials, Switching plan, and Earlier work orders where there are any. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Finding | What the record shows | Source | Mark |\n# is 1, 2, 3 in order. Finding is the point in a few plain words and is never empty. What the record shows is the facts, the figures and the system's sentences in full. Source is the id of each record the fact comes from. Mark is exactly one of these five, in lower case: ready, not met, not stated, worth a look, disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"back to the requester\", when any row is marked disagree.\n\"for the planner, a point to settle first\", otherwise when any row is marked not met, not stated or worth a look.\n\"for the planner, ready to schedule\", when every row is marked ready.",
+        "decisions": [
+          "ready_to_schedule",
+          "point_to_settle",
+          "send_back"
+        ],
+        "marks": [
+          "ready",
+          "not met",
+          "not stated",
+          "worth a look",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "The record shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "not stated": "The records do not give what the point needs, such as a switching plan the work needs and the work order does not name",
+          "worth a look": "A fact the planner should see, such as earlier work on the same asset",
+          "disagree": "The work order and a register say different things. Both are shown and neither is chosen"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the outage and field desk (the form at the top of the list)",
+      "Sent by the utility's outage system when an outage is opened or changes, when a switching plan is submitted or when an outage is restored, and by the assets system when a work order is raised (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id, the kind and a few words, for example: OUT-7051 triage: call of no supply from 2 Ferry Lane"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Outage",
+          "Customer notices",
+          "Switching plan",
+          "Outage review",
+          "Work order"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Outage, plan or work order",
+        "required": true,
+        "hint": "The id, for example OUT-7001, SWP-8001 or WO-9001"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the outage started or was restored, the planned work or the window, or when the work order was raised, for example: Started 30 Nov 2026 at 06:52"
+      },
+      {
+        "key": "region",
+        "label": "Region",
+        "required": false,
+        "hint": "Port Ilvane, Marlow Reach or Tallowby"
+      },
+      {
+        "key": "equipment",
+        "label": "Equipment or main",
+        "required": false,
+        "hint": "The ids the record names, for example REC-1211, or WZ-21; WM-804"
+      },
+      {
+        "key": "lifeSupport",
+        "label": "Life support",
+        "required": false,
+        "shownAs": "Life support: {value}",
+        "hint": "Each usage point registered for life support that the record names, with its premises, for example: UP-4105, 31 Kiln Street, Marlow Reach. The case then carries a chip of its own"
+      },
+      {
+        "key": "priorityCustomer",
+        "label": "Priority customer",
+        "required": false,
+        "shownAs": "Priority customer: {value}",
+        "hint": "Each priority water customer the record names, with its premises. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The outage with its calls, the notice record, the plan with its steps, or the work order as raised, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Outage, Customer notices, Switching plan, Outage review and Work order. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the utility's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The notices",
+        "title": "The notices",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 1",
+        "title": "Notice 1",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 2",
+        "title": "Notice 2",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 3",
+        "title": "Notice 3",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 4",
+        "title": "Notice 4",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 5",
+        "title": "Notice 5",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 6",
+        "title": "Notice 6",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 7",
+        "title": "Notice 7",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "Notice 8",
+        "title": "Notice 8",
+        "hint": "Draft. Not sent. The duty manager approves the notices and sends them after approving."
+      },
+      {
+        "heading": "The review",
+        "title": "The review",
+        "hint": "The eight sections of the review format RVF-1. A draft for the network operations manager. Not issued, and sent to nobody."
+      }
+    ],
+    "marks": {
+      "related": "Related",
+      "worth a look": "Worth a look",
+      "checked": "Checked",
+      "nothing found": "Nothing found",
+      "disagree": "Disagree",
+      "not checked": "Not checked",
+      "due now": "Due now",
+      "inside the term": "Inside the term",
+      "term missed": "Term missed",
+      "no notice needed": "No notice needed",
+      "not stated": "Not stated",
+      "met": "Met",
+      "not met": "Not met",
+      "rules silent": "Rules silent: a person decides",
+      "recorded": "Recorded",
+      "gap": "Gap",
+      "ready": "Ready"
+    },
+    "markTones": {
+      "related": "info",
+      "worth a look": "warn",
+      "checked": "plain",
+      "nothing found": "plain",
+      "disagree": "err",
+      "not checked": "warn",
+      "due now": "warn",
+      "inside the term": "plain",
+      "term missed": "err",
+      "no notice needed": "plain",
+      "not stated": "warn",
+      "met": "plain",
+      "not met": "err",
+      "rules silent": "warn",
+      "recorded": "plain",
+      "gap": "err",
+      "ready": "plain"
+    },
+    "markIcons": {
+      "related": "•",
+      "worth a look": "!",
+      "checked": "✓",
+      "nothing found": "–",
+      "disagree": "≠",
+      "not checked": "?",
+      "due now": "!",
+      "inside the term": "✓",
+      "no notice needed": "–",
+      "not stated": "?",
+      "met": "✓",
+      "rules silent": "◆",
+      "recorded": "•",
+      "ready": "✓"
+    },
+    "quietMarks": [
+      "checked",
+      "nothing found",
+      "inside the term",
+      "no notice needed",
+      "met",
+      "recorded",
+      "ready"
+    ],
+    "markHints": {
+      "related": "A record that bears on the device the calls are fed through: the device, an event of the control system on it or its path, a meter that agrees with its call, a life-support customer behind it. It names no cause",
+      "worth a look": "A point to see first. It names no cause",
+      "checked": "The system looked, and the row says what it found",
+      "nothing found": "The system looked and found nothing: no device event, no earlier outage, or a meter that sent no event, which says nothing either way about supply",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "not checked": "The records do not let it be looked at, as the system says",
+      "due now": "A notice or a phone call for an open unplanned outage is owed now. A life-support call is still due after its last time has passed while the outage is open",
+      "inside the term": "A notice of planned work whose last day has not passed. A notice sent on the last day itself is in time",
+      "term missed": "A notice of planned work whose last day has passed. The notice is still written",
+      "no notice needed": "The rules ask for no notice to this party, as the system says",
+      "not stated": "The records do not give what is needed to tell. Nothing is guessed",
+      "met": "The rule is met, by the system's measure",
+      "not met": "The rule or the point is not met, by the system's measure",
+      "rules silent": "No switching rule covers the plan, such as work on the gas or water network. The control manager decides",
+      "recorded": "The event is in the records and no rule turns on it, as the system marks it",
+      "gap": "The system names a gap against a rule or an estimate at this event, with its figure",
+      "ready": "The point is ready, by the system's check"
+    },
+    "tallyLabels": {
+      "nothing found": "nothing found",
+      "rules silent": "rules silent",
+      "no notice needed": "no notice needed"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The record shows",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "approve",
+      "label": "Accept the triage",
+      "outcome": "triage_accepted",
+      "needsNote": false,
+      "hint": "Records that you accept version {version}{edited} of the triage, in your name. It operates no device, sends no crew, tells no customer and changes nothing on the outage. You decide which device to look at.",
+      "proposalPrefix": [
+        "for the control room"
+      ]
+    },
+    {
+      "id": "approve_notices",
+      "label": "Approve the notices",
+      "outcome": "notices_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving (kept in the register)",
+      "noteHint": "Records your approval of the notices, as drafted or as you edited them, in your name. The desk sends nothing, calls no one and records no notice as sent: you send them after approving, by the means each row gives, and the sending is recorded in the outage system.",
+      "proposalPrefix": [
+        "for the duty manager to approve and send"
+      ]
+    },
+    {
+      "id": "decline_notices",
+      "label": "Decline the notices",
+      "outcome": "notices_declined",
+      "needsNote": true,
+      "noteLabel": "Why the notices are declined (kept in the register)",
+      "noteHint": "Nothing is sent and no one is called. The desk changes nothing on the outage."
+    },
+    {
+      "id": "accept_switching",
+      "label": "Accept the review",
+      "outcome": "switching_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the review, as drafted or as you edited it, in your name. It approves no plan, issues no permit, operates no device and changes nothing in the outage system. For a plan the rules do not cover, the control manager decides.",
+      "proposalPrefix": [
+        "for the control engineer, complete"
+      ]
+    },
+    {
+      "id": "to_planner",
+      "label": "Return to the planner",
+      "outcome": "with_planner",
+      "needsNote": true,
+      "noteLabel": "What the planner must change or settle, one item to a line",
+      "noteHint": "The case waits here until the planner has answered. This sends nothing to anyone, rejects nothing and changes nothing in the outage system: the desk tells the planner.",
+      "proposalPrefix": [
+        "back to the planner"
+      ]
+    },
+    {
+      "id": "accept_review",
+      "label": "Accept for the review meeting",
+      "outcome": "issued",
+      "needsNote": false,
+      "hint": "Records that you accept version {version}{edited} of the review for the review meeting, in your name. It records no cause, books no meeting, sends the review to nobody and changes nothing on the outage.",
+      "proposalPrefix": [
+        "for the network operations manager"
+      ]
+    },
+    {
+      "id": "ready_to_schedule",
+      "label": "Ready to schedule",
+      "outcome": "ready_to_schedule",
+      "needsNote": true,
+      "noteLabel": "What you keep with it for the schedule (kept in the register)",
+      "noteHint": "Records that the work order is ready to schedule, in your name. The desk schedules nothing, assigns no crew, orders no stock and changes nothing in the assets system: you schedule the work there.",
+      "proposalPrefix": [
+        "for the planner, ready to schedule"
+      ]
+    },
+    {
+      "id": "point_to_settle",
+      "label": "A point to settle",
+      "outcome": "point_to_settle",
+      "needsNote": true,
+      "noteLabel": "The point to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the point is settled. The desk orders no stock, assigns no crew, names no switching plan and changes nothing in the assets system.",
+      "proposalPrefix": [
+        "for the planner, a point to settle first",
+        "back to the requester"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "triage_accepted": "Triage accepted",
+    "notices_approved": "Notices approved",
+    "notices_declined": "Notices declined",
+    "switching_accepted": "Review accepted",
+    "with_planner": "With the planner",
+    "issued": "For the review meeting",
+    "ready_to_schedule": "Ready to schedule",
+    "point_to_settle": "A point to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "triage_accepted",
+    "notices_approved",
+    "notices_declined",
+    "switching_accepted",
+    "issued",
+    "ready_to_schedule",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_planner",
+    "point_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk operates no device, issues no permit, sends no notice and schedules no work: the control room, the duty manager, the control engineer and the planner do that, in the utility's own systems.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "region",
+      "equipment",
+      "lifeSupport",
+      "priorityCustomer",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "region": "Region",
+      "equipment": "Equipment or main",
+      "lifeSupport": "Life support",
+      "priorityCustomer": "Priority customer"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "triage_accepted": "Recorded as accepted. The desk operated no device, sent no crew and changed nothing on the outage. The control room engineer decides which device to look at, sends the crews and restores supply.",
+    "notices_approved": "Recorded: the duty manager approved the notices. The desk sent nothing and called no one. The duty manager sends them, by the means each row gives, and the sending is recorded in the outage system.",
+    "notices_declined": "Recorded as declined, with the reason you gave. Nothing was sent and no one was called.",
+    "switching_accepted": "Recorded as accepted. The desk approved no plan, issued no permit and operated no device. The control engineer decides on the plan and issues the permit in the outage system.",
+    "with_planner": "When the planner has sent a changed plan or an answer, add it here. The agent reads the plan again and the review comes back.",
+    "issued": "Recorded as accepted for the review meeting. The desk recorded no cause and sent the review to nobody. The network operations manager decides what the meeting takes up.",
+    "ready_to_schedule": "Recorded as ready to schedule. The desk scheduled nothing and assigned no crew: the planner schedules the work in the assets system.",
+    "point_to_settle": "When the point is settled, add what was settled here. The agent reads the work order again and the summary comes back."
+  },
+  "decisionLabels": {
+    "triage_accepted": "Accepted the triage",
+    "notices_approved": "Approved the notices",
+    "notices_declined": "Declined the notices",
+    "switching_accepted": "Accepted the review",
+    "with_planner": "Returned to the planner",
+    "issued": "Accepted for the review meeting",
+    "ready_to_schedule": "Marked ready to schedule",
+    "point_to_settle": "Marked a point to settle",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_planner": "With the planner",
+    "point_to_settle": "A point to settle"
+  }
+}
