@@ -207,7 +207,7 @@ def test_the_instructions_do_not_use_a_tests_own_case_as_an_example(folder):
     """General rules only: an id that a test sends must not stand in the instructions."""
     text = (folder / "instructions.md").read_text(encoding="utf-8")
     sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
-    for ident in sorted(set(re.findall(r"\b(?:TT|INC|CHG|RES|SVC|SIT|ALM|OUT|RB|MAN|ACC|CUS|LIN|SWP|SCM|SEC|PSI)-\d+\b", sent))):
+    for ident in sorted(set(re.findall(r"\b(?:TT|INC|CHG|RES|SVC|SIT|ALM|OUT|RB|MAN|ACC|CUS|LIN|SWP|SCM|SEC|PSI|ORD|PRT|PORT|REC|BIL|DSP|CMP|TRN|CAS)-\d+\b", sent))):
         assert ident not in text, f"the instructions hold {ident}, which a test sends"
 
 

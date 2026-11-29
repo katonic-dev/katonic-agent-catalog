@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a new porting request can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Number Porting Check (automation)
+wraps: number-porting-check
+summary: A run checks one porting request against the porting rules, saves the check as a draft and returns it for the porting desk, at the order desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: porting-request     # the operator's arrival: POST /admin/simulate/porting-request adds a request that waits for the porting desk
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Porting request, kind: text, required: true, example: PRT-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: number-porting-check
+    tier: reasoning
+    message: "Check porting request {{request_id}} against the porting rules."
+  # No approval step and no tool step. Nothing in a run decides a port: the decision
+  # (decide_porting_request) belongs to a named member of the porting desk and is given to no agent and
+  # to no workflow.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (PRT-4501 to PRT-4508). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved drafts with the request's id. The draft holds eight rows, the status of the request is still open, and it holds no decision.
+  - Started once with PRT-4599. The result is the two sentences of the test, and nothing is saved.
+  - After the run for PRT-4502 the order ORD-4402 still stands at number assignment. No run lets a held order go on.
+  - The workflow has one step. It has no approval step and no step that calls a tool, and no run changes the status of a request.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/porting-request on the operator starts one run for the request that arrived (PRT-4521 is the first, with everything the rules ask for). Record what started, when, and the run it made.

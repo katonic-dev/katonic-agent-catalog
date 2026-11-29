@@ -1,0 +1,64 @@
+id: order-fallout
+name: Order Fallout
+pack: telecom
+area: Orders and activation
+summary: >
+  Each morning, reads the orders the system's clock counts as stopped and
+  those near their limit, finds from each step's message and from what the
+  inventory holds where each order stopped and why, puts the orders that one
+  cause stopped in one row, and prepares a draft fallout list for the order
+  desk with a fix proposed for each. It retries no step, cancels no order,
+  assigns no port and tells no customer anything.
+
+type: workflow
+form: scheduled
+started_by: A clock, each morning. The workflow that wraps the agent hands the result to the order desk. Staff can also start a run by hand, for the whole list or for one order
+
+meets_people_through: application
+application: Order desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow that wraps the agent, or the desk, sends one message that names
+# one order by its id, or names none for the whole morning's list.
+# For the whole list, one read gives every stopped order and every order near
+# its limit, each whole: its steps with their messages, the clock's count, what
+# the inventory holds for the service, the equipment and the port the order
+# names, and any porting request that names its number. So no order is read by
+# itself for the list, and the agent holds no read of the inventory and none of
+# a porting request. The read of one order is for an order asked for by its id.
+# The search of the orders is not held: no case needs it.
+needs:
+  - id: orders-system
+    kind: api
+    required: true
+    label: The operator's orders system, to list the orders that are stopped and those near their limit with their steps, the clock's count and their inventory records, to read one order asked for by id, and to save a draft fallout list
+    operations:
+      - list_stopped_orders
+      - get_order
+      - save_fallout_list
+
+demo_operator_systems: [orders]
+
+stops_for_a_person:
+  - The order desk reads the draft, decides and makes each fix. A fix in the list is proposed, never made. The agent retries no step, cancels no order, changes no order and assigns or frees no port.
+  - Where the records do not show why an order stopped, the agent says so, names no cause and proposes that the order desk looks at the step.
+  - Where two records give two different facts, such as the port a service is on, the agent shows both, chooses neither and proposes that the order desk settles it before any retry.
+  - Where an open porting request holds an order's number, the agent names the request and does not judge it. The porting desk decides the request.
+  - An order that waits for the customer is not a fault to fix. The agent lists it as waiting, proposes no fix and tells the customer nothing.
+
+# Saving a fallout list is a draft kept with its author, a time and a version
+# number, with the clock's own figures beside each order named. It changes no
+# order. The agent never holds the operations that start a step again
+# (retry_order_step), cancel an order (cancel_order) or record the porting
+# desk's decision (decide_porting_request): each is for a named person.
+changes:
+  - {tool: save_fallout_list, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
