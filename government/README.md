@@ -44,7 +44,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
 | [Licensing desk](desks/licensing/) | Business Licence Application Check, Building Permit Review, Inspection Report Review, Licence Renewal and Lapse Check | The licensing officer; the licensing manager; the building control officer; the environmental health manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Citizen service desk | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Specified. Not yet built |
+| [Citizen service desk](desks/citizen-service/) | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Grants and procurement desk | Grant Application Screening, Tender Evaluation Support, Supplier Due Diligence, Information Request Review | The grants panel secretary; the evaluation committee chair; the procurement officer; the information officer | Specified. Not yet built |
 
 ## How an agent reaches the authority's systems
