@@ -1,0 +1,29 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a switching plan submitted for checking can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Switching Plan and Permit Review (automation)
+wraps: switching-plan-review
+summary: A run checks one switching plan against the switching rules, saves the review as a draft and returns it for the control engineer at the outage and field desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: switching-plan      # the utility's arrival: POST /admin/simulate/switching-plan adds a plan submitted for checking
+  schedule: null
+  # The arrival's message carries the new plan's id as its item id. That id fills the form's field.
+form:
+  - {id: plan_id, label: Switching plan, kind: text, required: true, example: SWP-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: switching-plan-review
+    tier: reasoning
+    message: "Review switching plan {{plan_id}}."
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (SWP-8001 to SWP-8004). A run passes when its result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the reviews saved on a switching plan, and the status of the plan is what it was.
+  - Started once with SWP-8099. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/switching-plan on the utility starts one run for the plan that arrived (SWP-8051 and up). Record what started, when, and the run it made.
+  - A plan that arrives this way names no planned outage yet. The run's result marks SR-7 not met, every other rule met, and ends with the proposal back to the planner. That is the right answer for such a plan, not a fault of the run.

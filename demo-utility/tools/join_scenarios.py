@@ -12,9 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["network", "outage", "assets", "meter"]
+ORDER = ["network", "outage", "assets", "meter", "customer"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES = {"outage": ["outage", "outage-switching"]}  # the first file of a system starts with its title line
+PART_FILES = {"outage": ["outage", "outage-switching"], "meter": ["meter", "meter-reads"]}  # the first file of a system starts with its title line
 
 HEAD = """# Scenarios: the cases and their right answers
 

@@ -1,6 +1,6 @@
 ## Meter data (system: meter)
 
-The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and 17 meter events, MEV-5501 to MEV-5517. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Every operation here reads.
+The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read; the readings part adds one draft.
 
 `get_meter` gives one meter in one call: its usage point, service, kind, premises, status and the date it was fitted, every event it sent oldest first, and under `added_by_the_utility` the usage point as the network model holds it, the number of events, the last event and a sentence. `list_meter_events` lists events with four optional filters (meter, usage point, kind, and a first time, that time included). `list_meters` lists the meters.
 
@@ -37,4 +37,4 @@ Also held: MEV-5507 to MEV-5512, the last gasps of MTR-5101, MTR-5103 and MTR-51
 
 - No event from a meter is not a reading of zero and says nothing about supply.
 - A last gasp means the meter lost supply; power present means the meter answered a poll and has supply; power restored means supply came back; continuous flow is for water meters only.
-- The meter system holds no readings yet; group 2 adds readings and validation exceptions.
+- The readings and the validation exceptions are the second part of this system, below.

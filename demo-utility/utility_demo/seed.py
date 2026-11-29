@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_assets, seed_meter, seed_network, seed_outage
+from . import seed_assets, seed_customer, seed_meter, seed_network, seed_outage
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -12,6 +12,7 @@ SEEDS = {
     "outage": (seed_outage, seed_outage.build_outage),
     "assets": (seed_assets, seed_assets.build_assets),
     "meter": (seed_meter, seed_meter.build_meter),
+    "customer": (seed_customer, seed_customer.build_customer),
 }
 
 def build_all(today: date) -> dict:

@@ -17,10 +17,10 @@ from .config import UTILITY_NAME, INVENTED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import assets, meter, network, outage
+from .systems import assets, customer, meter, network, outage
 
 log = logging.getLogger("demo-utility")
-SYSTEMS = [network, outage, assets, meter]
+SYSTEMS = [network, outage, assets, meter, customer]
 
 
 class DemoHeaderMiddleware:

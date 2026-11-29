@@ -6,7 +6,12 @@ CASES: list[str] = (
     + [f"SWP-800{n}" for n in range(1, 5)] + ["SWP-8099"]
     + [f"WO-900{n}" for n in range(1, 6)] + ["WO-9010", "WO-9099"]
     + ["REC-1211", "TS-701", "UP-4105", "UP-4117", "UP-4112", "UP-4121"]
+    # group 2: customer care and billing
+    + [f"BIL-510{n}" for n in range(1, 5)] + ["BIL-5199"]
+    + ["RXB-611", "RX-6101", "RX-6102", "RX-6103", "RX-6104", "RXB-619"]
+    + [f"PAR-710{n}" for n in range(1, 5)] + ["PAR-7199"]
+    + ["TS-2", "TS-3", "TS-4", "TS-9", "TS-10", "TS-13", "MEV-5551", "ACC-3005"]
 )
 
 # The area files whose systems are built: every case id each one names must be on the page.
-BUILT_AREAS: list[str] = ["01-outage-and-field.md"]
+BUILT_AREAS: list[str] = ["01-outage-and-field.md", "02-customer-care-and-billing.md"]

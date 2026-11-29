@@ -1,5 +1,6 @@
 """The outage system, part 1: every right answer of scenarios/outage.md proved against the service, and every refusal."""
 import copy
+import string
 from datetime import date
 from pathlib import Path
 
@@ -271,6 +272,39 @@ def test_notices_out_7006_water_no_estimate_a_next_update_and_a_call_with_the_wa
     assert "no restoration time" in rules["NR-4"]["sentence"]
     assert rules["NR-5"]["water_point"] == "Kiln Street car park" and "Kiln Street car park" in n["rows"][0]["sentence"]
     assert rules["NR-3"]["applies"] is False and rules["NR-2"]["applies"] is False
+
+
+def test_each_notice_row_gives_the_value_of_every_gap_of_its_template(client):
+    templates = {t["id"]: t["text"] for t in get(client, "/notice-templates")["items"]}
+    for oid in ("OUT-7001", "OUT-7005", "OUT-7006", "OUT-7008"):
+        for r in notices(client, oid)["rows"]:
+            gaps = {part[1] for part in string.Formatter().parse(templates[r["template_id"]]) if part[1]}
+            assert set(r["template_values"]) == gaps, (oid, r["rule_id"])
+            assert "{" not in r["template_text_with_the_values"] and "_" not in r["template_text_with_the_values"]
+    rows = notices(client, "OUT-7001")["rows"]
+    assert rows[2]["template_values"] == {"premises_or_area": "Mill Cross, Kiln Street and Cooper's Yard, Marlow Reach",
+                                          "start_time": "06:52 on 30 Nov 2026", "estimated_restoration": "11:30 on 30 Nov 2026"}
+    assert rows[0]["template_values"] == {"premises": "31 Kiln Street, Marlow Reach",
+                                          "what_has_happened": "Supply to your premises has been off since 06:52 on 30 Nov 2026.",
+                                          "time_line": "We expect supply back by 11:30 on 30 Nov 2026.", "water_point_line": ""}
+    rows = notices(client, "OUT-7005")["rows"]
+    assert rows[2]["template_values"] == {"work": "repairs to the local electricity transformer on Saltings Road",
+                                          "premises_or_area": "Saltings Road, Port Ilvane", "date": "3 Dec 2026",
+                                          "start_time": "09:00", "end_time": "13:00"}
+    assert rows[0]["template_values"]["premises_or_area"] == "8 Saltings Road, Port Ilvane"
+    assert rows[1]["template_values"]["time_line"] == "Supply is planned to be back by 13:00 on 3 Dec 2026."
+    rows = notices(client, "OUT-7006")["rows"]
+    assert rows[0]["template_values"]["water_point_line"] == "Bottled water is available at Kiln Street car park."
+    assert rows[1]["template_values"] == {"premises_or_area": "Kiln Street, Marlow Reach", "start_time": "06:10 on 30 Nov 2026",
+                                          "next_update_time": "09:00 on 30 Nov 2026"}
+    assert "restoration" not in rows[1]["template_text_with_the_values"].replace("Quillmoor", "")
+    rows = notices(client, "OUT-7008")["rows"]
+    assert rows[0]["template_values"] == {"work": "maintenance of the local electricity transformer on Weir Lane",
+                                          "premises_or_area": "Weir Lane, Marlow Reach", "date": "10 Dec 2026",
+                                          "start_time": "08:00", "end_time": "12:00"}
+    assert notices(client, "OUT-7003")["rows"][0]["template_values"] == {}
+    priority = triage(client, "OUT-7006")["groups"][0]["priority_usage_points_off_supply"][0]
+    assert priority["connected_to"] == "WZ-21" and "transformer_id" not in priority
 
 
 def test_notices_out_7003_no_area_notice(client):

@@ -4,6 +4,7 @@ switching rules) is added by outage_switching.register."""
 
 from __future__ import annotations
 
+import string
 from datetime import date, datetime, timedelta
 from typing import Literal
 
@@ -251,7 +252,7 @@ def build(ctx: Ctx):
 
     def ls_view(u: dict) -> dict:
         return {"usage_point_id": u["id"], "premises": u["premises"], "contact_by": u["contact_by"],
-                "transformer_id": u["connected_to"]}
+                "connected_to": u["connected_to"]}
 
     def earlier_outages(o: dict, device_id: str) -> list[dict]:
         found = []
@@ -630,10 +631,65 @@ def build(ctx: Ctx):
         overall = f"{_plural(due, 'row')} due now for {oid}."
         return finish(o, rows, rules, ests, sent, templates, overall)
 
+    def area_words(o: dict) -> str:
+        """The area of an outage in the words a customer knows: the places of the transformers, or the main's street."""
+        region = o.get("region") or ""
+        if o["service"] == "electricity" and o.get("device_id") in devices():
+            places = list(dict.fromkeys(devices()[t]["place"] for t in transformers_behind(d(), o["device_id"])))
+            return f"{_and(places)}, {region}" if places else region
+        main = d().get("nw_water_mains", {}).get(o.get("main_id") or "")
+        if main:
+            return f"{main['place']}, {region}"
+        return d().get("nw_water_zones", {}).get(o.get("area_id") or "", {}).get("name", region)
+
+    def template_values(o: dict, row: dict) -> dict:
+        """The value of every gap of the row's template, worked out from the records."""
+        tpl = d()["ou_notice_templates"].get(row.get("template_id") or "")
+        if not tpl:
+            return {}
+        gaps = [g for _, g, _, _ in string.Formatter().parse(tpl["text"]) if g]
+        start, end = o["start"], o.get("end")
+        uid = row.get("usage_point_id")
+        place = up(uid).get("premises") if uid else area_words(o)
+        ests = o.get("estimates", [])
+        held = ests[-1]["estimated_restoration"] if ests else None
+        nxt = o.get("next_update_at")
+        at_words = lambda iso: f"{clock(iso)} on {long_date(iso)}"
+        planned = o["kind"] == "planned"
+        water = o["service"] == "water"
+        if planned:
+            happened = (f"Supply to your premises will be off on {long_date(start)} from {clock(start)} to "
+                        f"{clock(end) if end else 'a time not yet set'} for {o.get('work_for_customers') or 'planned work'}.")
+            time_line = f"Supply is planned to be back by {at_words(end)}." if end else "The end of the work is not yet set."
+        else:
+            main = d().get("nw_water_mains", {}).get(o.get("main_id") or "")
+            happened = (f"The water supply to your premises has been off since {at_words(start)} while the main under "
+                        f"{main['place']} is repaired." if water and main else
+                        f"{'The water supply' if water else 'Supply'} to your premises has been off since {at_words(start)}.")
+            time_line = (f"We expect supply back by {at_words(held)}." if held else
+                         f"We cannot yet say when supply will be back. We will update you by {at_words(nxt)}." if nxt else
+                         "We cannot yet say when supply will be back.")
+        values = {
+            "premises_or_area": place, "premises": place,
+            "start_time": clock(start) if planned else at_words(start),
+            "end_time": clock(end) if end else "a time not yet set",
+            "date": long_date(start),
+            "estimated_restoration": at_words(held) if held else "not held",
+            "next_update_time": at_words(nxt) if nxt else "not recorded on the outage",
+            "work": o.get("work_for_customers") or "planned work",
+            "what_has_happened": happened, "time_line": time_line,
+            "water_point_line": (f"Bottled water is available at {o['water_point']}." if water and o.get("water_point") else ""),
+        }
+        return {g: values.get(g, "cannot be told") for g in gaps}
+
     def finish(o, rows, rules, ests, sent, templates, overall) -> dict:
         order = ("NR-1", "NR-2", "NR-3", "NR-4", "NR-5", "NR-6")
         standings = {}
         for r in rows:
+            r["template_values"] = template_values(o, r)
+            tpl = d()["ou_notice_templates"].get(r.get("template_id") or "")
+            r["template_text_with_the_values"] = (" ".join(tpl["text"].format_map(r["template_values"]).split())
+                                                  if tpl else "")
             standings[r["standing"]] = standings.get(r["standing"], 0) + 1
         affected = []
         if o["service"] == "electricity" and o.get("device_id"):
@@ -897,7 +953,12 @@ def build(ctx: Ctx):
          "says whether a first notice or an update is due; NR-4 gives the next update time when no estimate is held; NR-5 the "
          "priority customers and the bottled water point; NR-6 whether the fault is at one premises. rows: who is to be told, "
          "how, under which rule, the last time to send, the standing (due now, inside the term, term missed, no notice needed, "
-         "not stated), the template and a sentence; a life-support or priority customer always has a row of its own. A restored "
+         "not stated), the template and a sentence; a life-support or priority customer always has a row of its own. Each row "
+         "with a template also gives template_values, the value of every gap of its template worked out by the system (the "
+         "premises, or the area in the places a customer knows, such as Mill Cross, Kiln Street and Cooper's Yard, Marlow "
+         "Reach; times and dates written out, such as 06:52 on 30 Nov 2026; the work in customer words for a planned "
+         "interruption; the next update time for NR-4; the bottled water point for NR-5, empty for electricity), and "
+         "template_text_with_the_values, the template's text with those values put in. A row with no template has none. A restored "
          "outage has no rows. Then the notice rules and the templates. The read sends nothing. Saved notices are not part of it: "
          "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_outage_notice_case(outage_id: str = out_p):

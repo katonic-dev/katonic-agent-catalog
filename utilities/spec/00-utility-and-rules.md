@@ -55,6 +55,7 @@ Field service is folded into `assets` (crews and work orders) and `outage` (crew
 | Bill | BIL-5101 to BIL-5199 | customer |
 | Tariff and terms section | TS-1 to TS-40 | customer |
 | Payment arrangement request, policy rule | PAR-7101 to PAR-7199; PA-1 to PA-8 | customer |
+| Hardship register entry, payment, earlier arrangement | HR-01 and up; PMT-6001 and up; ARR-<account>-<n> | customer |
 
 Record set names start with the system's two letters: `nw_`, `ou_`, `am_`, `md_`, `cu_`. A system reads another system's records with `.get(..., {})`, so each works while another is a stub.
 
@@ -92,7 +93,7 @@ The same shape as the telecom pack. The exceptions come first (nothing connected
 
 1. The heading `Summary`, then at most six lines: the case, what the records show, what a person must decide. The last line starts `Saved:` and says whether the draft was saved and its version, or what the system said.
 2. A blank line, then the heading the area file gives, of the form `Draft <thing>. For the <role>. Not issued.`
-3. One Markdown table with the columns the area file names, one row per finding. A cell is one line; several items are separated by semicolons; an empty cell holds `-`. The Mark column holds exactly one of the area file's marks, in lower case.
+3. One Markdown table with the columns the area file names, one row per finding. The first column is always `#`, the row number: the desk reads a table by a header that starts with it. A cell is one line; several items are separated by semicolons; an empty cell holds `-`. The Mark column holds exactly one of the area file's marks, in lower case.
 4. Only where the area file names one: a heading for the long writing (the notices, the review, the letter), then the writing.
 5. A blank line, then the last line, which starts `Proposal:` and is exactly one of the area file's proposals.
 

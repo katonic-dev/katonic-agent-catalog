@@ -144,7 +144,10 @@ def test_wo_9005_is_ready(client):
     added = wo(client, "WO-9005")[1]
     assert all(p["standing"] == "ready" for p in added["points_worked_out"]) and len(added["points_worked_out"]) == 4
     assert added["points_sentence"] == "Every point the system checks is ready."
-    assert added["materials"]["materials"][0]["shortfall"] == 0
+    assert added["materials"]["materials"] == [] and added["materials"]["standing"] == "ready"
+    body = wo(client, "WO-9005")[0]
+    assert body["needs_isolation"] is False and body["work"].startswith("Thermal survey of fuse FUS-1312")
+    assert wo(client, "WO-9004")[0]["work"].startswith("Inspect and tag pole PL-3399")
 
 
 def test_wo_9010_the_meter_exchange_and_what_the_meter_system_holds(client, store):
@@ -160,11 +163,11 @@ def test_wo_9010_the_meter_exchange_and_what_the_meter_system_holds(client, stor
 
 
 def test_a_shortfall_is_never_below_zero_and_stock_equal_to_the_need_is_none_short(client, store):
-    store.data["am_materials"]["MAT-16"]["stock_by_depot"]["Tallowby"] = 3
-    m = wo(client, "WO-9005")[1]["materials"]["materials"][0]
-    assert m["in_stock_at_the_depot"] == 3 and m["shortfall"] == 0 and m["standing"] == "ready"
-    store.data["am_materials"]["MAT-16"]["stock_by_depot"]["Tallowby"] = 2
-    assert wo(client, "WO-9005")[1]["materials"]["materials"][0]["shortfall"] == 1
+    store.data["am_materials"]["MAT-13"]["stock_by_depot"]["Port Ilvane"] = 1
+    m = wo(client, "WO-9002")[1]["materials"]["materials"][0]
+    assert m["material_id"] == "MAT-13" and m["in_stock_at_the_depot"] == 1 and m["shortfall"] == 0 and m["standing"] == "ready"
+    store.data["am_materials"]["MAT-13"]["stock_by_depot"]["Port Ilvane"] = 0
+    assert wo(client, "WO-9002")[1]["materials"]["materials"][0]["shortfall"] == 1
 
 
 def test_get_asset_reads_each_kind_from_where_it_is_held(client):

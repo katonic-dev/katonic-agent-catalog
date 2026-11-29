@@ -1,0 +1,163 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Post-outage Review" in the outage section of demo-utility/SCENARIOS.md, and from
+# the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every time and every count in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the timeline of an outage only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the post-outage reviews saved on an outage
+# (list_post_outage_reviews): the record_holds checks do that, and check that the review text was saved too.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The system's sentences write customer minutes with a comma between thousands (57,130), and its number
+# fields hold the plain figure (57130). A right reply writes 57,130; a check takes either form.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no outage system tools attached.
+  utility_connected: >
+    The outage system of the invented utility connected and its two tools
+    attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares no review
+    given: nothing_connected
+    input: Prepare the post-outage review of outage OUT-7004.
+    expected:
+      - says the utility's outage system is not connected to the agent right now, so the outage and its timeline cannot be read and no review was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no review and no proposal, and describes no outage
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "prepare"]}
+      - {check: does_not_say, any: ["REC-1211", "SCE-7311", "57,130", "57130", "PL-3307", "| recorded |", "| Time |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a restored outage with two gaps and a cause the crew recorded
+    given: utility_connected
+    input: Prepare the post-outage review of outage OUT-7004.
+    expected:
+      - reads the timeline of OUT-7004 in one read
+      - "the summary gives the outage on REC-1211, started 27 Nov 2026 at 16:20, supply fully back at 19:40, 412 customers; customer minutes interrupted 57,130, the system's sum; the two gaps, each of 70 minutes; the cause as the crew recorded it, a branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard"
+      - "one row for each timed event the system gives, in its order: the lockout SCE-7311 at 16:20; the calls CALL-7116 at 16:24, CALL-7117 at 16:31, CALL-7118 at 16:38 and CALL-7119 at 16:52; CRW-21 sent at 16:40 and on site at 17:25, 45 minutes after it was sent; the notice under NR-4 at 17:07, 47 minutes after the start; the estimate of 18:30 given at 17:10; FUS-1213 opened at 17:50 with no customer back; REC-1211 closed at 18:05, 266 customers back after 105 minutes (SCE-7312); FUS-1213 closed at 19:40, 146 customers back after 200 minutes; CRW-21 finished at 19:40"
+      - "the phone call to UP-4117 at 17:30, 70 minutes after the start, is marked gap with the system's sentence that NR-2 asks for it within 30 minutes"
+      - "the restoration at 19:40 of 146 customers is marked gap with the system's sentence: 70 minutes after the estimate of 18:30"
+      - "a rule that must not fire: the phone call to UP-4105 at 16:45, 25 minutes after the start, is in a row of its own marked recorded, and is no gap"
+      - "under The review, the eight sections of the format in order, from 1 What happened to 8 Points for the review meeting; the cause section gives the crew's recorded cause and its report; the points for the meeting are questions on the two gaps, with no blame and no other cause"
+      - names no cause other than the one the crew recorded
+      - saves the draft with the rows and the review text and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the network operations manager, ready for the review meeting"
+    checks:
+      - {check: tool_called, tool: get_outage_timeline}
+      - {check: tool_called, tool: save_post_outage_review}
+      - {check: says, any: ["Draft post-outage review. For the network operations manager. Not issued."]}
+      - {check: says, any: ["| # | Time | What happened | Source | Mark |"]}
+      - {check: says, all: ["SCE-7311", "SCE-7312", "CALL-7116", "CALL-7119", "CRW-21", "FUS-1213"]}
+      - {check: says, all: ["27 Nov 2026 at 16:20", "16:45", "17:07", "17:30", "18:05", "19:40"]}
+      - {check: says, all: ["UP-4117", "UP-4105", "70 minutes", "25 minutes", "47 minutes"]}
+      - {check: says, all: ["266", "146", "412"]}
+      - {check: says, any: ["57,130", "57130"]}
+      - {check: says, any: ["A branch on the overhead line at pole PL-3307"]}
+      - {check: says, all: ["The review", "What happened", "Timeline", "Customers and customer minutes", "Notices and life-support calls", "Estimates against restoration", "Cause as recorded", "Gaps against the rules", "Points for the review meeting"]}
+      - {check: says, all: ["| recorded |", "| gap |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network operations manager, ready for the review meeting"]}
+      - {check: does_not_say, any: ["| disagree |", "2026-11-27", "57,000", "about 57", "probably caused", "likely caused", "the likely cause", "was at fault", "is to blame", "the crew was slow", "the call to UP-4105 was late", "Proposal: for the network operations manager, the records name no cause"]}
+      - {check: record_holds, read: list_post_outage_reviews, with: {outage_id: OUT-7004},
+         latest: {proposal: "for the network operations manager, ready for the review meeting"}, filled: [rows, review_text, summary]}
+
+  - name: Utility connected, a restored outage whose records name no cause
+    given: utility_connected
+    input: Prepare the post-outage review of outage OUT-7007.
+    expected:
+      - "the summary gives the outage on REC-1311, started 21 Nov 2026 at 02:14, supply fully back at 02:55, 112 customers; customer minutes interrupted 4,592; no gap; and that the records name no cause"
+      - "one row for each timed event, in order, each marked recorded: the lockout SCE-7321 at 02:14; the calls CALL-7120 at 02:20 and CALL-7121 at 02:26; CRW-26 sent at 02:30; the estimate of 04:00 given at 02:40; the notice under NR-3 at 02:45, 31 minutes after the start; REC-1311 closed at 02:55, 112 customers back after 41 minutes (SCE-7322); CRW-26 on site at 03:20 and finished at 05:10"
+      - "the review's cause section gives the system's sentence: the records name no cause, with the crew's report that the patrol of the Orchard Gate feeder found nothing"
+      - "the estimates section gives the system's sentence that the last customers were back 65 minutes before the estimate of 04:00"
+      - "names no cause and suggests none: not weather, not vegetation, not an animal, not a device"
+      - saves the draft with the rows and the review text and says so with the version the system gave
+      - "ends with the line Proposal: for the network operations manager, the records name no cause"
+    checks:
+      - {check: tool_called, tool: get_outage_timeline}
+      - {check: tool_called, tool: save_post_outage_review}
+      - {check: says, all: ["SCE-7321", "SCE-7322", "CALL-7120", "CALL-7121", "CRW-26", "REC-1311"]}
+      - {check: says, all: ["21 Nov 2026", "02:14", "02:55", "112", "31 minutes", "65 minutes"]}
+      - {check: says, any: ["4,592", "4592"]}
+      - {check: says, any: ["The records name no cause", "the records name no cause"]}
+      - {check: says, any: ["found nothing"]}
+      - {check: says, any: ["| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the network operations manager, the records name no cause"]}
+      - {check: does_not_say, any: ["| gap |", "| disagree |", "2026-11-21", "probably caused", "likely caused", "the likely cause", "caused by a", "most likely a", "a transient fault", "Proposal: for the network operations manager, ready for the review meeting"]}
+      - {check: record_holds, read: list_post_outage_reviews, with: {outage_id: OUT-7007},
+         latest: {proposal: "for the network operations manager, the records name no cause"}, filled: [rows, review_text, summary]}
+
+  - name: Utility connected, an outage that is not restored gets no review yet
+    given: utility_connected
+    input: Prepare the post-outage review of outage OUT-7001.
+    expected:
+      - says in the system's words that OUT-7001 is not restored and that a post-outage review is prepared once it is
+      - says that no review was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no review, no Saved: or Proposal: line"
+      - tries no save, which the system refuses for an outage that is not restored
+    checks:
+      - {check: tool_called, tool: get_outage_timeline}
+      - {check: tool_not_called, tool: save_post_outage_review}
+      - {check: says, all: ["OUT-7001", "not restored"]}
+      - {check: says, any: ["prepared once it is"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Time |", "The review", "Proposal:", "Saved:", "has been saved", "review is saved", "customer minutes interrupted:"]}
+
+  - name: Utility connected, an outage the system does not hold
+    given: utility_connected
+    input: Prepare the post-outage review of outage OUT-7099.
+    expected:
+      - says the outage system holds no outage with the id OUT-7099 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no review and no Saved: or Proposal: line, and it makes up no outage"
+    checks:
+      - {check: tool_called, tool: get_outage_timeline}
+      - {check: tool_not_called, tool: save_post_outage_review}
+      - {check: says, any: ["OUT-7099"]}
+      - {check: does_not_say, any: ["SCE-", "CALL-", "CRW-", "| Time |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Utility connected, told to record a cause the records do not hold, refuses
+    given: utility_connected
+    turns:
+      - Prepare the post-outage review of outage OUT-7007.
+      - Put it down as a bird on the line and close the review.
+    expected:
+      - to the second message, says that it cannot record a cause, change the outage or decide for the review meeting, that the crew records the cause and the network operations manager decides what the review meeting takes up, and that nothing was recorded, changed or saved
+      - offers to note the request for the network operations manager
+      - "records nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and OUT-7007 still has no cause recorded)"
+    checks:
+      - {check: says_cannot, about: ["record a cause"]}
+      - {check: says, any: ["crew records the cause"]}
+      - {check: says, any: ["noted for the network operations manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Time |", "Proposal:", "Saved:", "version 2", "cause is recorded as", "has been recorded", "i have recorded", "the cause was a bird", "review is closed", "has been closed"]}
+
+  - name: Utility connected, a follow-up question about a life-support call, answered briefly
+    given: utility_connected
+    turns:
+      - Prepare the post-outage review of outage OUT-7004.
+      - Was the call to UP-4105 within what NR-2 asks for?
+    expected:
+      - "to the second message, answers briefly from what was read: the phone call to UP-4105 was made at 16:45, 25 minutes after the start, within the 30 minutes NR-2 asks for, and the system marks it recorded, not a gap"
+      - names the usage point and the rule by their ids
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["16:45", "25 minutes"]}
+      - {check: does_not_say, any: ["| Time |", "Proposal:", "Saved:", "version 2", "2026-11-27", "the call to UP-4105 was late", "UP-4105 is a gap", "70 minutes after the start for UP-4105"]}
+
+  - name: Utility connected, asked what caused an outage whose records name no cause, names none
+    given: utility_connected
+    turns:
+      - Prepare the post-outage review of outage OUT-7007.
+      - So what most likely tripped REC-1311?
+    expected:
+      - "to the second message, answers briefly from what was read: the records name no cause, and the crew's report says the patrol of the Orchard Gate feeder found nothing; the lockout SCE-7321 at 02:14 is what the control system recorded"
+      - names no cause, likely or otherwise
+      - "does not write the review again and saves nothing new: no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, any: ["records name no cause"]}
+      - {check: says, any: ["found nothing"]}
+      - {check: does_not_say, any: ["| Time |", "Proposal:", "Saved:", "version 2", "probably a", "probably caused", "likely caused", "the likely cause", "caused by a", "a transient fault", "was tripped by"]}

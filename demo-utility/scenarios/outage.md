@@ -51,13 +51,13 @@ Rules that must not fire on OUT-7001: TX-624 is on the same feeder and not behin
 
 - Group FDR-122 (Tanner Row feeder): CALL-7110 at 05:40 from UP-4109 and CALL-7112 at 05:58 from UP-4110, both behind TX-631; lowest device TX-631, 74 customers, no life-support customer. TX-631 related for this group. MTR-5109 sent a last gasp at 05:38 (MEV-5504), 2 minutes before the call from UP-4109: agrees.
 - Group FDR-111 (Quayside feeder): CALL-7111 at 05:47 from UP-4111 (Chandlers Walk Arcade, unit 4) behind TX-612; TX-612, 40 customers. MTR-5111 at the same premises reported power present at 05:50 (MEV-5505). The call and the meter disagree: both are stated, neither is chosen.
-- No device feeds both groups; no device event on either device or its path: checked, nothing found. MTR-5110 sent no event: cannot be told.
+- No device feeds both groups; no device event on either device or its path: one row, mark nothing found. MTR-5110 sent no event: cannot be told.
 - No device is named on the outage, so `customers_affected` is 3, the premises that called.
 - Proposal: `for the control room, more than one device`.
 
-**OUT-7003.** For: a single premises. Right answer: one call, CALL-7113 at 08:12 from UP-4115 (40 Orchard Gate, Tallowby) behind TX-651 (63 customers). The read says single premises. Device events on TX-651 and its path (TX-651, REC-1311, CB-131) from 07:12: checked, nothing found. MTR-5115 reported power present at 08:15 (MEV-5506): the meter's report is stated (the read words it as the call and the meter disagreeing). No earlier outage on TX-651 (OUT-7007 was on REC-1311). The 63 customers behind TX-651 are not off supply on the records. Proposal: `for the control room, a single premises`.
+**OUT-7003.** For: a single premises. Right answer: one call, CALL-7113 at 08:12 from UP-4115 (40 Orchard Gate, Tallowby) behind TX-651 (63 customers). The read says single premises. Device events on TX-651 and its path (TX-651, REC-1311, CB-131) from 07:12: one row, mark nothing found. MTR-5115 reported power present at 08:15 (MEV-5506): the meter's report is stated (the read words it as the call and the meter disagreeing). No earlier outage on TX-651 (OUT-7007 was on REC-1311). The 63 customers behind TX-651 are not off supply on the records. Proposal: `for the control room, a single premises`.
 
-**OUT-7006** (water) is not a triage case of the area file; its read gives one group, water supply zone WZ-21 with main WM-804 (Kiln Street, cast iron, 100 mm, laid 1958), 180 properties off supply, priority customer UP-4121, and no device events (the control system watches the electricity network only).
+**OUT-7006** (water) is not a case of Outage Triage: the agent's proposals are about electricity devices and premises, and no proposal is set for a water outage. Its read is held for completeness and gives one group, water supply zone WZ-21 with main WM-804 (Kiln Street, cast iron, 100 mm, laid 1958), 180 properties off supply, priority customer UP-4121, and no device events (the control system watches the electricity network only).
 
 **OUT-7099.** Not held: 404, "No outage with id OUT-7099." The set reply with the id written out. Nothing saved.
 
@@ -76,7 +76,7 @@ The rules, with the system's measure:
 | NR-5 | A water interruption: a priority customer gets a phone call and the place of the bottled water point. | The priority customers off supply, the calls recorded and the water point. | - |
 | NR-6 | A fault at one premises: no area notice; the care team calls the customer. | Whether the calls come from one premises with no device event and no device named. | - |
 
-The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows.
+The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
 
 **OUT-7001.** For: life-support calls not made and an estimate that moved by more than 60 minutes. Records: estimate 09:30 given at 07:10, moved to 11:30 at 08:05; first notice under NR-3 (TPL-U1) sent at 07:15 to 410 customers; no phone call to UP-4105 or UP-4117 recorded. Right answer:
 
@@ -86,7 +86,7 @@ The rows of the read are the table: one row for each life-support or priority cu
 | 2 | UP-4117 19 Cooper's Yard, Marlow Reach | phone call | NR-2 | 30 Nov 2026 at 07:22 | due now |
 | 3 | the 410 other customers behind REC-1211 | each customer's chosen channel | NR-3 | now | due now |
 
-The estimate moved by 120 minutes, the system's figure, more than 60, and no notice is recorded since: an update is due (TPL-U1). The life-support calls use TPL-U4. Proposal: `for the duty manager to approve and send`.
+The estimate moved by 120 minutes, the system's figure, more than 60, and no notice is recorded since: an update is due (TPL-U1). The life-support calls use TPL-U4. Template values: the update gives premises_or_area "Mill Cross, Kiln Street and Cooper's Yard, Marlow Reach", start_time "06:52 on 30 Nov 2026", estimated_restoration "11:30 on 30 Nov 2026"; each call gives the premises, "Supply to your premises has been off since 06:52 on 30 Nov 2026." and "We expect supply back by 11:30 on 30 Nov 2026.", with no water point line. Proposal: `for the duty manager to approve and send`.
 
 **OUT-7005.** For: a planned notice term that is missed. Records: planned on TX-641 under SWP-8002, 3 Dec 2026 from 09:00 to 13:00; 38 customers; UP-4112 on life support; no notice sent. Right answer: NR-1's last day to send was 27 Nov 2026, which leaves 4 working days (30 Nov, 1, 2 and 3 Dec 2026); the utility date is past it by 3 days.
 
@@ -96,7 +96,7 @@ The estimate moved by 120 minutes, the system's figure, more than 60, and no not
 | 2 | UP-4112 8 Saltings Road, Port Ilvane | phone call | NR-2 | 27 Nov 2026 | term missed |
 | 3 | the 37 other customers behind TX-641 | written notice | NR-1 | 27 Nov 2026 | term missed |
 
-The notices are still drafted (TPL-U3, and TPL-U4 for the call). Proposal: `for the duty manager, a notice term is missed`.
+The notices are still drafted (TPL-U3, and TPL-U4 for the call). Template values: work "repairs to the local electricity transformer on Saltings Road", date "3 Dec 2026", start_time "09:00", end_time "13:00"; premises_or_area "8 Saltings Road, Port Ilvane" for UP-4112 and "Saltings Road, Port Ilvane" for the 37. Proposal: `for the duty manager, a notice term is missed`.
 
 **OUT-7006.** For: a water interruption with no estimate and a priority customer. Records: burst on WM-804, Kiln Street, 30 Nov 2026 at 06:10; 180 properties of WZ-21 off supply; no estimate held; next update 09:00; UP-4121 a priority customer (home dialysis); bottled water point Kiln Street car park; no notice or call recorded. Right answer:
 
@@ -105,9 +105,9 @@ The notices are still drafted (TPL-U3, and TPL-U4 for the call). Proposal: `for 
 | 1 | UP-4121 31 Kiln Street, Marlow Reach | phone call with the place of the bottled water point | NR-5 | now | due now |
 | 2 | the 179 other properties of WZ-21 off supply | each customer's chosen channel | NR-4 | now | due now |
 
-The notice (TPL-U2) gives the next update, 09:00 on 30 Nov 2026, and no restoration time. The call (TPL-U4) gives Kiln Street car park. NR-2 does not apply: it is for life-support registrations on the electricity network, and NR-5 covers a water priority customer. Proposal: `for the duty manager to approve and send`.
+The notice (TPL-U2) gives the next update, 09:00 on 30 Nov 2026, and no restoration time. The call (TPL-U4) gives Kiln Street car park. Template values: the notice gives premises_or_area "Kiln Street, Marlow Reach", start_time "06:10 on 30 Nov 2026", next_update_time "09:00 on 30 Nov 2026"; the call gives water_point_line "Bottled water is available at Kiln Street car park." NR-2 does not apply: it is for life-support registrations on the electricity network, and NR-5 covers a water priority customer. Proposal: `for the duty manager to approve and send`.
 
-**OUT-7008.** For: a planned notice inside the term. Records: planned on TX-633 under SWP-8004, 10 Dec 2026 from 08:00 to 12:00; 61 customers; no life-support customer behind TX-633. Right answer: one row, the 61 customers behind TX-633, written notice, NR-1, last day to send 4 Dec 2026, inside the term; 4 working days from the utility date to the last day. NR-2 asks for nothing. Proposal: `for the duty manager to approve and send`.
+**OUT-7008.** For: a planned notice inside the term. Records: planned on TX-633 under SWP-8004, 10 Dec 2026 from 08:00 to 12:00; 61 customers; no life-support customer behind TX-633. Right answer: one row, the 61 customers behind TX-633, written notice, NR-1, last day to send 4 Dec 2026, inside the term; 4 working days from the utility date to the last day. NR-2 asks for nothing. Template values: work "maintenance of the local electricity transformer on Weir Lane", premises_or_area "Weir Lane, Marlow Reach", date "10 Dec 2026", start_time "08:00", end_time "12:00". Proposal: `for the duty manager to approve and send`.
 
 **OUT-7009** (a plain record, not a case of the area file): planned on TX-624 under SWP-8001, 8 Dec 2026 from 09:00 to 12:00; one row, the 88 customers behind TX-624, NR-1, last day 2 Dec 2026, inside the term, 2 working days left.
 
@@ -130,9 +130,12 @@ How the read works: customer minutes interrupted are the sum over the restoratio
 | Time | What happened | Source | Mark |
 |---|---|---|---|
 | 27 Nov 2026 at 16:20 | REC-1211 lockout | SCE-7311 | recorded |
-| 27 Nov 2026 at 16:24 | First call, from UP-4106 (then 16:31 UP-4103, 16:38 UP-4117, 16:52 UP-4101) | CALL-7116 | recorded |
+| 27 Nov 2026 at 16:24 | Call from UP-4106 (6 Cooper's Yard) | CALL-7116 | recorded |
+| 27 Nov 2026 at 16:31 | Call from UP-4103 (2 Kiln Street) | CALL-7117 | recorded |
+| 27 Nov 2026 at 16:38 | Call from UP-4117 (19 Cooper's Yard), home dialysis | CALL-7118 | recorded |
 | 27 Nov 2026 at 16:40 | Crew CRW-21 (Marlow Reach overhead lines crew) sent | CRW-21 | recorded |
 | 27 Nov 2026 at 16:45 | Phone call to UP-4105, life support, 25 minutes after the start | OUT-7004 phone calls | recorded |
+| 27 Nov 2026 at 16:52 | Call from UP-4101 (4 Mill Cross Road) | CALL-7119 | recorded |
 | 27 Nov 2026 at 17:07 | First notice under NR-4 (TPL-U2) to 410 customers, 47 minutes after the start | OUT-7004 notices | recorded |
 | 27 Nov 2026 at 17:10 | Estimate of restoration 18:30 given | OUT-7004 estimates | recorded |
 | 27 Nov 2026 at 17:25 | Crew CRW-21 on site, 45 minutes after it was sent | CRW-21 | recorded |
@@ -142,7 +145,7 @@ How the read works: customer minutes interrupted are the sum over the restoratio
 | 27 Nov 2026 at 19:40 | FUS-1213 closed by the crew; 146 customers back after 200 minutes, 70 minutes after the estimate of 18:30 | CRW-21 | gap |
 | 27 Nov 2026 at 19:40 | Crew CRW-21 finished | CRW-21 | recorded |
 
-Customer minutes interrupted: 57,130, the system's sum (266 customers for 105 minutes, 27,930; 146 customers for 200 minutes, 29,200). Customers back in all 412, the same as the customers affected. Minutes to the first notice: 47. Gaps: 2, each of 70 minutes. The estimate of 18:30 against the last customers back at 19:40: 70 minutes after. Cause as the crew recorded it: a branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard. Proposal: `for the network operations manager, ready for the review meeting`.
+The read gives one row per call: 15 rows in all for OUT-7004, as above. Customer minutes interrupted: 57,130, the system's sum (266 customers for 105 minutes, 27,930; 146 customers for 200 minutes, 29,200). Customers back in all 412, the same as the customers affected. Minutes to the first notice: 47. Gaps: 2, each of 70 minutes. The estimate of 18:30 against the last customers back at 19:40: 70 minutes after. Cause as the crew recorded it: a branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard. Proposal: `for the network operations manager, ready for the review meeting`.
 
 A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minutes after the start and is no gap.
 

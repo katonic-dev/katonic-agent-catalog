@@ -19,10 +19,10 @@ PARTS = [("network", "Network"), ("outage", "Outage"), ("outage-switching", "Out
          ("assets", "Assets and work"), ("meter", "Meter data")]
 EXTRA = ["customer", "customer-arrangements", "meter-reads", "assets-condition", "outage-reliability", "network-connections"]
 
-STATUS = ("Four of the five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written: network, outage, "
-          "assets and meter, for the five outage and field operations agents of the [utilities pack](../utilities/README.md). "
-          "The customer system, the readings of the meter system, the inspection rounds, the reliability return and the "
-          "connection applications come with groups 2 and 3 of the [build plan](../utilities/BUILD-PLAN.md).")
+STATUS = ("All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written for the first two groups "
+          "of the [utilities pack](../utilities/README.md): network, outage, assets, meter and customer, for the five outage and "
+          "field operations agents and the four customer care and billing agents. The inspection rounds, the reliability return "
+          "and the connection applications come with group 3 of the [build plan](../utilities/BUILD-PLAN.md).")
 
 NETWORK_ROW = ("| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution "
                "transformers with the customers behind each (1,177 in all), the named usage points with their meters and "
@@ -55,7 +55,8 @@ def main() -> str:
         if name == "network":
             continue
         row, things = note(name)
-        if name != "outage-switching":  # its operations are counted in the outage row
+        system = row[0].split("|")[1].split()[0] if row else ""
+        if row and not any(r.split("|")[1].split()[0] == system for r in rows):  # one row a system; a part counts in it
             rows += [r.replace(f"| /{r.split('|')[1].strip().split()[0]} |", f"| `/{r.split('|')[1].strip().split()[0]}` |", 1) for r in row]
         blocks += ["", f"### {title}", "", *things]
     events = [f"- `POST /admin/simulate/{kind}` makes one new item arrive in the {system} system and tells every subscriber: "

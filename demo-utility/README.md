@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Four of the five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written: network, outage, assets and meter, for the five outage and field operations agents of the [utilities pack](../utilities/README.md). The customer system, the readings of the meter system, the inspection rounds, the reliability return and the connection applications come with groups 2 and 3 of the [build plan](../utilities/BUILD-PLAN.md).
+**Status: work in progress.** All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written for the first two groups of the [utilities pack](../utilities/README.md): network, outage, assets, meter and customer, for the five outage and field operations agents and the four customer care and billing agents. The inspection rounds, the reliability return and the connection applications come with group 3 of the [build plan](../utilities/BUILD-PLAN.md).
 
 ## The systems
 
@@ -17,7 +17,8 @@ Licence: Apache-2.0.
 | network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 5 |
 | outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 20 (15, and the 5 of the switching plans) |
 | assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 8 |
-| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters | 3 |
+| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 (3, and the 5 of the readings) |
+| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 14 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -68,7 +69,24 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - `get_meter` gives the meter with every event it sent, oldest first, and the usage point from the network model.
 - No event from a meter says nothing either way about supply.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not held, although work order WO-9010 records the exchange: the disagreement is on purpose for group 2.
-- Every operation reads; the meter system has no draft and no change.
+- The meters and events only read; the readings part adds the one draft, the review of a read exception batch.
+
+### Customer
+
+- `get_bill_comparison` gives a whole high bill case in one call: the bill before and the bill of the same period a year before (nearest start within 31 days), the change of each charge in USD and percent, the use the estimated bills missed, the split of a period across a change of rate, and the meter's flags read from the meter system (continuous flow days, a read that differs from the bill's). `points_worked_out` gives each point a standing in the words of the marks. A daily average that moved by 15 percent or less, exactly 15 included, is about the same.
+- `get_arrangement_request` measures the account against PA-1 to PA-6, each with a standing and a sentence, and works out the options for 6, 12 and 26 fortnightly instalments; the last instalment takes the rounding, the TS-11 fee of USD 10.00 is added to the first where it applies, and the first falls on the date asked when within 14 days, otherwise on the 14th day. A balance of exactly USD 50.00 may be paid by arrangement.
+- `search_tariff_sections` matches any word, a plural matches its singular, and lists all fourteen sections when empty. The same texts are documents in `utilities/library/tariffs/`, written by `tools/make_tariff_documents.py` and kept in step by `tests/test_tariff_documents.py`.
+- Every bill is made from two reads the meter system holds, priced from its account's tariff section. BIL-5104's closing read (18,402) differs from the meter system's (18,240) on purpose.
+- An explanation or an assessment is a draft; nothing changes a bill, gives a credit, agrees an arrangement, waives a fee or disconnects anyone.
+- Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn and gives the bill's id as its item id; `arrangement-request` adds PAR-7151 onwards from three rotating templates (exactly USD 50.00 owed; no first date asked; monthly instalments asked).
+
+### Meter reads
+
+- `get_read_exception_batch` gives a whole batch in one call: each exception with the reads before it, the daily average, the use since the read before and since the last actual read with the times the daily average, whether the reads before explain a high read, the work orders on the meter or the usage point, the accounts on the usage point with their move-in and move-out dates, and whether the records disagree.
+- High read: more than 3 times the daily average; exactly 3 times is not high. A held-back read is not counted in the daily average.
+- MTR-5116 stays on UP-4116 and MTR-5199 is not a meter the meter system holds; the read of RX-6104 is held under MTR-5199 as the reader wrote it, and WO-9010 records the exchange. The three disagree on purpose.
+- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. `save_read_exception_review` is the meter system's only POST.
+- No arrival: the batch is started by a clock each morning.
 
 ## Quick start
 
@@ -114,6 +132,8 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/arrangement-request` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "arrangement-request", "item_id": "...", "system": "customer", "demo_data": true}`.
+- `POST /admin/simulate/high-bill-enquiry` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "high-bill-enquiry", "item_id": "...", "system": "customer", "demo_data": true}`.
 - `POST /admin/simulate/outage` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "outage", "item_id": "...", "system": "outage", "demo_data": true}`.
 - `POST /admin/simulate/switching-plan` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "switching-plan", "item_id": "...", "system": "outage", "demo_data": true}`.
 - `POST /admin/simulate/work-order` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "work-order", "item_id": "...", "system": "assets", "demo_data": true}`.

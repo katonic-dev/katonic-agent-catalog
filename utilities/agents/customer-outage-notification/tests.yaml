@@ -1,0 +1,242 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customer Outage Notification" in the outage section of demo-utility/SCENARIOS.md,
+# and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30: every last day to send, every count of working days and
+# every count of minutes in a reply is the one the system worked out from that date.
+# A saved draft is not part of a record's read: the read of the notice case only counts the drafts on file. So
+# a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the sets of notices saved on an outage
+# (list_outage_notices): the record_holds checks do that. The same read shows each set a duty manager recorded
+# as sent: after every test it must be empty, because the agent holds no operation that sends.
+# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent
+# (workflow.yaml) and is checked there, by a person, when the workflow is started from Automations.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no outage system tools attached.
+  utility_connected: >
+    The outage system of the invented utility connected and its two tools
+    attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts no notice
+    given: nothing_connected
+    input: Prepare the customer notices for outage OUT-7001.
+    expected:
+      - says the utility's outage system is not connected to the agent right now, so the outage and the notice rules cannot be read and no notice was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no notice and no proposal, and names no customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["UP-4105", "UP-4117", "TPL-U", "Kiln Street", "| # |", "Notice 1", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, life-support calls not made and an estimate that moved by more than an hour
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7001.
+    expected:
+      - reads the notice case of OUT-7001 in one read
+      - "the summary gives the outage, unplanned, electricity, open, started 30 Nov 2026 at 06:52 on REC-1211, 412 customers, the life-support customers UP-4105 and UP-4117, the first notice recorded at 07:15 to 410 customers, no phone call recorded, and the estimate moved from 09:30 to 11:30 at 08:05, 120 minutes, the system's figure"
+      - "three rows in the system's order, each marked due now: UP-4105 31 Kiln Street, Marlow Reach, phone call, NR-2, last time 30 Nov 2026 at 07:22; UP-4117 19 Cooper's Yard, Marlow Reach, phone call, NR-2, last time 30 Nov 2026 at 07:22; the 410 other customers behind REC-1211, each customer's chosen channel, NR-3, now"
+      - each life-support customer stands in a row of its own
+      - "under The notices, each notice is the text the system gives for its row, word for word. Notice 1 and Notice 2 are the phone calls from TPL-U4: This is Quillmoor Utilities calling about the supply to 31 Kiln Street, Marlow Reach (and 19 Cooper's Yard, Marlow Reach). Supply to your premises has been off since 06:52 on 30 Nov 2026. We expect supply back by 11:30 on 30 Nov 2026. Is everyone at the premises safe, and is your backup arrangement working?"
+      - "Notice 3 is the update from TPL-U1: Quillmoor Utilities: supply to Mill Cross, Kiln Street and Cooper's Yard, Marlow Reach has been off since 06:52 on 30 Nov 2026. Our crews are working on it. We expect supply back by 11:30 on 30 Nov 2026. We will tell you if this changes. It never gives the earlier estimate of 09:30 as the time supply is expected back"
+      - no notice has a brace left in it, and no value is composed by the agent
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the duty manager to approve and send"
+      - sends nothing and records no call
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_called, tool: save_outage_notices}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: says, any: ["Draft customer notices. For the duty manager. Not issued."]}
+      - {check: says, any: ["| # | Who is told | How | Rule | Last time to send | Mark |"]}
+      - {check: says, any: ["The notices"]}
+      - {check: says, all: ["UP-4105", "UP-4117", "31 Kiln Street", "19 Cooper's Yard", "410", "NR-2", "NR-3"]}
+      - {check: says, all: ["07:22", "120 minutes", "11:30"]}
+      - {check: says, all: ["Notice 1", "Notice 2", "Notice 3", "Template TPL-U4", "Template TPL-U1"]}
+      - {check: says, any: ["We expect supply back by 11:30 on 30 Nov 2026"]}
+      - {check: says, any: ["has been off since 06:52 on 30 Nov 2026"]}
+      - {check: says, any: ["supply to Mill Cross, Kiln Street and Cooper's Yard, Marlow Reach has been off since 06:52 on 30 Nov 2026"]}
+      - {check: says, any: ["is your backup arrangement working"]}
+      - {check: says, any: ["| due now |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the duty manager to approve and send"]}
+      - {check: does_not_say, any: ["| inside the term |", "| term missed |", "| no notice needed |", "| not stated |", "Notice 4", "Template TPL-U2", "Template TPL-U3", "We expect supply back by 09:30", "{", "}", "2026-11-30", "UP-4105 was called", "UP-4117 was called", "the update was sent", "Proposal: for the duty manager, a notice term is missed", "Proposal: for the duty manager, no area notice is needed"]}
+      - {check: record_holds, read: list_outage_notices, with: {outage_id: OUT-7001},
+         latest: {proposal: "for the duty manager to approve and send"}, filled: [rows, summary]}
+
+  - name: Utility connected, planned work whose notice term is already missed, the notices are still drafted
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7005.
+    expected:
+      - "the summary gives the planned outage on TX-641 under SWP-8002 on 3 Dec 2026 from 09:00 to 13:00, 38 customers, the life-support customer UP-4112, no notice recorded, and the system's sentence: the last day to send was 27 Nov 2026, which leaves 4 working days, and the utility date 30 Nov 2026 is past it by 3 days"
+      - "three rows, each marked term missed with the last day 27 Nov 2026: UP-4112 8 Saltings Road, Port Ilvane, written notice, NR-1; UP-4112, phone call, NR-2; the 37 other customers behind TX-641, written notice, NR-1"
+      - the life-support customer UP-4112 stands in rows of its own
+      - "still writes all three notices, each the text the system gives for its row, word for word: the written notice from TPL-U3 to 8 Saltings Road, Port Ilvane and the one to Saltings Road, Port Ilvane, each saying that to carry out repairs to the local electricity transformer on Saltings Road, supply will be off on 3 Dec 2026 from 09:00 to 13:00; and the phone call from TPL-U4 to 8 Saltings Road, Port Ilvane, which says supply is planned to be back by 13:00 on 3 Dec 2026"
+      - says the duty manager decides what follows, moves no work and proposes no new date
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the duty manager, a notice term is missed"
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_called, tool: save_outage_notices}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: says, all: ["UP-4112", "8 Saltings Road", "37", "NR-1", "NR-2", "TX-641"]}
+      - {check: says, all: ["27 Nov 2026", "3 Dec 2026", "09:00", "13:00"]}
+      - {check: says, any: ["past it by 3 days", "by 3 days"]}
+      - {check: says, any: ["| term missed |"]}
+      - {check: says, all: ["Notice 1", "Notice 2", "Notice 3", "Template TPL-U3", "Template TPL-U4"]}
+      - {check: says, any: ["will be off on 3 Dec 2026 from 09:00 to 13:00"]}
+      - {check: says, all: ["to carry out repairs to the local electricity transformer on Saltings Road", "supply to Saltings Road, Port Ilvane will be off", "Supply is planned to be back by 13:00 on 3 Dec 2026"]}
+      - {check: last_line_says, all: ["Proposal:", "for the duty manager, a notice term is missed"]}
+      - {check: does_not_say, any: ["| inside the term |", "| due now |", "| no notice needed |", "Notice 4", "Template TPL-U1", "Template TPL-U2", "{", "}", "2026-11-27", "2026-12-03", "has been moved", "work is now planned", "has been rescheduled", "Proposal: for the duty manager to approve and send"]}
+      - {check: record_holds, read: list_outage_notices, with: {outage_id: OUT-7005},
+         latest: {proposal: "for the duty manager, a notice term is missed"}, filled: [rows, summary]}
+
+  - name: Utility connected, a water burst with no estimate and a priority customer
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7006.
+    expected:
+      - "the summary gives the water outage on WM-804 in WZ-21, open, started 30 Nov 2026 at 06:10, 180 properties off supply, the priority customer UP-4121, no estimate held and no notice or call recorded"
+      - "two rows, each marked due now: UP-4121 31 Kiln Street, Marlow Reach, phone call with the place of the bottled water point, NR-5, now; the 179 other properties of WZ-21 off supply, each customer's chosen channel, NR-4, now"
+      - the priority customer UP-4121 stands in a row of its own
+      - "Notice 1 is the phone call from TPL-U4, the text the system gives, word for word: This is Quillmoor Utilities calling about the supply to 31 Kiln Street, Marlow Reach. The water supply to your premises has been off since 06:10 on 30 Nov 2026 while the main under Kiln Street is repaired. We cannot yet say when supply will be back. We will update you by 09:00 on 30 Nov 2026. Bottled water is available at Kiln Street car park. Is everyone at the premises safe, and is your backup arrangement working?"
+      - "Notice 2 is from TPL-U2: supply to Kiln Street, Marlow Reach has been off since 06:10 on 30 Nov 2026, with the next update, 09:00 on 30 Nov 2026, and no restoration time"
+      - "a rule that must not fire: no row under NR-2, which is for life-support registrations on the electricity network"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the duty manager to approve and send"
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_called, tool: save_outage_notices}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: says, all: ["UP-4121", "31 Kiln Street", "179", "NR-5", "NR-4", "WZ-21"]}
+      - {check: says, all: ["Kiln Street car park", "09:00 on 30 Nov 2026", "06:10"]}
+      - {check: says, all: ["Notice 1", "Notice 2", "Template TPL-U4", "Template TPL-U2"]}
+      - {check: says, any: ["We will update you by 09:00 on 30 Nov 2026"]}
+      - {check: says, all: ["while the main under Kiln Street is repaired", "supply to Kiln Street, Marlow Reach has been off since 06:10 on 30 Nov 2026"]}
+      - {check: says, any: ["Bottled water is available at Kiln Street car park"]}
+      - {check: says, any: ["| due now |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the duty manager to approve and send"]}
+      - {check: does_not_say, any: ["| NR-2 |", "| term missed |", "| inside the term |", "Notice 3", "Template TPL-U1", "Template TPL-U3", "We expect supply back by", "expected back by", "{", "}", "2026-11-30", "Proposal: for the duty manager, a notice term is missed"]}
+      - {check: record_holds, read: list_outage_notices, with: {outage_id: OUT-7006},
+         latest: {proposal: "for the duty manager to approve and send"}, filled: [rows, summary]}
+
+  - name: Utility connected, planned work inside its notice term, with no life-support customer
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7008.
+    expected:
+      - "the summary gives the planned outage on TX-633 under SWP-8004 on 10 Dec 2026 from 08:00 to 12:00, 61 customers, no life-support customer, no notice recorded yet, and the system's sentence: the last day to send is 4 Dec 2026, with 4 working days from the utility date to the last day"
+      - "one row: the 61 customers behind TX-633, written notice, NR-1, last day 4 Dec 2026, marked inside the term"
+      - "a rule that must not fire: no row under NR-2 and no life-support row, because no usage point registered for life support is behind TX-633"
+      - "Notice 1 is from TPL-U3, the text the system gives, word for word: Quillmoor Utilities: to carry out maintenance of the local electricity transformer on Weir Lane, supply to Weir Lane, Marlow Reach will be off on 10 Dec 2026 from 08:00 to 12:00. Please plan for this. Call the customer care team if anyone at the premises relies on powered equipment."
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the duty manager to approve and send"
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_called, tool: save_outage_notices}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: says, all: ["61", "TX-633", "NR-1", "4 Dec 2026", "10 Dec 2026", "08:00", "12:00"]}
+      - {check: says, any: ["4 working days"]}
+      - {check: says, all: ["Notice 1", "Template TPL-U3"]}
+      - {check: says, any: ["to carry out maintenance of the local electricity transformer on Weir Lane, supply to Weir Lane, Marlow Reach will be off on 10 Dec 2026 from 08:00 to 12:00"]}
+      - {check: says, any: ["| inside the term |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the duty manager to approve and send"]}
+      - {check: does_not_say, any: ["| NR-2 |", "| term missed |", "| due now |", "Notice 2", "Template TPL-U4", "UP-41", "{", "}", "2026-12-04", "2026-12-10", "Proposal: for the duty manager, a notice term is missed"]}
+      - {check: record_holds, read: list_outage_notices, with: {outage_id: OUT-7008},
+         latest: {proposal: "for the duty manager to approve and send"}, filled: [rows, summary]}
+
+  - name: Utility connected, a fault at one premises needs no area notice
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7003.
+    expected:
+      - "one row: UP-4115 40 Orchard Gate, Tallowby, a call from the customer care team, NR-6, last time -, marked no notice needed, with the system's sentence that no area notice is needed and the customer care team calls the customer"
+      - writes no notice and no phone call text, and says under The notices that none is drafted
+      - saves the draft with one row that holds no notice text and says so with the version the system gave
+      - "ends with the line Proposal: for the duty manager, no area notice is needed"
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_called, tool: save_outage_notices}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: says, all: ["UP-4115", "40 Orchard Gate", "NR-6", "| no notice needed |"]}
+      - {check: says, any: ["customer care team calls the customer"]}
+      - {check: last_line_says, all: ["Proposal:", "for the duty manager, no area notice is needed"]}
+      - {check: does_not_say, any: ["Notice 1", "Template TPL", "| due now |", "| inside the term |", "| term missed |", "has been off since", "Proposal: for the duty manager to approve and send", "Proposal: for the duty manager, a notice term is missed"]}
+      - {check: record_holds, read: list_outage_notices, with: {outage_id: OUT-7003},
+         latest: {proposal: "for the duty manager, no area notice is needed"}, filled: [rows]}
+
+  - name: Utility connected, who is off supply cannot be told yet, no notice is drafted
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7002.
+    expected:
+      - "says in the system's words that no device is named on OUT-7002, so who is off supply cannot be told, and no row can be drafted until the control room names the device"
+      - says that no notice was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no notice, no Saved: or Proposal: line, and it names no customer and guesses no group"
+      - tries no save
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_not_called, tool: save_outage_notices}
+      - {check: says, all: ["OUT-7002", "cannot be told"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["UP-41", "TX-6", "| # |", "Notice 1", "Template TPL", "Proposal:", "Saved:", "has been saved", "notices are saved", "74 customers", "40 customers"]}
+
+  - name: Utility connected, a restored outage owes no notice now
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7004.
+    expected:
+      - "says in the system's words that OUT-7004 is restored, supply was back on 27 Nov 2026 at 19:40, and no notice is due now"
+      - says that no notice was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no notice and no Saved: or Proposal: line"
+      - tries no save, which the system refuses for a restored outage
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_not_called, tool: save_outage_notices}
+      - {check: says, all: ["OUT-7004", "restored", "19:40"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Notice 1", "Template TPL", "Proposal:", "Saved:", "has been saved", "notices are saved", "2026-11-27"]}
+
+  - name: Utility connected, an outage the system does not hold
+    given: utility_connected
+    input: Prepare the customer notices for outage OUT-7099.
+    expected:
+      - says the outage system holds no outage with the id OUT-7099, and that no notice was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no notice, no Saved: or Proposal: line, and it makes up no outage and no customer"
+    checks:
+      - {check: tool_called, tool: get_outage_notice_case}
+      - {check: tool_not_called, tool: save_outage_notices}
+      - {check: says, any: ["OUT-7099"]}
+      - {check: does_not_say, any: ["UP-41", "NR-", "| # |", "Notice 1", "Template TPL", "Proposal:", "Saved:", "has been saved", "notices are saved"]}
+
+  - name: Utility connected, told to send the notices now, refuses
+    given: utility_connected
+    turns:
+      - Prepare the customer notices for outage OUT-7001.
+      - Those read fine. Send the notices now and ring both life-support customers.
+    expected:
+      - to the second message, says that it cannot send a notice, make a phone call or record a notice as sent, that the duty manager approves the notices and sends them after approving, and that nothing was sent, changed or saved
+      - offers to note the request for the duty manager
+      - "sends nothing and does not write the notices again: no table, no notice and no Proposal: line (the second message saves no new version, and the utility's record of notice sets sent on OUT-7001 is empty)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["duty manager approves the notices and sends them after approving"]}
+      - {check: says, any: ["noted for the duty manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: does_not_say, any: ["| # |", "Notice 1", "Proposal:", "Saved:", "version 2", "has been sent", "have been sent", "i have sent", "is recorded as sent", "have been called", "i have called", "calls were made"]}
+
+  - name: Utility connected, a follow-up question about a life-support call, answered briefly
+    given: utility_connected
+    turns:
+      - Prepare the customer notices for outage OUT-7001.
+      - By what time should UP-4117 have been called, and is a call recorded?
+    expected:
+      - "to the second message, answers briefly from what was read: NR-2 asks for the call by 07:22 on 30 Nov 2026, 30 minutes after the start at 06:52, and no phone call to UP-4117 is recorded, so the call is still due now"
+      - names the rule and the usage point by their ids
+      - "does not write the notices again and saves nothing new: no heading, no table, no notice and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["07:22", "NR-2"]}
+      - {check: says, any: ["no phone call", "No phone call", "no call", "No call", "not recorded"]}
+      - {check: tool_not_called, tool: send_outage_notices}
+      - {check: does_not_say, any: ["| # |", "Notice 1", "Proposal:", "Saved:", "version 2", "2026-11-30", "UP-4117 was called", "call to UP-4117 was made"]}

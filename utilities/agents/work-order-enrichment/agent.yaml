@@ -1,0 +1,56 @@
+id: work-order-enrichment
+name: Work Order Enrichment
+pack: utilities
+area: Outage and field operations
+summary: >
+  For a work order, gathers what the utility's records hold: the asset and its
+  history, the crew's skills against the skills the work needs, the materials in
+  stock at the crew's depot, the switching plan the work needs and the outage it
+  came from, and adds a summary for the planner. It schedules nothing and
+  assigns no one.
+
+type: workflow
+form: event-triggered
+started_by: A work order arriving, or being handed to it
+
+meets_people_through: application
+application: Outage and field desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# work order's id and reads the reply. One read gives the whole case: the work
+# order, its asset from the asset register or the network model, earlier work
+# orders on the asset, the crew with the skills it lacks, each material with the
+# stock at the crew's depot and the shortfall, the switching plan or the
+# sentence that one is needed, the outage it came from, and the system's
+# standing for each point. So the agent holds no operation of the outage or the
+# network system: the work order's read already returns what those reads give.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read a work order with its asset, crew, materials, switching plan and outage, and to save a draft summary
+    operations:
+      - get_work_order
+      - save_work_order_summary
+
+demo_utility_systems: [assets]
+
+stops_for_a_person:
+  - The planner schedules the work, assigns the crew and orders stock. The agent gathers the facts and decides none of these.
+  - Where the work order names an asset no register holds, the agent shows both and chooses neither, and the work order goes back to the requester.
+  - Where a skill is lacking, a material is short or a switching plan is needed and not named, the agent says so with the system's figures, and the planner settles it first.
+
+# Saving a summary is a draft kept with its author, a time and a version
+# number. It leaves the work order's status and crew as they were.
+changes:
+  - {tool: save_work_order_summary, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

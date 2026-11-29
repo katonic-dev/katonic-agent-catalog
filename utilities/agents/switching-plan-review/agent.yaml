@@ -1,0 +1,58 @@
+id: switching-plan-review
+name: Switching Plan and Permit Review
+pack: utilities
+area: Outage and field operations
+summary: >
+  Sets a switching plan submitted for checking against the utility's switching
+  rules SR-1 to SR-8, one row for each rule: what the plan and the system's
+  measure of that rule show, and whether it is met. It prepares the review for
+  the control engineer. It approves nothing, issues no permit and operates
+  nothing.
+
+type: workflow
+form: event-triggered
+started_by: A switching plan being submitted for checking, or handed to it
+
+meets_people_through: application
+application: Outage and field desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# plan's id and reads the reply. One read gives the whole plan with its steps,
+# its permit and its window, and the system's measure of each of the eight
+# rules with a sentence: the devices not in the network model, the earth steps
+# after the permit step, the order of restoration, the model's count of
+# customers off, the life-support customers off supply, the planned outage and
+# the checker. Each measure carries the rule's text, so the agent does not read
+# the rules apart, and it holds no operation of the assets system: the plan's
+# read already gives the skills of the permit holder's crew.
+needs:
+  - id: outage-system
+    kind: api
+    required: true
+    label: The utility's outage system, to read a switching plan with the measure of each switching rule, and to save a draft review
+    operations:
+      - get_switching_plan
+      - save_switching_review
+
+demo_utility_systems: [outage]
+
+stops_for_a_person:
+  - The control engineer decides on the plan and issues the permit to work. The agent says where the plan stands against each rule and approves nothing.
+  - Where the plan's count of customers off supply and the network model's count differ, the agent shows both and chooses neither. The planner settles it.
+  - Every life-support customer off supply is named, so the control engineer sees who needs a backup arrangement.
+  - A plan the rules do not cover, such as work on the gas network, goes to the control manager.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves the status of the plan and the network model as they were.
+changes:
+  - {tool: save_switching_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

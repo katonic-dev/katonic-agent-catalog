@@ -56,7 +56,7 @@ def test_the_events_of_the_cases(client):
     for eid, (meter, kind, hm) in want.items():
         assert (events[eid]["meter_id"], events[eid]["kind"], events[eid]["at"]) == (meter, kind, at(TODAY_D, 0, hm))
     flow = get(client, "/events?kind=continuous flow")["items"]
-    assert [e["meter_id"] for e in flow] == ["MTR-5123"] and all(e["meter_id"] in ("MTR-5121", "MTR-5122", "MTR-5123",
+    assert [e["meter_id"] for e in flow if e["id"] < "MEV-5551"] == ["MTR-5123"] and all(e["meter_id"] in ("MTR-5121", "MTR-5122", "MTR-5123",
                                                                                   "MTR-5124", "MTR-5127") for e in flow)
 
 
@@ -70,19 +70,20 @@ def test_the_event_list_filters_and_says_what_it_looked_for(client):
     assert "not of the form" in get(client, "/events?since=soon", 422)["detail"]
 
 
-def test_the_meter_system_only_reads(client, store):
+def test_the_meters_and_events_part_only_reads(client, store):
     fresh = build_all(TODAY_D)
     doc = client.get("/meter/openapi.json").json()
-    assert all(m == "get" for item in doc["paths"].values() for m in item)
-    assert {op["operationId"] for item in doc["paths"].values() for op in item.values()} == {
-        "get_meter", "list_meters", "list_meter_events"}
+    ops = {op["operationId"]: m for item in doc["paths"].values() for m, op in item.items()}
+    assert {"get_meter", "list_meters", "list_meter_events"} <= set(ops)
+    assert all(m == "get" for op, m in ops.items() if op != "save_read_exception_review")
+    assert ops["save_read_exception_review"] == "post" and len(ops) == 8
     get(client, "/meters/MTR-5101")
     assert store.data["md_meters"] == fresh["md_meters"]
 
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["meters"] == 28 and counts["meter events"] == 17
+    assert counts["meters"] == 28 and counts["meter events"] == 58
 
 
 def test_the_scenarios_file_holds_every_meter_case():
