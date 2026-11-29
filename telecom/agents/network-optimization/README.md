@@ -9,7 +9,7 @@ Each week, for one region, reads the traffic readings and the capacity record of
 | How people meet it | It is not behind a desk. The workflow sends the result to the capacity planning team. It also answers in a chat, which is how it is tested |
 | Reads from | The operator's performance system: the links of a region ranked by headroom, each with every measure worked out, its capacity record and the other path the record names |
 | Changes | Saves a draft capacity recommendation. The draft changes no reading and no capacity record, and no change request follows from it |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 6 passed four of five, and tests 7 and 9 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
