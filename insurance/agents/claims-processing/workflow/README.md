@@ -133,7 +133,22 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 3 of 7 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 3 of 7 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 10 steps of the table pasted as one canvas into the builder's YAML editor and applied: 10 steps and 9 connections, the Tool steps on the insurer's imported OpenAPI claims connection, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved sorting was read back with `list_claim_drafts` after it.
+
+| Claim | How the run ended | The saved sorting |
+|---|---|---|
+| `CLM-4001`, three runs | "Proposal: sort as fast track, fast-track team, severity low, under HG-3" each time | HG-3, fast track, fast-track team, low, each time |
+| `CLM-4003` | complex, senior adjuster, medium, under HG-2, with the system's sentence that the period ended on 5 Nov 2026 | HG-2, complex, senior adjuster, medium |
+| `CLM-4005` | person first, senior adjuster, high, under HG-1. The row quotes the claim's description, "The policyholder's passenger was taken to hospital with neck pain.", and so names neither the passenger nor `DOC-4005-1` | HG-1, person first, senior adjuster, high |
+| `CLM-4007` | person first under HG-1, with "Mr Pennicott is 81 and lives alone." from the note of 23 Nov 2026 | HG-1, person first, senior adjuster, high |
+| `CLM-4008` | standard, motor team, medium, under HG-4 | HG-4, standard, motor team, medium |
+| `CLM-4999` | Step 3: the read failed with the claims system's answer, "No claim with id CLM-4999" | Nothing |
+
+Every saved sorting was the one the reply gave. On the same day the chat form, on the same tools, sorted `CLM-4001` wrongly in two runs of three: once it wrote that USD 2,350.00 is not under USD 2,500.00. In its third run the reply was right and the saved sorting was not: HG-3 with the track "standard" and the motor team. The insurer saves any track and team with any rule, so only reading the draft back found it.
+
+**Published, 29 November 2026.** Publishing was blocked until `save_claim_triage`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 10 of "Build it by hand" asks: it saves a draft and assigns nothing. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Sort claim CLM-4001.", the run ended in 21 seconds with the reply of the table and the same saved sorting.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -162,7 +177,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim that is for a handler (step 7), a claim the system does not hold (step 3 fails with the system's own words), a guide that has changed (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - The sorting rules are fixed in the code. When the insurer changes a rule, every run stops at step 5 until a person has brought the code up to the guide. That is the price of having no model apply the rules.
 - A refused answer is not asked for again. The run has to be started again.

@@ -158,12 +158,14 @@ def test_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
         assert path.name in readme, path.name
     status = re.search(r"^(Written\. Not yet run on a cluster\.|Written\. Run once on a cluster through the builder's test run on .*\. "
                        r"Not yet built by hand, published or started by a trigger\.|Built in Katonic Studio on a cluster on .*\. "
-                       r"Not yet published or started by a trigger\..*)$", readme, re.M)
+                       r"Not yet (?:published or )?started by a trigger\..*)$", readme, re.M)
     assert status, "no status line that says how far the form was run"
     if "Run once" in status.group(1) or "test run" in status.group(1):
         assert "**The run on a cluster, " in readme, "a run claimed and not recorded"
     if status.group(1).startswith("Built"):
         assert "**Built in Studio, " in readme, "a build claimed and not recorded"
+        if "published" in status.group(1).split("Not yet")[0]:
+            assert "**Published, " in readme, "a publish claimed and not recorded"
     assert "—" not in readme, "an em dash"
 
 
