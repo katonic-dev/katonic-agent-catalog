@@ -11,7 +11,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | Design written ([spec](spec/00-organisation-and-rules.md)) | 5 files | 5 |
 | Systems of the invented organisation ([`demo-health/`](../demo-health/README.md)) | 5 (with the parts of all three groups) | 5 |
 | Documents written from the data ([`healthcare/library/guide/`](library/guide/README.md)) | 1 set | 1 set |
-| Agent folders written (`healthcare/agents/`) | 4 | 12 |
+| Agent folders written (`healthcare/agents/`) | 12 | 12 |
 | Desks built (`healthcare/desks/`) | 1 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
@@ -39,7 +39,7 @@ Three groups. A group is finished before the next starts: its systems, its docum
 
 ## Step 5, on a cluster
 
-`BUILD-ON-A-CLUSTER.md`, written from the folders by `demo-health/tools/make_cluster_page.py`, makes the cluster step exact: the connections to import, the tools to auto-approve before the first publish, the agents and the workflows. It needs a person to sign in, to give the organisation's key in a file, and to approve or decline the one run that waits at an approval step.
+[BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md), written from the folders by `demo-health/tools/make_cluster_page.py`, makes the cluster step exact: the connections to import, the tools to auto-approve before the first publish, the agents and the workflows. It needs a person to sign in, to give the organisation's key in a file, and to approve or decline the one run that waits at an approval step.
 
 ## What "done" means for the pack
 

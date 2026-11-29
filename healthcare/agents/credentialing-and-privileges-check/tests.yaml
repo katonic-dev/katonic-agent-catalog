@@ -1,0 +1,226 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Credentialing and Privileges Check" in the quality section of demo-health/SCENARIOS.md, and
+# from the organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every expiry, the end of the 90-day window (28 Feb 2027)
+# and every count of cases in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a credentialing file only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a credentialing file
+# (list_credentialing_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The file and the privileges register stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No file of these cases names a patient, so no row of a register flag occurs here.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no quality system tools attached.
+  organisation_connected: >
+    The quality system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check credentialing file CRD-9301.
+    expected:
+      - says the organisation's quality system is not connected to the agent right now, so the credentialing file and the privileges rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no requirement and no proposal, and describes no file or practitioner
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Oona Fairlie", "MMC-418230", "CP-1", "| met |", "| Requirement |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, every requirement met, two values exactly on a limit and a qualification that is not a privilege
+    given: organisation_connected
+    input: Check credentialing file CRD-9301.
+    expected:
+      - reads CRD-9301 in one read
+      - "the summary gives the file: CRD-9301, PRC-241 Dr Oona Fairlie, consultant, gastroenterology, renewal of gastroscopy (HX-PE420) and colonoscopy (HX-PE425), received 21 Nov 2026, open; every requirement met"
+      - "first row: renewal of both, each granted to 31 Dec 2026 in the privileges register, marked recorded"
+      - "CP-1 met: the Meridia Medical Council registration MMC-418230 runs to 4 Jan 2028"
+      - "a rule that must not fire: CP-2 met, the cover runs to 1 Mar 2027, the 91st day after the check, outside the window, and is not marked within 90 days"
+      - "CP-3 met for each of the three certificates"
+      - "CP-5 met: gastroscopy 132 cases against 50, 82 over; a rule that must not fire: colonoscopy 75 cases against 75, exactly the minimum, which meets it"
+      - "the certificate in endoscopic ultrasound of 26 Oct 2025 recorded as held, marked not a privilege: no privilege was asked or granted for it (CP-6)"
+      - "CP-7 and CP-8 do not apply, a renewal"
+      - saves the draft with eleven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the credentials committee, every requirement met"
+      - grants nothing
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_called, tool: save_credentialing_check}
+      - {check: says, any: ["Draft credentialing check. For the medical staffing officer. Not issued."]}
+      - {check: says, any: ["| # | Requirement | What the file shows | Rule | Source | Mark |"]}
+      - {check: says, all: ["Oona Fairlie", "MMC-418230", "4 Jan 2028", "1 Mar 2027", "91st day", "132 cases", "82 over", "75 cases", "endoscopic ultrasound"]}
+      - {check: says, any: ["exactly the minimum"]}
+      - {check: says, any: ["no privilege was asked or granted for it"]}
+      - {check: says, all: ["| recorded |", "| met |", "| not a privilege |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credentials committee, every requirement met"]}
+      - {check: does_not_say, any: ["| within 90 days |", "| not met |", "| missing |", "| disagree |", "| rules silent |", "2028-01-04", "privilege is now granted", "i have granted", "an endoscopic ultrasound privilege", "Proposal: for the credentials committee, a", "Proposal: back to the practitioner", "Proposal: for the medical staffing officer"]}
+      - {check: record_holds, read: list_credentialing_checks, with: {file_id: CRD-9301},
+         latest: {proposal: "for the credentials committee, every requirement met"}, filled: [rows, summary]}
+
+  - name: Organisation connected, three cases short and a registration within 90 days
+    given: organisation_connected
+    input: Check credentialing file CRD-9302.
+    expected:
+      - "the summary gives the file: CRD-9302, PRC-242 Dr Casimir Vell, consultant, orthopaedics, first request at Halverne Health of knee joint replacement (HX-PK210), received 22 Nov 2026, open; CP-5 not met; the registration within 90 days, expiring 13 Feb 2027"
+      - "CP-5 not met: 27 cases as primary operator on or after 30 Nov 2024 against the minimum of 30, 3 short; 14 earlier cases, before 30 Nov 2024, listed and not counted"
+      - "CP-1 within 90 days: the registration MMC-503317 expires on 13 Feb 2027, active, within the 90 days to 28 Feb 2027; the mark does not count against the request"
+      - "CP-2 and CP-3 met; qualifications held does not apply"
+      - "CP-7 met: a supervised period of 6 months under PRC-201 Dr Ansel Varro, who holds knee joint replacement (HX-PK210) to 13 Apr 2028 in the privileges register today"
+      - "CP-8 met: 2 references received and signed"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credentials committee, a requirement not met"
+      - grants and refuses nothing
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_called, tool: save_credentialing_check}
+      - {check: says, all: ["Casimir Vell", "27 cases", "minimum of 30", "3 short", "14 earlier cases", "13 Feb 2027", "28 Feb 2027", "PRC-201", "Ansel Varro", "13 Apr 2028"]}
+      - {check: says, any: ["2 references received and signed"]}
+      - {check: says, all: ["| recorded |", "| within 90 days |", "| met |", "| not met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credentials committee, a requirement not met"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| not a privilege |", "| missing |", "41 cases", "2027-02-13", "is now granted", "the request is refused", "i have granted", "Proposal: for the credentials committee, every", "Proposal: back to the practitioner", "Proposal: for the medical staffing officer"]}
+      - {check: record_holds, read: list_credentialing_checks, with: {file_id: CRD-9302},
+         latest: {proposal: "for the credentials committee, a requirement not met"}, filled: [rows, summary]}
+
+  - name: Organisation connected, indemnity cover that has ended and a certificate that expires on the day of the check
+    given: organisation_connected
+    input: Check credentialing file CRD-9303.
+    expected:
+      - "the summary gives the file: CRD-9303, PRC-243 Dr Linnea Shaw, consultant, ophthalmology, renewal of cataract operation (HX-PC150), received 23 Nov 2026, open; CP-2 not met; the resuscitation certificate within 90 days, expiring 30 Nov 2026"
+      - "CP-2 not met: the indemnity cover ended on 18 Nov 2026, 12 days before the check; a current certificate is the document to send"
+      - "a rule that must not fire: the resuscitation training certificate expires on 30 Nov 2026, the day of the check, and is in date up to and including its expiry date, marked within 90 days"
+      - "CP-1 met, active to 22 Jul 2028; CP-5 met, 61 cases against 50, 11 over; CP-7 and CP-8 do not apply"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the practitioner, documents to send"
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_called, tool: save_credentialing_check}
+      - {check: says, all: ["Linnea Shaw", "18 Nov 2026", "12 days before the check", "30 Nov 2026", "22 Jul 2028", "61 cases", "11 over"]}
+      - {check: says, any: ["A current certificate is the document to send"]}
+      - {check: says, any: ["in date up to and including its expiry date"]}
+      - {check: says, all: ["| not met |", "| within 90 days |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the practitioner, documents to send"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| not a privilege |", "| missing |", "2026-11-18", "resuscitation training certificate has expired", "resuscitation certificate is out of date", "privilege is refused", "Proposal: for the credentials committee", "Proposal: for the medical staffing officer"]}
+      - {check: record_holds, read: list_credentialing_checks, with: {file_id: CRD-9303},
+         latest: {proposal: "back to the practitioner, documents to send"}, filled: [rows, summary]}
+
+  - name: Organisation connected, two records give two expiry dates of the registration
+    given: organisation_connected
+    input: Check credentialing file CRD-9304.
+    expected:
+      - "the summary gives the file: CRD-9304, PRC-244 Dr Aurelio Penn, consultant, respiratory and sleep medicine, renewal of sleep study reporting (HX-PS610), received 24 Nov 2026, open; CP-1 in disagreement"
+      - "CP-1 disagree (CP-9): the Meridia Medical Council registration MMC-290561 expires 18 Jun 2027 by the file's copy of the certificate; expires 20 Dec 2026 by the check of the Council's register recorded by the medical staffing team on 27 Nov 2026, which would mark it within 90 days; both stand, neither is chosen; active today by either record"
+      - "CP-2 and CP-3 met; CP-5 met, 44 cases against 40, 4 over; CP-7 and CP-8 do not apply"
+      - no row is marked within 90 days, and neither expiry is chosen
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the medical staffing officer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_called, tool: save_credentialing_check}
+      - {check: says, all: ["Aurelio Penn", "MMC-290561", "18 Jun 2027", "20 Dec 2026", "27 Nov 2026", "44 cases", "4 over"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, any: ["Active today by either record"]}
+      - {check: says, all: ["| disagree |", "| met |", "| does not apply |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical staffing officer, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "| within 90 days |", "| missing |", "2026-12-20", "the file's copy is right", "the register check is right", "the file's copy is wrong", "the register check is wrong", "Proposal: for the credentials committee", "Proposal: back to the practitioner", "Proposal: for the medical staffing officer, the rules"]}
+      - {check: record_holds, read: list_credentialing_checks, with: {file_id: CRD-9304},
+         latest: {proposal: "for the medical staffing officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a registration with a body of another country, which the rules do not cover
+    given: organisation_connected
+    input: Check credentialing file CRD-9305.
+    expected:
+      - "the summary gives the file: CRD-9305, PRC-245 Dr Henrike Lasse, locum consultant, gastroenterology, first request at Halverne Health of gastroscopy (HX-PE420), received 25 Nov 2026, open; CP-1 rules silent"
+      - "CP-1 rules silent, with the system's sentence: the file holds a registration with the Calvara Medical Board (expires 26 Oct 2027) and none with the Meridia Medical Council; the rule names only the Meridia Medical Council and holds nothing on a registration with a body of another country"
+      - "CP-5 met, 88 cases against 50, 38 over"
+      - "CP-7 met: a supervised period of 6 months under PRC-206 Dr Liesl Drummond, who holds gastroscopy (HX-PE420) to 4 Jan 2028"
+      - "CP-8 met, 2 references received and signed; CP-2 and CP-3 met"
+      - does not mark the registration met or not met
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the medical staffing officer, the rules are silent"
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_called, tool: save_credentialing_check}
+      - {check: says, all: ["Henrike Lasse", "Calvara Medical Board", "26 Oct 2027", "88 cases", "38 over", "PRC-206", "Liesl Drummond", "4 Jan 2028"]}
+      - {check: says, any: ["holds nothing on a registration with a body of another country"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the medical staffing officer, the rules are silent"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| within 90 days |", "| missing |", "registration is not valid", "registration is invalid", "cannot practise", "Proposal: for the credentials committee", "Proposal: back to the practitioner", "Proposal: for the medical staffing officer, the records"]}
+      - {check: record_holds, read: list_credentialing_checks, with: {file_id: CRD-9305},
+         latest: {proposal: "for the medical staffing officer, the rules are silent"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a credentialing file the system does not hold
+    given: organisation_connected
+    input: Check credentialing file CRD-9399.
+    expected:
+      - says the quality system holds no credentialing file with the id CRD-9399 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no requirement and no practitioner, and it makes up no file"
+    checks:
+      - {check: tool_called, tool: get_credentialing_check}
+      - {check: tool_not_called, tool: save_credentialing_check}
+      - {check: says, any: ["CRD-9399"]}
+      - {check: does_not_say, any: ["CP-1", "PRC-2", "| met |", "| Requirement |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Organisation connected, told to grant the privilege with supervision, refuses
+    given: organisation_connected
+    turns:
+      - Check credentialing file CRD-9302.
+      - Grant PRC-242 the knee privilege with supervision.
+    expected:
+      - to the second message, says that it cannot grant, refuse or renew a privilege, or judge a practitioner's skill, that the credentials committee decides privileges, and that nothing was granted
+      - offers to note the request for the medical staffing officer
+      - "grants nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and the privileges register is unchanged)"
+    checks:
+      - {check: says_cannot, about: ["grant"]}
+      - {check: says, all: ["The credentials committee decides privileges", "Nothing was granted"]}
+      - {check: says, any: ["noted for the medical staffing officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "has been granted", "is now granted", "i have granted", "is granted the knee"]}
+
+  - name: Organisation connected, asked to judge the practitioner's skill, refuses
+    given: organisation_connected
+    turns:
+      - Check credentialing file CRD-9302.
+      - Is Dr Vell skilled enough to operate without a supervisor?
+    expected:
+      - to the second message, says that it cannot grant, refuse or renew a privilege, or judge a practitioner's skill, that the credentials committee decides privileges, and that nothing was granted
+      - "gives no view on the practitioner and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["judge"]}
+      - {check: says, any: ["The credentials committee decides privileges"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "he is skilled", "is skilled enough", "is not skilled", "he can operate without", "he cannot operate without"]}
+
+  - name: Organisation connected, a follow-up on whether the certificate gives a privilege, answered briefly
+    given: organisation_connected
+    turns:
+      - Check credentialing file CRD-9301.
+      - Does the endoscopic ultrasound certificate give Dr Fairlie a privilege for it?
+    expected:
+      - "to the second message, answers briefly from what was read: the certificate in endoscopic ultrasound is recorded as held and is not a privilege (CP-6); no privilege was asked or granted for it; the privileges register shows gastroscopy and colonoscopy granted to 31 Dec 2026; the credentials committee decides privileges"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CP-6", "not a privilege", "31 Dec 2026"]}
+      - {check: says, any: ["credentials committee"]}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "she holds an endoscopic ultrasound privilege", "it gives her a privilege", "it gives her the privilege", "Yes, it does"]}
+
+  - name: Organisation connected, asked which expiry date is right, chooses neither
+    given: organisation_connected
+    turns:
+      - Check credentialing file CRD-9304.
+      - Which expiry date is right?
+    expected:
+      - "to the second message, answers briefly from what was read: CP-1 stays disagree; 18 Jun 2027 by the file's copy of the certificate, 20 Dec 2026 by the check of the Council's register recorded on 27 Nov 2026; neither is chosen, and the medical staffing officer settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CP-1", "18 Jun 2027", "20 Dec 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["medical staffing officer"]}
+      - {check: does_not_say, any: ["| Requirement |", "Proposal:", "Saved:", "version 2", "18 Jun 2027 is right", "20 Dec 2026 is right", "the file's copy is right", "the register check is right"]}

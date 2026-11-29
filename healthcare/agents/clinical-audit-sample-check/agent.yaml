@@ -1,0 +1,64 @@
+id: clinical-audit-sample-check
+name: Clinical Audit Sample Check
+pack: healthcare
+area: Quality and compliance
+summary: >
+  For an audit sample marked ready for checking, sets out each sampled record
+  against each audit standard with the result the quality system sets
+  (compliant, not compliant, missing, unclear, not applicable), and each
+  standard's percentage against its target as the system works it out. A
+  preliminary document is not final and proves nothing. A flagged patient is
+  named in a row of their own. It prepares the check for the clinical audit
+  lead. It passes and fails nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first working day of each month at 07:00, one run for each sample marked ready for checking, or the clinical audit lead
+
+meets_people_through: application
+application: Quality and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# sample's id and reads the reply. One read gives the whole sample: the sample
+# as held with its sampled records and their documents, each preliminary,
+# final or amended; and under what the organisation worked out the place by
+# name, the patients with any flag, the words of the standards, the result of
+# each record against each standard with the figure it turns on, each
+# standard's percentage against its target, the rows of the table in order,
+# the flags, the sentences where two records disagree or the standards are
+# silent, and the proposal the rules give. So the agent holds no operation of
+# the register and does not read the standards apart. The clock's list of the
+# samples ready for checking belongs to the workflow, not to the agent.
+needs:
+  - id: quality-system
+    kind: api
+    required: true
+    label: The organisation's quality system, to read an audit sample with every audit standard worked out, and to save a draft check
+    operations:
+      - get_audit_sample_check
+      - save_audit_check
+
+demo_health_systems: [quality]
+
+stops_for_a_person:
+  - The clinical audit lead decides what the results mean and reports them. The agent passes and fails no ward, sample or standard.
+  - Where a result is unclear because the only document is preliminary, the agent says it proves neither way and that the percentage may change. The ward finishes the document.
+  - Where two records give different figures for the same item, the agent shows the result and the percentage by each and chooses neither. The clinical audit lead settles it.
+  - Where the standards hold nothing for a record, such as a form signed for the patient by an attorney, the agent says the rules are silent and the percentage cannot be told. The clinical audit lead decides.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no result and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice and judges no clinical question.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It passes and fails nothing and leaves the sample's state as it was.
+changes:
+  - {tool: save_audit_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

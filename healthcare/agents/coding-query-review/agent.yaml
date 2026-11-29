@@ -1,0 +1,64 @@
+id: coding-query-review
+name: Coding Query Review
+pack: healthcare
+area: Revenue cycle
+summary: >
+  For a coding query a coder has raised with a clinician, sets out the
+  coder's question, each document on the encounter with its state, version
+  and authenticator, the codes already on the encounter with the
+  documentation the code table requires for each, and whether the query is
+  still open, overdue, answered by the clinician or overtaken by an amended
+  document, as the revenue system measured each against the coding rules CO-1
+  to CO-6. It shows an answer of record and a final document that disagree
+  both ways and chooses neither. It prepares the review for the coding
+  manager, never suggests a code and never replaces a clinician's answer.
+
+type: workflow
+form: api
+started_by: A call from the coding system when a coder raises a query, or a person starting it by hand
+
+meets_people_through: application
+application: Revenue cycle desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# query's id and reads the reply. One read gives the whole case: the query as
+# raised with its text, the date, the document and version it was raised on,
+# and each answer with its origin; and under what the organisation worked out
+# the patient, the encounter with its treating clinicians, each document with
+# its state, version and authenticator, each code with its code table entry,
+# the status, the answer of record, whether the document was amended after
+# the query, the working days since it was raised, and one measure for each
+# item with a standing and a sentence. So the agent does not read the code
+# table, the coding rules or the register apart.
+needs:
+  - id: revenue-system
+    kind: api
+    required: true
+    label: The organisation's revenue system, to read a coding query with the encounter's documents and codes and every coding rule measured, and to save a draft review
+    operations:
+      - get_coding_query_case
+      - save_coding_query_review
+
+demo_health_systems: [revenue]
+
+stops_for_a_person:
+  - The coding manager closes or chases the query and the coder assigns the code from the clinician's documentation. The agent suggests no code, assigns nothing and never replaces a clinician's answer.
+  - Where the clinician's answer of record and a final document disagree, the agent shows both and chooses neither. The coding manager settles it with the clinicians.
+  - Where the code table gives no documentation requirement for a code, the agent says the rules are silent and the coding manager decides how the query is dealt with.
+  - The agent gives no clinical advice and judges no clinical question.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It assigns no code, replaces no answer and leaves the query and the
+# encounter's codes as they were.
+changes:
+  - {tool: save_coding_query_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

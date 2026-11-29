@@ -1,0 +1,65 @@
+id: claim-denial-review
+name: Claim Denial Review
+pack: healthcare
+area: Revenue cycle
+summary: >
+  For a claim response that denies one or more claim lines, sets out each line
+  as the revenue system read it against the denial rules DN-1 to DN-7: the
+  payer's reason code and words, the amount, the track, who carries the
+  amount, and what the organisation's records show against the reason (an
+  approval on file, another claim already paid, the agreed fee, the coverage
+  record and the payer's eligibility reply), and the filing limit for an
+  appeal or a corrected claim as the system works it out. It shows records
+  that disagree both ways and chooses neither. It prepares the review for the
+  billing officer, gives no chance of success, and appeals, resubmits and
+  writes off nothing.
+
+type: workflow
+form: api
+started_by: A call when a claim response with a denied line arrives, or a person starting it by hand
+
+meets_people_through: application
+application: Revenue cycle desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# claim's id and reads the reply. One read gives the whole case: the claim as
+# sent with its lines; and under what the organisation worked out the patient
+# from the register with any flag, the payer, the latest claim response with
+# each line's amounts by category and reason code, the coverage with any
+# eligibility reply, the approvals on file with their window, the other
+# claims for the same patient, date and code with their state, the filing
+# limit, and one measure for each line, the filing limit and a flagged
+# patient, each with a standing and a sentence. So the agent does not read the
+# payers' tables, a claim response or the register apart.
+needs:
+  - id: revenue-system
+    kind: api
+    required: true
+    label: The organisation's revenue system, to read a claim with its latest response and every denied line read, and to save a draft denial review
+    operations:
+      - get_denial_review_case
+      - save_denial_review
+
+demo_health_systems: [revenue]
+
+stops_for_a_person:
+  - The billing officer decides the next step for the claim and acts on it. The agent appeals nothing, resubmits nothing, writes nothing off and gives no chance of success.
+  - Where the coverage record and the payer's eligibility reply differ, the agent shows both and chooses neither. The billing officer settles it.
+  - Where the payer sends a reason code its table does not hold, the agent gives the code as sent, says the rules are silent and invents no meaning. The billing officer decides how it is dealt with.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no proposal, and the agent judges no person.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It appeals, resubmits and writes off nothing and leaves the claim as
+# it was.
+changes:
+  - {tool: save_denial_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

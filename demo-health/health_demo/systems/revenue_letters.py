@@ -295,7 +295,7 @@ def register(app, ctx: Ctx) -> None:
                                 ". The letter gives the payer's words without the code.", (resp or {}).get("id") or b["id"],
                                 item="the payer's reason"))
         else:
-            rows.append(measure("BL-7", "does not apply", "No amount owed by the patient is not covered by the payer.", b["id"],
+            rows.append(measure("BL-7", "does not apply", "No line holds an amount the payer does not cover.", b["id"],
                                 item="the payer's reason"))
 
         # the patient's question
