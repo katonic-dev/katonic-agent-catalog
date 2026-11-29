@@ -1,0 +1,570 @@
+{
+  "$comment": "What makes the generic case desk the licensing desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its businesses, residents, premises, applications, inspection reports and licences are invented.",
+  "desk": {
+    "id": "licensing",
+    "name": "Licensing desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "officer who decides",
+    "tagline": "Checks of business licence applications, reviews of building permit applications, follow-ups of inspection reports and the monthly renewal list in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the authority's licensing system",
+      "officer": "the licensing desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "premises",
+      "vulnerableResident"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the application, the report or the renewal list from the authority's licensing system.",
+    "noTextNote": "No account was supplied with this case. Work from the application, the report or the month the case names, read from the authority's licensing system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search by application, report, licence, month, business, premises or kind",
+    "demoNote": "Demo data: the authority, its businesses, residents, premises, applications, reports and licences are invented. Nothing here grants a licence, issues a permit, serves a notice or records a lapse.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the application, the report or the renewal list from the authority's licensing system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Vulnerable resident",
+        "tone": "info",
+        "field": "vulnerableResident"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Licence application": {
+        "agentEnv": "LICENCE_CHECK_AGENT_ID",
+        "instruction": "Check the licence application named in the case below. It has been submitted and is on the authority's licensing desk. Set it against the authority's licence rules LR-1 to LR-9, one row for each rule: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises, each with what the system's measure shows and whether the rule is met. You prepare the check and people decide: the licensing officer decides on the application, and the licensing manager decides where the rules do not cover it. You never grant, refuse or condition a licence and never change the application.\n\nRead the licence application, by the id the case gives, from the authority's licensing system before you write anything. It comes whole in one read, with every rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no fee, no band, no difference and no count of days, and use no clock of your own: every fee, band, floor area and count of days is the system's. The mark of each rule is the system's standing for it, word for word, also where what the applicant says seems to say something else. A row marked disagree gives each figure right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. A paid debt, a debt due on the day of the check and a revocation before the window are shown as the system shows them and do not count.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no licence application with the id in the case, reply only with two sentences: that the licensing system holds no licence application with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write every amount as the system's sentences write it, USD and then the figure with a comma between thousands, for example USD 1,250. Write a floor area in square metres. Write the status in plain words: an application that waits for its check is \"awaiting check\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the application (its id, the business by its id and trading name, the applicant by id and name, the licence kind and the activity, the date submitted as the system writes it, and its status); the system's sentence on the premises, word for word, or, where the registry holds none, where the applicant means to trade, then the floor area the application form gives and the fee paid; each rule that is not met, in disagreement or rules silent, by its id, with the fact or the figure, or that every rule is met; what a person must decide, named in words. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the application is unchanged.\n2. A blank line, then the heading \"Draft licence application check. For the licensing officer. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each rule, LR-1 to LR-9 in order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Rule | What the application shows | Source | Mark |\n# is 1, 2, 3 in order. Rule is the rule's id and its title as the system gives it. What the application shows is the system's sentence for the rule in full, word for word, with its figures, dates and ids. Source is the system's source for the rule. Mark is exactly one of these four, in lower case: met, not met, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the licensing manager, the rules do not cover it\", where any rule is rules silent.\n\"for the licensing officer, the records disagree\", where any rule is disagree.\n\"back to the applicant for documents\", where LR-1 is the only rule not met.\n\"for the licensing officer to decide, a rule not met\", where any other rule is not met.\n\"for the licensing officer to decide, every rule met\", otherwise.",
+        "decisions": [
+          "licence_ready",
+          "to_applicant",
+          "refer_manager",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The application shows",
+          "policy": "Source"
+        }
+      },
+      "Building permit": {
+        "agentEnv": "BUILDING_PERMIT_AGENT_ID",
+        "instruction": "Review the building permit application named in the case below. It has been submitted and is on the authority's licensing desk. Set its drawings against the authority's building rules BR-1 to BR-9, one row for each row the system measures: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each with the figures of the drawings, the margin against the zone's limit the system works out and whether the rule is met. You prepare the review and a person decides: the building control officer decides on the application and weighs each objection. You never issue or refuse a building permit, never judge an objection and never change the application.\n\nRead the building permit application, by the id the case gives, from the authority's licensing system before you write anything. It comes whole in one read, with every rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no coverage, no margin, no parking space, no working day and no date, and use no clock of your own: every percentage, margin, count of spaces and date is the system's. The mark of each row is the system's standing for it, word for word. A figure exactly on its limit meets it. A row marked disagree gives each figure right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. Where the system names an objector with the registry's vulnerability flag, write one more row right after the row on the neighbour notice, marked vulnerable resident, and name the resident in the summary too: never fold the objector into another row and never leave one out. That row is a record of the registry, not a judgement: it changes no mark and no proposal. No sentence judges an objector or an objection.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no building permit application with the id in the case, reply only with two sentences: that the licensing system holds no building permit application with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write every figure exactly as the system gives it, without changing a digit, with its unit: square metres, m, a percentage or points. Write the status in plain words: an application that waits for its review is \"awaiting review\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the application (its id, the applicant by id and name, the work described and its kind, the date submitted as the system writes it, and its status); the system's sentence on the premises, word for word; each row that is not met, in disagreement or rules silent, by its name, with the figure or the fact, or that every rule is met, and the last day of the comment period as the system gives it; one line that names each objector with a vulnerability flag by id and name with the registry's reason, only where there is one; what a person must decide, named in words. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the application is unchanged.\n2. A blank line, then the heading \"Draft building permit review. For the building control officer. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row the system measures, in its order, with the row of its own for each objector with a vulnerability flag, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Rule | What the drawings show | Worked out | Source | Mark |\n# is 1, 2, 3 in order. Rule is the row's name as the system gives it (the rule's id, or the rule's id and its part), then the rule's title as the system gives it, or \"Objector with a vulnerability flag\". What the drawings show gives the figures of the application as received that the rule turns on, each with its unit, and nothing worked out; where the registry holds no premises it starts with the site as the application describes it; for the objector's row, the objection as received with its date and its points. Worked out is the system's sentence for that row in full, word for word. Source is the system's source for the row, or the resident's id. Mark is exactly one of these six, in lower case: met, not met, does not apply, disagree, rules silent, vulnerable resident.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the first that holds. Write nothing after it. A row marked does not apply or vulnerable resident changes nothing here.\n\"for the building control officer, the rules do not cover it\", where any row is rules silent.\n\"for the building control officer, the records disagree\", where any row is disagree.\n\"back to the applicant, the drawings do not meet the rules\", where any row is not met.\n\"for the building control officer to decide, every rule met\", otherwise.",
+        "decisions": [
+          "permit_ready",
+          "to_applicant",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "does not apply",
+          "disagree",
+          "rules silent",
+          "vulnerable resident"
+        ],
+        "rowLabels": {
+          "source": "The drawings show",
+          "policy": "Worked out",
+          "citation": "Source"
+        },
+        "markHints": {
+          "rules silent": "The rule turns on a plot, a zone or a heritage flag the registry does not hold for the site, as the system says. The building control officer decides. Nothing is guessed",
+          "disagree": "The drawings and the application form give figures on different sides of a limit. Both are shown and neither is chosen. The building control officer settles it"
+        }
+      },
+      "Inspection report": {
+        "agentEnv": "INSPECTION_REVIEW_AGENT_ID",
+        "instruction": "Review the inspection report named in the case below. It has been filed and is on the authority's licensing desk. Set out each finding of the report: what the report shows, the standard item and its severity, the earlier findings of the same item at the same premises, and the follow-up the authority's follow-up table gives. You prepare the follow-up and a person decides: the environmental health manager for a food report, and the building control officer for a building report, decides on each follow-up and considers any notice. You never serve or draft a notice, never send a letter, never book a visit and never change the report.\n\nRead the inspection report, by the id the case gives, from the authority's licensing system before you write anything. It comes whole in one read, with each finding worked out. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no days and work out no date, and use no clock of your own: every reading, date, severity, repeat and follow-up is the system's, also where the inspector's note seems to say something else. An earlier finding before the window makes no repeat, and a reading exactly on its limit meets the item. Where the inspector's note and the probe log disagree, give each reading after the record that gives it, choose neither and apply no severity. Where no item of the standard covers a finding, file it under no item and propose no follow-up for it. Never say why a finding happened beyond what the report records.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no inspection report with the id in the case, reply only with two sentences: that the licensing system holds no inspection report with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write every time of day as hours and minutes on the 24-hour clock, for example 14:05. Write every reading exactly as the system gives it, without changing a digit, with its unit.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of follow-ups (the desk counts them from the table): the report (its id, its kind, the business by its id and name, the premises by its id and address, the inspector by id, name and role, the inspection date and the filing date as the system writes them, and the purpose); the system's sentence for the report, word for word; each finding to settle first by its id with why (the records disagree, or no item covers it), or that every finding has a follow-up; what a person must decide: that the environmental health manager, or the building control officer, decides on each follow-up and considers any notice, and the findings to settle first where there are any. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no notice was served and no visit booked.\n2. A blank line, then the heading \"Draft inspection follow-up. For the environmental health manager. Not issued.\" for a food report, or \"Draft inspection follow-up. For the building control officer. Not issued.\" for a building report.\n3. A Markdown table with exactly these six columns and one row for each finding, in the report's order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Finding | What the report shows | Standard item and severity | Earlier findings here | Proposed follow-up |\n# is 1, 2, 3 in order. Finding is the finding's id. What the report shows gives the finding as filed (the inspector's note, any reading, the probe log with its reference, time and reading or the photo record with its reference and what it shows, and that it was put right during the inspection where it was), then the system's sentence for the finding in full. Standard item and severity gives the item's id and the severity as the system gives it, or that the reading meets the item, or that no severity is applied, or only \"-\" where no item covers the finding. Earlier findings here gives each earlier finding of the same item at the premises by its id, with its report's id and date and whether it falls inside or before the window, then the first day of the window and whether this finding is a repeat; or that there is no earlier finding and this is not a repeat. Proposed follow-up is exactly one of these, in lower case: no action; advice letter; re-inspection by and the system's last date; for the environmental health manager to consider a notice; for the building control officer to consider a notice; standard silent; records disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these, for the manager or officer the report is for. Write nothing after it.\n\"for the environmental health manager, a finding to settle first\" or \"for the building control officer, a finding to settle first\", where any follow-up is standard silent or records disagree.\n\"for the environmental health manager, every finding has a follow-up\" or \"for the building control officer, every finding has a follow-up\", otherwise.",
+        "decisions": [
+          "accept_follow_ups",
+          "settle_finding",
+          "send_back"
+        ],
+        "marks": [
+          "no action",
+          "advice letter",
+          "re-inspection by",
+          "standard silent",
+          "records disagree"
+        ],
+        "rowLabels": {
+          "source": "The report shows",
+          "policy": "Item and severity",
+          "citation": "Earlier findings"
+        },
+        "markHints": {
+          "records disagree": "The inspector's note and the probe log give different readings. Both are shown, neither is chosen and no severity is applied. The manager settles it"
+        }
+      },
+      "Renewal list": {
+        "agentEnv": "RENEWAL_CHECK_AGENT_ID",
+        "instruction": "Check the licences due for renewal named in the case below: a month, written as a month and year, or one licence by its id. The list is on the authority's licensing desk. Set out each licence the system gives: the holder and the kind, the expiry date, the last day of the grace period, what the records show, and the one action the renewal rules RN-1 to RN-7 give. You prepare the list and a person decides: the licensing officer decides each action, sends the reminders and records any lapse. You never renew a licence, never record a lapse, never send a reminder, never ask a business for money or conditions, never book an inspection and never change a licence.\n\nFor a month, read the month's renewal list from the authority's licensing system before you write anything; for one licence, read the renewal of that licence. It comes whole in one read. List only the licences the system gives, in its order, each once. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no days and work out no date, and use no clock of your own: every date, count of days, amount and action is the system's. A licence whose grace period ends on the day of the check has not lapsed. Where the holder named on the licence is not the registry's owner, give each account after the record that gives it and choose neither.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no licence with the id in the case, reply only with two sentences: that the licensing system holds no licence with that id, with the id written out, and that nothing was saved. If the case names something that is not a month, or the system says it cannot read the month, reply only with two sentences: that the system reads a month written as a month and year, for example March 2027, and that nothing was saved. If the system gives a month with no licence on its list, reply only with the system's sentence and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. A count of days the system gives is written with the system's figure and is never worked out again. Write every amount as the system's sentences write it, USD and then the figure with a comma between thousands, for example USD 1,250.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of actions (the desk counts them from the table): for a month, the month as the system gives it and the day of the check, then the system's sentence for the list, word for word; for one licence, the licence by its id, the business by id and name, the holder by id and name, the kind and the expiry date; each licence whose records are to be settled first by its id, with the holder and the owner that disagree, and each licence that has lapsed by its id, with the day from which, or that every licence has an action; what a person must decide: that the licensing officer decides each action, sends the reminders and records any lapse, and the record to settle first where there is one. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no licence was renewed and no lapse recorded.\n2. A blank line, then the heading \"Draft renewal list. For the licensing officer. Not issued.\"\n3. A Markdown table with exactly these seven columns and one row for each licence the system gives, in its order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |\n# is 1, 2, 3 in order. Licence is the licence's id. Holder and kind gives the holder named on the licence by id and name, the business by id and name, and the kind of licence. Expires is the expiry date as the system writes it. Last day of grace is the last day of the grace period as the system writes it. What the records show is the system's sentences for that licence in full, word for word; where the system gives a late fee for the licence that is more than zero, add a last sentence that a renewal now bears the late fee, with the system's amount. Mark is the system's action for that licence, exactly one of these eight, in lower case: the licence has lapsed, for the licensing officer; records disagree; ask for the money owed; ask for the outstanding conditions; book an inspection; send a late reminder, in the grace period; send a renewal reminder; renewal in hand.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the licensing officer, a record to settle first\", where any action is records disagree.\n\"for the licensing officer, every licence has an action\", otherwise.",
+        "decisions": [
+          "accept_actions",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "the licence has lapsed, for the licensing officer",
+          "records disagree",
+          "ask for the money owed",
+          "ask for the outstanding conditions",
+          "book an inspection",
+          "send a late reminder, in the grace period",
+          "send a renewal reminder",
+          "renewal in hand"
+        ],
+        "rowLabels": {
+          "source": "Holder and kind",
+          "policy": "Expires",
+          "citation": "Last day of grace"
+        },
+        "markHints": {
+          "records disagree": "The holder named on the licence is not the registry's owner. Both are shown and neither is chosen. The licensing officer settles it"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the licensing desk (the form at the top of the list)",
+      "Sent by the authority's licensing system when an application is submitted, when an inspection report is filed and on the first working day of a month for its renewal list (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: LAP-5151: Juice bar, food business licence. For a renewal list, the month and a few words, for example: March 2027: licences due for renewal"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Licence application",
+          "Building permit",
+          "Inspection report",
+          "Renewal list"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Application, report, licence or month",
+        "required": true,
+        "hint": "The id, for example LAP-5101, BPA-5301 or INR-5401, or for a renewal list the month, for example December 2026, or one licence, for example LIC-5203"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the application was submitted, the report filed, or the months the list covers, for example: Submitted 24 Nov 2026"
+      },
+      {
+        "key": "party",
+        "label": "Business or applicant",
+        "required": false,
+        "hint": "The business or applicant, with its id, for example: Harbourlight Kitchen (BUS-2101)"
+      },
+      {
+        "key": "premises",
+        "label": "Premises or site",
+        "required": false,
+        "hint": "The premises with its id, or the site as the application describes it, for example: 14 Quay Street (PRM-1104)"
+      },
+      {
+        "key": "vulnerableResident",
+        "label": "Vulnerable resident",
+        "required": false,
+        "shownAs": "Vulnerable resident: {value}",
+        "hint": "Each resident named in the case who has the registry's vulnerability flag, with the registry's reason, for example: RES-3131 Ilse Marrow, an objector: a registered disability. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The application as submitted, the report as filed, or the month of the list, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Licence application, Building permit, Inspection report and Renewal list. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the authority's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "vulnerable resident": "Vulnerable resident",
+      "no action": "No action",
+      "advice letter": "Advice letter",
+      "re-inspection by": "Re-inspection",
+      "for the environmental health manager to consider a notice": "Consider a notice",
+      "for the building control officer to consider a notice": "Consider a notice",
+      "standard silent": "Standard silent",
+      "records disagree": "Records disagree",
+      "the licence has lapsed, for the licensing officer": "Lapsed",
+      "ask for the money owed": "Ask for money owed",
+      "ask for the outstanding conditions": "Ask for conditions",
+      "book an inspection": "Book an inspection",
+      "send a late reminder, in the grace period": "Late reminder",
+      "send a renewal reminder": "Renewal reminder",
+      "renewal in hand": "Renewal in hand"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "vulnerable resident": "info",
+      "no action": "plain",
+      "advice letter": "none",
+      "re-inspection by": "warn",
+      "for the environmental health manager to consider a notice": "err",
+      "for the building control officer to consider a notice": "err",
+      "standard silent": "warn",
+      "records disagree": "person",
+      "the licence has lapsed, for the licensing officer": "err",
+      "ask for the money owed": "warn",
+      "ask for the outstanding conditions": "warn",
+      "book an inspection": "warn",
+      "send a late reminder, in the grace period": "warn",
+      "send a renewal reminder": "none",
+      "renewal in hand": "plain"
+    },
+    "markIcons": {
+      "met": "✓",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "vulnerable resident": "•",
+      "no action": "•",
+      "advice letter": "•",
+      "re-inspection by": "!",
+      "for the environmental health manager to consider a notice": "!",
+      "for the building control officer to consider a notice": "!",
+      "standard silent": "?",
+      "records disagree": "≠",
+      "the licence has lapsed, for the licensing officer": "!",
+      "ask for the money owed": "!",
+      "ask for the outstanding conditions": "!",
+      "book an inspection": "!",
+      "send a late reminder, in the grace period": "!",
+      "send a renewal reminder": "•",
+      "renewal in hand": "✓"
+    },
+    "quietMarks": [
+      "met",
+      "does not apply",
+      "no action",
+      "renewal in hand"
+    ],
+    "markHints": {
+      "met": "The rule is kept, by the system's measure. A figure exactly on its limit meets it",
+      "not met": "The rule is not kept, by the system's measure, such as a document out of date, a zone that does not allow the activity or a coverage over the limit",
+      "does not apply": "The rule does not reach this work, as the system says",
+      "disagree": "Two records give different figures for the rule. Both are shown and neither is chosen. The licensing officer settles it",
+      "rules silent": "The rules hold nothing for the licence kind, or the registry holds no premises the rule could be measured on, as the system says. Nothing is guessed",
+      "vulnerable resident": "An objector with the registry's vulnerability flag, named with the registry's reason. It is a record of the registry, not a judgement, and changes no mark and no proposal",
+      "no action": "A reading that meets its item, or a minor finding put right during the inspection that is not a repeat",
+      "advice letter": "A minor finding that is not a repeat. The manager or officer decides whether the letter is sent",
+      "re-inspection by": "A minor repeat, or a major finding that is not a repeat. The last date of the re-inspection is in the row. No visit is booked",
+      "for the environmental health manager to consider a notice": "A major repeat or a critical finding. The environmental health manager considers a notice. None is served",
+      "for the building control officer to consider a notice": "A major repeat or a critical finding. The building control officer considers a notice. None is served",
+      "standard silent": "No item of the inspection standard covers the finding, so the standard gives no severity and no follow-up. A finding to settle",
+      "records disagree": "Two records give different accounts. Both are shown and neither is chosen",
+      "the licence has lapsed, for the licensing officer": "No renewal was received by the end of the grace period. The licensing officer records the lapse. The desk records nothing",
+      "ask for the money owed": "Money owed by the business or its owner is past its due date",
+      "ask for the outstanding conditions": "A condition on the licence is outstanding",
+      "book an inspection": "A food licence has no food inspection in the 12 months before its expiry date. No visit is booked",
+      "send a late reminder, in the grace period": "The licence has expired, no renewal was received, and the grace period has not ended",
+      "send a renewal reminder": "No renewal was received, and the licence has not yet expired",
+      "renewal in hand": "A renewal was received and nothing is outstanding"
+    },
+    "tallyLabels": {
+      "re-inspection by": "re-inspection",
+      "for the environmental health manager to consider a notice": "notice to consider",
+      "for the building control officer to consider a notice": "notice to consider",
+      "the licence has lapsed, for the licensing officer": "lapsed",
+      "ask for the money owed": "money owed",
+      "ask for the outstanding conditions": "conditions outstanding",
+      "book an inspection": "inspection to book",
+      "send a late reminder, in the grace period": "late reminder",
+      "send a renewal reminder": "renewal reminder"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "licence_ready",
+      "label": "Ready to decide",
+      "outcome": "licence_ready",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the check is accepted, as drafted or as you edited it, and that the application is ready for the licensing officer's decision, in your name. It grants, refuses and conditions no licence and changes nothing in the licensing system. The licensing officer decides the licence there.",
+      "proposalPrefix": [
+        "for the licensing officer to decide, every rule met",
+        "for the licensing officer to decide, a rule not met"
+      ]
+    },
+    {
+      "id": "permit_ready",
+      "label": "Ready to decide",
+      "outcome": "permit_ready",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, and that the application is ready for the building control officer's decision, in your name. It issues and refuses no permit, judges no objection and changes nothing in the licensing system. The officer decides the permit there.",
+      "proposalPrefix": [
+        "for the building control officer to decide, every rule met",
+        "for the building control officer, the rules do not cover it"
+      ]
+    },
+    {
+      "id": "to_applicant",
+      "label": "Back to the applicant",
+      "outcome": "with_applicant",
+      "needsNote": true,
+      "noteLabel": "What the applicant must send or settle, one item to a line",
+      "noteHint": "The case waits here until the applicant has answered. This refuses nothing and changes nothing in the licensing system: the desk tells the applicant.",
+      "proposalPrefix": [
+        "back to the applicant for documents",
+        "back to the applicant, the drawings do not meet the rules",
+        "for the licensing officer, the records disagree",
+        "for the building control officer, the records disagree"
+      ]
+    },
+    {
+      "id": "refer_manager",
+      "label": "Refer to the licensing manager",
+      "outcome": "referred_manager",
+      "needsNote": true,
+      "noteLabel": "Why the licensing manager decides (kept in the register)",
+      "noteHint": "Records that the application goes to the licensing manager, as the rules do not cover it. It grants and refuses nothing and changes nothing in the licensing system.",
+      "proposalPrefix": [
+        "for the licensing manager, the rules do not cover it"
+      ]
+    },
+    {
+      "id": "accept_follow_ups",
+      "label": "Accept the follow-ups",
+      "outcome": "follow_ups_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the follow-ups, as drafted or as you edited them, in your name. It serves no notice, sends no letter, books no visit and changes nothing in the licensing system. You act on each follow-up there.",
+      "proposalPrefix": [
+        "for the environmental health manager, every finding has a follow-up",
+        "for the building control officer, every finding has a follow-up"
+      ]
+    },
+    {
+      "id": "settle_finding",
+      "label": "Settle a finding first",
+      "outcome": "finding_to_settle",
+      "needsNote": true,
+      "noteLabel": "The finding to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the finding is settled. The desk books no visit, serves no notice and changes nothing in the licensing system.",
+      "proposalPrefix": [
+        "for the environmental health manager, a finding to settle first",
+        "for the building control officer, a finding to settle first"
+      ]
+    },
+    {
+      "id": "accept_actions",
+      "label": "Accept the actions",
+      "outcome": "actions_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the actions, as drafted or as you edited them, in your name. It renews no licence, records no lapse, sends no reminder and books no inspection. You send the reminders and record any lapse in the licensing system.",
+      "proposalPrefix": [
+        "for the licensing officer, every licence has an action"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no licence and no registry record.",
+      "proposalPrefix": [
+        "for the licensing officer, a record to settle first"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "licence_ready": "Ready to decide",
+    "permit_ready": "Ready to decide",
+    "with_applicant": "With the applicant",
+    "referred_manager": "With the licensing manager",
+    "follow_ups_accepted": "Follow-ups accepted",
+    "finding_to_settle": "A finding to settle",
+    "actions_accepted": "Actions accepted",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "licence_ready",
+    "permit_ready",
+    "referred_manager",
+    "follow_ups_accepted",
+    "actions_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_applicant",
+    "finding_to_settle",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk grants no licence, issues no permit, serves no notice, sends no reminder and records no lapse: the licensing officer, the licensing manager, the building control officer and the environmental health manager do that, in the authority's own systems.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "premises",
+      "vulnerableResident",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Business or applicant",
+      "premises": "Premises or site",
+      "vulnerableResident": "Vulnerable resident"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "licence_ready": "Recorded as ready to decide. The desk granted, refused and conditioned no licence. The licensing officer decides the licence in the licensing system.",
+    "permit_ready": "Recorded as ready to decide. The desk issued and refused no permit and judged no objection. The building control officer decides the permit in the licensing system.",
+    "with_applicant": "When the applicant has sent what was asked, add it here. The agent reads the application again and the draft comes back.",
+    "referred_manager": "Recorded: the application goes to the licensing manager, as the rules do not cover it. The desk granted and refused nothing. The licensing manager decides.",
+    "follow_ups_accepted": "Recorded as accepted. The desk served no notice, sent no letter and booked no visit. The manager or officer acts on each follow-up in the licensing system.",
+    "finding_to_settle": "When the finding is settled, add what was settled here. The agent reads the report again and the follow-up comes back.",
+    "actions_accepted": "Recorded as accepted. The desk renewed no licence, sent no reminder and recorded no lapse. The licensing officer sends the reminders and records any lapse in the licensing system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the list again and the draft comes back."
+  },
+  "decisionLabels": {
+    "licence_ready": "Marked ready for the licensing officer's decision",
+    "permit_ready": "Marked ready for the building control officer's decision",
+    "with_applicant": "Sent back to the applicant",
+    "referred_manager": "Referred to the licensing manager",
+    "follow_ups_accepted": "Accepted the follow-ups",
+    "finding_to_settle": "Asked for a finding to be settled",
+    "actions_accepted": "Accepted the actions",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_applicant": "With the applicant",
+    "finding_to_settle": "A finding to settle",
+    "record_to_settle": "A record to settle"
+  }
+}

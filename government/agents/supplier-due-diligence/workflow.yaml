@@ -1,0 +1,38 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and the
+# procurement system can start it with a call before an award. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Supplier Due Diligence (automation)
+wraps: supplier-due-diligence
+summary: A run checks one supplier for one tender before an award, saves the check as a draft and returns it for the procurement officer at the grants and procurement desk.
+trigger:
+  kind: call                 # a call from the procurement system before an award
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The authority's procurement system, when an award is being prepared, with the supplier and the tender
+  event: before-award        # the authority's arrival that makes that call for the demo: POST /admin/simulate/before-award
+  schedule: null
+  # The call carries the supplier's id as its item id, and its message ends with the message the tests send,
+  # which names the supplier and the tender. The supplier's id fills the first field; the tender's id is in the
+  # message only (see the checks). The arrival names BUS-2108, BUS-2154, BUS-2156, BUS-2155 and BUS-2158 for
+  # TND-9101 and BUS-2159 for TND-9104, in turn, keeps the call as a record of its own (PCL-9401 onward) and adds
+  # or changes no supplier, tender or bid.
+form:
+  - {id: supplier_id, label: Supplier, kind: text, required: true, example: BUS-0000}
+  - {id: tender_id, label: Tender, kind: text, required: true, example: TND-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: supplier-due-diligence
+    tier: reasoning
+    message: "Check supplier {{supplier_id}} for tender {{tender_id}}."
+  # No approval step and no tool step. Nothing in a run excludes or clears a supplier: the procurement officer
+  # and the procurement manager decide, and no operation of the authority does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (BUS-2108, BUS-2154, BUS-2156, BUS-2155 and BUS-2158 for TND-9101, BUS-2159 for TND-9104). A run passes when its result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the due diligence checks saved on a supplier for the tender, and the supplier, its bids and the debarment list are as they were. The draft of BUS-2108 holds the SD-7 row that names STF-417, marked declared interest.
+  - Started once with BUS-2199 for TND-9101, and once with BUS-2108 for TND-9199. Each result is the two sentences of its test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The start by a call. With the workflow's call address given to the authority as a subscription, POST /admin/simulate/before-award on the authority makes one call for the next supplier and tender in turn (BUS-2108 for TND-9101 first). The call's item id is the supplier only; the tender is named in its message. Record how the two fields were filled, when the run started and the run it made. If the tender cannot reach its field from the call, record that, and that the workflow was started by hand only.
+  - Record how the result reached the grants and procurement desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

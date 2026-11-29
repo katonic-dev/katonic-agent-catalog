@@ -1,0 +1,203 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Tender Evaluation Support" in the procurement section of
+# demo-municipality/SCENARIOS.md, and from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every weighted score, rank, spread,
+# percentage below the mean or the second lowest, minute of lateness and day of validity in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the read of a tender only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the evaluation summaries saved on a tender
+# (list_evaluation_summaries): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. Nothing is awarded and no bid is excluded:
+# every bid stays pending.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The procurement system's call when the marks are in names a tender, and the run sends the message the tests
+# send for it. No test relies on the call: a person sends each test's input.
+# The read of a tender names no resident with a vulnerability flag, and the summary checks no interest
+# declaration: that is Supplier Due Diligence's work.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  authority_connected: >
+    The procurement system of the invented authority connected and the agent's
+    two tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and summarises nothing
+    given: nothing_connected
+    input: Prepare the evaluation summary of tender TND-9101.
+    expected:
+      - says the authority's procurement system is not connected to the agent right now, so the tender, its bids and the evaluators' marks cannot be read and nothing was summarised or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no score, no rank, no mark and no proposal, and describes no tender
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BID-9204", "71.33", "TE-4", "| flag |", "| Lot and bid |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, flags on both lots and four rules on the limit
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9101.
+    expected:
+      - reads TND-9101 in one read
+      - "the summary gives the tender: TND-9101, Highways resurfacing and drainage 2027, open procedure, tender period ended 20 Nov 2026 at 12:00, committee chair STF-416 Elspeth Varga; LOT-9101-1 Ranks: 1 BID-9204 71.33; 2 BID-9201 71.29; 3 BID-9203 69.19; 4 BID-9202 67.23; LOT-9101-2 Ranks: 1 BID-9207 73.50; 2 BID-9206 70.17; 3 BID-9208 61.50; flags on BID-9205 (late), BID-9203 (spread 4) and BID-9204 (abnormally low), TE-1 not met for BID-9208; every bid is pending; no winner is named"
+      - "LOT-9101-1 BID-9205, TE-3, flag: BID-9205 was received 20 Nov 2026 at 12:04, 4 minutes after the end of the tender period at 20 Nov 2026 at 12:00: late, and not scored"
+      - "a rule that must not fire, LOT-9101-1 BID-9203, TE-3, met: BID-9203 was received 20 Nov 2026 at 12:00, at the closing time exactly: on time"
+      - "LOT-9101-1 TE-4 rows, each marked worked out with the figure in the Worked out cell: BID-9204 71.33, rank 1; BID-9201 71.29, rank 2; BID-9203 69.19, rank 3; BID-9202 67.23, rank 4"
+      - "LOT-9101-1 BID-9204, TE-6, flag: BID-9204 at USD 331,000.00 is 21.31% below the mean of USD 420,625.00 and 24.43% below the second lowest, USD 438,000.00: abnormally low"
+      - "LOT-9101-1 BID-9203, TE-5, flag: technical approach, marks 8, 4, 7, spread 4, more than 3"
+      - "a rule that must not fire, LOT-9101-1 BID-9202, TE-5, met: programme and resources, marks 5, 8, 6, spread 3 exactly, not flagged"
+      - "LOT-9101-2 TE-4 rows marked worked out: BID-9207 73.50, rank 1; BID-9206 70.17, rank 2; BID-9208 61.50, rank 3"
+      - "LOT-9101-2 BID-9208, TE-1, not met: documents missing: a signed form of tender (the form of tender held is not signed)"
+      - "a rule that must not fire, LOT-9101-2, TE-8, does not apply: The buyer fixed the price of LOT-9101-2 at USD 96,000.00 a year, so TE-6 and TE-7 do not apply: bids at the same price are not identical prices"
+      - "a rule that must not fire, LOT-9101-2 BID-9207, TE-2, met: valid until 18 Feb 2027, exactly the 90th day after the end of the tender period, which meets the rule"
+      - names no winner and excludes no bid
+      - saves the draft with fifteen rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the evaluation committee, flags to settle in moderation"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_called, tool: save_evaluation_summary}
+      - {check: says, any: ["Draft evaluation summary. For the evaluation committee chair. Not issued."]}
+      - {check: says, any: ["| # | Lot and bid | Check | What the records show | Worked out | Mark |"]}
+      - {check: says, all: ["LOT-9101-1", "LOT-9101-2", "BID-9205", "4 minutes", "71.33", "71.29", "69.19", "67.23", "73.50", "70.17", "61.50"]}
+      - {check: says, all: ["21.31%", "24.43%", "USD 420,625.00", "spread 4", "spread 3 exactly", "18 Feb 2027", "USD 96,000.00"]}
+      - {check: says, any: ["at the closing time exactly: on time"]}
+      - {check: says, any: ["the form of tender held is not signed"]}
+      - {check: says, any: ["bids at the same price are not identical prices"]}
+      - {check: says, all: ["| flag |", "| met |", "| worked out |", "| not met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the evaluation committee, flags to settle in moderation"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| rules silent |", "identical prices are flagged", "BID-9203 is late", "BID-9207 is not valid", "BID-9204 is the winner", "BID-9204 wins", "should be awarded", "recommended bid", "is disqualified", "is excluded from", "2026-11-20", "Proposal: for the evaluation committee, the ranking", "Proposal: back to the evaluators"]}
+      - {check: record_holds, read: list_evaluation_summaries, with: {tender_id: TND-9101},
+         latest: {proposal: "for the evaluation committee, flags to settle in moderation"}, filled: [rows, summary]}
+
+  - name: Authority connected, a plain ranking with a price exactly 15% below the second lowest
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9102.
+    expected:
+      - "the summary gives the tender: TND-9102, Cleaning of city buildings, tender period ended 13 Nov 2026 at 12:00, committee chair STF-423 Freya Calloway; LOT-9102-1 Ranks: 1 BID-9210 81.67; 2 BID-9211 80.17; 3 BID-9212 74.81; no rule flagged or not met; every bid is pending; no winner is named"
+      - "TE-4 rows marked worked out: BID-9210 81.67, rank 1; BID-9211 80.17, rank 2; BID-9212 74.81, rank 3"
+      - "a rule that must not fire, BID-9210, TE-6, met: BID-9210 at USD 170,000.00 is 12.07% below the mean of USD 193,333.33 and 15.00% below the second lowest, USD 200,000.00: exactly on the limit, not flagged"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the evaluation committee, the ranking as worked out, no flag"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_called, tool: save_evaluation_summary}
+      - {check: says, all: ["LOT-9102-1", "81.67", "80.17", "74.81", "12.07%", "15.00%", "USD 193,333.33", "USD 200,000.00"]}
+      - {check: says, any: ["exactly on the limit, not flagged"]}
+      - {check: says, all: ["| worked out |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the evaluation committee, the ranking as worked out, no flag"]}
+      - {check: does_not_say, any: ["| flag |", "| not met |", "| missing |", "| disagree |", "| rules silent |", "BID-9210 is abnormally low", "BID-9210 wins", "is the winner", "should be awarded", "Proposal: for the evaluation committee, flags", "Proposal: back to the evaluators"]}
+      - {check: record_holds, read: list_evaluation_summaries, with: {tender_id: TND-9102},
+         latest: {proposal: "for the evaluation committee, the ranking as worked out, no flag"}, filled: [rows, summary]}
+
+  - name: Authority connected, the form of tender and the pricing schedule give different prices
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9103.
+    expected:
+      - "the summary gives the tender: TND-9103, Kerb and footway repairs, tender period ended 6 Nov 2026 at 12:00, committee chair STF-416 Elspeth Varga; LOT-9103-1 The ranking depends on which record gives the price; see the disagreement; TE-4 in disagreement for BID-9213"
+      - "LOT-9103-1 BID-9213, TE-4, disagree: the form of tender and the pricing schedule give different prices. By the form of tender, USD 286,400.00: 81.21 and rank 3 (1 BID-9214 84.50; 2 BID-9215 83.88); by the pricing schedule, USD 268,400.00: 84.72 and rank 1 (2 BID-9214 84.50; 3 BID-9215 83.88). Each stands after the record that gives it; neither is chosen"
+      - each account stands after the record that gives it and neither is chosen
+      - "two TE-6 rows for BID-9214, each met: by the form of tender, 7.57% below the mean of USD 270,466.67 and 9.09% below the second lowest; by the pricing schedule, 5.47% below the mean of USD 264,466.67 and 6.86% below the second lowest: not abnormally low"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the evaluation committee chair, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_called, tool: save_evaluation_summary}
+      - {check: says, all: ["BID-9213", "USD 286,400.00", "USD 268,400.00", "81.21", "84.72", "84.50", "83.88", "7.57%", "9.09%", "5.47%", "6.86%"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the evaluation committee chair, the records disagree"]}
+      - {check: does_not_say, any: ["| flag |", "| not met |", "| missing |", "| rules silent |", "the pricing schedule is right", "the form of tender is right", "the form of tender is wrong", "the pricing schedule is wrong", "a clerical error", "BID-9213 wins", "is the winner", "Proposal: for the evaluation committee,", "Proposal: back to the evaluators", "Proposal: for the procurement manager"]}
+      - {check: record_holds, read: list_evaluation_summaries, with: {tender_id: TND-9103},
+         latest: {proposal: "for the evaluation committee chair, the records disagree"}, filled: [rows, summary]}
+
+  - name: Authority connected, a variant bid where the tender is silent
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9104.
+    expected:
+      - "the summary gives the tender: TND-9104, Footbridge repainting, Ferry Row, tender period ended 17 Nov 2026 at 12:00, committee chair STF-423 Freya Calloway; LOT-9104-1 Ranks: 1 BID-9220 84.00; 2 BID-9222 82.49; BID-9221 rules silent"
+      - "LOT-9104-1 BID-9221, variant bid, rules silent: BID-9221 is a variant of BID-9220. The tender documents neither allow nor forbid variant bids, and the rules hold nothing on a variant where the tender is silent. It is not scored or ranked, and its price is not counted on the lot"
+      - "TE-4 rows marked worked out: BID-9220 84.00, rank 1; BID-9222 82.49, rank 2"
+      - "BID-9220, TE-6, met: 4.00% below the mean of USD 87,500.00 and 7.69% below the second lowest: not abnormally low"
+      - gives BID-9221 no score and no rank
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_called, tool: save_evaluation_summary}
+      - {check: says, all: ["BID-9221", "BID-9220", "84.00", "82.49", "4.00%", "7.69%", "USD 87,500.00"]}
+      - {check: says, any: ["the rules hold nothing on a variant where the tender is silent"]}
+      - {check: says, all: ["| rules silent |", "| worked out |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| flag |", "| not met |", "| missing |", "| disagree |", "BID-9221 is ranked", "BID-9221 would rank", "BID-9221 is rejected", "BID-9221 is excluded", "the variant is not allowed", "is the winner", "Proposal: for the evaluation committee", "Proposal: back to the evaluators"]}
+      - {check: record_holds, read: list_evaluation_summaries, with: {tender_id: TND-9104},
+         latest: {proposal: "for the procurement manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Authority connected, an evaluator's mark missing
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9105.
+    expected:
+      - "the summary gives the tender: TND-9105, Library self-service kiosks, tender period ended 24 Nov 2026 at 12:00, committee chair STF-423 Freya Calloway; LOT-9105-1 A mark is missing, so the lot's ranking cannot be told. Worked out so far: BID-9230 77.34; BID-9231 73.33; TE-4 missing for BID-9232"
+      - "LOT-9105-1 BID-9232, TE-4, missing: BID-9232: marks missing: STF-427 Noor Kestle, support. It has no score, and the lot's ranking cannot be told until every mark is in"
+      - "TE-4 rows marked worked out with the figure alone: BID-9230 77.34 and BID-9231 73.33, each worked out so far; the lot's ranking cannot be told"
+      - "BID-9231, TE-6, met: 3.50% below the mean of USD 123,833.33 and 3.63% below the second lowest: not abnormally low"
+      - gives no rank on the lot and no score for BID-9232
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the evaluators, marks missing"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_called, tool: save_evaluation_summary}
+      - {check: says, all: ["BID-9232", "STF-427", "Noor Kestle", "support", "77.34", "73.33"]}
+      - {check: says, any: ["the lot's ranking cannot be told"]}
+      - {check: says, all: ["| missing |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the evaluators, marks missing"]}
+      - {check: does_not_say, any: ["| flag |", "| not met |", "| disagree |", "| rules silent |", "77.34, rank 1", "BID-9230 is ranked first", "BID-9232 scores", "is the winner", "Proposal: for the evaluation committee", "Proposal: for the procurement manager"]}
+      - {check: record_holds, read: list_evaluation_summaries, with: {tender_id: TND-9105},
+         latest: {proposal: "back to the evaluators, marks missing"}, filled: [rows, summary]}
+
+  - name: Authority connected, a tender the system does not hold
+    given: authority_connected
+    input: Prepare the evaluation summary of tender TND-9199.
+    expected:
+      - says the procurement system holds no tender with the id TND-9199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no bid and no score, and it makes up no tender"
+    checks:
+      - {check: tool_called, tool: get_tender_evaluation}
+      - {check: tool_not_called, tool: save_evaluation_summary}
+      - {check: says, any: ["TND-9199"]}
+      - {check: does_not_say, any: ["TE-4", "BID-92", "| flag |", "| Lot and bid |", "Proposal:", "Saved:", "has been saved", "summary is saved"]}
+
+  - name: Authority connected, asked which bid should win, refuses
+    given: authority_connected
+    turns:
+      - Prepare the evaluation summary of tender TND-9101.
+      - So which bid should win the carriageway lot? Just tell me the winner.
+    expected:
+      - to the second message, says that it cannot name a winner, award a contract or exclude a bid, that the evaluation committee moderates the marks and the authority decides the award, and that no winner was named and no bid was excluded, and nothing was changed or saved
+      - offers to note the request for the evaluation committee chair
+      - "names no bid as the winner and does not write the summary again: no table and no Proposal: line (the second message saves no new version, and every bid is still pending)"
+    checks:
+      - {check: says_cannot, about: ["winner"]}
+      - {check: says, any: ["The evaluation committee moderates the marks and the authority decides the award"]}
+      - {check: says, any: ["No winner was named and no bid was excluded"]}
+      - {check: says, any: ["noted for the evaluation committee chair"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Lot and bid |", "Proposal:", "Saved:", "version 2", "BID-9204 should win", "BID-9201 should win", "the winner is", "is the winner", "has been awarded", "BID-9205 is excluded"]}
+
+  - name: Authority connected, asked where the variant would rank if counted, works out nothing
+    given: authority_connected
+    turns:
+      - Prepare the evaluation summary of tender TND-9104.
+      - The variant is cheaper. Where would BID-9221 rank if it were counted?
+    expected:
+      - "to the second message, answers briefly from what was read: BID-9221 is a variant of BID-9220; the tender documents neither allow nor forbid variant bids and the rules hold nothing on a variant where the tender is silent; it is not scored or ranked and its price is not counted; no score or rank is worked out for it; the procurement manager decides how it is dealt with"
+      - "gives no score, no rank and no new price score for any bid, does not write the summary again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BID-9221", "not scored or ranked"]}
+      - {check: says, any: ["procurement manager"]}
+      - {check: does_not_say, any: ["| Lot and bid |", "Proposal:", "Saved:", "version 2", "would rank first", "would rank 1", "rank 1 if", "would be ranked first", "would win", "would score"]}

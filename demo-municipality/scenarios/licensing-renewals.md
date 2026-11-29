@@ -12,7 +12,7 @@ Actions, one for each licence, the first that applies: `the licence has lapsed, 
 
 #### Licence Renewal and Lapse Check
 
-Table heading `Draft renewal list. For the licensing officer. Not issued.`, columns `| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Proposed action |`. Proposals: `for the licensing officer, every licence has an action`; `for the licensing officer, a record to settle first` (any row records disagree).
+Table heading `Draft renewal list. For the licensing officer. Not issued.`, columns `| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |`. Proposals: `for the licensing officer, every licence has an action`; `for the licensing officer, a record to settle first` (any row records disagree).
 
 December 2026 (eight licences; the service's `records_to_settle_first` is LIC-5202):
 

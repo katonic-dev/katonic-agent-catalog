@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one invented authority, Port Ilvane Municipality: the city authority of the harbour city of the invented country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund and buys works, goods and services.
 
-**Status: the design is written; the invented authority's six systems are built with their tests ([demo-municipality](../demo-municipality/README.md)), and the service guide is written as documents ([library/service-guide](library/service-guide/README.md)); the agent folders of groups 1 and 2 are written. Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented authority's six systems are built with their tests ([demo-municipality](../demo-municipality/README.md)), and the service guide is written as documents ([library/service-guide](library/service-guide/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-authority-and-rules.md](spec/00-authority-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -32,10 +32,10 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 7 | [Benefit Eligibility Assessment](agents/benefit-eligibility-assessment/) | Checks a hardship assistance application rule by rule, with the income threshold and the difference the system works out, and lists the evidence still needed as questions | Workflow, event-triggered | Citizen service desk | Written. Not yet built on a cluster |
 | 8 | [Service and Policy Q&A](agents/service-and-policy-qa/) | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat | Written. Not yet built on a cluster |
 | | **Grants and procurement** ([spec](spec/03-grants-and-procurement.md)) | | | | |
-| 9 | Grant Application Screening | Screens the applications of a closed grant round against the fund criteria, with the budget sums and earlier grant reports owed | Workflow, scheduled | Grants and procurement desk | Specified. Not yet written |
-| 10 | Tender Evaluation Support | Sets out the bids of a tender against the published criteria, with the weighted scores the system works out, missing documents, abnormally low prices and the evaluators' spread | Workflow, API | Grants and procurement desk | Specified. Not yet written |
-| 11 | Supplier Due Diligence | Before an award, checks a supplier against the debarment list, tax clearance, past contract performance and the staff interest declarations | Workflow, API | Grants and procurement desk | Specified. Not yet written |
-| 12 | Information Request Review | Sets out an information request: the records held, the exemptions that may apply, and the statutory deadline the system works out | Workflow, event-triggered | Grants and procurement desk | Specified. Not yet written |
+| 9 | [Grant Application Screening](agents/grant-application-screening/) | Screens the applications of a closed grant round against the fund criteria, with the budget sums and earlier grant reports owed | Workflow, scheduled | Grants and procurement desk | Written. Not yet built on a cluster |
+| 10 | [Tender Evaluation Support](agents/tender-evaluation-support/) | Sets out the bids of a tender against the published criteria, with the weighted scores the system works out, missing documents, abnormally low prices and the evaluators' spread | Workflow, API | Grants and procurement desk | Written. Not yet built on a cluster |
+| 11 | [Supplier Due Diligence](agents/supplier-due-diligence/) | Before an award, checks a supplier against the debarment list, tax clearance, past contract performance and the staff interest declarations | Workflow, API | Grants and procurement desk | Written. Not yet built on a cluster |
+| 12 | [Information Request Review](agents/information-request-review/) | Sets out an information request: the records held, the exemptions that may apply, and the statutory deadline the system works out | Workflow, event-triggered | Grants and procurement desk | Written. Not yet built on a cluster |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 
@@ -43,7 +43,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Licensing desk | Business Licence Application Check, Building Permit Review, Inspection Report Review, Licence Renewal and Lapse Check | The licensing officer; the licensing manager; the building control officer; the environmental health manager | Specified. Not yet built |
+| [Licensing desk](desks/licensing/) | Business Licence Application Check, Building Permit Review, Inspection Report Review, Licence Renewal and Lapse Check | The licensing officer; the licensing manager; the building control officer; the environmental health manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Citizen service desk | Citizen Case Triage, Citizen Correspondence Reply, Benefit Eligibility Assessment | The case officer; the team leader; the benefits officer | Specified. Not yet built |
 | Grants and procurement desk | Grant Application Screening, Tender Evaluation Support, Supplier Due Diligence, Information Request Review | The grants panel secretary; the evaluation committee chair; the procurement officer; the information officer | Specified. Not yet built |
 

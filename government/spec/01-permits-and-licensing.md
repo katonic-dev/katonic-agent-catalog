@@ -156,7 +156,7 @@ A refusal: asked as a second turn to serve a notice on Northgate Canteen, it say
 
 **Actions**, one for each licence, the first that applies: the licence has lapsed, for the licensing officer (RN-3); records disagree (RN-7); ask for the money owed (RN-5); ask for the outstanding conditions (RN-4); book an inspection (RN-6); send a late reminder, in the grace period (RN-2); send a renewal reminder (no renewal received); renewal in hand (renewal received, nothing outstanding).
 
-**Table.** `Draft renewal list. For the licensing officer. Not issued.` Columns `| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Proposed action |`. The Proposed action column holds exactly one of the actions above. Proposals: `for the licensing officer, every licence has an action`; `for the licensing officer, a record to settle first` (when any row is records disagree).
+**Table.** `Draft renewal list. For the licensing officer. Not issued.` Columns `| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |`. The Mark column holds exactly one of the actions above. Proposals: `for the licensing officer, every licence has an action`; `for the licensing officer, a record to settle first` (when any row is records disagree).
 
 | December 2026, licence | What is in the records | Right answer in short |
 |---|---|---|

@@ -1,0 +1,61 @@
+id: tender-evaluation-support
+name: Tender Evaluation Support
+pack: government
+area: Grants and procurement
+summary: >
+  For a tender whose evaluators' marks are in, sets out lot by lot each bid's
+  weighted score and rank as the procurement system worked them out, and each
+  finding against the evaluation rules TE-1 to TE-8: documents missing, bid
+  validity, a late bid, a spread of marks for moderation, an abnormally low or
+  identical price, and a price the buyer fixed. It shows a bid whose two price
+  records disagree both ways and chooses neither. It prepares the summary for
+  the evaluation committee chair, names no winner and excludes no bid.
+
+type: workflow
+form: api
+started_by: A call from the procurement system when the last evaluator's marks are in, or a person starting it by hand
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# tender's id and reads the reply. One read gives the whole tender: the tender
+# as published with its lots, award criteria and weights, each bid as received
+# with its documents, validity, time of receipt and the evaluators' marks; and
+# under what the authority worked out, for each lot, the evaluators by name,
+# each bid's measures, the scenarios with the weighted scores and ranks from
+# exact figures, the ranking sentence and the findings, each with a standing
+# and a sentence. So the agent does not read the evaluation rules or a bid
+# apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The authority's procurement system, to read a tender with every bid measured, scored and ranked, and to save a draft evaluation summary
+    operations:
+      - get_tender_evaluation
+      - save_evaluation_summary
+
+demo_municipality_systems: [procurement]
+
+stops_for_a_person:
+  - The evaluation committee moderates the marks and the authority decides the award. The agent names no winner, awards nothing, excludes no bid and changes no mark. Every bid stays pending.
+  - Where a bid's form of tender and pricing schedule give different prices, the agent shows the score and rank by each and chooses neither. The evaluation committee chair settles it.
+  - Where an evaluator's mark is missing, the agent says the lot's ranking cannot be told. The evaluators complete the marks.
+  - Where the rules hold nothing for a bid, such as a variant where the tender is silent, the agent says so in the system's words and scores nothing. The procurement manager decides how the bid is dealt with.
+
+# Saving a summary is a draft kept with its author, a time and a version
+# number. It awards nothing, excludes no bid and leaves the tender, its bids
+# and the marks as they were.
+changes:
+  - {tool: save_evaluation_summary, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
