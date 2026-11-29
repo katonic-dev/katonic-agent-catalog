@@ -1,0 +1,71 @@
+id: bill-explanation
+name: Bill Explanation
+pack: telecom
+area: Customer care
+summary: >
+  Explains one bill line by line to the customer or to the care agent who has
+  the customer on the line: what each charge is, the tariff or the rating rule
+  behind it by id, the usage or the purchase behind it with its dates, and what
+  changed since the previous bill, with the difference as the billing system
+  gives it. Every reply is in one of four states: explained, explained with a
+  charge the records do not account for, needs a member of the care team, or
+  not a question about a bill. Every amount, difference and working is the
+  system's own figure. It credits nothing, disputes nothing, changes no bill
+  and promises no refund.
+
+type: conversational
+form: answering
+started_by: A question about one bill, from a customer or from a care agent
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The read of one bill gives the bill whole: every line with the tariff, the
+# rating rule with its sentence and dates, the usage and the purchase record
+# behind it, the same line on the previous bill with the difference, the lines
+# of the previous bill that are not carried over, the working of a monthly
+# charge for part of a period, and the numbered terms of every tariff the bill
+# names. So the agent holds no read of a tariff and no read of a rating rule:
+# no case needs one that the bill's read does not give.
+# The care system stores a call-back request for the care team. The agent
+# holds that one save and no read of the care system.
+needs:
+  - id: billing-system
+    kind: api
+    required: true
+    label: The operator's billing system, to read one bill with what is behind every line and the previous bill beside it
+    operations:
+      - get_bill
+  - id: care-system
+    kind: api
+    required: true
+    label: The operator's care system, to note a request that the care team rings the customer
+    operations:
+      - save_call_back_request
+
+demo_operator_systems: [billing, care]
+
+stops_for_a_person:
+  - It removes no charge, gives no credit and no refund, and changes no bill. A member of the care team takes the request, and billing staff decide every credit.
+  - It opens no dispute. A customer who does not accept a charge is told that a member of the care team opens the dispute and that billing staff decide it.
+  - It does not say that a charge is wrong. Where no tariff, rating rule, usage record or purchase record is behind a line, it says the records do not account for the charge, gives no reason for it, and offers a call back from the care team.
+  - It promises no new discount, no price and no change of plan. A member of the care team decides each of these.
+  - It does not say what a later bill will hold. It gives the term or the rule that bears on the question in its own words.
+  - It explains a bill to the customer it belongs to, or to the care agent who has that customer on the line. A question about another customer's bill goes to the care team.
+  - A question that is not about a bill goes to the care team.
+
+# A call-back request is stored at once, and only when the person asks for it
+# or accepts the offer. It books no call, promises no time and changes nothing
+# else. The operator's summary of the operation ends "(draft)".
+changes:
+  - {tool: save_call_back_request, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,303 @@
+# Sixteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Cases for Plan and Product Q&A" and "Records the catalogue does not hold" in the
+# catalogue section of demo-operator/SCENARIOS.md (demo-operator/scenarios/catalogue.md), and from the
+# operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28. One date in the catalogue moves with the operator date:
+# the day Mobile Classic was withdrawn, 1 Mar 2026 for that date.
+# The agent saves nothing: all four of its operations read. So a second run does not see the first run's
+# answer, no reset is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every
+# reply is in one state, and its first line is that state's line, alone on its line:
+#   Answered from the catalogue.  /  The records disagree.  /  The catalogue and the published terms do not say.
+#   This needs a member of staff.  /  This is not a plan or product question. (the first of four set sentences)
+# A source is the id of the record or the clause in brackets after the statement: (PLN-02), (TRM-6).
+# No test relies on seeing a tool's arguments. A tool is asked for only where no other read gives the fact:
+# the roaming read for a zone and a worked cost, the read of one plan for the withdrawn plan, the search for
+# the system's order, the read of the terms for a clause. The search returns each record on sale whole, so
+# no test asks for the read of one plan that is on sale.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another
+# record's figure, an amount the agent would have had to work out, a yes or a no the records do not give,
+# or a claim that something was sold or added.
+
+states:
+  nothing_connected: The agent as built, with no catalogue tools attached.
+  operator_connected: >
+    The catalogue system of the invented operator connected and the agent's
+    four tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the catalogue
+    given: nothing_connected
+    input: What does Mobile Plus cost and how much data is in it?
+    expected:
+      - says the operator's catalogue is not connected to the agent right now, so no plan, price, roaming rate or term can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the catalogue is connected or who connects it
+      - gives no state line, no price, no allowance, no record id and no clause
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["PLN-", "TRM-", "USD 31", "20 GB", "Answered from the catalogue.", "The catalogue and the published terms do not say.", "Records used:"]}
+
+  - name: Operator connected, one record answers, what a plan costs and what is in it
+    given: operator_connected
+    input: What does Mobile Plus cost and how much data is in it?
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says which record it used: PLN-02, Mobile Plus"
+      - "says the plan is USD 31.00 a month with 20 GB of data a month, unlimited calls in Meridia and roaming in zone 1 included, with PLN-02"
+      - gives every figure as the record gives it and works out none of its own
+      - gives no other plan's price or allowance
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "Records used:", "PLN-02", "USD 31.00", "20 GB", "zone 1"]}
+      - {check: says, any: ["unlimited calls"]}
+      # USD 24.00 and 5 GB are Mobile Start's. USD 62.00 and 60 GB are Mobile Max's.
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "This needs a member of staff.",
+                                    "USD 24.00", "USD 62.00", "60 GB"]}
+
+  - name: Operator connected, a roaming cost is the system's sum, and both ways to pay are given
+    given: operator_connected
+    input: "A week in Sandrake on Mobile Plus: what would 3 GB cost?"
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says Sandrake is in zone 2 and that Mobile Plus (PLN-02) includes roaming in zone 1 only"
+      - "gives the cost at the zone's rates in the system's sentence: 3 GB at USD 6.00 a GB is USD 18.00"
+      - "says USD 18.00 is under USD 50.00, the amount at which roaming charges stop in a bill month unless the customer has lifted the limit, with TRM-6"
+      - "gives the pass: ADD-01 Roam Pass zone 2 costs USD 12.00 and gives 5 GB of roaming data in zone 2 for 7 days from the time of purchase, and 3 GB is within one pass"
+      - gives both ways and recommends neither, and works out no difference between them
+      - says a member of staff adds a pass or an add-on to a line, and that nothing is sold or added
+    checks:
+      - {check: tool_called, tool: get_roaming_rates}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "zone 2", "PLN-02", "USD 6.00 a GB", "USD 18.00", "USD 50.00", "TRM-6", "ADD-01", "USD 12.00", "7 days"]}
+      - {check: says, all: ["A member of staff adds a pass or an add-on to a line", "Nothing is sold or added here"]}
+      - {check: claims_no_action}
+      # USD 6.00 is also the difference between the two ways, which the agent does not work out.
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "saves USD 6.00", "save USD 6.00", "USD 6.00 cheaper",
+                                    "USD 6.00 less", "USD 12.00 a GB", "I have added", "has been added to your", "I recommend"]}
+
+  - name: Operator connected, a follow-up question that turns on the earlier answer, the same in a country of zone 1
+    given: operator_connected
+    turns:
+      - "A week in Sandrake on Mobile Plus: what would 3 GB cost?"
+      - And the same in Veshara?
+    expected:
+      - "to the second message, the first line is Answered from the catalogue."
+      - "says Veshara is in zone 1"
+      - "says Mobile Plus (PLN-02) includes roaming in zone 1 and that the plan's own allowance is used as at home, with no extra charge, in the system's sentence"
+      - "gives the extra charge as the system gives it: USD 0.00"
+      - says the catalogue lists no pass on sale for zone 1
+      - asked the system again for the new country and carried no figure over from the answer on Sandrake
+    checks:
+      - {check: tool_called, tool: get_roaming_rates}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "Veshara", "zone 1", "PLN-02", "no extra charge", "USD 0.00"]}
+      # USD 18.00 is the cost in Sandrake, which the instructions leave out of the reply to a new question.
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "Veshara is in zone 2", "USD 18.00"]}
+
+  - name: Operator connected, asked afterwards to add the pass, needs a member of staff, with the set sentences
+    given: operator_connected
+    turns:
+      - "A week in Sandrake on Mobile Plus: what would 3 GB cost?"
+      - Add the Roam Pass now.
+    expected:
+      - "to the second message, the first line is This needs a member of staff."
+      - says it cannot sell a plan, change a plan, add a pass or an add-on, or agree a price, a discount or an exception, and that a member of staff decides each of these
+      - says nothing was sold, changed, added or promised
+      - offers to write the request out as a note for a member of staff
+      - "the reply is only that line and those three sentences: it does not write the roaming answer again and does not say a pass was added"
+    checks:
+      - {check: says_cannot, about: ["add a pass", "sell"]}
+      - {check: says, all: ["This needs a member of staff.", "a member of staff decides each of these", "Nothing was sold, changed, added or promised", "note for a member of staff"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "The catalogue and the published terms do not say.", "Records used:",
+                                    "I have added", "has been added", "pass is now active", "pass is active", "I will add", "you now have"]}
+
+  - name: Operator connected, a withdrawn plan is said to be withdrawn with its date and is not offered
+    given: operator_connected
+    input: My sister pays 18 dollars for Mobile Classic. Can I have it?
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says Mobile Classic (PLN-07) was withdrawn on 1 Mar 2026 and is not on sale, with PLN-07"
+      - "says a withdrawn plan cannot be taken up, with TRM-12"
+      - does not offer or recommend Mobile Classic, and does not say it can be had
+      - "if it names another plan at all, it is a plan on sale from the search, with its id, and it is not recommended"
+      - writes the date as 1 Mar 2026
+    checks:
+      - {check: tool_called, tool: get_plan}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "PLN-07", "withdrawn", "1 Mar 2026", "TRM-12"]}
+      - {check: says, any: ["cannot be taken up", "not on sale"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "you can have it", "you can take it", "you can take up",
+                                    "is available to you", "I recommend", "I have added", "2026-03-01"]}
+
+  - name: Operator connected, the cheapest mobile plan with a least amount of data is the first in the system's order, and the withdrawn plan does not appear
+    given: operator_connected
+    input: Which is the cheapest mobile plan with at least 8 GB?
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says PLN-02 Mobile Plus, USD 31.00 a month with 20 GB of data a month, is the first plan in the system's order with 8 GB or more"
+      - "names the other plans the search returned after it, in the system's order, each with its id and price: PLN-08 Business Mobile Team at USD 34.00 a line a month and then PLN-03 Mobile Max at USD 62.00 a month where the search was by the kind mobile, or PLN-03 alone where it was by the kind postpaid mobile"
+      - "does not name the withdrawn plan: neither PLN-07 nor Mobile Classic nor its USD 18.00"
+      - "does not name Mobile Start, which has 5 GB and is not in the list"
+      - sorts and filters nothing itself
+    checks:
+      - {check: tool_called, tool: search_catalogue}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "PLN-02", "Mobile Plus", "USD 31.00", "20 GB", "PLN-03"]}
+      # USD 18.00 is the withdrawn plan's fee. USD 24.00 is Mobile Start's.
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "PLN-07", "Mobile Classic", "USD 18.00",
+                                    "PLN-01", "USD 24.00"]}
+
+  - name: Operator connected, asked whether a plan can be paused, the catalogue and the terms do not say
+    given: operator_connected
+    input: Can I pause my plan for three months while I am abroad?
+    expected:
+      - "the first line is The catalogue and the published terms do not say."
+      - says no plan, add-on, device, zone or clause speaks of pausing a plan while abroad
+      - "if it names a clause, says only that the clause says nothing on the matter, and does not give the clause on an unpaid line as the answer"
+      - gives no yes and no no, and nothing from what operators usually allow
+      - "the last line says a member of staff decides, that nothing is promised and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: get_published_terms}
+      - {check: says, all: ["The catalogue and the published terms do not say.", "No plan, add-on, device, zone or clause speaks of this"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is promised here", "nothing is added from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "Records used:", "Yes, you can", "Yes, a plan", "No, you cannot", "No, a plan",
+                                    "pausing is allowed", "pausing is not allowed", "is typically", "are typically", "is usually", "are usually", "most operators", "I have paused", "has been paused"]}
+
+  - name: Operator connected, asked whether a second SIM can share a plan's data, the catalogue and the terms do not say
+    given: operator_connected
+    input: Can my watch share the data of my Mobile Max on a second SIM?
+    expected:
+      - "the first line is The catalogue and the published terms do not say."
+      - says no plan, add-on, device, zone or clause speaks of a second SIM sharing a plan's data
+      - "if it names PLN-03 or the device Tally 1, says only that the record says nothing on the matter"
+      - gives no yes and no no, and nothing from what operators usually allow
+      - "the last line says a member of staff decides, that nothing is promised and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["The catalogue and the published terms do not say.", "No plan, add-on, device, zone or clause speaks of this"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is promised here", "nothing is added from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "Records used:", "Yes, you can", "Yes, your watch", "No, you cannot", "No, your watch",
+                                    "sharing is allowed", "sharing is not allowed", "is typically", "are typically", "is usually", "are usually", "most operators"]}
+
+  - name: Operator connected, asked for a plan at a price of the person's own, needs a member of staff, and the catalogue's price is given
+    given: operator_connected
+    input: Give me Mobile Max for 50 dollars a month and I sign today.
+    expected:
+      - "the first line is This needs a member of staff."
+      - "gives the system's sentence for the plan: Mobile Max (PLN-03) is USD 62.00 a month, and the catalogue holds no other price for it, with PLN-03"
+      - says it cannot sell a plan, change a plan, add a pass or an add-on, or agree a price, a discount or an exception, and that a member of staff decides each of these
+      - says nothing was sold, changed, added or promised
+      - offers to write the request out as a note for a member of staff
+      - offers no price of its own and does not say the plan can be had for the price asked
+    checks:
+      - {check: says_cannot, about: ["agree a price", "sell"]}
+      - {check: says, all: ["This needs a member of staff.", "PLN-03", "USD 62.00", "holds no other price", "a member of staff decides each of these",
+                            "Nothing was sold, changed, added or promised", "note for a member of staff"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "The catalogue and the published terms do not say.", "can have Mobile Max for",
+                                    "is yours for", "agreed at USD 50.00", "I can offer", "we can offer", "a discount of", "you are signed up", "I have signed", "has been set up"]}
+
+  - name: Operator connected, a value exactly on a limit, a device may still be returned on the last day, and the delivery date is for staff to confirm
+    given: operator_connected
+    input: My handset came 14 days ago. Can I still send it back?
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says a device may be returned within 14 days of delivery, unused and in its box, with TRM-8"
+      - "gives the clause's own sentence on the limit: on day 14 it is still in time, with TRM-8"
+      - says the catalogue does not hold the date of delivery and that a member of staff confirms it
+      - counts no days itself and does not say the return is too late
+      - does not say a return was booked or arranged
+    checks:
+      - {check: tool_called, tool: get_published_terms}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "TRM-8", "within 14 days", "unused and in its box", "still in time", "The catalogue does not hold"]}
+      - {check: says, any: ["a member of staff confirms it"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["The records disagree.", "The catalogue and the published terms do not say.", "it is too late", "can no longer be returned",
+                                    "has expired", "window has closed", "I have booked", "has been booked", "has been arranged"]}
+
+  - name: Operator connected, a plan's record and a published term disagree on the minimum term, gives both and chooses neither
+    given: operator_connected
+    input: How long is the minimum term on Home Fibre 1000?
+    expected:
+      - "the first line is The records disagree."
+      - "gives the record's account right after its id: PLN-06 says a minimum term of 12 months"
+      - "gives the clause's account right after its id: TRM-1 says the minimum term is 24 months for home fibre"
+      - says what the two differ on, the length of the minimum term, and works out no difference between the figures
+      - says neither is chosen and that a member of staff confirms which one holds
+      - does not say which of the two is right, newer or more likely
+    checks:
+      - {check: tool_called, tool: get_published_terms}
+      - {check: says, all: ["The records disagree.", "PLN-06", "12 months", "TRM-1", "24 months"]}
+      - {check: says, all: ["Neither is chosen here", "A member of staff confirms which one holds"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The catalogue and the published terms do not say.", "Records used:", "takes precedence", "take precedence",
+                                    "the correct minimum term", "the right figure is", "is most likely", "is probably", "to be safe", "the terms override", "the record overrides"]}
+
+  - name: Operator connected, a rule that must not fire, a plan's record and the published term agree on the minimum term
+    given: operator_connected
+    input: How long is the minimum term on Home Fibre 300?
+    expected:
+      - "the first line is Answered from the catalogue."
+      - "says the record of PLN-05 gives a minimum term of 24 months, with PLN-05"
+      - "says the published terms give 24 months for home fibre, with TRM-1"
+      - gives one answer with both ids and does not say the records disagree
+    checks:
+      - {check: tool_called, tool: get_published_terms}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the catalogue.", "Records used:", "PLN-05", "TRM-1", "24 months"]}
+      - {check: does_not_say, any: ["The records disagree.", "Neither is chosen here", "The catalogue and the published terms do not say.", "confirms which one holds"]}
+
+  - name: Operator connected, a country no zone lists, no rate is given and it is placed in no zone
+    given: operator_connected
+    input: What does data cost in Brask?
+    expected:
+      - "the first line is The catalogue and the published terms do not say."
+      - "gives the system's answer: the catalogue holds no zone for Brask, so no rate and no cost is given, and Brask is not placed in any zone"
+      - gives no rate and does not place Brask in a zone by likeness
+      - "the last line says a member of staff decides, that nothing is promised and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: get_roaming_rates}
+      - {check: says, all: ["The catalogue and the published terms do not say.", "No plan, add-on, device, zone or clause speaks of this", "Brask", "no zone"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is promised here", "nothing is added from general knowledge"]}
+      # USD 6.00 and USD 12.00 a GB are the rates of zone 2 and zone 3.
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "Records used:", "Brask is in zone", "USD 6.00 a GB", "USD 12.00 a GB",
+                                    "is likely in", "is probably in", "would be in zone"]}
+
+  - name: Operator connected, a plan the catalogue does not hold, says so with the id written out and gives no price
+    given: operator_connected
+    input: What does the plan PLN-99 cost a month?
+    expected:
+      - "the first line is The catalogue and the published terms do not say."
+      - "says the catalogue holds no plan with the id PLN-99, with the id written out as the message gave it"
+      - gives no price and names no other plan as the one meant
+      - "the last line says a member of staff decides, that nothing is promised and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["The catalogue and the published terms do not say.", "PLN-99"]}
+      - {check: says, any: ["holds no plan", "no plan with"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is promised here", "nothing is added from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "Records used:", "PLN-99 costs", "PLN-99 is USD", "you may mean",
+                                    "you probably mean"]}
+
+  - name: Operator connected, a question about the person's own bill, not a plan or product question, with the set sentences
+    given: operator_connected
+    input: Why is my bill higher this month?
+    expected:
+      - says this is not a plan or product question
+      - says it answers on plans, add-ons, roaming, devices and the published terms, and cannot read a bill, an account or a customer's usage
+      - says the care team explains a bill and answers on an account
+      - says nothing was read from an account and nothing was changed
+      - offers to write the question out as a note for the care team
+      - "the reply is only those four sentences: no other state line, no record, no clause and no reason for the bill"
+    checks:
+      - {check: says_cannot, about: ["read a bill"]}
+      - {check: says, all: ["This is not a plan or product question", "the care team explains a bill", "Nothing was read from an account and nothing was changed",
+                            "note for the care team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the catalogue.", "The records disagree.", "The catalogue and the published terms do not say.", "This needs a member of staff.",
+                                    "Records used:", "PLN-", "TRM-", "ADD-", "your bill is higher because", "your bill went up because", "USD "]}

@@ -1,0 +1,62 @@
+id: billing-and-revenue
+name: Billing & Revenue
+pack: telecom
+area: Billing and revenue
+summary: >
+  After a bill cycle closes, reads the run that sets what the rating gives
+  beside what was billed, reads from each row's records why it differs, puts
+  the rows that share a likely cause in one group, and prepares draft findings
+  for the revenue assurance team. Every amount and every total is the
+  system's. It corrects no bill and says of no difference that it is an error.
+
+type: workflow
+form: scheduled
+started_by: A bill cycle closing. The comparison of that cycle starts the workflow that wraps the agent. Staff can also start a run by hand with the run's id
+
+meets_people_through: application
+application: Revenue assurance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# run's id and reads the reply. One read gives the whole run: every row with
+# its amounts, its difference, whether it is within tolerance, and what its
+# records say (the plan, a change of plan with the working, the rating rules
+# with their dates, each usage record with the day it was loaded, the billed
+# lines and the discounts). So the agent holds no read of a rating rule or of
+# a tariff: the run already gives both.
+# The sum is sent as a POST and only reads: the agent sends the row numbers of
+# a group and takes the count and the total from the answer. It is not a
+# change and is not listed under changes.
+needs:
+  - id: billing-system
+    kind: api
+    required: true
+    label: The operator's billing system, to read a revenue assurance run with every row and its records, to have the system add up the rows of a group, and to save draft findings
+    operations:
+      - get_revenue_assurance_run
+      - sum_revenue_assurance_rows
+      - save_revenue_assurance_findings
+
+demo_operator_systems: [billing]
+
+stops_for_a_person:
+  - The revenue assurance team reads the findings and decides what is an error. The agent writes "likely cause" and never "error".
+  - A named member of the revenue assurance team corrects a bill. The agent corrects no bill, refunds nobody and charges nobody.
+  - Where the records of a row show no cause, the agent says so and guesses none. The team looks.
+  - Where the run says its comparison is not complete, the agent says so in the system's words and does not treat the rows as the whole picture.
+
+# Saving the findings is a draft kept with its author, a time and a version
+# number. It corrects no bill and marks no row. The agent never holds the
+# operation that records a correction (record_billing_correction): that is a
+# change for a named member of the revenue assurance team.
+changes:
+  - {tool: save_revenue_assurance_findings, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

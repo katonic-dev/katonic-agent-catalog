@@ -1,0 +1,64 @@
+id: plan-and-product-qa
+name: Plan and Product Q&A
+pack: telecom
+area: Customer care
+summary: >
+  Answers a question from a customer or a member of staff about plans,
+  add-ons, roaming, devices and the published terms, from the operator's own
+  catalogue, with the id of the record or the clause after every statement.
+  Every reply is in one of five states: answered, the records disagree, the
+  catalogue and the terms do not say, needs a member of staff, or not a plan
+  or product question. Every price and every cost is the catalogue's own
+  figure. It sells nothing, changes no plan, adds no pass and promises no
+  price.
+
+type: conversational
+form: answering
+started_by: A question from a customer or a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An operator keeps its published terms, and often its plans and rates, as
+# documents in a knowledge source. Here the invented operator's catalogue
+# system serves each plan, add-on, device, roaming zone and clause as a
+# numbered record, so that the agent can be tried before any document store is
+# connected. The same texts are kept as documents in telecom/library/catalogue/.
+# The README says how the agent is also to be tried with them, and that this
+# has not been run.
+# The search returns each record on sale whole. The read of one plan is the
+# only read that gives a withdrawn plan. The roaming read finds the zone and
+# does every sum. The read of the terms gives the twelve clauses.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The operator's catalogue, to search what is on sale, to read one plan (also a withdrawn one), to get the roaming zone, rates and worked cost for a country, and to read the published terms
+    operations:
+      - search_catalogue
+      - get_plan
+      - get_roaming_rates
+      - get_published_terms
+
+demo_operator_systems: [catalogue]
+
+stops_for_a_person:
+  - It sells nothing, signs nobody up, changes no plan and adds no pass or add-on. A member of staff does each of these.
+  - A price, a discount, a waived fee or any exception that the catalogue does not hold is a member of staff's to decide. The agent gives the catalogue's price and promises nothing.
+  - Where a plan's record and a published term disagree, the agent gives both with their ids and chooses neither. A member of staff confirms which one holds.
+  - Where the catalogue and the published terms do not say, the agent says so and adds nothing from general knowledge. A member of staff decides.
+  - A fact about the customer that the catalogue does not hold, such as a date of delivery, is confirmed by a member of staff.
+  - A question about a person's own bill, account or usage goes to the care team.
+
+# It saves nothing and changes nothing. All four operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
