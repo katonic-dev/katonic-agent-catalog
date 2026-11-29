@@ -95,7 +95,9 @@ def figures(start: str, pauses: list[dict], on: str) -> dict:
            "paused_now": open_pause is not None}
     if open_pause is not None:
         out.update(breach_date=None, breach_date_written_out=None, breached=False, days_past_breach=0,
-                   breach_sentence=(f"A pause the patient asked for is open since {long_date(open_pause['starts_on'])}: no "
+                   breach_sentence=(("A pause the patient asked for" if open_pause.get("asked_by") == "the patient" else
+                                     f"A pause recorded by {open_pause.get('asked_by') or 'the hospital'}")
+                                    + f" is open since {long_date(open_pause['starts_on'])}: no "
                                     f"breach date while it is open. {counted} days counted, {TARGET_DAYS - counted} remain "
                                     "once the clock runs again."))
         return out

@@ -1,0 +1,65 @@
+id: discharge-readiness-review
+name: Discharge Readiness Review
+pack: healthcare
+area: Patient access and flow
+summary: >
+  For an admission whose expected date of discharge is near, checks the
+  discharge criteria DC-1 to DC-9, one row for each criterion: medically
+  optimised by the consultant responsible, the medicines to take home, the
+  transport, the receiving provider, the follow-up, the safeguarding plan, the
+  equipment, the agreement and the discharge letter. It names a delay only
+  with the record behind it, and a flagged patient in a row of their own. It
+  prepares the review for the ward manager. It discharges no one and books
+  nothing; the consultant decides discharge.
+
+type: workflow
+form: event-triggered
+started_by: An admission's expected date of discharge being set or moved to today or tomorrow, or handed to the desk
+
+meets_people_through: application
+application: Patient access and flow desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# admission's id and reads the reply. One read gives the whole case: the
+# encounter as recorded with the ward, bed, consultant responsible, expected
+# date of discharge, destination, discharge plan and every record behind a
+# criterion; and under what the organisation worked out the patient with any
+# flag, the length of stay, the days to or past the expected date of discharge,
+# the days since medically optimised, the follow-up appointment, each delay
+# record with its source, and one measure for each criterion with a standing
+# and a sentence. So the agent holds no operation of the register or of the
+# access system and does not read the discharge criteria apart.
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read an admission with every discharge criterion measured, and to save a draft review
+    operations:
+      - get_discharge_readiness
+      - save_discharge_readiness
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The consultant decides discharge. The ward team books transport, follow-up and equipment, and the safeguarding lead signs off a safeguarding plan. The agent does none of these.
+  - Where two records behind a criterion disagree, the agent shows both and chooses neither. The ward manager settles it.
+  - Where the criteria hold nothing for the case, such as a destination outside the closed list, the agent says the rules are silent and the ward manager decides how it is dealt with.
+  - A delay is named only where a record gives its reason. Where the expected date of discharge has passed and no record gives a reason, the agent says so and names none.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no mark and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice and does not judge whether a patient is fit to leave.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It discharges no one, books nothing and leaves the expected date of discharge
+# as it was.
+changes:
+  - {tool: save_discharge_readiness, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

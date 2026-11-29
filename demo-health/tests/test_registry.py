@@ -20,15 +20,16 @@ def get(client, path, status=200):
 
 def test_the_register_holds_what_the_area_file_fixes():
     d = build_all(TODAY_D)
-    assert [p for p in d["rg_patients"]] == [f"PAT-{n}" for n in range(1101, 1141)]
-    assert list(d["rg_practitioners"]) == [f"PRC-{n}" for n in range(201, 231)]
+    assert [p for p in d["rg_patients"]] == [f"PAT-{n}" for n in range(1101, 1141)] + [f"PAT-{n}" for n in range(1150, 1170)]
+    assert list(d["rg_practitioners"]) == [f"PRC-{n}" for n in range(201, 231)] + [f"PRC-{n}" for n in range(298, 290, -1)]
     assert list(d["rg_organisations"]) == [f"ORG-{n}" for n in range(501, 521)]
     beds = [x for x in d["rg_locations"].values() if x["kind"] == "bed"]
     assert len(beds) == 130 and {x["ward_id"] for x in beds} == {f"WRD-3{n}" for n in range(1, 7)}
     assert "BED-3618" in d["rg_locations"] and "BED-3619" not in d["rg_locations"]
     assert [x["id"] for x in d["rg_locations"].values() if x["kind"] == "clinic"] == ["CLN-41", "CLN-42", "CLN-43"]
     flagged = {p["id"]: p["flag_kind"] for p in d["rg_patients"].values() if p["flag_kind"]}
-    assert flagged == {"PAT-1105": "safeguarding", "PAT-1114": "vulnerability", "PAT-1122": "safeguarding"}
+    assert flagged == {"PAT-1105": "safeguarding", "PAT-1114": "vulnerability", "PAT-1122": "safeguarding",
+                       "PAT-1153": "vulnerability", "PAT-1159": "vulnerability", "PAT-1167": "vulnerability"}
 
 
 def test_dates_of_birth_ages_and_covers_as_the_cases_need():
@@ -62,9 +63,9 @@ def test_a_record_not_held_is_a_404_that_writes_out_the_id(client):
 
 
 def test_the_lists_and_a_search_that_matches_any_word(client):
-    assert get(client, "/patients")["count"] == 40
+    assert get(client, "/patients")["count"] == 60
     assert [p["id"] for p in get(client, "/patients?q=hester zebra rowe")["items"]] == ["PAT-1101", "PAT-1140"]
-    assert [p["id"] for p in get(client, "/patients?flagged_only=true")["items"]] == ["PAT-1105", "PAT-1114", "PAT-1122"]
+    assert [p["id"] for p in get(client, "/patients?flagged_only=true")["items"]] == ["PAT-1105", "PAT-1114", "PAT-1122", "PAT-1153", "PAT-1159", "PAT-1167"]
     none = get(client, "/patients?q=zebra")
     assert none["count"] == 0 and none["sentence"] == "Looked for: any of the words zebra. The register holds no patient that matches."
     assert [x["id"] for x in get(client, "/practitioners?role=ward manager")["items"]] == [f"PRC-21{n}" for n in range(3, 9)]

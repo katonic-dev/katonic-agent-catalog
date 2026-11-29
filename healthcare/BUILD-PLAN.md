@@ -9,9 +9,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-organisation-and-rules.md)) | 5 files | 5 |
-| Systems of the invented organisation ([`demo-health/`](../demo-health/README.md)) | 0 | 5 |
+| Systems of the invented organisation ([`demo-health/`](../demo-health/README.md)) | 4 (groups 1 and 2) | 5 |
 | Documents written from the data (`healthcare/library/guide/`) | 0 | 1 set |
-| Agent folders written (`healthcare/agents/`) | 0 | 12 |
+| Agent folders written (`healthcare/agents/`) | 4 | 12 |
 | Desks built (`healthcare/desks/`) | 0 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |

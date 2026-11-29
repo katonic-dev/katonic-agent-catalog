@@ -101,9 +101,11 @@ def register(app, ctx: Ctx):
         return st.data
 
     def snap_or_404(snapshot_date: str) -> dict:
-        day = parse_day(snapshot_date)
+        asked = (snapshot_date or "").strip().strip(".-").strip()
+        day = st.settings.health_today.isoformat() if asked.lower() in ("", "today") else parse_day(snapshot_date)
         if day is None:
-            raise HTTPException(422, f"{snapshot_date} is not a date. Write it as 30 Nov 2026 or 2026-11-30. Nothing was saved.")
+            raise HTTPException(422, f"{snapshot_date} is not a date. Write it as 30 Nov 2026 or 2026-11-30, or as today for "
+                                     "the organisation's day. Nothing was saved.")
         s = d().get("ip_capacity_snapshots", {}).get(f"CAP-{day}")
         if s is None:
             raise HTTPException(404, f"No capacity snapshot with id CAP-{day}. The inpatient system holds no snapshot for "
@@ -232,12 +234,16 @@ def register(app, ctx: Ctx):
         return {**received_only({k: v for k, v in snap.items() if k != "wards"}, DRAFTS),
                 "taken_written_out": long_time(snap["taken_at"]), "wards": rows,
                 "added_by_the_organisation": {
+                    "day_read": long_date(snap["date"]),
+                    "day_read_sentence": f"The snapshot read is {snap['id']}, for {long_date(snap['date'])}, taken at "
+                                         f"{snap['taken_at'][11:16]}.",
                     "site_beds": beds, "site_occupied": occupied, "site_open_beds_by_the_bed_board": open_,
                     "site_sentence": f"{occupied} of {beds} beds occupied across the site.",
                     "standing_by_ward": {r["ward_id"]: r["added_by_the_organisation"]["standing"] for r in rows},
                     "proposal_the_rules_give": proposal}}
 
-    day_p = Path(..., description="The day, written as 30 Nov 2026 or 2026-11-30 (CAP-2026-11-30 is read too).")
+    day_p = Path(..., description="The day, written as 30 Nov 2026 or 2026-11-30 (CAP-2026-11-30 is read too), or the word "
+                                  "today for the organisation's day.")
 
     @reg(app, "get", "/escalation-rules", "get_escalation_rules", "Get the escalation rules EL-1 to EL-6",
          "Read the escalation rules EL-1 to EL-6, each with its id, title and words: how open beds, occupancy and beds free by "
@@ -277,8 +283,9 @@ def register(app, ctx: Ctx):
          "(medically optimised by the consultant responsible before the day and still in a bed) with the days delayed and the "
          "reason a record gives or no reason recorded, the encounters not counted as delayed with the reason, and the flags of "
          "delayed patients. Then the site totals and proposal_the_rules_give. An occupancy exactly on a threshold takes the "
-         "higher level; zero beds free by evening is not below zero. A day with no snapshot answers 404 with the id written "
-         "out. Saved summaries are not part of this read: drafts_on_file only counts them.")
+         "higher level; zero beds free by evening is not below zero. The day may be written as today, or left empty, for the "
+         "organisation's day: day_read and day_read_sentence name the day the snapshot is for. A day with no snapshot answers "
+         "404 with the id written out. Saved summaries are not part of this read: drafts_on_file only counts them.")
     def get_capacity_snapshot(snapshot_date: str = day_p):
         return whole(snap_or_404(snapshot_date))
 

@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a referral
+# that is received can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a
+# canvas export, and it has not been built on a cluster yet.
+name: Referral Triage (automation)
+wraps: referral-triage
+summary: A run checks one referral received against the referral criteria RC-1 to RC-9, saves the triage as a draft and returns it for the referral coordinator at the patient access and flow desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: referral            # the organisation's arrival: POST /admin/simulate/referral adds a referral, REF-6170 onward
+  schedule: null
+  # The arrival's message carries the new referral's id as its item id. That id fills the form's field.
+form:
+  - {id: referral_id, label: Referral, kind: text, required: true, example: REF-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: referral-triage
+    tier: reasoning
+    message: "Triage referral {{referral_id}}."
+  # No approval step and no tool step. Nothing in a run grades, accepts or rejects a referral, sets an urgency or
+  # books an appointment: the clinician and the referral coordinator do each, and no operation of the organisation
+  # does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (REF-6101 to REF-6106). A run passes when its result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the triages saved on a referral, and the referral is still received, awaiting triage, with its urgency as the referrer gave it. The draft of REF-6104 holds the RC-9 row that names PAT-1105, marked flag on record.
+  - Started once with REF-6199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/referral on the organisation starts one run for the referral that arrived (REF-6170 and up). Record what started, when, and the run it made.
+  - Referrals arrive from three templates in turn, each received on the organisation date. The first (paediatrics, routine, PAT-1135 from ORG-507) meets every criterion and ends with the proposal for the clinician to grade. The second (dermatology, two week, PAT-1137 from ORG-509) has no booking with 14 days left, so RC-6 is not met and the proposal is a two week booking is due. The third (cardiology, urgent, PAT-1138 from ORG-510) lacks the resting ECG report, so RC-4 is not met and the proposal is back to the referrer. Those are the right answers for those referrals, not faults of the run.
+  - Record how the result reached the patient access and flow desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the row marked flag on record shows as a mark of its own.

@@ -1,0 +1,63 @@
+id: capacity-huddle-summary
+name: Capacity Huddle Summary
+pack: healthcare
+area: Patient access and flow
+summary: >
+  For a day, sets out each ward's beds, beds closed, occupancy and beds free
+  by evening, the day's expected discharges and admissions, the patients
+  medically optimised and still in a bed with the reason the records give, and
+  the escalation level the inpatient system works out, one row for each ward.
+  A flagged delayed patient is named in a row of their own. It prepares the
+  summary for the site manager's morning huddle. It moves no patient, opens no
+  bed and sets no escalation.
+
+type: workflow
+form: scheduled
+started_by: A clock each day at 07:30, for that day, or the site manager
+
+meets_people_through: application
+application: Patient access and flow desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# day and reads the reply. One read gives the whole day: each ward, a quiet ward
+# included, with its beds, the beds closed by the bed board, the occupied beds,
+# the expected discharges and admissions and every closure record of the ward;
+# and under what the organisation worked out the open beds, the occupancy, the
+# beds free by evening, the level and its sentence, the figures by each record
+# where two records of a closure differ, the delayed patients with the days
+# delayed and the reason a record gives, the encounters not counted as delayed,
+# the flags of delayed patients, the site totals and the proposal the rules
+# give. So the agent holds no operation of the register and does not read the
+# escalation rules or the bed closures apart.
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read a day's capacity snapshot with every ward measured, and to save a draft huddle summary
+    operations:
+      - get_capacity_snapshot
+      - save_capacity_huddle_summary
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The site manager decides on beds, moves and escalation. Only the site manager opens or closes a bed, moves a patient or sets an escalation level. The agent does none of these.
+  - Where two records of a bed closure differ, the agent shows the figures by each and chooses neither. The site manager settles which stands.
+  - The children's ward follows the children's service's own plan, which the rules do not hold. The agent marks it rules silent and the site manager decides.
+  - A delayed patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no level and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice and does not judge whether a patient is fit to leave.
+
+# Saving a summary is a draft kept with its author, a time and a version
+# number. It opens and closes no bed, moves no patient and sets no level.
+changes:
+  - {tool: save_capacity_huddle_summary, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

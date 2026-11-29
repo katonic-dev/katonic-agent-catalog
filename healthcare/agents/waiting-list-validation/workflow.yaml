@@ -1,0 +1,36 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each Monday, once for each service with a
+# waiting list, and the waiting list coordinator can start it from Work Room, Automations. It is written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Waiting List Validation (automation)
+wraps: waiting-list-validation
+summary: A run validates one service's waiting list against the waiting list rules WL-1 to WL-8, saves the validation as a draft and returns it for the waiting list coordinator at the patient access and flow desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the waiting list coordinator starts it from Work Room, Automations with the form
+  event: null                # the organisation has no arrival for a waiting list
+  schedule:
+    in_words: "Each Monday at 07:00, once for each service the access system lists as having a waiting list (its list of the services with a waiting list gives them, each in words). Each start carries the service's name as the value of the form's field. On 30 Nov 2026 the list gives orthopaedics (9 open entries) and cardiology (3), and the runs are those two."
+    cron: "0 7 * * 1"        # Monday at 07:00
+form:
+  - {id: service, label: Service, kind: text, required: true, example: gastroenterology}
+steps:
+  - id: work
+    kind: agent
+    agent: waiting-list-validation
+    tier: reasoning
+    message: "Validate the waiting list for the {{service}} service."
+  # No approval step and no tool step. Nothing in a run books an appointment, sends a letter, restarts a clock or
+  # takes a patient off the list: the waiting list coordinator and the clinician do each, and no operation of the
+  # organisation does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each service test of tests.yaml (orthopaedics, cardiology, and neurosurgery and dermatology, which save nothing). A run passes when its result passes that test's checks.
+  - After the orthopaedics and the cardiology runs the organisation holds the draft the result says was saved, read with the operation that lists the validations saved for a service's waiting list, and no entry is changed. The orthopaedics draft holds the row of its own that names PAT-1114, marked flag on record, right after the row of WLE-6305.
+  - The single-entry tests (WLE-6305, WLE-6399) send another message, "Validate waiting list entry" with the id, which the waiting list coordinator types in a chat or the desk sends. The workflow does not build it.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record how the clock starts one run for each service the list of services gives. If the platform's schedule can carry only fixed values and cannot start one run for each listed service, say so and stop for a decision. Two fixed schedules, one for each service, would miss a service that gains its first entry later.
+  - One real start by the clock. Record when it started and the runs it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the patient access and flow desk, or that it did not. The table has seven columns. Record whether the desk shows every cell of every row, and whether the row marked flag on record shows as a mark of its own.

@@ -1,0 +1,66 @@
+id: waiting-list-validation
+name: Waiting List Validation
+pack: healthcare
+area: Patient access and flow
+summary: >
+  For one service's waiting list, or one entry of it, sets out each open
+  entry's clock start, weeks waited and weeks to breach from the access
+  system's figures, with the pauses, the appointments and the last activity
+  that touch the clock, and the one action the waiting list rules give. A
+  flagged patient is named in a row of their own. It prepares the validation
+  for the waiting list coordinator. It books, restarts, pauses and removes
+  nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 07:00, one run for each service with a waiting list, or the waiting list coordinator
+
+meets_people_through: application
+application: Patient access and flow desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# service, or with one entry's id, and reads the reply. One read gives the
+# whole list: every open entry with the patient, the referral and its received
+# date, the clock start held on the entry, each pause, each appointment with
+# its state, the patient's flag, and under what the organisation worked out the
+# days counted, the weeks waited, the weeks to breach, the breach date, the
+# figures by each record where the entry and the referral differ, the figures
+# with and without a pause the patient did not ask for, the figures a restart
+# would give, the last activity and the action the rules give. The read of one
+# entry gives the same row. So the agent holds no operation of the register and
+# does not read the waiting list rules apart. The clock's list of the services
+# with a waiting list belongs to the workflow, not to the agent.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The organisation's access system, to read a service's waiting list or one entry with every waiting list rule worked out, and to save a draft validation
+    operations:
+      - list_waiting_list_validation
+      - get_waiting_list_entry
+      - save_waiting_list_validation
+
+demo_health_systems: [access]
+
+stops_for_a_person:
+  - The waiting list coordinator decides each action. Only the coordinator books an appointment, sends a validation letter or takes a patient off the list, and only the clinician decides on a restart of the clock. The agent does none of these.
+  - Where the clock start held on the entry and the referral's received date differ, the agent shows the figures by each and chooses neither. The waiting list coordinator settles which stands.
+  - Where a pause was recorded by someone other than the patient, the rules are silent; the agent shows the figures with and without the pause and the coordinator decides.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no action and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice and judges no clinical question.
+
+# Saving a validation is a draft kept with its author, a time and a version
+# number. It books no appointment, restarts no clock and takes no patient off
+# the list.
+changes:
+  - {tool: save_waiting_list_validation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

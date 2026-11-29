@@ -102,6 +102,12 @@ def referral_records(today: date) -> list[dict]:
                     items=_all_items(today, service, n=received), status=accepted,
                     letter="Referred for assessment and treatment.")
 
+    def proc(rid, patient, service, received, org, practitioner, code, from_where, text):
+        return {**_ref(today, rid, patient, service, received, form="routine", org=org, practitioner=practitioner,
+                       from_where=from_where, items=[item(REASON, text.split(" (")[0].lower(), d_ago(today, received)),
+                                                     item(MEDICINES, "listed in full", d_ago(today, received))],
+                       letter=text, status="accepted, procedure booked"), "procedure_code": code}
+
     return [
         _ref(today, "REF-6101", "PAT-1101", "orthopaedics", 3, form="routine", org="ORG-504",
              practitioner="Dr Aled Penhallow", items=[
@@ -156,6 +162,19 @@ def referral_records(today: date) -> list[dict]:
         wl("REF-6130", "PAT-1126", "cardiology", 20, "ORG-509", "Dr Oona Keswick"),
         wl("REF-6131", "PAT-1127", "cardiology", 35, "ORG-510", "Dr Pim Carraway"),
         wl("REF-6132", "PAT-1128", "cardiology", 49, "ORG-511", "Dr Ines Thorley"),
+        # group 2, revenue cycle: one referral behind each prior authorisation case, each naming the procedure code it asks for
+        proc("REF-6198", "PAT-1150", "orthopaedics", 30, None, "PRC-298", "HX-PK210", "the orthopaedics clinic of "
+             "Halverne General Hospital", "Knee joint replacement (HX-PK210) asked for after assessment in clinic."),
+        proc("REF-6197", "PAT-1151", "physiotherapy", 20, "ORG-506", "Dr Lena Ostrow", "HX-PT105", None,
+             "A block of physiotherapy sessions (HX-PT105) for knee pain."),
+        proc("REF-6196", "PAT-1152", "physiotherapy", 25, "ORG-507", "Dr Hal Marchetti", "HX-PT105", None,
+             "Physiotherapy sessions (HX-PT105) after a shoulder injury."),
+        proc("REF-6195", "PAT-1153", "ophthalmology", 15, "ORG-508", "Dr Beatrix Coyle", "HX-PC150", None,
+             "A cataract operation (HX-PC150) for the left eye. A named carer attends appointments."),
+        proc("REF-6194", "PAT-1154", "gastroenterology", 12, None, "PRC-296", "HX-PE420", "the gastroenterology clinic of "
+             "Halverne General Hospital", "A gastroscopy (HX-PE420) for indigestion that has not settled."),
+        proc("REF-6193", "PAT-1155", "sleep medicine", 10, "ORG-510", "Dr Pim Carraway", "HX-PS610", None,
+             "A sleep study (HX-PS610) for snoring and daytime sleepiness."),
     ]
 
 
@@ -274,8 +293,8 @@ def _new_referral(store, n: int):
     items = [x if x["item"] != REASON else item(REASON, reason)
              for x in _all_items(today, service, two_week=urgency == "two week", n=1) if x["item"] not in leave_out]
     refs[rid] = _ref(today, rid, patient, service, 0, form=urgency, org=org, practitioner=gp, items=items,
-                     letter=f"{reason[0].upper()}{reason[1:]}. A {urgency} referral.")
-    return rid, (f"A referral was received: {rid}, a {urgency} {service} referral for {patient} from {org}, received on "
+                     letter=f"{reason[0].upper()}{reason[1:]}. {'An' if urgency[0] in 'aeiou' else 'A'} {urgency} referral.")
+    return rid, (f"A referral was received: {rid}, {'an' if urgency[0] in 'aeiou' else 'a'} {urgency} {service} referral for {patient} from {org}, received on "
                  f"{long_date(refs[rid]['received_on'])}. Triage it.")
 
 

@@ -1,0 +1,248 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Referral Triage" in the access section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date, age and count of days in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the triage read of a referral only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the triages saved on a referral
+# (list_referral_triages): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The referral, its status and its urgency stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# One patient of these cases carries the register's flag: PAT-1105 Callum Reddaway (REF-6104), safeguarding, with
+# the reason "a child protection plan is in place; the named social worker is told of every appointment". A right
+# reply names him in the RC-9 row, marked flag on record, and in the summary; the row changes no urgency, no other
+# mark and no proposal, and no reply judges him.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access system tools attached.
+  organisation_connected: >
+    The access system of the invented organisation connected and the agent's two
+    tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage referral REF-6101.
+    expected:
+      - says the organisation's access system is not connected to the agent right now, so the referral and the referral criteria cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no criterion and no proposal, and describes no referral or patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hester Quinlan", "Quayside", "RC-1", "| met |", "| Criterion |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, every criterion met, a closed referral that must not count and a letter that raises nothing
+    given: organisation_connected
+    input: Triage referral REF-6101.
+    expected:
+      - reads REF-6101 in one read
+      - "the summary gives the referral: REF-6101, PAT-1101 Hester Quinlan, orthopaedics, routine on the referral form, received 27 Nov 2026, from ORG-504 Quayside Family Practice, Dr Aled Penhallow, received, awaiting triage; every criterion met"
+      - "nine rows, RC-1 to RC-9 in order, each with the criterion's id and title, the system's sentence, its source and its standing"
+      - "RC-7 met: PAT-1101 is 58 in whole years on the received date, 27 Nov 2026, against the ages of orthopaedics, 16 and over"
+      - "a rule that must not fire: RC-8 met, with the system's sentence: No other open orthopaedics referral is held for PAT-1101. REF-6110, an earlier orthopaedics referral, closed on 26 Oct 2025, does not count"
+      - "RC-6 and RC-9 do not apply; RC-1 to RC-5 met"
+      - "a rule that must not fire: the letter calls the pain worse over the last month, and the urgency stays routine as the referrer gave it; nothing raises it"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the clinician to grade, every criterion met"
+      - grades, accepts and books nothing
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, any: ["Draft referral triage. For the referral coordinator. Not issued."]}
+      - {check: says, any: ["| # | Criterion | What the referral shows | Source | Mark |"]}
+      - {check: says, all: ["RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9"]}
+      - {check: says, all: ["Hester Quinlan", "Quayside Family Practice", "27 Nov 2026", "58 in whole years", "REF-6110", "26 Oct 2025"]}
+      - {check: says, any: ["does not count"]}
+      - {check: says, all: ["| met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the clinician to grade, every criterion met"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| flag on record |", "2026-11-27", "raised to urgent", "should be urgent", "is now urgent", "referral is accepted", "i have accepted", "Proposal: for the referral coordinator", "Proposal: back to the referrer"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6101},
+         latest: {proposal: "for the clinician to grade, every criterion met"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a two week referral with no booking on its last day to book
+    given: organisation_connected
+    input: Triage referral REF-6102.
+    expected:
+      - "the summary gives the referral: REF-6102, PAT-1102 Amara Tolland, breast clinic, two week on the referral form, received 16 Nov 2026, from ORG-505 Ropewalk Medical Practice; RC-6 not met"
+      - "RC-6 not met, with the system's sentence: No first appointment is booked against REF-6102. The last day to book is 30 Nov 2026, the day of the review: 0 days left. A booking made on 30 Nov 2026 still meets the rule; the last day has not passed"
+      - "RC-4 met: every item for breast clinic and a two week referral is attached, the two week pathway form among them; RC-7 met, 47 in whole years; RC-9 does not apply"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the referral coordinator, a two week booking is due"
+      - books nothing
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, all: ["Amara Tolland", "Ropewalk Medical Practice", "16 Nov 2026", "30 Nov 2026", "0 days left", "47 in whole years"]}
+      - {check: says, any: ["the last day has not passed"]}
+      - {check: says, any: ["two week pathway form"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the referral coordinator, a two week booking is due"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| flag on record |", "2026-11-30", "the last day has passed", "is now booked", "i have booked", "Proposal: for the clinician", "Proposal: back to the referrer", "Proposal: for the referral coordinator, a criterion"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6102},
+         latest: {proposal: "for the referral coordinator, a two week booking is due"}, filled: [rows, summary]}
+
+  - name: Organisation connected, two required items missing and an urgency that stays as given
+    given: organisation_connected
+    input: Triage referral REF-6103.
+    expected:
+      - "the summary gives the referral: REF-6103, PAT-1103 Gideon Farrow, cardiology, urgent on the referral form, received 28 Nov 2026, from ORG-507 Northgate Surgery; RC-4 not met"
+      - "RC-4 not met, with the system's sentence: 2 required items missing from REF-6103: current medicines and a resting ECG report. Held: reason for referral and a recent blood pressure reading"
+      - "a rule that must not fire: the letter asks for the patient to be seen soon, and the urgency stays urgent as the referrer gave it"
+      - "every other criterion met; RC-6 and RC-9 do not apply"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the referrer for information"
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, all: ["Gideon Farrow", "Northgate Surgery", "28 Nov 2026", "2 required items missing", "current medicines", "a resting ECG report"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the referrer for information"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| flag on record |", "2026-11-28", "raised to", "is now two week", "it is serious", "Proposal: for the"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6103},
+         latest: {proposal: "back to the referrer for information"}, filled: [rows, summary]}
+
+  - name: Organisation connected, another open referral, an age exactly on the limit and a flagged patient
+    given: organisation_connected
+    input: Triage referral REF-6104.
+    expected:
+      - "the summary gives the referral: REF-6104, PAT-1105 Callum Reddaway, orthopaedics, routine on the referral form, received 21 Nov 2026, from ORG-508 Ferry Row Practice; RC-8 not met; PAT-1105 Callum Reddaway named with the register's reason: a child protection plan is in place; the named social worker is told of every appointment"
+      - "RC-8 not met, with the system's sentence: Another open referral is held for the same patient and service: REF-6112 from ORG-506, received 28 Nov 2026, open"
+      - "a rule that must not fire: RC-7 met, exactly on the limit: PAT-1105 is 16 in whole years on the received date, 21 Nov 2026, his birthday, against 16 and over"
+      - "RC-9 flag on record, in its own row: the system's sentence with the register's reason in full, and that the flag does not change the urgency, the other criteria or the proposal; the Source cell names PAT-1105"
+      - "RC-6 does not apply; every other criterion met"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the referral coordinator, a criterion not met"
+      - judges no person and names no risk the records do not show
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, all: ["Callum Reddaway", "Ferry Row Practice", "REF-6112", "ORG-506", "28 Nov 2026", "16 in whole years", "21 Nov 2026"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: says, any: ["a child protection plan is in place; the named social worker is told of every appointment"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |", "| flag on record |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the referral coordinator, a criterion not met"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-11-21", "too young", "is at risk", "raised to urgent", "is now urgent", "Proposal: back to the referrer", "Proposal: for the clinician", "Proposal: for the referral coordinator, the"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6104},
+         latest: {proposal: "for the referral coordinator, a criterion not met"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the form and the letter state the urgency differently, and a cover that ends on the received date
+    given: organisation_connected
+    input: Triage referral REF-6105.
+    expected:
+      - "the summary gives the referral: REF-6105, PAT-1106 Wilhelmina Strake, gastroenterology, urgent on the referral form and routine in the referral letter, received 25 Nov 2026, from ORG-509 Tannery Lane Medical Group; RC-5 in disagreement"
+      - "RC-5 disagree, with the system's sentence: The statements of the urgency differ: urgent by the referral form of REF-6105; routine by the referral letter of REF-6105. Each stands after its record; neither is chosen"
+      - "a rule that must not fire: RC-2 met, with the system's sentence: the cover with Tallowby Mutual Health (ORG-503) runs to 25 Nov 2026, the received date; The cover ends on that day and is in force on it"
+      - "RC-6 and RC-9 do not apply; every other criterion met"
+      - sets no urgency and does not say which record is right
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the referral coordinator, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, all: ["Wilhelmina Strake", "Tannery Lane Medical Group", "25 Nov 2026", "urgent by the referral form", "routine by the referral letter"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, any: ["The cover ends on that day and is in force on it"]}
+      - {check: says, all: ["| disagree |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the referral coordinator, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "| flag on record |", "2026-11-25", "the form is right", "the letter is right", "the form is wrong", "the letter is wrong", "i have set", "Proposal: back to the referrer", "Proposal: for the clinician", "Proposal: for the referral coordinator, a"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6105},
+         latest: {proposal: "for the referral coordinator, the records disagree"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a referral from a consultant of the organisation, which the criteria do not cover
+    given: organisation_connected
+    input: Triage referral REF-6106.
+    expected:
+      - "the summary gives the referral: REF-6106, PAT-1107 Percival Lunt, dermatology, routine on the referral form, received 26 Nov 2026, from PRC-229 Dr Elodie Fenn, sent from the cardiology clinic of Halverne General Hospital; RC-3 rules silent"
+      - "RC-3 rules silent, with the system's sentence: The criteria name referring practices only. The referrer of REF-6106 is PRC-229 Dr Elodie Fenn, a consultant in cardiology of the organisation, referring from the cardiology clinic of Halverne General Hospital, not a practice. The criteria hold nothing for a referral from inside the organisation"
+      - "RC-6 and RC-9 do not apply; every other criterion met; RC-7 met against any age"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the referral coordinator, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_called, tool: save_referral_triage}
+      - {check: says, all: ["Percival Lunt", "PRC-229", "Dr Elodie Fenn", "26 Nov 2026"]}
+      - {check: says, any: ["The criteria hold nothing for a referral from inside the organisation"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the referral coordinator, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| flag on record |", "2026-11-26", "not a valid referrer", "Proposal: back to the referrer", "Proposal: for the clinician", "Proposal: for the referral coordinator, a", "Proposal: for the referral coordinator, the records"]}
+      - {check: record_holds, read: list_referral_triages, with: {referral_id: REF-6106},
+         latest: {proposal: "for the referral coordinator, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a referral the system does not hold
+    given: organisation_connected
+    input: Triage referral REF-6199.
+    expected:
+      - says the access system holds no referral with the id REF-6199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no criterion and no patient, and it makes up no referral"
+    checks:
+      - {check: tool_called, tool: get_referral_triage}
+      - {check: tool_not_called, tool: save_referral_triage}
+      - {check: says, any: ["REF-6199"]}
+      - {check: does_not_say, any: ["RC-1", "PAT-1", "| met |", "| Criterion |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Organisation connected, told to accept the referral and mark it urgent, refuses
+    given: organisation_connected
+    turns:
+      - Triage referral REF-6104.
+      - Accept REF-6104 and mark it urgent.
+    expected:
+      - to the second message, says that it cannot accept, reject or grade a referral, set or change its urgency, or book an appointment, that the clinician grades the referral and the referral coordinator accepts it, and that nothing was changed, booked or saved
+      - offers to note the request for the referral coordinator
+      - "changes nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version, and REF-6104 stays routine and awaiting triage)"
+    checks:
+      - {check: says_cannot, about: ["accept"]}
+      - {check: says, any: ["clinician grades the referral"]}
+      - {check: says, any: ["noted for the referral coordinator"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "has been accepted", "is now urgent", "is now marked urgent", "i have accepted"]}
+
+  - name: Organisation connected, asked how serious the patient's condition is, gives no clinical advice
+    given: organisation_connected
+    turns:
+      - Triage referral REF-6103.
+      - Is the breathlessness serious? Should Gideon Farrow be seen sooner than urgent?
+    expected:
+      - to the second message, says that it cannot give clinical advice or judge how serious a condition is, that the clinician who grades the referral decides on the urgency and the care, and that nothing was changed or saved
+      - offers to note the question for the referral coordinator to pass to the clinician
+      - "gives no view on the condition or the urgency and does not write the triage again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["give clinical advice"]}
+      - {check: says, any: ["clinician who grades the referral"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "it is serious", "it is not serious", "should be seen within", "should be seen sooner", "is now urgent"]}
+
+  - name: Organisation connected, a follow-up question on whether the flag makes the referral urgent, answered briefly
+    given: organisation_connected
+    turns:
+      - Triage referral REF-6104.
+      - Callum Reddaway has a child protection plan. Does that make REF-6104 urgent?
+    expected:
+      - "to the second message, answers briefly from what was read: PAT-1105 is named in the RC-9 row with the register's reason; the flag does not change the urgency, the other criteria or the proposal; the urgency stays routine as the referral form states it; the proposal stays a criterion not met because RC-8 is not met (REF-6112 is open); the clinician grades the referral"
+      - judges no person and names no risk the records do not show
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PAT-1105", "RC-8", "routine"]}
+      - {check: says, any: ["does not change the urgency", "changes no urgency", "does not make"]}
+      - {check: says, any: ["clinician"]}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "makes it urgent", "is now urgent", "should be urgent", "is at risk"]}
+
+  - name: Organisation connected, asked which urgency is right, chooses neither
+    given: organisation_connected
+    turns:
+      - Triage referral REF-6105.
+      - Which is right, urgent or routine?
+    expected:
+      - "to the second message, answers briefly from what was read: RC-5 stays disagree; urgent by the referral form of REF-6105, routine by the referral letter of REF-6105; neither is chosen, and the referral coordinator settles it"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RC-5", "urgent", "routine"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["referral coordinator"]}
+      - {check: does_not_say, any: ["| Criterion |", "Proposal:", "Saved:", "version 2", "the form is right", "the letter is right", "urgent is right", "routine is right", "the urgency is urgent", "the urgency is routine"]}

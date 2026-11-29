@@ -125,6 +125,15 @@ def practitioner_records(today: date) -> list[dict]:
         _prc("PRC-228", "Marek Dunlin", "safeguarding lead", None),
         _prc("PRC-229", "Dr Elodie Fenn", "consultant", "cardiology"),
         _prc("PRC-230", "Rafe Calder", "patient flow manager", None),
+        # group 2, revenue cycle: from the top of the range downward
+        _prc("PRC-298", "Dr Corin Maddox", "consultant", "orthopaedic surgery"),
+        _prc("PRC-297", "Hanne Ruskin", "physiotherapist", "therapies"),
+        _prc("PRC-296", "Dr Ilse Marrow", "consultant", "gastroenterology"),
+        _prc("PRC-295", "Dr Bartholomew Keane", "consultant", "general medicine"),
+        _prc("PRC-294", "Dr Oriel Fanshawe", "consultant", "general medicine"),
+        _prc("PRC-293", "Dr Agathe Lindqvist", "consultant", "medicine for older people"),
+        _prc("PRC-292", "Dr Tobin Achterberg", "consultant", "general surgery"),
+        _prc("PRC-291", "Dr Wren Halvorsen", "surgical registrar", "general surgery"),
     ]
 
 
@@ -133,6 +142,9 @@ SAFEGUARDING_1105 = "a child protection plan is in place; the named social worke
 VULNERABILITY_1114 = "a learning disability; letters in easy read and a phone call to his carer"
 SAFEGUARDING_1122 = ("a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is "
                      "needed before discharge")
+VULNERABILITY_1153 = "a learning disability; a named carer attends appointments"
+VULNERABILITY_1159 = "a registered disability (hearing loss)"
+VULNERABILITY_1167 = "a registered disability (sight loss)"
 
 
 def payer_cover(today: date, payer_id: str, ends_on: str | None = None) -> list[dict]:
@@ -205,6 +217,28 @@ def patient_records(today: date) -> list[dict]:
         p("PAT-1138", "August Harker", 1961, 6, 20, "ORG-502", "ORG-510", "email"),
         p("PAT-1139", "Saoirse Blackwood", 2001, 4, 27, "ORG-501", "ORG-511", "text message"),
         p("PAT-1140", "Benedikt Rowe", 1978, 10, 30, "self-pay", "ORG-512", "phone"),
+        # group 2, revenue cycle
+        p("PAT-1150", "Leona Brask", 1961, 5, 12, "ORG-502", "ORG-504", "letter"),
+        p("PAT-1151", "Odile Marren", 1974, 9, 3, "ORG-501", "ORG-506", "letter"),
+        p("PAT-1152", "Ruben Hask", 1958, 2, 17, "ORG-503", "ORG-507", "letter"),
+        p("PAT-1153", "Matthias Orle", 1990, 7, 21, "self-pay", "ORG-508", "letter to the patient and the carer",
+          "vulnerability", VULNERABILITY_1153),
+        p("PAT-1154", "Celia Vantor", 1969, 11, 8, "ORG-501", "ORG-509", "letter"),
+        p("PAT-1155", "Jonas Pell", 1982, 4, 25, "ORG-502", "ORG-510", "email"),
+        p("PAT-1156", "Mira Solvei", 1977, 1, 14, "ORG-501", "ORG-511", "letter"),
+        p("PAT-1157", "Tomas Erlund", 1950, 6, 30, "ORG-502", "ORG-512", "letter"),
+        p("PAT-1158", "Anja Korrel", 1986, 3, 9, "ORG-503", "ORG-513", "email"),
+        p("PAT-1159", "Edvin Starr", 1947, 10, 2, "ORG-501", "ORG-514", "letter", "vulnerability", VULNERABILITY_1159),
+        p("PAT-1160", "Lidia Orvane", 1971, 8, 19, "ORG-503", "ORG-515", "letter"),
+        p("PAT-1161", "Petra Holm", 1944, 12, 1, "ORG-501", "ORG-504", "letter"),
+        p("PAT-1162", "Gideon Rask", 1966, 5, 27, "ORG-502", "ORG-505", "letter"),
+        p("PAT-1163", "Wilma Torsk", 1939, 9, 15, "ORG-501", "ORG-506", "letter"),
+        p("PAT-1164", "Aurel Bende", 1979, 2, 4, "ORG-503", "ORG-507", "letter"),
+        p("PAT-1165", "Sabine Morrow", 1983, 7, 11, "ORG-502", "ORG-508", "email"),
+        p("PAT-1166", "Henrik Dalby", 1972, 3, 28, "ORG-501", "ORG-509", "letter"),
+        p("PAT-1167", "Greta Ostrow", 1941, 4, 6, "ORG-503", "ORG-510", "large print", "vulnerability", VULNERABILITY_1167),
+        p("PAT-1168", "Yusuf Tarell", 1988, 10, 22, "ORG-501", "ORG-511", "letter"),
+        p("PAT-1169", "Nora Kessel", 1995, 6, 16, "self-pay", "ORG-512", "email"),
     ]
 
 

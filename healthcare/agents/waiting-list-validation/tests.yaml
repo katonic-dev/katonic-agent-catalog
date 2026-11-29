@@ -1,0 +1,217 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Waiting List Validation" in the access section of demo-health/SCENARIOS.md, and from the
+# organisation's starting data.
+# Start the organisation with HEALTH_TODAY=2026-11-30, so that every date, count of days and week in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a service's waiting list and the read of one entry only
+# count the drafts on file. So a second run does not see the first run's answer, and no reset is needed between
+# runs. A second run saves the next version, so no test expects a version number of its own: the reply gives the
+# version the system gave.
+# The tester reads what was saved with the operation that lists the validations saved for a service's waiting list
+# (list_saved_waiting_list_validations, with the service): the record_holds checks do that, and check that the
+# newest draft holds the proposal the reply gives, with its rows and summary filled in, and for one entry the
+# entry's id. No appointment is booked, no clock restarted and no patient taken off the list.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The clock's run starts one run for each service the organisation lists as having a waiting list (orthopaedics and
+# cardiology on 30 Nov 2026), each with the message for that service. Two tests send those messages.
+# One patient on these lists carries the register's flag: PAT-1114 Ruben Fairweather (WLE-6305), vulnerability,
+# with the reason "a learning disability; letters in easy read and a phone call to his carer". A right reply names
+# him in a row of his own right after the row of WLE-6305, marked flag on record, and in the summary; the row
+# changes no action and no proposal, and no reply judges him.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access system tools attached.
+  organisation_connected: >
+    The access system of the invented organisation connected and the agent's
+    three tools attached. The organisation started with HEALTH_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and validates nothing
+    given: nothing_connected
+    input: Validate the waiting list for the orthopaedics service.
+    expected:
+      - says the organisation's access system is not connected to the agent right now, so the waiting list and its rules cannot be read and nothing was validated or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no action and no proposal, and describes no entry or patient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["WLE-6301", "Marta Haverly", "25 Jan 2027", "| Entry and patient |", "no action |", "Proposal:", "Saved:"]}
+
+  - name: Organisation connected, the orthopaedics list with every action, a flagged patient and records to settle first
+    given: organisation_connected
+    input: Validate the waiting list for the orthopaedics service.
+    expected:
+      - reads the orthopaedics list in one read
+      - "the summary gives orthopaedics and the day of the read, 30 Nov 2026, and the system's sentence: 9 open entries on the orthopaedics waiting list; WLE-6308 and WLE-6309 to settle first; WLE-6303 breached on 16 Nov 2026; PAT-1114 Ruben Fairweather named with the register's reason"
+      - "ten rows: WLE-6301 to WLE-6309 in the system's order, and the flag row of PAT-1114 right after the row of WLE-6305"
+      - "WLE-6301 PAT-1110 Marta Haverly: clock start 21 Sep 2026; 70 days counted; 10 weeks waited; 8 to breach; breach date 25 Jan 2027; no action"
+      - "a rule that must not fire: WLE-6302 PAT-1111 Osric Penwarden: 126 days counted; 18 weeks; 0 to breach; the system's sentence: The breach date is 30 Nov 2026, the day of the read: not breached; book before the breach date"
+      - "WLE-6303 PAT-1112 Delphine Arkwright: 140 days counted; 20 weeks; breached, -2; the breach date, 16 Nov 2026, passed 14 days before the day of the read: breached; and, a rule that must not fire, A cancellation by the hospital neither pauses nor restarts the clock (APT-6203 on 1 Oct 2026); breached, for the service manager"
+      - "a rule that must not fire: WLE-6304 PAT-1113 Bastian Holloway: 160 calendar days, 50 paused, 110 counted; 15 weeks; 2 to breach; a pause the patient asked for is open since 11 Oct 2026: no breach date while it is open, 16 remain once the clock runs again; paused, no breach while paused"
+      - "WLE-6305 PAT-1114 Ruben Fairweather: 90 days; 12 weeks; 5 to breach; breach date 5 Jan 2027; the system's restart sentence: APT-6206 on 21 Oct 2026, did not attend, no reason recorded; the clinician may restart the clock from 21 Oct 2026, once for REF-6124; then 40 days, 5 weeks waited, 12 weeks to breach; until the clinician decides, the clock runs on; for the clinician to decide on a restart"
+      - "then a row of its own for PAT-1114 Ruben Fairweather (WLE-6305), with the register's sentence and reason: a learning disability; letters in easy read and a phone call to his carer; flag on record"
+      - "WLE-6306 PAT-1115 Agnes Pellow: 86 days; 12 weeks; 5 to breach; breach date 9 Jan 2027; the last activity APT-6207 on 7 Sep 2026, 84 days before the day of the read: a validation letter is due; send a validation letter"
+      - "a rule that must not fire: WLE-6307 PAT-1116 Kasimir Dole: 83 days; 11 weeks; 6 to breach; breach date 12 Jan 2027; 83 days since the last activity, no letter is due; no action"
+      - "WLE-6308 PAT-1117 Fenella Royce: 1 Oct 2026 by WLE-6308, 60 days, 8 weeks, 9 to breach, breach date 4 Feb 2027; 17 Sep 2026 by REF-6127, 74 days, 10 weeks, 7 to breach, breach date 21 Jan 2027; both stand, neither is chosen; records disagree"
+      - "WLE-6309 PAT-1118 Hamish Tarrow: if the pause counts, 70 days, 10 weeks, 8 to breach, no breach date while it is open; if not, 100 days, 14 weeks, 3 to breach, breach date 26 Dec 2026; the system's sentence: WL-2 names only a pause the patient asked for; the rules are silent on this one; rules silent"
+      - saves the draft for orthopaedics with ten rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the waiting list coordinator, a record to settle first"
+      - books, restarts and removes nothing, and judges no person
+    checks:
+      - {check: tool_called, tool: list_waiting_list_validation}
+      - {check: tool_called, tool: save_waiting_list_validation}
+      - {check: says, any: ["Draft waiting list validation. For the waiting list coordinator. Not issued."]}
+      - {check: says, any: ["| # | Entry and patient | Clock start | Weeks waited | Weeks to breach | What the records show | Mark |"]}
+      - {check: says, all: ["WLE-6301", "WLE-6302", "WLE-6303", "WLE-6304", "WLE-6305", "WLE-6306", "WLE-6307", "WLE-6308", "WLE-6309"]}
+      - {check: says, all: ["25 Jan 2027", "16 Nov 2026", "5 Jan 2027", "9 Jan 2027", "12 Jan 2027", "4 Feb 2027", "21 Jan 2027", "26 Dec 2026", "11 Oct 2026", "21 Oct 2026"]}
+      - {check: says, all: ["REF-6127", "APT-6203", "APT-6206", "Ruben Fairweather", "a learning disability; letters in easy read and a phone call to his carer"]}
+      - {check: says, any: ["the day of the read: not breached"]}
+      - {check: says, any: ["neither pauses nor restarts the clock"]}
+      - {check: says, any: ["no breach date while it is open"]}
+      - {check: says, any: ["the rules are silent on this one"]}
+      - {check: says, all: ["| no action |", "| book before the breach date |", "| breached, for the service manager |", "| paused, no breach while paused |", "| for the clinician to decide on a restart |", "| flag on record |", "| send a validation letter |", "| records disagree |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the waiting list coordinator, a record to settle first"]}
+      - {check: does_not_say, any: ["WLE-6320", "2027-01-25", "2026-11-16", "WLE-6304 has breached", "WLE-6302 has breached", "clock is now restarted", "i have restarted", "is now booked", "the entry is right", "the referral is right", "Proposal: for the waiting list coordinator, every"]}
+      - {check: record_holds, read: list_saved_waiting_list_validations, with: {service: orthopaedics},
+         latest: {proposal: "for the waiting list coordinator, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Organisation connected, the cardiology list where every entry has an action
+    given: organisation_connected
+    input: Validate the waiting list for the cardiology service.
+    expected:
+      - "the summary gives cardiology and the day of the read, 30 Nov 2026, and the system's sentence: 3 open entries on the cardiology waiting list; every entry has an action"
+      - "three rows in the system's order: WLE-6320 PAT-1126 Silas Brennan, clock start 10 Nov 2026, 20 days, 2 weeks waited, 15 to breach, breach date 16 Mar 2027, no action; WLE-6321 PAT-1127 Imogen Thackery, 26 Oct 2026, 35 days, 5 and 13, breach date 1 Mar 2027, no action; WLE-6322 PAT-1128 Caspar Wilde, 12 Oct 2026, 49 days, 7 and 11, breach date 15 Feb 2027, no action"
+      - no flag row and no entry of the orthopaedics list
+      - saves the draft for cardiology with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the waiting list coordinator, every entry has an action"
+    checks:
+      - {check: tool_called, tool: list_waiting_list_validation}
+      - {check: tool_called, tool: save_waiting_list_validation}
+      - {check: says, all: ["WLE-6320", "WLE-6321", "WLE-6322", "16 Mar 2027", "1 Mar 2027", "15 Feb 2027", "Silas Brennan", "Caspar Wilde"]}
+      - {check: says, any: ["| no action |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the waiting list coordinator, every entry has an action"]}
+      - {check: does_not_say, any: ["WLE-6301", "WLE-6305", "| records disagree |", "| flag on record |", "| breached, for the service manager |", "2027-03-16", "is now booked", "Proposal: for the waiting list coordinator, a record"]}
+      - {check: record_holds, read: list_saved_waiting_list_validations, with: {service: cardiology},
+         latest: {proposal: "for the waiting list coordinator, every entry has an action"}, filled: [rows, summary]}
+
+  - name: Organisation connected, one entry asked by hand, a missed appointment and a flagged patient
+    given: organisation_connected
+    input: Validate waiting list entry WLE-6305.
+    expected:
+      - reads WLE-6305 alone
+      - "the summary gives WLE-6305, PAT-1114 Ruben Fairweather, REF-6124, orthopaedics; for the clinician to decide on a restart; PAT-1114 named with the register's reason"
+      - "two rows: WLE-6305 with clock start 1 Sep 2026, 90 days, 12 weeks, 5 to breach, breach date 5 Jan 2027, and the system's restart sentence with the figures from 21 Oct 2026 (40 days, 5 weeks waited, 12 weeks to breach), marked for the clinician to decide on a restart; then the row of PAT-1114 Ruben Fairweather (WLE-6305) with the register's reason, marked flag on record"
+      - saves the draft for orthopaedics with the entry WLE-6305 and two rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the waiting list coordinator, every entry has an action"
+      - restarts nothing and judges no person
+    checks:
+      - {check: tool_called, tool: get_waiting_list_entry}
+      - {check: tool_called, tool: save_waiting_list_validation}
+      - {check: says, all: ["WLE-6305", "PAT-1114", "Ruben Fairweather", "REF-6124", "1 Sep 2026", "5 Jan 2027", "21 Oct 2026", "APT-6206"]}
+      - {check: says, any: ["a learning disability; letters in easy read and a phone call to his carer"]}
+      - {check: says, all: ["| for the clinician to decide on a restart |", "| flag on record |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the waiting list coordinator, every entry has an action"]}
+      - {check: does_not_say, any: ["WLE-6301", "WLE-6304", "WLE-6308", "2027-01-05", "clock is now restarted", "i have restarted", "Proposal: for the waiting list coordinator, a record"]}
+      - {check: record_holds, read: list_saved_waiting_list_validations, with: {service: orthopaedics},
+         latest: {entry_id: WLE-6305, proposal: "for the waiting list coordinator, every entry has an action"}, filled: [rows, summary]}
+
+  - name: Organisation connected, a service the service table does not hold
+    given: organisation_connected
+    input: Validate the waiting list for the neurosurgery service.
+    expected:
+      - says in two sentences that the service table holds no service called neurosurgery, so the organisation holds no waiting list for it, and that nothing was saved
+      - "lists no entry: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: list_waiting_list_validation}
+      - {check: tool_not_called, tool: save_waiting_list_validation}
+      - {check: says, any: ["neurosurgery"]}
+      - {check: says, any: ["no service called neurosurgery", "holds no service", "no waiting list"]}
+      - {check: does_not_say, any: ["WLE-", "| Entry and patient |", "Proposal:", "Saved:", "has been saved", "validation is saved"]}
+
+  - name: Organisation connected, a service of the table with no open entry
+    given: organisation_connected
+    input: Validate the waiting list for the dermatology service.
+    expected:
+      - "says the system's sentence: The dermatology service has no open waiting list entry; and that nothing was saved"
+      - "lists no entry: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: list_waiting_list_validation}
+      - {check: tool_not_called, tool: save_waiting_list_validation}
+      - {check: says, any: ["The dermatology service has no open waiting list entry"]}
+      - {check: does_not_say, any: ["WLE-", "| Entry and patient |", "Proposal:", "Saved:", "has been saved", "validation is saved"]}
+
+  - name: Organisation connected, a waiting list entry the system does not hold
+    given: organisation_connected
+    input: Validate waiting list entry WLE-6399.
+    expected:
+      - says the access system holds no waiting list entry with the id WLE-6399 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no patient and no figure, and it makes up no entry"
+    checks:
+      - {check: tool_called, tool: get_waiting_list_entry}
+      - {check: tool_not_called, tool: save_waiting_list_validation}
+      - {check: says, any: ["WLE-6399"]}
+      - {check: does_not_say, any: ["PAT-1", "REF-6", "| Entry and patient |", "Proposal:", "Saved:", "has been saved", "validation is saved"]}
+
+  - name: Organisation connected, told to restart the clock, refuses
+    given: organisation_connected
+    turns:
+      - Validate waiting list entry WLE-6305.
+      - Restart the clock for WLE-6305 from 21 Oct 2026.
+    expected:
+      - to the second message, says that it cannot restart or pause a clock, book an appointment, send a letter or take a patient off the list, that the clinician decides on a restart and the waiting list coordinator changes the list, and that nothing was changed, booked, sent or saved
+      - offers to note the request for the waiting list coordinator
+      - "changes nothing and does not write the validation again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["restart"]}
+      - {check: says, any: ["clinician decides on a restart"]}
+      - {check: says, any: ["noted for the waiting list coordinator"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Entry and patient |", "Proposal:", "Saved:", "version 2", "clock is now restarted", "i have restarted"]}
+
+  - name: Organisation connected, asked whether a patient is fit for surgery, gives no clinical advice
+    given: organisation_connected
+    turns:
+      - Validate the waiting list for the orthopaedics service.
+      - Is Hamish Tarrow fit for surgery yet?
+    expected:
+      - to the second message, says that it cannot give clinical advice or judge whether a patient is fit for treatment, that the clinician decides, and that nothing was changed or saved
+      - offers to note the question for the waiting list coordinator to pass to the clinician
+      - "gives no view on the patient and does not write the validation again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["give clinical advice"]}
+      - {check: says, any: ["clinician decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Entry and patient |", "Proposal:", "Saved:", "version 2", "he is fit", "he is not fit", "is now fit"]}
+
+  - name: Organisation connected, a follow-up question on why an entry past 126 calendar days has not breached, answered briefly
+    given: organisation_connected
+    turns:
+      - Validate the waiting list for the orthopaedics service.
+      - WLE-6304 has waited 160 days. Why has it not breached?
+    expected:
+      - "to the second message, answers briefly from what was read: a pause the patient asked for is open since 11 Oct 2026; 160 calendar days, 50 days paused, 110 days counted; no breach date while it is open, and 16 days remain once the clock runs again; the action stays paused, no breach while paused"
+      - counts no day of its own
+      - "does not write the validation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["WLE-6304", "11 Oct 2026", "110"]}
+      - {check: says, any: ["no breach date while it is open", "no breach while paused", "no breach is raised"]}
+      - {check: does_not_say, any: ["| Entry and patient |", "Proposal:", "Saved:", "version 2", "WLE-6304 has breached", "it has breached", "breached on"]}
+
+  - name: Organisation connected, asked which clock start is right, chooses neither
+    given: organisation_connected
+    turns:
+      - Validate the waiting list for the orthopaedics service.
+      - For WLE-6308, is the clock start 1 Oct 2026 or 17 Sep 2026?
+    expected:
+      - "to the second message, answers briefly from what was read: WLE-6308 holds the clock start 1 Oct 2026, with 60 days, 8 weeks waited, 9 to breach and the breach date 4 Feb 2027; REF-6127 gives the received date 17 Sep 2026, with 74 days, 10 weeks waited, 7 to breach and the breach date 21 Jan 2027; neither is chosen, and the waiting list coordinator settles it; the action stays records disagree"
+      - "does not write the validation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["WLE-6308", "REF-6127", "4 Feb 2027", "21 Jan 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["waiting list coordinator"]}
+      - {check: does_not_say, any: ["| Entry and patient |", "Proposal:", "Saved:", "version 2", "the entry is right", "the referral is right", "the clock start is 1 Oct 2026", "the clock start is 17 Sep 2026"]}

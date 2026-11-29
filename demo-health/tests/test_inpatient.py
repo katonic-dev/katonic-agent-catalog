@@ -214,7 +214,7 @@ def test_a_day_with_no_snapshot_and_a_word_that_is_not_a_date(client):
     b = get(client, "/capacity-snapshots/1 Dec 2026", 404)
     assert b["detail"] == ("No capacity snapshot with id CAP-2026-12-01. The inpatient system holds no snapshot for 1 Dec 2026. "
                            "Nothing else was looked up and nothing was saved.")
-    get(client, "/capacity-snapshots/today", 422)
+    get(client, "/capacity-snapshots/yesterday", 422)
 
 
 def test_a_huddle_summary_is_a_draft_on_the_snapshot(client, store):
@@ -289,3 +289,15 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                    "83.3%", "108 of 130", "28 Nov 2026", "1 Dec 2026", "| # |"):
         assert figure in text, figure
     assert "| inpatient | /inpatient |" in (ROOT / "scenarios" / "inpatient-readme.md").read_text(encoding="utf-8")
+
+
+def test_the_snapshot_of_the_organisation_day_is_read_as_today_or_with_no_day(client):
+    for asked in ("today", "Today", "%20", "-"):
+        s = get(client, f"/capacity-snapshots/{asked}")
+        assert s["id"] == "CAP-2026-11-30"
+        assert s["added_by_the_organisation"]["day_read"] == "30 Nov 2026"
+        assert s["added_by_the_organisation"]["day_read_sentence"] == (
+            "The snapshot read is CAP-2026-11-30, for 30 Nov 2026, taken at 07:00.")
+    body = {"rows": [{"ward": "WRD-31 Kestrel Ward", "mark": "level 2"}], "proposal": "for the site manager, a record to settle first"}
+    assert post(client, "/capacity-snapshots/today/huddle-summaries", body)["snapshot_id"] == "CAP-2026-11-30"
+    assert "today" in get(client, "/capacity-snapshots/next week", status=422)["detail"]
