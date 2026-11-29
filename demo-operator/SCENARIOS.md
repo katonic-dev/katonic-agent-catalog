@@ -472,7 +472,7 @@ What a notice quotes comes from the same read, so that nothing is typed from mem
 
 The customer system holds the people: customers, their accounts, their lines and the contacts each has had with the operator. It has three parts. The first, on this page down to "Things to know", gives the people. The second gives the contact history with transcripts and cases. The third gives the measures behind a subscriber leaving.
 
-No agent of the fraud and security group holds an operation of this first part. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
+No agent of the fraud and security group holds an operation of this first part. Every read of the fraud system returns the account, the customer and the lines it concerns, and its longer lists give them in the fields an agent uses. The whole records are read here, so a person can look one up.
 
 ### What it holds
 

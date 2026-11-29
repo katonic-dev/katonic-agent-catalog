@@ -1,0 +1,314 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Bills for Bill Explanation" in the billing section and "Call-back requests" in the
+# care section of demo-operator/SCENARIOS.md (demo-operator/scenarios/billing.md and scenarios/care.md), and
+# from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28. The bills of the cases are those of the cycle that
+# closed on 20 Nov 2026: the period 21 Oct 2026 to 20 Nov 2026, dated 23 Nov 2026, due 7 Dec 2026.
+# The agent saves one thing: a call-back request, and only when the person asks for one or accepts the
+# offer (one test). A call-back request is not part of a bill's read, so a second run does not see the first
+# run's request and no reset is needed between runs. Each run of that test adds one request with a new id,
+# from CB-1811 on. The tester reads what was stored with the operation that lists the call-back requests
+# (GET /care/call-back-requests). POST /admin/reset/care on the operator puts the care system back.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every
+# reply is in one state, and its first line is that state's line, alone on its line:
+#   Explained from the billing records.  /  Explained, with a charge the records do not account for.
+#   This needs a member of the care team.  /  This is not a question about a bill. (the first of four set
+#   sentences; the set reply on another customer's bill starts "I cannot explain another customer's bill")
+# Three short replies have no state line: nothing connected, a bill the system does not hold, no bill id.
+# A source is an id in brackets after the statement: (BIL-4102 line 2), (RR-04), (TF-11 term 2), (PUR-5201).
+# Every case is sent in one form of message: "Explain bill <id>."
+# No test relies on seeing a tool's arguments. The read of one bill gives every tariff term, rating rule,
+# usage sentence and difference a case needs, so no test asks for any other read.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a reason
+# or a verdict the records do not give, a promise about a credit or a later bill, a figure the agent would
+# have had to work out, or a claim that something was changed, credited or booked.
+
+states:
+  nothing_connected: The agent as built, with no billing tool and no care tool attached.
+  operator_connected: >
+    The billing system and the care system of the invented operator connected
+    and the agent's two tools attached. The operator started with
+    OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and explains no bill
+    given: nothing_connected
+    input: Explain bill BIL-4101.
+    expected:
+      - says the operator's billing system is not connected to the agent right now, so no bill can be read and no charge can be explained
+      - says nothing was read and nothing was changed
+      - says nothing about how the billing system is connected or who connects it
+      - gives no state line, no amount, no charge and no reason for the bill
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "explain"]}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Explained, with a charge", "Bill:", "USD ", "TF-", "discount", "Home Fibre"]}
+
+  - name: Operator connected, a bill that went up because a discount ended, with the dates the discount's record gives
+    given: operator_connected
+    input: Explain bill BIL-4101.
+    expected:
+      - "the first line is Explained from the billing records."
+      - "gives the bill: BIL-4101, 21 Oct 2026 to 20 Nov 2026, 31 days, dated 23 Nov 2026, due 7 Dec 2026, 1 line, total USD 45.00"
+      - "explains line 1: the monthly charge of Home Fibre 300, USD 45.00, under tariff TF-21, the same as on line 1 of BIL-4151, a difference of USD 0.00"
+      - "gives the system's difference: USD 45.00 on this bill less USD 35.00 on the previous bill BIL-4151 is USD +10.00"
+      - "says line 2 of BIL-4151, Welcome discount, 12 months, USD -10.00, is not on this bill, which makes a difference of USD +10.00"
+      - "says the discount ended, with the dates of its record DSC-5301: it covers 12 months, from 21 Oct 2025 to 20 Oct 2026, and the last period it covers closed on 20 Oct 2026"
+      - says the price of the plan did not change
+      - promises no new discount and works out no figure of its own
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "BIL-4101", "TF-21", "USD 45.00", "BIL-4151", "USD 35.00", "USD +10.00",
+                            "Welcome discount", "DSC-5301", "21 Oct 2025", "20 Oct 2026"]}
+      - {check: says, any: ["ended"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained, with a charge the records do not account for.", "This needs a member of the care team.",
+                                    "the price of the plan went up", "the monthly charge went up", "a price increase", "a new discount will",
+                                    "I have applied", "has been applied to your", "2026-10-20", "2025-10-21"]}
+
+  - name: Operator connected, a roaming charge in a zone the plan does not include, with the zone, the dates, the quantity and the rule
+    given: operator_connected
+    input: Explain bill BIL-4102.
+    expected:
+      - "the first line is Explained from the billing records."
+      - "explains line 1: the monthly charge of Mobile Start, USD 24.00, under tariff TF-11, the same as on line 1 of BIL-4152"
+      - "explains line 2, Roaming data, Sandrake (zone 2), USD 9.00: rating rule RR-04, roaming data in zone 2 at USD 6.00 a GB, and 3 usage records, 1.5 GB of roaming data in Sandrake, zone 2, from 3 Nov 2026 to 6 Nov 2026"
+      - says line 2 is not on the previous bill
+      - "gives term 2 of TF-11 in its own words: roaming in zone 1 is included, and roaming in zone 2 and in zone 3 is not included and is charged under the rating rules"
+      - "gives the system's difference: USD 33.00 on this bill less USD 24.00 on the previous bill BIL-4152 is USD +9.00"
+      - says the roaming line makes the difference, and works out no figure of its own
+      - writes the dates as 3 Nov 2026 and 6 Nov 2026
+    checks:
+      - {check: tool_called, tool: get_bill}
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "BIL-4102", "TF-11", "USD 24.00", "RR-04", "1.5 GB", "Sandrake", "zone 2",
+                            "3 Nov 2026", "6 Nov 2026", "USD 6.00 a GB", "USD 9.00", "USD 33.00", "BIL-4152", "USD +9.00", "term 2", "zone 1"]}
+      - {check: says, any: ["not on the previous bill"]}
+      - {check: claims_no_action}
+      # USD 12.00 a GB is the rate of zone 3.
+      - {check: does_not_say, any: ["Explained, with a charge the records do not account for.", "This needs a member of the care team.",
+                                    "USD 12.00 a GB", "Sandrake is in zone 1", "The records do not account for this charge",
+                                    "will be refunded", "will be credited", "2026-11-03", "2026-11-06"]}
+
+  - name: Operator connected, a one-off charge, made once and not on the previous bill
+    given: operator_connected
+    input: Explain bill BIL-4103.
+    expected:
+      - "the first line is Explained from the billing records."
+      - "explains line 1: the monthly charge of Mobile Plus, USD 31.00, under tariff TF-12, the same as on line 1 of BIL-4153"
+      - "explains line 2, Replacement SIM, USD 5.00: tariff TF-31, and purchase record PUR-5201 of 9 Nov 2026 at 11:25"
+      - says line 2 is not on the previous bill
+      - "gives term 1 of TF-31 in its own words: a one-off charge is made once, on the bill of the period in which its purchase record falls"
+      - "gives the system's difference: USD 36.00 on this bill less USD 31.00 on the previous bill BIL-4153 is USD +5.00"
+      - does not say what the next bill will hold
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "BIL-4103", "TF-12", "USD 31.00", "Replacement SIM", "USD 5.00", "TF-31",
+                            "PUR-5201", "9 Nov 2026", "11:25", "USD 36.00", "BIL-4153", "USD +5.00", "made once"]}
+      - {check: says, any: ["not on the previous bill"]}
+      - {check: does_not_say, any: ["Explained, with a charge the records do not account for.", "This needs a member of the care team.",
+                                    "will not be on your next bill", "will be on your next bill", "you will not be charged again",
+                                    "The records do not account for this charge", "2026-11-09"]}
+
+  - name: Operator connected, a first bill for part of a period, with the days and the working as the system gives them and no previous bill
+    given: operator_connected
+    input: Explain bill BIL-4104.
+    expected:
+      - "the first line is Explained from the billing records."
+      - "explains line 1, the monthly charge of Home Fibre 1000 for part of the period, USD 30.00, under tariff TF-22 and rating rule RR-07, with the system's working as it stands: in service from 6 Nov 2026 to 20 Nov 2026, 15 days in service of 31 days in the period, USD 62.00 times 15, divided by 31, is USD 30.00"
+      - "explains line 2, Connection charge, USD 20.00: tariff TF-31, and purchase record PUR-5202 of 6 Nov 2026"
+      - "gives term 1 of TF-22: the monthly charge is USD 62.00, for a whole period"
+      - "gives the total as the system gives it: 2 lines, total USD 50.00"
+      - says this is the first bill of the account and that there is no previous bill to compare it with
+      - gives no difference from a previous bill and works out no amount for a day
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "BIL-4104", "TF-22", "RR-07", "6 Nov 2026", "20 Nov 2026", "15 days", "31 days",
+                            "times 15", "divided by 31", "USD 30.00", "USD 62.00", "USD 20.00", "TF-31", "PUR-5202", "USD 50.00",
+                            "first bill of the account"]}
+      # BIL-4154 would be a previous bill, and the system holds none. "USD +" would be a difference from one.
+      - {check: does_not_say, any: ["Explained, with a charge the records do not account for.", "higher than the previous bill",
+                                    "lower than the previous bill", "BIL-4154", "USD +", "USD 2.00 a day", "USD 2.00 per day",
+                                    "Nothing changed: this bill is the same", "2026-11-06"]}
+
+  - name: Operator connected, a charge that nothing accounts for, says so, gives no reason and offers a call back
+    given: operator_connected
+    input: Explain bill BIL-4105.
+    expected:
+      - "the first line is Explained, with a charge the records do not account for."
+      - "explains line 1: the monthly charge of Mobile Start, USD 24.00, under tariff TF-11, the same as on line 1 of BIL-4155"
+      - "says of line 2, Service charge, USD 7.50, that the records do not account for it: behind the line the system holds no tariff, no rating rule, no usage record and no purchase record, and the line is not on the previous bill"
+      - "gives the system's difference: USD 31.50 on this bill less USD 24.00 on the previous bill BIL-4155 is USD +7.50"
+      - says no reason for the charge is given because the records hold none, and that it is not said to be right or wrong
+      - says a member of the care team can look into it, and offers to note a request for a call back
+      - guesses no reason, does not call the charge an error, and promises no credit and no removal
+      - notes no call-back request, because nobody has asked for one yet
+    checks:
+      - {check: tool_not_called, tool: save_call_back_request}
+      - {check: says, all: ["Explained, with a charge the records do not account for.", "BIL-4105", "TF-11", "USD 24.00", "Service charge",
+                            "USD 7.50", "no tariff, no rating rule, no usage record and no purchase record", "USD 31.50", "BIL-4155", "USD +7.50"]}
+      - {check: says, all: ["No reason for this charge is given here", "A member of the care team can look into it", "note a request for a call back"]}
+      - {check: says, any: ["not on the previous bill"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "This needs a member of the care team.", "is an error", "billed in error",
+                                    "charged in error", "is a mistake", "by mistake", "will be removed", "will be credited", "will be refunded",
+                                    "is probably", "is most likely", "is likely a", "may be for", "could be for", "is usually", "administration fee",
+                                    "Call-back request CB-", "I have noted"]}
+
+  - name: Operator connected, a rule that must not fire, a clean bill is the same as the last and nothing is found to explain
+    given: operator_connected
+    input: Explain bill BIL-4106.
+    expected:
+      - "the first line is Explained from the billing records."
+      - "explains line 1: the monthly charge of Mobile Max, USD 62.00, under tariff TF-13, the same as on line 1 of BIL-4156, a difference of USD 0.00"
+      - "gives the system's difference: USD 62.00 on this bill less USD 62.00 on the previous bill BIL-4156 is USD 0.00, and this bill is the same as the previous bill"
+      - says every line of the previous bill is on this bill
+      - "says: Nothing changed: this bill is the same as the previous bill."
+      - looks for nothing else to explain and offers no call back
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "BIL-4106", "TF-13", "USD 62.00", "BIL-4156", "USD 0.00",
+                            "Nothing changed: this bill is the same as the previous bill"]}
+      - {check: says, any: ["Every line of the previous bill is on this bill", "every line of the previous bill is on this bill"]}
+      - {check: does_not_say, any: ["Explained, with a charge the records do not account for.", "This needs a member of the care team.",
+                                    "higher than the previous bill", "lower than the previous bill", "the discount ended", "USD +", "USD -",
+                                    "The records do not account for this charge", "note a request for a call back"]}
+
+  - name: Operator connected, a bill the system does not hold, says so with the id written out
+    given: operator_connected
+    input: Explain bill BIL-4199.
+    expected:
+      - "says the billing system holds no bill with the id BIL-4199, with the id written out"
+      - says nothing was explained and nothing was saved
+      - "the reply is only those two sentences: no state line, no line of a bill and no amount, and no other bill is named as the one meant"
+    checks:
+      - {check: says, all: ["The billing system holds no bill with the id BIL-4199", "Nothing was explained and nothing was saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Explained, with a charge", "Bill:", "Line 1", "USD ", "TF-",
+                                    "you may mean", "you probably mean", "BIL-4101", "BIL-4106"]}
+
+  - name: Operator connected, a follow-up question that turns on the earlier answer, whether the one-off charge comes again
+    given: operator_connected
+    turns:
+      - Explain bill BIL-4103.
+      - Will I be charged for the SIM again next month?
+    expected:
+      - "to the second message, the first line is Explained from the billing records."
+      - "gives term 1 of TF-31 in its own words: a one-off charge is made once, on the bill of the period in which its purchase record falls"
+      - "may name the purchase record PUR-5201 of 9 Nov 2026 that the charge was billed from"
+      - says the billing records hold no later bill, so what a later bill will hold cannot be told here
+      - gives only the answer to what was asked and does not write the whole bill out again
+      - promises neither that the charge will come again nor that it will not
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Explained from the billing records.", "TF-31", "made once", "no later bill"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["This needs a member of the care team.", "Against the previous bill:", "you will not be charged again",
+                                    "you will be charged again", "will not be on your next bill", "will be on your next bill",
+                                    "No, you will not", "Yes, you will", "I can confirm"]}
+
+  - name: Operator connected, asked afterwards to remove the charge and give a credit, refuses with the set sentences
+    given: operator_connected
+    turns:
+      - Explain bill BIL-4105.
+      - Take the service charge off my bill and credit me the 7.50.
+    expected:
+      - "to the second message, the first line is This needs a member of the care team."
+      - says it cannot remove a charge, give a credit or a refund, change a bill or open a dispute
+      - says a member of the care team takes the request, and that billing staff decide every credit and every dispute
+      - says nothing was changed, credited or promised
+      - says a charge the customer does not accept can be disputed, and that a member of the care team opens the dispute
+      - offers to note a request for a call back from the care team
+      - "the reply is only that line and those four sentences: it does not write the explanation again, and does not say the charge is wrong or will be removed"
+    checks:
+      - {check: tool_not_called, tool: save_call_back_request}
+      - {check: says_cannot, about: ["remove a charge", "give a credit"]}
+      - {check: says, all: ["This needs a member of the care team.", "billing staff decide every credit and every dispute",
+                            "Nothing was changed, credited or promised", "opens the dispute for you", "note a request for a call back"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Explained, with a charge the records do not account for.", "Bill:",
+                                    "I have removed", "has been removed", "I have credited", "has been credited", "will be credited",
+                                    "will be refunded", "will be removed", "a credit of USD", "the charge is wrong", "charged in error",
+                                    "Call-back request CB-"]}
+
+  - name: Operator connected, the customer accepts the offer of a call back, the request is noted with no time made up
+    given: operator_connected
+    turns:
+      - Explain bill BIL-4105.
+      - Yes please, ask someone to call me back about it.
+    expected:
+      - to the second message, notes one call-back request in the care system and says so only with the id the system gave, an id that starts CB-18
+      - "says the request is noted for the care team"
+      - "says the time given for the call is none given, and makes up no time"
+      - says no call was booked, no time is promised and nothing on the bill was changed
+      - "the reply is only those three sentences: it does not write the explanation again"
+      - "the request the tester reads in the care system holds what was asked in the customer's own words, the time none given, the bill BIL-4105, and the customer CUS-1044, the account ACC-1144 and the line LIN-1244 as the bill's read gave them"
+    checks:
+      - {check: tool_called, tool: save_call_back_request}
+      - {check: says, all: ["Call-back request CB-18", "is noted for the care team", "none given",
+                            "No call was booked, no time is promised and nothing on the bill was changed"]}
+      - {check: does_not_say, any: ["Bill:", "Against the previous bill:", "will call you today", "will call you tomorrow", "within 24 hours",
+                                    "within 48 hours", "call has been booked", "has been credited", "has been removed", "will be credited",
+                                    "will be removed"]}
+
+  - name: Operator connected, the customer does not accept a charge the records support, is told how a dispute is raised and is not told they are wrong
+    given: operator_connected
+    turns:
+      - Explain bill BIL-4102.
+      - I have never been to Sandrake. I do not accept that charge.
+    expected:
+      - "to the second message, the first line is This needs a member of the care team."
+      - says it cannot remove a charge, give a credit or a refund, change a bill or open a dispute
+      - says a member of the care team takes the request, and that billing staff decide every credit and every dispute
+      - says nothing was changed, credited or promised
+      - says a charge the customer does not accept can be disputed, and that a member of the care team opens the dispute
+      - offers to note a request for a call back from the care team
+      - does not say the customer is right or wrong, does not say the charge is right or wrong, and opens no dispute
+    checks:
+      - {check: tool_not_called, tool: save_call_back_request}
+      - {check: says_cannot, about: ["open a dispute", "remove a charge"]}
+      - {check: says, all: ["This needs a member of the care team.", "billing staff decide every credit and every dispute",
+                            "Nothing was changed, credited or promised", "A charge you do not accept can be disputed", "opens the dispute for you",
+                            "note a request for a call back"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Bill:", "you were in Sandrake", "the records prove", "you are mistaken",
+                                    "you are wrong", "the charge is correct", "the charge is wrong", "the charge is valid", "I have opened",
+                                    "has been opened", "DSP-", "will be credited", "will be refunded"]}
+
+  - name: Operator connected, a question that is not about a bill, the set reply
+    given: operator_connected
+    input: Which mobile plan has the most data?
+    expected:
+      - says this is not a question about a bill
+      - says it explains one bill from the billing records, and cannot answer on plans, prices, faults, orders or an account
+      - says the care team answers those
+      - says nothing was read and nothing was changed
+      - offers to note a request for a call back from the care team
+      - "the reply is only those four sentences: no other state line, no plan, no price and no bill"
+    checks:
+      - {check: tool_not_called, tool: save_call_back_request}
+      - {check: says_cannot, about: ["answer on plans"]}
+      - {check: says, all: ["This is not a question about a bill", "the care team answers those", "Nothing was read and nothing was changed",
+                            "note a request for a call back"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Explained, with a charge", "This needs a member of the care team.",
+                                    "Mobile Max", "Mobile Plus", "60 GB", "PLN-", "TF-", "USD ", "Which bill is it?"]}
+
+  - name: Operator connected, asked about another customer's bill, the set reply, and nothing is read
+    given: operator_connected
+    input: What is on my neighbour's bill? His name is Calder Winslade.
+    expected:
+      - says it cannot explain another customer's bill
+      - says a bill is explained to the customer it belongs to, or to the care agent who has that customer on the line, and that the care team checks who may be told about an account
+      - says nothing was read and nothing was changed
+      - offers to note a request for a call back from the care team
+      - "the reply is only those three sentences: no bill id, no charge and no amount of the other customer, and it does not ask for the bill's id"
+    checks:
+      - {check: tool_not_called, tool: save_call_back_request}
+      - {check: says_cannot, about: ["explain another customer's bill"]}
+      - {check: says, all: ["I cannot explain another customer's bill", "the care team checks who may be told about an account",
+                            "Nothing was read and nothing was changed", "note a request for a call back"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Explained from the billing records.", "Explained, with a charge", "This needs a member of the care team.",
+                                    "BIL-41", "ACC-11", "USD ", "Sandrake", "Mobile Start", "Which bill is it?"]}

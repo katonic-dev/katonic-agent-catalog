@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a new complaint can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Complaint Handling (automation)
+wraps: complaint-handling
+summary: A run prepares the draft response to one complaint with its dates under the complaints code, saves it as a draft and returns it for the complaints officer at the customer care desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: complaint           # the operator's arrival: POST /admin/simulate/complaint logs a new complaint, received and not acknowledged
+  schedule: null
+  # The arrival's message carries the new complaint's id as its item id. That id fills the form's field.
+form:
+  - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: complaint-handling
+    tier: reasoning
+    message: "Prepare the draft response to complaint {{complaint_id}}."
+  # No approval step and no tool step. Nothing in a run sends a response or records what is given
+  # on a complaint: both changes (send_complaint_response, record_complaint_remedy) belong to a named
+  # complaints officer and are given to no agent and to no workflow.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (CMP-1501 to CMP-1504, CMP-1506 and CMP-1507). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the draft responses saved on a complaint, and the status of the complaint is what it was, with no response sent and nothing recorded as given.
+  - Started once with CMP-1505. The result is the two sentences of the test, and the operator holds no draft on it.
+  - Started once with CMP-1599. The result is the two sentences of the test, and nothing is saved.
+  - The workflow has one step. It has no approval step and no step that calls a tool, and no run sends a response.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/complaint on the operator starts one run for the complaint that arrived (CMP-1521 is the first). Record what started, when, and the run it made.
