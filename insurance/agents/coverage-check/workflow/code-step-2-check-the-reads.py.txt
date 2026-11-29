@@ -76,6 +76,7 @@ def prepare(claim, policy, wording, guide, asked_for=""):
         "claim_id": claim["claim_id"], "claimant": claim.get("claimant", ""), "claim_type": claim.get("claim_type_label", ""),
         "what_happened": claim.get("description", ""), "date_of_the_loss": long_date(claim["loss_date"]),
         "days_from_the_loss_to_the_report": claim.get("days_from_loss_to_report"),
+        "amount_claimed_in_all": usd(claim["estimate"]) if claim.get("estimate") is not None else "The claim record gives no estimate yet.",
         "another_party_involved": yes_no(claim.get("third_party_involved")),
         "insured_item": claim.get("insured_item", ""),
         "driver": {"name": driver["name"], "age_on_the_date_of_the_loss": driver.get("age_on_the_date_of_the_loss"),
@@ -89,7 +90,7 @@ def prepare(claim, policy, wording, guide, asked_for=""):
     }
     if not cover["in_force"]:
         return dict(question, document_checklist=[], schedule={}, endorsements=[], clauses=[])
-    schedule = {key: usd(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+    schedule = {key.replace("_", " "): usd(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
                 for key, value in policy.get("schedule", {}).items() if key != "currency"}
     return dict(
         question,
