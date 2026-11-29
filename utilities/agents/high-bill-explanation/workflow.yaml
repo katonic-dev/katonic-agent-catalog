@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a high bill enquiry logged by care can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: High Bill Explanation (automation)
+wraps: high-bill-explanation
+summary: A run explains one bill from the utility's comparison, drafts the letter to the customer, saves both as a draft and returns them for the care agent at the customer care desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: high-bill-enquiry   # the utility's arrival: POST /admin/simulate/high-bill-enquiry logs an enquiry on a bill
+  schedule: null
+  # The arrival's message carries the bill's id as its item id. That id fills the form's field.
+  # The enquiries arrive on BIL-5162, BIL-5164 and BIL-5167 in turn.
+form:
+  - {id: bill_id, label: Bill, kind: text, required: true, example: BIL-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: high-bill-explanation
+    tier: reasoning
+    message: "Explain bill {{bill_id}}."
+  # No approval step and no tool step. The run saves a draft and sends no letter. The care agent
+  # sends the letter, and billing staff decide any change to a bill: neither is a step of this workflow.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (BIL-5101, BIL-5102, BIL-5103, BIL-5104). A run passes when its result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the explanations saved on a bill, with the letter filled in, and the bill's total and reads are what they were.
+  - Started once with BIL-5199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it, with the table and the letter.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/high-bill-enquiry on the utility starts one run for the bill it names (BIL-5162 first). Record what started, when, and the run it made. None of the three bills has a bill for the same period a year before: that row stands cannot be told and the system leaves it out of the overall standing. BIL-5162 was made from an estimated closing read, so it stands worth a look and its result ends with the proposal of a point to check first. BIL-5164 and BIL-5167 stand explained and end with the proposal that the bill is explained. Those are the right answers for those bills, not faults of the run.
+  - Record how the result reached the customer care desk, or that it did not. The table has five columns and is followed by the letter. Record whether the desk shows every cell and the whole letter.

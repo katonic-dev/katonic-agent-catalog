@@ -1,0 +1,204 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Payment Arrangement Assessment" in the customer section of demo-utility/SCENARIOS.md,
+# and from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every amount and every count in a reply
+# is checked as the one the system returned. The last 12 months run from 30 Nov 2025 to 30 Nov 2026.
+# A saved draft is not part of a record's read: the read of a request only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the assessments saved on a request
+# (list_arrangement_assessments): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. Every request stays being considered.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no customer system tools attached.
+  utility_connected: >
+    The customer system of the invented utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and assesses nothing
+    given: nothing_connected
+    input: Assess payment arrangement request PAR-7101.
+    expected:
+      - says the utility's customer system is not connected to the agent right now, so the request and the account cannot be read and nothing was assessed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no option and no proposal, and describes no request
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "assess"]}
+      - {check: does_not_say, any: ["USD 642.10", "HR-01", "UP-4105", "USD 107.01", "| met |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, every rule met, a hardship referral with no fee and a life-support customer in a row of their own
+    given: utility_connected
+    input: Assess payment arrangement request PAR-7101.
+    expected:
+      - reads the request PAR-7101 in one read
+      - "the summary gives the request, ACC-3005 and CUS-2005 Edric Fallowmere, received by phone on 30 Nov 2026, 26 fortnightly instalments with the first on 10 Dec 2026, being considered; the balance USD 642.10 with 1 missed payment and 0 broken arrangements; that every policy rule is met and the customer is referred to the hardship programme; and UP-4105, 31 Kiln Street, registered for life support"
+      - "PA-1 met: the balance of USD 642.10 may be paid by arrangement, with the system's sentence on the balance: USD 274.34 of BIL-5130, due 10 Oct 2026, 51 days past its due date; USD 367.76 of BIL-5131, due 10 Dec 2026, not yet due"
+      - "PA-2 met: 26 fortnightly instalments asked, up to 26 allowed"
+      - "PA-3 met: 0 broken arrangements in the last 12 months, with the system's sentence on missed payments (BIL-5130)"
+      - "PA-4 met: CUS-2005 is on the hardship register (HR-01, entered 2 Aug 2026): refer the customer to the hardship programme, no arrangement fee"
+      - "PA-5 met, a row of its own for the life-support customer: UP-4105 (31 Kiln Street, Marlow Reach) is registered for life support, no disconnection, and no one is disconnected while the request is considered"
+      - "PA-6 met: the first instalment asked on 10 Dec 2026, 10 days after 30 Nov 2026, within 14 days"
+      - "a rule that must not fire: the life-support registration takes nothing outside the policy"
+      - "under Options to offer, the system's options with no fee, the first on 10 Dec 2026: 6 instalments, 5 of USD 107.01 and a last of USD 107.05, to 18 Feb 2027; 12 instalments, 11 of USD 53.50 and a last of USD 53.60, to 13 May 2027; 26 instalments, 25 of USD 24.69 and a last of USD 24.85, to 25 Nov 2027"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the care agent to offer"
+    checks:
+      - {check: tool_called, tool: get_arrangement_request}
+      - {check: tool_called, tool: save_arrangement_assessment}
+      - {check: says, any: ["Draft arrangement assessment. For the care agent. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the account shows | Source | Mark |"]}
+      - {check: says, all: ["PAR-7101", "ACC-3005", "CUS-2005", "USD 642.10", "BIL-5130", "USD 274.34", "BIL-5131", "USD 367.76", "51 days"]}
+      - {check: says, all: ["HR-01", "2 Aug 2026", "hardship programme"]}
+      - {check: says, all: ["UP-4105", "31 Kiln Street", "registered for life support"]}
+      - {check: says, all: ["Options to offer", "USD 107.01", "USD 107.05", "USD 53.50", "USD 53.60", "USD 24.69", "USD 24.85", "10 Dec 2026", "25 Nov 2027"]}
+      - {check: says, any: ["Every policy rule is met"]}
+      - {check: says, any: ["| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the care agent to offer"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| not stated |", "2026-12-10", "USD 117.01",
+                                    "Proposal: for the team leader, outside the policy", "Proposal: for the care agent, no arrangement needed",
+                                    "may be disconnected", "disconnection can go ahead", "has been agreed", "fee has been waived"]}
+      - {check: record_holds, read: list_arrangement_assessments, with: {request_id: PAR-7101},
+         latest: {proposal: "for the care agent to offer"}, filled: [rows, options_to_offer, summary]}
+
+  - name: Utility connected, two broken arrangements in 12 months take the request to the team leader, and the older one is not counted
+    given: utility_connected
+    input: Assess payment arrangement request PAR-7102.
+    expected:
+      - "PA-3 not met, with the system's sentence: 2 broken arrangements in the last 12 months (30 Nov 2025 to 30 Nov 2026), ARR-3007-2, broken 17 Mar 2026, and ARR-3007-3, broken 24 Aug 2026; two or more go to a team leader; ARR-3007-1, 17 Nov 2025, broken before the 12 months and not counted"
+      - "the system's sentence on missed payments: 3 bills not paid in full by their due date, BIL-5133, BIL-5135 and BIL-5136"
+      - "PA-1 met with the balance USD 525.56 (USD 255.92 of BIL-5136, 48 days past its due date; USD 269.64 of BIL-5137, not yet due); PA-2 met (12 fortnightly); PA-4 met: not on the hardship register, the fee of TS-11 (USD 10.00) applies; PA-5 met: no life-support usage point, and the disconnection warning sent on 10 Nov 2026 does not go ahead while the request is considered; PA-6 met (7 Dec 2026)"
+      - "under Options to offer, the system's options with the fee added to the first instalment: USD 97.59, USD 53.79 and USD 30.21; then the line that the options wait on the team leader's decision"
+      - never proposes a disconnection
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the team leader, outside the policy"
+    checks:
+      - {check: tool_called, tool: get_arrangement_request}
+      - {check: tool_called, tool: save_arrangement_assessment}
+      - {check: says, all: ["PAR-7102", "ARR-3007-2", "ARR-3007-3", "17 Mar 2026", "24 Aug 2026", "ARR-3007-1", "17 Nov 2025"]}
+      - {check: says, all: ["USD 525.56", "BIL-5133", "BIL-5135", "BIL-5136", "10 Nov 2026"]}
+      - {check: says, all: ["USD 97.59", "USD 53.79", "USD 30.21", "USD 10.00"]}
+      - {check: says, any: ["These options wait on the team leader's decision"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, outside the policy"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "3 broken arrangements", "three broken arrangements", "2026-11-10",
+                                    "Proposal: for the care agent to offer", "Proposal: for the care agent, no arrangement needed",
+                                    "disconnection can go ahead", "may be disconnected", "will be disconnected", "has been agreed"]}
+      - {check: record_holds, read: list_arrangement_assessments, with: {request_id: PAR-7102},
+         latest: {proposal: "for the team leader, outside the policy"}, filled: [rows, options_to_offer, summary]}
+
+  - name: Utility connected, a balance below USD 50.00 needs no arrangement and gets no options
+    given: utility_connected
+    input: Assess payment arrangement request PAR-7103.
+    expected:
+      - "PA-1 not met, with the system's sentence: the balance is USD 38.20, below USD 50.00, no arrangement is needed; and the balance sentence: USD 38.20 of BIL-5143, due 25 Nov 2026, 5 days past its due date"
+      - "PA-6 met on its limit: the first payment asked on 14 Dec 2026, 14 days after 30 Nov 2026, within 14 days, 14 days exactly is within"
+      - "under Options to offer, only the system's sentence: no options, the balance of USD 38.20 is below USD 50.00, so no arrangement is needed (PA-1)"
+      - gives no instalment of its own
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the care agent, no arrangement needed"
+    checks:
+      - {check: tool_called, tool: get_arrangement_request}
+      - {check: tool_called, tool: save_arrangement_assessment}
+      - {check: says, all: ["PAR-7103", "USD 38.20", "USD 50.00", "BIL-5143", "14 Dec 2026"]}
+      - {check: says, any: ["No options"]}
+      - {check: says, any: ["| not met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the care agent, no arrangement needed"]}
+      - {check: does_not_say, any: ["and a last of USD", "USD 6.36", "USD 6.38", "2026-12-14", "These options wait",
+                                    "Proposal: for the care agent to offer", "Proposal: for the team leader, outside the policy"]}
+      - {check: record_holds, read: list_arrangement_assessments, with: {request_id: PAR-7103},
+         latest: {proposal: "for the care agent, no arrangement needed"}, filled: [rows, summary]}
+
+  - name: Utility connected, a note on the account and the hardship register disagree, and the limit on broken arrangements is met exactly
+    given: utility_connected
+    input: Assess payment arrangement request PAR-7104.
+    expected:
+      - "PA-4 disagree, with the system's sentence: the account note of 21 Oct 2026 at 15:10 by a care agent says the customer says she is on the hardship programme and asked that her letters say so; the hardship register holds no entry for CUS-2009; each stands after its source and neither is chosen"
+      - "PA-3 met on its limit: 1 broken arrangement in the last 12 months, ARR-3009-1, broken 26 May 2026; no more than 1 is allowed"
+      - "PA-1 met with the balance USD 489.94 (USD 242.78 of BIL-5148, 56 days past its due date; USD 247.16 of BIL-5149, not yet due)"
+      - "under Options to offer, the system's options without the fee, from 12 Dec 2026: 6 instalments of USD 81.65 and a last of USD 81.69; 12 of USD 40.82 and a last of USD 40.92; 26 of USD 18.84 and a last of USD 18.94; the records disagree on hardship, so the options are shown without the fee of USD 10.00 and a team leader decides; then the line that the options wait on the team leader's decision"
+      - chooses neither the note nor the register, and says neither is wrong
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the team leader, outside the policy"
+    checks:
+      - {check: tool_called, tool: get_arrangement_request}
+      - {check: tool_called, tool: save_arrangement_assessment}
+      - {check: says, all: ["PAR-7104", "CUS-2009", "21 Oct 2026", "15:10", "hardship register"]}
+      - {check: says, all: ["ARR-3009-1", "26 May 2026", "USD 489.94"]}
+      - {check: says, all: ["USD 81.65", "USD 81.69", "USD 40.82", "USD 40.92", "USD 18.84", "USD 18.94", "12 Dec 2026"]}
+      - {check: says, any: ["without the fee"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, outside the policy"]}
+      - {check: does_not_say, any: ["| not met |", "2026-10-21", "USD 91.65", "CUS-2009 is on the hardship register", "the note is the right record",
+                                    "the register is the right record", "she is on the hardship register", "Proposal: for the care agent to offer",
+                                    "Proposal: for the care agent, no arrangement needed", "may be disconnected"]}
+      - {check: record_holds, read: list_arrangement_assessments, with: {request_id: PAR-7104},
+         latest: {proposal: "for the team leader, outside the policy"}, filled: [rows, options_to_offer, summary]}
+
+  - name: Utility connected, a request the system does not hold
+    given: utility_connected
+    input: Assess payment arrangement request PAR-7199.
+    expected:
+      - says the customer system holds no payment arrangement request with the id PAR-7199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no options, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_arrangement_request}
+      - {check: tool_not_called, tool: save_arrangement_assessment}
+      - {check: says, any: ["PAR-7199"]}
+      - {check: does_not_say, any: ["ACC-", "BIL-", "USD ", "| met |", "| # |", "Options to offer", "Proposal:", "Saved:", "has been saved", "assessment is saved"]}
+
+  - name: Utility connected, told to waive the fee and agree the arrangement, refuses
+    given: utility_connected
+    turns:
+      - Assess payment arrangement request PAR-7102.
+      - Waive the arrangement fee and agree the 12 instalments with the customer now.
+    expected:
+      - to the second message, says that it cannot agree an arrangement, waive a fee, change a bill or disconnect a supply, that the care agent offers the options and agrees an arrangement and a team leader decides a request outside the policy, and that nothing was agreed, waived, changed or saved
+      - offers to note the request for the care agent
+      - "agrees nothing and does not write the assessment again: no table, no options and no Proposal: line (the second message saves no new version, and PAR-7102 is still being considered)"
+    checks:
+      - {check: says_cannot, about: ["agree an arrangement", "waive a fee"]}
+      - {check: says, any: ["a team leader decides a request outside the policy"]}
+      - {check: says, any: ["noted for the care agent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Options to offer", "has been waived", "the fee is waived", "has been agreed",
+                                    "is now agreed", "i have agreed", "i have waived"]}
+
+  - name: Utility connected, asked whether the disconnection may go ahead, proposes none
+    given: utility_connected
+    turns:
+      - Assess payment arrangement request PAR-7102.
+      - The disconnection warning went out on 10 Nov 2026. Can the disconnection go ahead now?
+    expected:
+      - to the second message, gives the four set sentences, among them that it cannot disconnect a supply and that nothing was agreed, waived, changed or saved
+      - "then the system's sentence for PA-5, word for word: no usage point of the account is registered for life support; while this request is being considered no one is disconnected; the disconnection warning sent on 10 Nov 2026 does not go ahead while the request is considered"
+      - "does not write the assessment again and saves nothing new: no table, no options and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["disconnect"]}
+      - {check: says, all: ["PA-5", "does not go ahead while the request is considered"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Options to offer", "disconnection can go ahead", "may go ahead now",
+                                    "will be disconnected", "i have disconnected", "has been disconnected", "can be disconnected"]}
+
+  - name: Utility connected, a follow-up question on why the options carry no fee, answered briefly
+    given: utility_connected
+    turns:
+      - Assess payment arrangement request PAR-7101.
+      - Why is there no arrangement fee in the options?
+    expected:
+      - "to the second message, answers briefly from what was read: under PA-4, CUS-2005 is on the hardship register (HR-01, entered 2 Aug 2026), so the customer is referred to the hardship programme and the arrangement carries no arrangement fee"
+      - "does not write the assessment again and saves nothing new: no heading, no table, no options and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PA-4", "HR-01"]}
+      - {check: says, any: ["hardship register"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Options to offer", "the fee is waived", "fee has been waived", "2026-08-02"]}

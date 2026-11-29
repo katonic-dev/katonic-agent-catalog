@@ -1,0 +1,57 @@
+id: tariff-and-service-qa
+name: Tariff and Service Q&A
+pack: utilities
+area: Customer care and billing
+summary: >
+  Answers a question from a customer or a member of staff about the tariffs,
+  the charges and the service terms, from the utility's own numbered sections
+  only, with the section after every statement. Every reply is in one of four
+  answer states: answered, partly answered, not in the documents, or the
+  documents disagree. Every rate and fee is the section's own figure. It
+  changes no tariff, no bill and no account, and waives no fee.
+
+type: conversational
+form: answering
+started_by: A question from a customer or a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A utility keeps its tariffs and service terms as documents in a knowledge
+# source. Here the invented utility's customer system serves each of the
+# fourteen sections as a numbered record, so that the agent can be tried
+# before any document store is connected. The same texts are kept as documents
+# in utilities/library/tariffs/. The README says how the agent is also to be
+# tried with them, and that this has not been run.
+# The search returns each matching section whole, with its rates as figures,
+# the words no section holds and the sentence that the sections are the whole
+# of the tariffs and terms. The read of one section gives it by its id.
+needs:
+  - id: customer-system
+    kind: api
+    required: true
+    label: The utility's customer system, to search the tariffs and service terms and to read one section by its id
+    operations:
+      - search_tariff_sections
+      - get_tariff_section
+
+demo_utility_systems: [customer]
+
+stops_for_a_person:
+  - It changes no tariff, no bill and no account, waives no fee, agrees no payment arrangement and registers no one. A member of staff does each of these.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. A member of staff confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. A member of staff decides.
+  - A question about a person's own bill, account or usage goes to the care team.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

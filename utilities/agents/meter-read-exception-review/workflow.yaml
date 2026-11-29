@@ -1,0 +1,42 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each morning and staff can
+# start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Meter Read Exception Review (automation)
+wraps: meter-read-exception-review
+summary: A run reviews one batch of read exceptions, or the batch that waits for review, saves the review as a draft and returns it for the meter data team at the customer care desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the utility has no arrival for a read exception batch
+  schedule:
+    in_words: Every morning at 06:00, after the validation run of 05:30 has made the morning's batch. The schedule leaves the form's field empty, so each run reviews the batch that waits for review.
+    cron: "0 6 * * *"
+form:
+  # Not required. Left empty, it means the batch that waits for review: the clock leaves it empty.
+  # Staff fill it in to have one batch reviewed by its id.
+  - {id: batch_id, label: Read exception batch (leave empty for the batch awaiting review), kind: text, required: false, example: RXB-000}
+steps:
+  - id: work
+    kind: agent
+    agent: meter-read-exception-review
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Review the read exceptions of batch
+    # RXB-000." With the field left empty, nothing stands in its place and the message is exactly
+    # "Review the read exceptions of batch ." The agent then lists the batches and reviews the newest
+    # one awaiting review. One test sends that message.
+    message: "Review the read exceptions of batch {{batch_id}}."
+  # No approval step and no tool step. Nothing in a run accepts, estimates or edits a read, or sends a
+  # reader: each is the meter data team's, and no operation of the utility does it.
+result: work                 # the workflow's result is the work step's text
+result_goes_to: The customer care desk, for the meter data team
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (RXB-611, RXB-612, RXB-613, and the field left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the reviews saved on a batch. The run with the field empty saves its review on RXB-611, the newest batch awaiting review; RXB-613 also waits and is reviewed by its id. Every read, and the status of each batch and each exception, is what it was.
+  - Started once with RXB-619. The result is the two sentences of the test, and nothing is saved.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "of batch ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the customer care desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

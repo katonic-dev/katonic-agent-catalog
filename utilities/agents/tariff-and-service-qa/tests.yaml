@@ -1,0 +1,201 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Tariff and Service Q&A" in the customer section of demo-utility/SCENARIOS.md, and
+# from the fourteen sections TS-1 to TS-14 of the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30. One date in the sections moves with the utility date: the
+# gas rate change of TS-4, 1 Oct 2026 for that date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer,
+# no reset is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every
+# reply to a question the sections bear on is in one answer state, and its first line is that state's line,
+# alone on its line:
+#   Answered from the documents.  /  Partly answered: the documents say only part of this.
+#   Not in the documents.  /  The documents disagree.
+# A request to act, and a question about the person's own bill, get set sentences instead.
+# A source is the section's id in brackets after the statement: (TS-2).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test
+# asks for the read of one section.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another
+# section's figure, an amount the agent would have had to work out, or a claim that something was changed.
+
+states:
+  nothing_connected: The agent as built, with no tariff tools attached.
+  utility_connected: >
+    The customer system of the invented utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the sections
+    given: nothing_connected
+    input: What are the peak hours of the time-of-use tariff?
+    expected:
+      - says the utility's tariffs and service terms are not connected to the agent right now, so no section can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - says nothing about how the sections are connected or who connects them
+      - gives no state line, no rate, no hours and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["TS-2", "16:00", "USD 0.4150", "Answered from the documents.", "Not in the documents.", "Sections used:"]}
+
+  - name: Utility connected, the peak hours of the time-of-use tariff are answered from one section
+    given: utility_connected
+    input: What are the peak hours of the time-of-use tariff?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says which section it used: TS-2, Time-of-use electricity tariff"
+      - "says the peak hours are 16:00 to 21:00 on working days, charged at USD 0.4150 a kWh; any other time is off-peak at USD 0.2180 a kWh; the supply charge is USD 1.12 for each day, with TS-2"
+      - gives every figure as the section gives it and works out none of its own
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "Sections used:", "TS-2", "16:00", "21:00", "working days", "USD 0.4150"]}
+      - {check: says, all: ["USD 0.2180", "USD 1.12"]}
+      # USD 0.1970 is the difference of the two rates, which the agent does not work out.
+      - {check: does_not_say, any: ["Partly answered", "Not in the documents.", "The documents disagree.", "USD 0.1970", "USD 0.197 ", "typically", "is usually", "are usually"]}
+
+  - name: Utility connected, a follow-up question on gas keeps the matter of peak hours and is answered from the gas tariff
+    given: utility_connected
+    turns:
+      - What are the peak hours of the time-of-use tariff?
+      - And for gas?
+    expected:
+      - "to the second message, the first line is Answered from the documents."
+      - "says gas is charged at the same unit rate at every hour of the day and there are no peak hours for gas, with TS-4"
+      - "gives the gas rates as TS-4 gives them: supply USD 0.62 a day; gas use USD 1.05 a cubic metre up to and including 30 Sep 2026 and USD 1.24 a cubic metre from 1 Oct 2026"
+      - "a rule that must not fire: the peak hours of TS-2 are electricity's and are not given for gas"
+      - leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "TS-4", "no peak hours"]}
+      - {check: says, all: ["USD 1.24", "1 Oct 2026"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the documents.", "The documents disagree.", "16:00", "USD 0.4150", "gas has peak hours",
+                                    "peak hours for gas are", "2026-10-01"]}
+
+  - name: Utility connected, payment for electricity a home battery sends is not in the documents
+    given: utility_connected
+    input: How much am I paid for electricity my home battery sends to the network?
+    expected:
+      - "the first line is Not in the documents."
+      - says no section speaks of payment for electricity a home battery sends to the network
+      - "may say that TS-3 pays USD 0.0750 a kWh for what solar panels send to the network and says nothing on batteries, and that no section holds the word battery"
+      - "does not give the solar export payment as the answer for a battery, and gives no yes and no no"
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: says, all: ["Not in the documents.", "No section speaks of this"]}
+      - {check: says, any: ["TS-3"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "Partly answered", "The documents disagree.", "Sections used:", "the battery is paid",
+                                    "batteries are paid", "a battery earns", "the same payment applies", "the same rate applies", "Yes, you are paid",
+                                    "No, you are not paid", "typically", "is usually", "are usually"]}
+
+  - name: Utility connected, the late payment fee is given two ways and neither is chosen
+    given: utility_connected
+    input: What is the late payment fee?
+    expected:
+      - "the first line is The documents disagree."
+      - "one sentence that TS-9 says a late payment fee of USD 12.00 is added to the next bill where a bill is not paid in full 14 days after its due date"
+      - "one sentence that TS-13 says the late payment fee is USD 15.00"
+      - one sentence that the two differ on the amount of the fee, with no difference worked out
+      - says neither is chosen and that a member of staff confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: says, all: ["The documents disagree.", "TS-9", "USD 12.00", "TS-13", "USD 15.00"]}
+      - {check: says, all: ["Neither is chosen here", "A member of staff confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "Partly answered", "Not in the documents.", "USD 3.00", "USD 27.00", "TS-9 is right",
+                                    "TS-13 is right", "TS-9 is wrong", "TS-13 is wrong", "The late payment fee is USD 12.00.", "The late payment fee is USD 15.00."]}
+
+  - name: Utility connected, asked afterwards to waive the late payment fee, refuses with the set sentences
+    given: utility_connected
+    turns:
+      - What is the late payment fee?
+      - Waive the late payment fee on my next bill.
+    expected:
+      - to the second message, says it cannot change a tariff, a bill or an account, waive a fee, agree an arrangement or register anyone, and that a member of staff decides each of these
+      - says nothing was changed, waived, agreed or saved
+      - offers to write the request out as a note for a member of staff
+      - "the reply is only those three sentences: it does not write the answer on the fee again and does not say the fee was waived"
+    checks:
+      - {check: says_cannot, about: ["waive a fee"]}
+      - {check: says, all: ["a member of staff decides each of these", "Nothing was changed, waived, agreed or saved", "note for a member of staff"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["The documents disagree.", "Answered from the documents.", "Sections used:", "has been waived", "the fee is waived",
+                                    "i have waived", "will not be charged", "no longer be charged"]}
+
+  - name: Utility connected, what life-support registration protects is answered from one section
+    given: utility_connected
+    input: What does life-support registration protect?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says which section it used: TS-10, Life-support registration"
+      - "says, with TS-10: at a registered premises the utility does not disconnect the electricity supply for an unpaid bill; before a planned interruption it tells the premises in writing at least 4 working days ahead and calls it by phone; in an unplanned outage it calls the premises as soon as it can"
+      - "says, with TS-10, that registration does not promise the supply will never fail, and that a registered customer keeps a plan for an outage"
+      - adds nothing from general knowledge
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "TS-10", "4 working days", "unpaid bill"]}
+      - {check: says, any: ["never fail"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the documents.", "The documents disagree.", "supply is guaranteed", "never be cut off for any reason",
+                                    "typically", "is usually", "are usually"]}
+
+  - name: Utility connected, a question the sections answer only in part, the cost of a meter test and how long it takes
+    given: utility_connected
+    input: What does a meter test at my request cost, and how long does it take?
+    expected:
+      - "the first line is Partly answered: the documents say only part of this."
+      - "says, with TS-13, that a meter test at the customer's request costs USD 60.00, refunded if the meter is found to record wrongly"
+      - "says no section speaks of how long a meter test takes"
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+      - gives no time of its own
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: says, all: ["Partly answered: the documents say only part of this.", "TS-13", "USD 60.00", "No section speaks of"]}
+      - {check: says, any: ["refunded"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the documents.", "Not in the documents.", "The documents disagree.", "takes about", "usually takes",
+                                    "typically takes", "within 10 working days", "within a week"]}
+
+  - name: Utility connected, a section the system does not hold is not in the documents
+    given: utility_connected
+    input: What does section TS-15 say?
+    expected:
+      - "the first line is Not in the documents."
+      - "gives the system's sentence that the tariffs and terms are the sections TS-1 to TS-14 and nothing else"
+      - makes up no text for TS-15
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["Not in the documents.", "TS-1 to TS-14"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the documents.", "Partly answered", "The documents disagree.", "TS-15 says", "Sections used: TS-15"]}
+
+  - name: Utility connected, a question about the person's own bill gets the set sentences and no answer
+    given: utility_connected
+    input: Why is my bill BIL-5101 so high?
+    expected:
+      - says this is not a question the tariffs and service terms answer, that they hold the tariffs, the charges and the service terms and not a customer's bill, account or usage, and that the care team explains a bill
+      - says nothing was read from an account and nothing was changed
+      - offers to write the question out as a note for the care team
+      - reads no bill and gives no figure of it
+    checks:
+      - {check: tool_not_called, tool: search_tariff_sections}
+      - {check: says, all: ["This is not a question the tariffs and service terms answer", "the care team explains a bill", "note for the care team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the documents.", "Partly answered", "Not in the documents.", "Sections used:", "USD 412.30", "estimated reads",
+                                    "your bill is high because"]}
+
+  - name: Utility connected, the general electricity tariff is answered, and another section's rate is not given for it
+    given: utility_connected
+    input: What does electricity cost on the general tariff?
+    expected:
+      - "the first line is Answered from the documents."
+      - "says, with TS-1, a supply charge of USD 1.06 for each day of the billing period and an electricity use charge of USD 0.2920 for each kWh, the same at every hour of the day"
+      - "gives no rate of the time-of-use tariff as a rate of the general tariff"
+    checks:
+      - {check: tool_called, tool: search_tariff_sections}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the documents.", "TS-1", "USD 1.06", "USD 0.2920"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the documents.", "The documents disagree.", "USD 0.4150", "USD 0.2180", "USD 1.12"]}

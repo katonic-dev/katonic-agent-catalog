@@ -101,10 +101,14 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         return {**{k: v for k, v in b.items() if k != DRAFTS},
                 "drafts_on_file": {"read_exception_reviews": len(b.get(DRAFTS, []))}}
 
+    def value_text(r: dict) -> str:
+        """A read with no value is written as such: it is never a read of zero."""
+        return "no value" if r["value"] is None else f"{r['value']:,} {_unit(r['unit'], r['value'])}"
+
     def described(r: dict) -> dict:
-        return {**r, "sentence": f"{r['id']}: {r['meter_id']} on {r['usage_point_id']} read {r['value']:,} "
-                                 f"{_unit(r['unit'], r['value'])} on {long_date(r['read_on'])}, {r['kind']}, {r['source']}, "
-                                 f"{r['status']}."}
+        verb = "recorded" if r["value"] is None else "read"
+        return {**r, "sentence": f"{r['id']}: {r['meter_id']} on {r['usage_point_id']} {verb} {value_text(r)} on "
+                                 f"{long_date(r['read_on'])}, {r['kind']}, {r['source']}, {r['status']}."}
 
     def reads_of(meter: str | None = None, up: str | None = None) -> list[dict]:
         return sorted((r for r in d().get("md_reads", {}).values()
@@ -124,7 +128,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
                 "to": actual[-1]["read_on"], "days": days, "use": use, "per_day": round(use / days, 2)}
 
     def step(r: dict, before: dict | None, avg: dict | None) -> dict | None:
-        if before is None or before["meter_id"] != r["meter_id"]:
+        if before is None or before["meter_id"] != r["meter_id"] or r["value"] is None or before["value"] is None:
             return None
         days = days_between(before["read_on"], r["read_on"])
         use = r["value"] - before["value"]
@@ -158,7 +162,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         run = 0
         chain = same_meter + [r]
         for a, b in zip(reversed(chain[:-1]), reversed(chain)):
-            if b["value"] - a["value"] == 0:
+            if a["value"] is not None and b["value"] is not None and b["value"] - a["value"] == 0:
                 run += 1
             else:
                 break
@@ -181,10 +185,27 @@ def register(app: FastAPI, ctx: Ctx) -> None:
 
         said = []
         flags = {"reads_before_explain_it": None, "lower_than_the_last_actual_read_by": None, "reads_in_a_row_with_no_use": run,
-                 "meter_held_in_the_meter_system": meter_held, "meters_the_meter_system_holds_on_the_usage_point": installed}
-        head = (f"{x['id']}: {meter} on {up} read {r['value']:,} {u(r['value'])} on {long_date(r['read_on'])}, {r['kind']}, "
-                f"from {r['source']}. Held back under the rule: {x['rule']}.")
+                 "meter_held_in_the_meter_system": meter_held, "meters_the_meter_system_holds_on_the_usage_point": installed,
+                 "no_read_can_be_used": False}
+        head = (f"{x['id']}: {meter} on {up} {'recorded' if r['value'] is None else 'read'} {value_text(r)} on "
+                f"{long_date(r['read_on'])}" + ("" if r["value"] is None else f", {r['kind']}") + f", from {r['source']}. Held back "
+                f"under the rule: {x['rule']}.")
         said.append(head)
+        if r["value"] is None:
+            later = [e for e in reads_of(meter) if e["read_on"] > r["read_on"] and e["value"] is not None
+                     and e["status"] != "held back by validation"]
+            flags["no_read_can_be_used"] = not later
+            said.append(f"The note on the read: {r['note']}")
+            if later:
+                said.append(f"A later read can stand in its place: {later[0]['id']}, {value_text(later[0])} on "
+                            f"{long_date(later[0]['read_on'])}.")
+            else:
+                said.append(f"The meter system holds no later read of {meter} that could stand in its place: no read for "
+                            f"{long_date(r['read_on'])} can be used.")
+            if last_actual:
+                said.append(f"The last actual read is {value_text(last_actual)} on {long_date(last_actual['read_on'])} "
+                            f"({last_actual['id']}).")
+            said.append(avg_text_of(meter, avg, u))
         avg_text = (f"The daily average of {meter} is {avg['per_day']} {u(2)} a day, between its actual reads of "
                     f"{long_date(avg['from'])} and {long_date(avg['to'])}." if avg else
                     f"The daily average of {meter} cannot be told: the meter system holds fewer than two actual reads of it in "
@@ -210,7 +231,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             else:
                 flags["reads_before_explain_it"] = False
                 said.append("The reads before it are actual, so they do not explain the high read.")
-        if last_actual and r["value"] < last_actual["value"]:
+        if last_actual and r["value"] is not None and r["value"] < last_actual["value"]:
             diff = last_actual["value"] - r["value"]
             flags["lower_than_the_last_actual_read_by"] = diff
             said.append(f"The read is {diff:,} {u(diff)} lower than the last actual read, {last_actual['value']:,} on "
@@ -256,6 +277,12 @@ def register(app: FastAPI, ctx: Ctx) -> None:
                 "work_orders": wos, "accounts_on_the_usage_point": accounts, **flags, "records_disagree": disagree,
                 "what_the_records_show": said}
 
+    def avg_text_of(meter: str, avg: dict | None, u) -> str:
+        return (f"The daily average of {meter} is {avg['per_day']} {u(2)} a day, between its actual reads of "
+                f"{long_date(avg['from'])} and {long_date(avg['to'])}." if avg else
+                f"The daily average of {meter} cannot be told: the meter system holds fewer than two actual reads of it in "
+                "the 12 months before the read.")
+
     def whole(b: dict) -> dict:
         xs = [d().get("md_exceptions", {}).get(i) for i in b["exception_ids"]]
         items = []
@@ -269,14 +296,14 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             "exception_count": len(items),
             "by_rule": {rule: sum(1 for x in items if x["rule"] == rule) for rule in b.get("validation_rules", {})},
             "exceptions_where_records_disagree": disagree,
-            "sentence": (f"{b['id']}, {b['status']}: {len(items)} exception(s) from the reads of {long_date(b['reads_of'])}. "
+            "sentence": (f"{b['id']}, {b['status']}: {_plural(len(items), 'exception', 'exceptions')} from the reads of {long_date(b['reads_of'])}. "
                          + (f"Records disagree on {_join(disagree)}." if disagree else "No exception has records that disagree."))}}
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/reads", "list_meter_reads", "List meter reads",
          "List the reads the meter system holds, by meter and then oldest first. Each read gives its id, the meter as the read "
          "names it, the usage point, the service, the date read, the value with its unit (kWh, or cubic metres for water and "
-         "gas), its kind (actual or estimated), its source (the head-end system, a meter reader, or estimated by the billing "
+         "gas), its kind (actual, estimated, or no value: a read day on which no value was to be had, its value empty and never zero), its source (the head-end system, a meter reader, or estimated by the billing "
          "system), its status (validated; held back by validation; accepted after review), a note and a sentence. Four filters, "
          "all optional: a meter id, a usage point id, a kind and a status. With no filter every read is listed. A list that "
          "finds nothing answers 200 with an empty list and a sentence; no read is not a read of zero. A bill of the customer "
@@ -284,7 +311,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
     def list_meter_reads(
             meter_id: str | None = Query(None, description="Only reads that name this meter, for example MTR-5103."),
             usage_point_id: str | None = Query(None, description="Only reads at this usage point, for example UP-4116."),
-            kind: str | None = Query(None, description="Only reads of this kind: actual or estimated."),
+            kind: str | None = Query(None, description="Only reads of this kind: actual, estimated or no value."),
             status: str | None = Query(None, description="Only reads with this status: validated, held back by validation, or "
                                                          "accepted after review.")):
         mid, up, k, s = (meter_id or "").strip().upper(), (usage_point_id or "").strip().upper(), _flat(kind or ""), _flat(status or "")
@@ -309,7 +336,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
          "Read one batch of read exceptions, whole, in one call. First the batch as the validation run raised it: id, when it "
          "was made, the date of the reads checked, the number of reads checked, status, the validation rules in its words "
          "(high read: more than 3 times the daily average, exactly 3 times is not high; lower than the last actual read; no use "
-         "on three reads in a row; meter not on the usage point). Then exceptions, each as raised: id, the read, the meter as "
+         "on three reads in a row; meter not on the usage point; no value read). Then exceptions, each as raised: id, the read, the meter as "
          "the read names it, the usage point, the rule it failed, its status and, once settled, the outcome a person recorded. "
          "Under each exception's added_by_the_utility, what the system worked out: the read; the meter as the meter system "
          "holds it (empty when it holds none); the usage point from the network model; reads_before, the four reads before it "
@@ -319,7 +346,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
          "daily average; the estimated reads since that actual read; reads_before_explain_it (true when the reads before it "
          "since the last actual read were estimated and, measured from that actual read, the use per day is 3 times the daily "
          "average or less; empty when the rule is not a high read); lower_than_the_last_actual_read_by; "
-         "reads_in_a_row_with_no_use; whether the meter system holds the meter named, and which meters it holds on the usage "
+         "reads_in_a_row_with_no_use; no_read_can_be_used (true when the read holds no value, which is never a read of zero, and the "
+         "meter system holds no later read of the meter that could stand in its place); whether the meter system holds the meter named, and which meters it holds on the usage "
          "point; the work orders of the assets system that name the meter or the usage point; the accounts of the customer "
          "system on the usage point with their move-in and move-out dates; records_disagree (true when the read names a meter "
          "the meter system does not hold on the usage point); and what_the_records_show, the sentences that say all this. The "
@@ -338,7 +366,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
     def list_read_exception_reviews(batch_id: str = batch_p):
         b = batch_or_404(batch_id)
         items = b.get(DRAFTS, [])
-        return listing(items, batch_id=b["id"], sentence=(f"{len(items)} saved review(s) on {b['id']}." if items
+        return listing(items, batch_id=b["id"], sentence=(f"{_plural(len(items), 'saved review', 'saved reviews')} on {b['id']}." if items
                                                           else f"No review is saved on {b['id']}."))
 
     @reg(app, "post", "/read-exception-batches/{batch_id}/reviews", "save_read_exception_review",
