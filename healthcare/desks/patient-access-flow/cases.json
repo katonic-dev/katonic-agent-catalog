@@ -1,0 +1,235 @@
+{
+  "$comment": "Twenty-three invented cases for the demo, from the invented organisation Halverne Health, read from the organisation as it stands on its date of 30 Nov 2026. The patients, practitioners, referrals, entries, admissions and wards do not exist. Referral: REF-6102 a two week booking due on its last day; REF-6105 the form and the letter give different urgencies; REF-6106 a referrer the criteria do not name; REF-6104 another open referral, an age exactly on the limit and a safeguarding flag; REF-6103 required items missing; REF-6101 every criterion met; REF-6199 not held. Waiting list: orthopaedics with two records to settle, a breach, a pause, a missed appointment with a vulnerability flag and a letter due on the limit; cardiology with no action; WLE-6305 alone; neurosurgery, a service the table does not hold; WLE-6399 not held. Discharge readiness: ENC-7102 criteria open, a delay on record and a safeguarding flag; ENC-7104 an entry not by the consultant responsible and a passed date with no reason; ENC-7103 two records disagree; ENC-7105 a destination the criteria do not cover; ENC-7101 every criterion met; ENC-7199 not held. Capacity huddle: 30 Nov 2026 a record to settle; 29 Nov 2026 a ward at level 4; 28 Nov 2026 a ward at level 3 exactly on the threshold; 27 Nov 2026 no ward above level 2; 1 Dec 2026 no snapshot held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "1 Dec 2026: capacity huddle",
+      "kind": "Capacity huddle",
+      "reference": "1 Dec 2026",
+      "when": "Entered by hand",
+      "patient": "",
+      "place": "",
+      "flaggedPatient": "",
+      "text": "THE DAY\nDay: 1 Dec 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nPrepare the capacity huddle summary for 1 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "27 Nov 2026: capacity huddle",
+      "kind": "Capacity huddle",
+      "reference": "27 Nov 2026",
+      "when": "Snapshot at 07:00",
+      "patient": "",
+      "place": "Halverne General Hospital, six wards",
+      "flaggedPatient": "",
+      "text": "THE DAY\nDay: 27 Nov 2026\nSnapshot: CAP-2026-11-27, taken 27 Nov 2026 at 07:00\nThe desk holds no more than the day. The inpatient system holds the day's snapshot of every ward.\nTHE REQUEST\nPrepare the capacity huddle summary for 27 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's capacity snapshot and the escalation rules EL-1 to EL-6 from the organisation's inpatient system: for each ward the beds, the occupancy, the expected discharges and admissions, the patients medically optimised and still in a bed, and the level. It opens no bed, moves no patient and sets no level. The site manager decides at the huddle. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "28 Nov 2026: capacity huddle",
+      "kind": "Capacity huddle",
+      "reference": "28 Nov 2026",
+      "when": "Snapshot at 07:00",
+      "patient": "",
+      "place": "Halverne General Hospital, six wards",
+      "flaggedPatient": "PAT-1122 Winifred Galloway, safeguarding: a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is needed before discharge",
+      "text": "THE DAY\nDay: 28 Nov 2026\nSnapshot: CAP-2026-11-28, taken 28 Nov 2026 at 07:00\nThe desk holds no more than the day. The inpatient system holds the day's snapshot of every ward.\nTHE REQUEST\nPrepare the capacity huddle summary for 28 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's capacity snapshot and the escalation rules EL-1 to EL-6 from the organisation's inpatient system: for each ward the beds, the occupancy, the expected discharges and admissions, the patients medically optimised and still in a bed, and the level. It opens no bed, moves no patient and sets no level. The site manager decides at the huddle. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "29 Nov 2026: capacity huddle",
+      "kind": "Capacity huddle",
+      "reference": "29 Nov 2026",
+      "when": "Snapshot at 07:00",
+      "patient": "",
+      "place": "Halverne General Hospital, six wards",
+      "flaggedPatient": "PAT-1122 Winifred Galloway, safeguarding: a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is needed before discharge",
+      "text": "THE DAY\nDay: 29 Nov 2026\nSnapshot: CAP-2026-11-29, taken 29 Nov 2026 at 07:00\nThe desk holds no more than the day. The inpatient system holds the day's snapshot of every ward.\nTHE REQUEST\nPrepare the capacity huddle summary for 29 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's capacity snapshot and the escalation rules EL-1 to EL-6 from the organisation's inpatient system: for each ward the beds, the occupancy, the expected discharges and admissions, the patients medically optimised and still in a bed, and the level. It opens no bed, moves no patient and sets no level. The site manager decides at the huddle. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "30 Nov 2026: capacity huddle",
+      "kind": "Capacity huddle",
+      "reference": "30 Nov 2026",
+      "when": "Snapshot at 07:00",
+      "patient": "",
+      "place": "Halverne General Hospital, six wards",
+      "flaggedPatient": "PAT-1122 Winifred Galloway, safeguarding: a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is needed before discharge",
+      "text": "THE DAY\nDay: 30 Nov 2026\nSnapshot: CAP-2026-11-30, taken 30 Nov 2026 at 07:00\nThe desk holds no more than the day. The inpatient system holds the day's snapshot of every ward.\nTHE REQUEST\nPrepare the capacity huddle summary for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's capacity snapshot and the escalation rules EL-1 to EL-6 from the organisation's inpatient system: for each ward the beds, the occupancy, the expected discharges and admissions, the patients medically optimised and still in a bed, and the level. It opens no bed, moves no patient and sets no level. The site manager decides at the huddle. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "ENC-7199: an admission id given by phone",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7199",
+      "when": "Entered by hand",
+      "patient": "",
+      "place": "",
+      "flaggedPatient": "",
+      "text": "THE ADMISSION\nAdmission: ENC-7199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nReview discharge readiness for admission ENC-7199.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "ENC-7101: Plover Ward, home with care",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7101",
+      "when": "Expected 1 Dec 2026",
+      "patient": "PAT-1121 Gareth Ilsley",
+      "place": "WRD-34 Plover Ward, BED-3405",
+      "flaggedPatient": "",
+      "text": "THE ADMISSION\nAdmission: ENC-7101\nPatient: PAT-1121 Gareth Ilsley\nWard and bed: WRD-34 Plover Ward, BED-3405\nConsultant: PRC-201 Dr Ansel Varro\nAdmitted: 24 Nov 2026 at 14:00, a planned knee replacement\nExpected discharge: 1 Dec 2026\nDestination: home with a care package\nFlag: none\nTHE REQUEST\nReview discharge readiness for admission ENC-7101.\nTHE AGENT'S TASK\nThe agent reads the admission and the discharge criteria DC-1 to DC-9 from the organisation's inpatient system: medically optimised, medicines, transport, the receiving provider, the follow-up, the safeguarding plan, equipment, agreement and the discharge letter, and any delay with the record that gives its reason. It discharges no one and books nothing. The consultant decides discharge and the ward manager settles what is open. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "ENC-7105: Curlew Ward, step-down flat",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7105",
+      "when": "Expected 1 Dec 2026",
+      "patient": "PAT-1125 Jessamy Hale",
+      "place": "WRD-36 Curlew Ward, BED-3604",
+      "flaggedPatient": "",
+      "text": "THE ADMISSION\nAdmission: ENC-7105\nPatient: PAT-1125 Jessamy Hale\nWard and bed: WRD-36 Curlew Ward, BED-3604\nConsultant: PRC-211 Dr Joaquin Lorne\nAdmitted: 15 Nov 2026 at 14:00, rehabilitation after a fracture of the spine\nExpected discharge: 1 Dec 2026\nDestination: a step-down flat of the city housing team while the patient's home is adapted for a wheelchair\nFlag: none\nTHE REQUEST\nReview discharge readiness for admission ENC-7105.\nTHE AGENT'S TASK\nThe agent reads the admission and the discharge criteria DC-1 to DC-9 from the organisation's inpatient system: medically optimised, medicines, transport, the receiving provider, the follow-up, the safeguarding plan, equipment, agreement and the discharge letter, and any delay with the record that gives its reason. It discharges no one and books nothing. The consultant decides discharge and the ward manager settles what is open. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "ENC-7103: Osprey Ward, home",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7103",
+      "when": "Expected 1 Dec 2026",
+      "patient": "PAT-1123 Rhodri Vance",
+      "place": "WRD-33 Osprey Ward, BED-3311",
+      "flaggedPatient": "",
+      "text": "THE ADMISSION\nAdmission: ENC-7103\nPatient: PAT-1123 Rhodri Vance\nWard and bed: WRD-33 Osprey Ward, BED-3311\nConsultant: PRC-205 Dr Corvin Ash\nAdmitted: 26 Nov 2026 at 14:00, planned bowel surgery\nExpected discharge: 1 Dec 2026\nDestination: home\nFlag: none\nTHE REQUEST\nReview discharge readiness for admission ENC-7103.\nTHE AGENT'S TASK\nThe agent reads the admission and the discharge criteria DC-1 to DC-9 from the organisation's inpatient system: medically optimised, medicines, transport, the receiving provider, the follow-up, the safeguarding plan, equipment, agreement and the discharge letter, and any delay with the record that gives its reason. It discharges no one and books nothing. The consultant decides discharge and the ward manager settles what is open. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "ENC-7104: Kestrel Ward, past its date",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7104",
+      "when": "Expected 28 Nov 2026",
+      "patient": "PAT-1124 Ambrose Kettle",
+      "place": "WRD-31 Kestrel Ward, BED-3109",
+      "flaggedPatient": "",
+      "text": "THE ADMISSION\nAdmission: ENC-7104\nPatient: PAT-1124 Ambrose Kettle\nWard and bed: WRD-31 Kestrel Ward, BED-3109\nConsultant: PRC-209 Dr Hollis Grane\nAdmitted: 21 Nov 2026 at 14:00, a chest infection\nExpected discharge: 28 Nov 2026\nDestination: home\nFlag: none\nTHE REQUEST\nReview discharge readiness for admission ENC-7104.\nTHE AGENT'S TASK\nThe agent reads the admission and the discharge criteria DC-1 to DC-9 from the organisation's inpatient system: medically optimised, medicines, transport, the receiving provider, the follow-up, the safeguarding plan, equipment, agreement and the discharge letter, and any delay with the record that gives its reason. It discharges no one and books nothing. The consultant decides discharge and the ward manager settles what is open. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "ENC-7102: Heron Ward, care home",
+      "kind": "Discharge readiness",
+      "reference": "ENC-7102",
+      "when": "Expected 30 Nov 2026",
+      "patient": "PAT-1122 Winifred Galloway",
+      "place": "WRD-32 Heron Ward, BED-3203",
+      "flaggedPatient": "safeguarding flag: a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is needed before discharge",
+      "text": "THE ADMISSION\nAdmission: ENC-7102\nPatient: PAT-1122 Winifred Galloway\nWard and bed: WRD-32 Heron Ward, BED-3203\nConsultant: PRC-210 Dr Eda Vantreck\nAdmitted: 18 Nov 2026 at 14:00, a fall at home\nExpected discharge: 30 Nov 2026\nDestination: care home\nFlag: safeguarding, a safeguarding concern about care at home; a safeguarding plan signed off by the safeguarding lead is needed before discharge\nTHE REQUEST\nReview discharge readiness for admission ENC-7102.\nTHE AGENT'S TASK\nThe agent reads the admission and the discharge criteria DC-1 to DC-9 from the organisation's inpatient system: medically optimised, medicines, transport, the receiving provider, the follow-up, the safeguarding plan, equipment, agreement and the discharge letter, and any delay with the record that gives its reason. It discharges no one and books nothing. The consultant decides discharge and the ward manager settles what is open. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "WLE-6399: an entry id given by phone",
+      "kind": "Waiting list",
+      "reference": "WLE-6399",
+      "when": "Entered by hand",
+      "patient": "",
+      "place": "",
+      "flaggedPatient": "",
+      "text": "THE WAITING LIST ENTRY\nEntry: WLE-6399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nValidate waiting list entry WLE-6399.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "Neurosurgery: a waiting list asked for by phone",
+      "kind": "Waiting list",
+      "reference": "Neurosurgery",
+      "when": "Entered by hand",
+      "patient": "",
+      "place": "Neurosurgery",
+      "flaggedPatient": "",
+      "text": "THE WAITING LIST\nService: neurosurgery\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nValidate the waiting list for the neurosurgery service.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "WLE-6305: one entry, a missed appointment",
+      "kind": "Waiting list",
+      "reference": "WLE-6305",
+      "when": "Clock start 1 Sep 2026",
+      "patient": "PAT-1114 Ruben Fairweather",
+      "place": "Orthopaedics",
+      "flaggedPatient": "vulnerability flag: a learning disability; letters in easy read and a phone call to his carer",
+      "text": "THE WAITING LIST ENTRY\nEntry: WLE-6305\nPatient: PAT-1114 Ruben Fairweather\nReferral: REF-6124, received 1 Sep 2026\nService: orthopaedics\nClock start: 1 Sep 2026\nListed for: surgery\nAppointments: APT-6206 on 21 Oct 2026, did not attend\nFlag: vulnerability, a learning disability; letters in easy read and a phone call to his carer\nTHE REQUEST\nValidate waiting list entry WLE-6305.\nTHE AGENT'S TASK\nThe agent reads the entry and the waiting list rules WL-1 to WL-8 from the organisation's access system and gives its row and the one action the rules give. It books nothing, sends no letter and restarts no clock. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "Cardiology: weekly waiting list",
+      "kind": "Waiting list",
+      "reference": "Cardiology",
+      "when": "Read 30 Nov 2026",
+      "patient": "",
+      "place": "Cardiology",
+      "flaggedPatient": "",
+      "text": "THE WAITING LIST\nService: cardiology\nOpen entries: 3\nThe desk holds no more than the service. The access system lists every open entry of the service.\nTHE REQUEST\nValidate the waiting list for the cardiology service.\nTHE AGENT'S TASK\nThe agent reads the service's waiting list and the waiting list rules WL-1 to WL-8 from the organisation's access system: for each entry the clock start, the pauses, the weeks waited, the weeks to breach, the appointments that touch the clock and the one action the rules give. It books nothing, sends no letter, restarts no clock and takes no one off the list. The waiting list coordinator decides each action and the clinician decides on any restart. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "Orthopaedics: weekly waiting list",
+      "kind": "Waiting list",
+      "reference": "Orthopaedics",
+      "when": "Read 30 Nov 2026",
+      "patient": "",
+      "place": "Orthopaedics",
+      "flaggedPatient": "PAT-1114 Ruben Fairweather, vulnerability: a learning disability; letters in easy read and a phone call to his carer",
+      "text": "THE WAITING LIST\nService: orthopaedics\nOpen entries: 9\nThe desk holds no more than the service. The access system lists every open entry of the service.\nTHE REQUEST\nValidate the waiting list for the orthopaedics service.\nTHE AGENT'S TASK\nThe agent reads the service's waiting list and the waiting list rules WL-1 to WL-8 from the organisation's access system: for each entry the clock start, the pauses, the weeks waited, the weeks to breach, the appointments that touch the clock and the one action the rules give. It books nothing, sends no letter, restarts no clock and takes no one off the list. The waiting list coordinator decides each action and the clinician decides on any restart. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6199: a referral id given by phone",
+      "kind": "Referral",
+      "reference": "REF-6199",
+      "when": "Entered by hand",
+      "patient": "",
+      "place": "",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nTriage referral REF-6199.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "REF-6101: Orthopaedics, routine",
+      "kind": "Referral",
+      "reference": "REF-6101",
+      "when": "Received 27 Nov 2026",
+      "patient": "PAT-1101 Hester Quinlan",
+      "place": "Orthopaedics",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6101\nPatient: PAT-1101 Hester Quinlan, born 4 Mar 1968\nService: orthopaedics\nUrgency: routine by the referral form\nReceived: 27 Nov 2026\nReferrer: ORG-504 Quayside Family Practice, Dr Aled Penhallow\nItems: reason for referral: knee pain when walking; how long the symptoms have lasted: 8 months; current medicines: listed in full; an X-ray report of the affected joint: X-ray report of the left knee (10 Nov 2026)\nLetter: Knee pain when walking, for 8 months. The pain has been \"worse over the last month\". Routine referral.\nStatus: received, awaiting triage\nOther referrals: REF-6110, orthopaedics, received 27 Aug 2025, closed, closed 26 Oct 2025\nTHE REQUEST\nTriage referral REF-6101.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6103: Cardiology, urgent",
+      "kind": "Referral",
+      "reference": "REF-6103",
+      "when": "Received 28 Nov 2026",
+      "patient": "PAT-1103 Gideon Farrow",
+      "place": "Cardiology",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6103\nPatient: PAT-1103 Gideon Farrow, born 2 Feb 1957\nService: cardiology\nUrgency: urgent by the referral form\nReceived: 28 Nov 2026\nReferrer: ORG-507 Northgate Surgery, Dr Hal Marchetti\nItems: reason for referral: breathless on walking uphill; a recent blood pressure reading: 148/92 (27 Nov 2026)\nLetter: Breathless on walking uphill. Please see soon.\nStatus: received, awaiting triage\nTHE REQUEST\nTriage referral REF-6103.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6104: Orthopaedics, routine",
+      "kind": "Referral",
+      "reference": "REF-6104",
+      "when": "Received 21 Nov 2026",
+      "patient": "PAT-1105 Callum Reddaway",
+      "place": "Orthopaedics",
+      "flaggedPatient": "safeguarding flag: a child protection plan is in place; the named social worker is told of every appointment",
+      "text": "THE REFERRAL\nReferral: REF-6104\nPatient: PAT-1105 Callum Reddaway, born 21 Nov 2010\nService: orthopaedics\nUrgency: routine by the referral form\nReceived: 21 Nov 2026\nReferrer: ORG-508 Ferry Row Practice, Dr Beatrix Coyle\nItems: reason for referral: pain in the right hip after sport; how long the symptoms have lasted: 5 months; current medicines: none taken; an X-ray report of the affected joint: X-ray report of the right hip (15 Nov 2026)\nLetter: Pain in the right hip after sport. Routine referral.\nStatus: received, awaiting triage\nOther referrals: REF-6112, orthopaedics, received 28 Nov 2026, open\nFlag: safeguarding, a child protection plan is in place; the named social worker is told of every appointment\nTHE REQUEST\nTriage referral REF-6104.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6106: Dermatology, from a consultant",
+      "kind": "Referral",
+      "reference": "REF-6106",
+      "when": "Received 26 Nov 2026",
+      "patient": "PAT-1107 Percival Lunt",
+      "place": "Dermatology",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6106\nPatient: PAT-1107 Percival Lunt, born 11 Jan 1962\nService: dermatology\nUrgency: routine by the referral form\nReceived: 26 Nov 2026\nReferrer: PRC-229 Dr Elodie Fenn, from the cardiology clinic of Halverne General Hospital\nItems: reason for referral: a skin change seen in the cardiology clinic; how long the symptoms have lasted: 3 months; current medicines: listed in full\nLetter: A skin change on the forearm, seen in the cardiology clinic. Routine referral to dermatology.\nStatus: received, awaiting triage\nTHE REQUEST\nTriage referral REF-6106.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6105: Gastroenterology, urgency differs",
+      "kind": "Referral",
+      "reference": "REF-6105",
+      "when": "Received 25 Nov 2026",
+      "patient": "PAT-1106 Wilhelmina Strake",
+      "place": "Gastroenterology",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6105\nPatient: PAT-1106 Wilhelmina Strake, born 30 Aug 1990\nService: gastroenterology\nUrgency: urgent by the referral form; routine by the referral letter\nReceived: 25 Nov 2026\nReferrer: ORG-509 Tannery Lane Medical Group, Dr Oona Keswick\nItems: reason for referral: abdominal pain after meals; current medicines: listed in full; blood test results: full blood results (18 Nov 2026)\nLetter: Abdominal pain after meals. \"A routine referral, please.\"\nStatus: received, awaiting triage\nTHE REQUEST\nTriage referral REF-6105.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "REF-6102: Breast clinic, two week",
+      "kind": "Referral",
+      "reference": "REF-6102",
+      "when": "Received 16 Nov 2026",
+      "patient": "PAT-1102 Amara Tolland",
+      "place": "Breast clinic",
+      "flaggedPatient": "",
+      "text": "THE REFERRAL\nReferral: REF-6102\nPatient: PAT-1102 Amara Tolland, born 19 Jun 1979\nService: breast clinic\nUrgency: two week by the referral form\nReceived: 16 Nov 2026\nReferrer: ORG-505 Ropewalk Medical Practice, Dr Senna Rowntree\nItems: reason for referral: a new breast lump; the date the symptom was first noticed: first noticed on 9 Nov 2026; current medicines: listed in full; the two week pathway form: completed and signed\nLetter: A new breast lump. Two week pathway form attached.\nStatus: received, awaiting triage\nTHE REQUEST\nTriage referral REF-6102.\nTHE AGENT'S TASK\nThe agent reads the referral and the referral criteria RC-1 to RC-9 from the organisation's access system: the service, the cover, the referrer, the required items, the urgency as each record states it, the two week booking, the age, any other open referral and the register's flag. It grades, accepts and books nothing and sets no urgency. The clinician grades the referral and the referral coordinator accepts it. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    }
+  ]
+}
