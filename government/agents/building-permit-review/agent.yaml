@@ -1,0 +1,62 @@
+id: building-permit-review
+name: Building Permit Review
+pack: government
+area: Licensing
+summary: >
+  Sets the figures of a building permit application's drawings against the
+  authority's building rules BR-1 to BR-9, one row for each rule: what the
+  drawings show beside the licensing system's working, with the margin against
+  each limit, the parking required, the heritage palette and the comment
+  period. An objector with the registry's vulnerability flag is named in a row
+  of their own. It prepares the review for the building control officer. It
+  issues no permit and judges no objection.
+
+type: workflow
+form: event-triggered
+started_by: A building permit application being submitted, or handed to the desk
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# application's id and reads the reply. One read gives the whole case: the
+# application as received with the drawings' figures, any figure the
+# application form gives differently, the documents held, the neighbour notice
+# and each objection; and under what the authority worked out the premises from
+# the registry with its zone, heritage flag and adjoining premises, the zone
+# limits, the plot coverage, the materials outside the heritage palette, the
+# last day of the comment period, each objector with the registry's
+# vulnerability flag, and one measure for each rule with a standing and a
+# sentence. So the agent holds no operation of the registry and does not read
+# the building rules apart.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a building permit application with every building rule measured, and to save a draft review
+    operations:
+      - get_building_permit_review
+      - save_building_permit_review
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - The building control officer decides on the application and weighs each objection. The agent issues and refuses no permit and judges no objection.
+  - Where the drawings and the application form give figures on different sides of a limit, the agent shows both and chooses neither. The building control officer settles it with the applicant.
+  - Where the registry holds no premises for the site, the rules that turn on a plot, a zone or a heritage flag are silent, and the building control officer decides how the application is dealt with.
+  - An objector with the registry's vulnerability flag is named in a row of their own with the registry's reason. It changes no mark and no proposal, and the agent judges no person.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It issues no permit and leaves the application and its status as they were.
+changes:
+  - {tool: save_building_permit_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

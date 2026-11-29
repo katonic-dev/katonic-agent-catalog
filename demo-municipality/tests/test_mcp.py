@@ -15,6 +15,10 @@ from conftest import ALL_SYSTEMS, KEY
 READ_CALLS = {
     "registry": ("get_premises", {"premises_id": "PRM-1104"}, "id", "PRM-1104"),
     "licensing": ("get_licence_application", {"application_id": "LAP-5101"}, "id", "LAP-5101"),
+    "cases": ("get_service_request", {"request_id": "REQ-6101"}, "id", "REQ-6101"),
+    "benefits": ("get_assistance_application", {"application_id": "HAA-7101"}, "id", "HAA-7101"),
+    "grants": ("get_grant_application", {"application_id": "GAP-8101"}, "id", "GAP-8101"),
+    "procurement": ("get_tender", {"tender_id": "TND-9101"}, "id", "TND-9101"),
 }
 
 

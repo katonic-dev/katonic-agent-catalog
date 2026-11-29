@@ -18,5 +18,40 @@ CASES: list[str] = [
     "BUS-2125", "BUS-2126", "BUS-2127", "BUS-2130", "RES-3131", "RES-3141", "OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510",
 ]
 
+# Group 2: citizen services (cases and benefits).
+CASES += [
+    # Citizen Case Triage
+    "REQ-6101", "REQ-6102", "REQ-6103", "REQ-6104", "REQ-6105", "REQ-6106", "REQ-6199", "REQ-6111", "REQ-6112", "REQ-6113",
+    "REQ-6114",
+    # Citizen Correspondence Reply
+    "REQ-6121", "REQ-6122", "REQ-6123", "REQ-6124", "REQ-6125", "REQ-6126", "REQ-6131", "RPL-6201", "RPL-6202", "RPL-6203",
+    "RPL-6221",
+    # Benefit Eligibility Assessment
+    "HAA-7101", "HAA-7102", "HAA-7103", "HAA-7104", "HAA-7105", "HAA-7199", "HAA-7110", "HAA-7111",
+    "PAY-7201", "PAY-7202", "PAY-7203", "PAY-7205",
+    # Service and Policy Q&A
+    "SG-1", "SG-2", "SG-4", "SG-7", "SG-8", "SG-13", "SG-21", "SG-22", "SG-23", "SG-25", "SG-26", "SG-27",
+    # Arrivals and the register
+    "REQ-6170", "HAA-7170", "RES-3197", "RES-3187", "RES-3184", "RES-3181",
+]
+
+# Group 3: grants and procurement (grants, procurement, and the information requests part of cases).
+CASES += [
+    # Grant Application Screening
+    "GAP-8101", "GAP-8102", "GAP-8103", "GAP-8104", "GAP-8105", "GAP-8199", "GAP-8106", "GAP-8110", "GAP-8111", "GAP-8112",
+    "GAP-8113", "GAP-8061", "GAP-8064", "GAP-8070", "GRP-8211", "GRP-8212", "GRP-8213", "GRP-8214", "GRP-8215", "GRD-84",
+    # Tender Evaluation Support
+    "TND-9101", "TND-9102", "TND-9103", "TND-9104", "TND-9105", "TND-9199", "TND-9110", "TND-9111",
+    "BID-9201", "BID-9203", "BID-9204", "BID-9205", "BID-9207", "BID-9208", "BID-9210", "BID-9213", "BID-9221", "BID-9232",
+    # Supplier Due Diligence
+    "BUS-2108", "BUS-2154", "BUS-2156", "BUS-2155", "BUS-2158", "BUS-2159", "BUS-2199", "DEB-91", "DEB-93", "DEB-95",
+    "CON-9301", "CON-9302", "CON-9305", "CON-9310", "CON-9312", "CON-9320", "CON-9321", "DEC-455", "DEC-456",
+    # Information Request Review
+    "FOI-6301", "FOI-6302", "FOI-6303", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399", "FOI-6310", "FOI-6311",
+    "DOC-6401", "DOC-6402", "DOC-6412", "DOC-6440", "DOC-6452", "DOC-6453", "DOC-6460",
+    # Arrivals and the register
+    "FOI-6370", "DOC-6480", "PCL-9401", "RES-3172", "RES-3174", "DEC-451", "DEC-452", "OWE-1550", "OWE-1552", "OWE-1556",
+]
+
 # The area files whose systems are built: every case id each one names must be on the page.
-BUILT_AREAS: list[str] = ["01-permits-and-licensing.md"]
+BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]

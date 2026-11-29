@@ -18,8 +18,10 @@ from municipality_demo.seed import event_makers  # noqa: E402
 # passed over, so each group's parts appear once their builder writes the note.
 PARTS = [("registry", "Registry"), ("licensing", "Licensing: licence applications"),
          ("licensing-permits", "Licensing: building permits"), ("licensing-inspections", "Licensing: inspection reports"),
-         ("licensing-renewals", "Licensing: renewals"), ("cases", "Cases"), ("benefits", "Benefits"),
-         ("grants", "Grants"), ("procurement", "Procurement")]
+         ("licensing-renewals", "Licensing: renewals"), ("cases", "Cases: service requests"),
+         ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"),
+         ("benefits", "Benefits"),
+         ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers")]
 EXTRA: list[str] = []
 
 STATUS = ("The systems are built group by group, with the [government pack](../government/README.md): each system's "

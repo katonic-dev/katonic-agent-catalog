@@ -15,7 +15,9 @@ PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES = {"licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals"]}
+PART_FILES = {"licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals"],
+              "cases": ["cases", "cases-replies", "cases-guide", "cases-information"],
+              "procurement": ["procurement", "procurement-suppliers"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 

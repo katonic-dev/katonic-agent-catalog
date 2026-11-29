@@ -22,10 +22,10 @@ def get(client, path, status=200):
 
 def test_the_register_holds_the_fixed_records_and_those_group_1_adds():
     d = build_all(TODAY_D)
-    assert len(d["rg_premises"]) == 25 and len(d["rg_businesses"]) == 23 and len(d["rg_residents"]) == 30
-    assert sorted(d["rg_staff"]) == [f"STF-40{n}" for n in range(1, 7)]
-    assert sorted(d["rg_money_owed"]) == ["OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510", "OWE-1512"]
-    assert d["rg_interest_declarations"] == {}
+    assert len(d["rg_premises"]) == 25 + 19 + 19 and len(d["rg_businesses"]) == 23 + 21 and len(d["rg_residents"]) == 30 + 20 + 26  # group 2 adds 19 and 20; group 3 adds 19, 21 and 26
+    assert sorted(d["rg_staff"]) == [f"STF-40{n}" for n in range(1, 7)] + [f"STF-4{n}" for n in range(10, 28)]  # group 3 adds STF-410 to STF-427
+    assert sorted(d["rg_money_owed"]) == ["OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510", "OWE-1512", "OWE-1550", "OWE-1552", "OWE-1556"]  # the last three added by group 3
+    assert sorted(d["rg_interest_declarations"]) == ["DEC-451", "DEC-452", "DEC-455", "DEC-456", "DEC-457"] + [f"DEC-46{n}" for n in range(1, 7)]  # group 3
     fixed = {"PRM-1104": ("14 Quay Street", "Old Harbour", "mixed use", True),
              "PRM-1107": ("3 Rope Walk", "Kiln Quarter", "commercial", False),
              "PRM-1111": ("22 Saltmarsh Lane", "Saltmarsh", "residential", False),
@@ -34,7 +34,7 @@ def test_the_register_holds_the_fixed_records_and_those_group_1_adds():
     for pid, (address, district, zone, heritage) in fixed.items():
         p = d["rg_premises"][pid]
         assert (p["address"], p["district"], p["zone"], p["heritage_area"]) == (address, district, zone, heritage)
-    assert [p for p in d["rg_premises"] if d["rg_premises"][p]["heritage_area"]] == ["PRM-1104", "PRM-1138", "PRM-1142"]
+    assert [p for p in d["rg_premises"] if d["rg_premises"][p]["heritage_area"]] == ["PRM-1104", "PRM-1138", "PRM-1142", "PRM-1191", "PRM-1190"]  # the last two added by group 2
 
 
 def test_the_owners_of_the_fixed_businesses(client):
@@ -74,7 +74,7 @@ def test_money_owed_with_its_standing_and_days_past_due(client):
     via_owner = get(client, "/money-owed?party_id=BUS-2123")
     assert [o["id"] for o in via_owner["items"]] == ["OWE-1505"]
     unpaid = get(client, "/money-owed?unpaid_only=true")
-    assert [o["id"] for o in unpaid["items"]] == ["OWE-1503", "OWE-1505", "OWE-1510"]
+    assert [o["id"] for o in unpaid["items"]] == ["OWE-1503", "OWE-1505", "OWE-1510", "OWE-1550", "OWE-1552"]  # the last two added by group 3
     none = get(client, "/money-owed?party_id=BUS-2136")
     assert none["count"] == 0 and none["sentence"] == "Looked for: party BUS-2136. The registry holds no money owed that matches."
 
@@ -100,9 +100,9 @@ def test_premises_reads_and_searches(client):
     assert [a["id"] for a in added["adjoining_premises_written_out"]] == ["PRM-1138", "PRM-1142"]
     assert get(client, "/premises/PRM-1123")["added_by_the_authority"]["residents_here"][0]["vulnerability_flag"] is True
     assert [x["id"] for x in get(client, "/premises?q=Quay zebra")["items"]] == ["PRM-1104", "PRM-1138", "PRM-1142"]
-    assert get(client, "/premises?zone=Industrial")["count"] == 3
-    assert get(client, "/premises?district=old harbour")["count"] == 3
-    assert get(client, "/premises")["count"] == 25
+    assert get(client, "/premises?zone=Industrial")["count"] == 3 + 12  # group 3 adds 12
+    assert get(client, "/premises?district=old harbour")["count"] == 3 + 2  # group 2 adds PRM-1190 and PRM-1191
+    assert get(client, "/premises")["count"] == 25 + 19 + 19
     none = get(client, "/premises?q=zebra")
     assert none["count"] == 0 and none["sentence"] == "Looked for: any of the words zebra. The registry holds no premises that match."
 

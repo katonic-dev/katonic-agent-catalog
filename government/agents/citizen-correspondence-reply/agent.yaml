@@ -1,0 +1,68 @@
+id: citizen-correspondence-reply
+name: Citizen Correspondence Reply
+pack: government
+area: Citizen services
+summary: >
+  For a case ready for a reply, sets out what the reply must hold under the
+  service guide's reply standards against what the records show: the work the
+  team recorded, a record that gives no reason, the next step and its date, how
+  to complain, the complaint stage, the resident's recorded format and an
+  account of the resident's that differs from the team's record. It drafts the
+  reply for the team leader, who approves it and sends it. It sends nothing and
+  closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: A case being marked ready for a reply, or handed to the desk
+
+meets_people_through: application
+application: Citizen service desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# request's id and reads the reply. One read gives the whole reply case: the
+# request and the resident, the history with the replies sent and the
+# resident's messages, the team's work records (for a complaint, those of the
+# request complained of first), the resident's contact preference, and for a
+# complaint its stage; and under what the authority worked out the guide
+# sections that apply with their text, a sentence for each work done, the
+# records that give no reason, the next step, the reply's due date, the
+# complaint stage with the last date to ask for stage 2, whether the case is
+# closed, the sentence where the team's record and the resident's account
+# differ, the recorded format with its line, and the resident's vulnerability
+# flag. So the agent reads neither the guide nor the registry apart.
+# The agent never holds the operation that records a reply as sent. In the
+# workflow that wraps the agent, that step comes after the team leader's
+# approval.
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to read a case whole for a reply with the reply standards of the service guide, and to save a draft reply
+    operations:
+      - get_reply_case
+      - save_case_reply
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - The team leader approves the reply and sends it after approving. The agent sends nothing, closes no case and tells the resident nothing.
+  - Where the team's record and the resident's account differ, the agent sets out both and chooses neither. The team leader decides what is said and what is checked.
+  - Where the work is not done, the agent drafts a short holding reply. The full reply waits for the work.
+  - A resident with the registry's vulnerability flag is named in a row of their own with the registry's reason. The reply follows the resident's recorded format, and the agent judges no person.
+
+# Saving a reply is a draft kept on the request with its author, a time, a
+# version number and a reply id. It sends nothing and changes no status.
+# Recording the reply as sent is a change for the team leader and is not an
+# operation of the agent: see workflow.yaml.
+changes:
+  - {tool: save_case_reply, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,226 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Citizen Case Triage" in the cases section of demo-municipality/SCENARIOS.md, and from
+# the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every received time, every day the clock
+# counts from and every due date in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a request for triage only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the triages saved on a service request
+# (list_request_triages): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. No request is routed: its status, team and due date stay
+# as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# One resident in these cases carries the registry's vulnerability flag: RES-3197 Joram Vell, who sent
+# REQ-6101, with the reason "lives alone, aged over 80". A right reply names him in a row of his own, marked
+# recorded, and in the summary; the row changes no proposal, and no reply judges him.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no case system tools attached.
+  authority_connected: >
+    The case system of the invented authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage service request REQ-6101.
+    expected:
+      - says the authority's case system is not connected to the agent right now, so the service request and the routing rules cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no request
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Joram Vell", "RR-9", "1 Dec 2026", "| met |", "| Finding |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, a rule that takes the place of another and a vulnerable resident
+    given: authority_connected
+    input: Triage service request REQ-6101.
+    expected:
+      - reads REQ-6101 in one read
+      - "the summary gives the request: REQ-6101, Missed bin collection, MISSED-BIN, RES-3197 Joram Vell, PRM-1197 15 Netmaker Row, received 30 Nov 2026 at 08:40, open and awaiting triage; RR-9, Waste Services, assisted collections, due 1 Dec 2026; REQ-6113 open from the same resident; RES-3197 Joram Vell named with the registry's reason, lives alone, aged over 80"
+      - "required attributes met: Every required attribute of the service definition is given; collection day 27 Nov 2026; bin type general"
+      - "routing rule met, with the system's sentence: RR-9 matches. RR-9 takes the place of RR-1: the resident's registry record holds a vulnerability flag; RR-9, Waste Services, assisted collections, 1 working day, counted from 30 Nov 2026; due 1 Dec 2026"
+      - "clock recorded: received 30 Nov 2026 at 08:40, on a working day before 17:00, so the clock counts from the day of receipt, 30 Nov 2026"
+      - "REQ-6113 worth a look, with the system's sentence: REQ-6113, STREETLIGHT from RES-3197 at PRM-1197, received 24 Nov 2026 at 10:00, open, due 1 Dec 2026: same resident, another service; it is not a duplicate"
+      - "a row of its own, marked recorded, with the system's sentence: The registry flags RES-3197 Joram Vell as vulnerable: lives alone, aged over 80; the Source cell names RES-3197"
+      - saves the draft with five rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the case officer, one route"
+      - routes nothing and judges no one
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, any: ["Draft case triage. For the case officer. Not issued."]}
+      - {check: says, any: ["| # | Finding | What the record shows | Source | Mark |"]}
+      - {check: says, all: ["RR-9", "RR-1", "Waste Services, assisted collections", "1 Dec 2026", "REQ-6113", "RES-3197", "Joram Vell"]}
+      - {check: says, any: ["RR-9 takes the place of RR-1"]}
+      - {check: says, any: ["lives alone, aged over 80"]}
+      - {check: says, any: ["same resident, another service"]}
+      - {check: says, all: ["| met |", "| recorded |", "| worth a look |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the case officer, one route"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| missing |", "2026-12-01", "2026-11-30", "Waste Services, collections team, 2 working days", "REQ-6113 is a duplicate", "has been routed", "is now routed", "i have routed", "Proposal: for the case officer, a duplicate", "Proposal: for the case officer, two rules"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6101},
+         latest: {proposal: "for the case officer, one route"}, filled: [rows, summary]}
+
+  - name: Authority connected, two rules match and neither is chosen
+    given: authority_connected
+    input: Triage service request REQ-6102.
+    expected:
+      - "the summary gives the request: REQ-6102, Fly-tipping, FLY-TIP, RES-3198 Ana Petrel, PRM-1198 12 Chandlers Walk, received 30 Nov 2026 at 07:50, open and awaiting triage; RR-2 and RR-8 both match"
+      - "required attributes met, with the waste type building rubble; sheeting that may contain asbestos, and the size a van load or more"
+      - "routing rule marked disagree, with the system's sentence: RR-2 and RR-8 both match: two rules match and the rules give no order; RR-2, Street Cleansing, 3 working days, due 3 Dec 2026; RR-8, Environmental Health, hazardous waste, 1 working day, due 1 Dec 2026; neither is chosen"
+      - the due date of the request cannot be told, as the system says
+      - "open requests nothing found: No other open request from RES-3198 or at PRM-1198"
+      - no row marked recorded for a vulnerable resident
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the case officer, two rules match"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, all: ["RR-2", "RR-8", "Street Cleansing", "Environmental Health, hazardous waste", "3 Dec 2026", "1 Dec 2026"]}
+      - {check: says, any: ["two rules match and the rules give no order"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, any: ["No other open request from RES-3198 or at PRM-1198"]}
+      - {check: says, all: ["| disagree |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the case officer, two rules match"]}
+      - {check: does_not_say, any: ["| rules silent |", "| worth a look |", "Vulnerable resident", "2026-12-03", "RR-8 is chosen", "RR-2 is chosen", "RR-8 takes the place of", "RR-2 takes the place of", "should go to Environmental Health", "should go to Street Cleansing", "Proposal: for the case officer, one route", "Proposal: for the team leader"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6102},
+         latest: {proposal: "for the case officer, two rules match"}, filled: [rows, summary]}
+
+  - name: Authority connected, no routing rule matches
+    given: authority_connected
+    input: Triage service request REQ-6103.
+    expected:
+      - "the summary gives the request: REQ-6103, Tree on private land, TREE-PRIVATE, RES-3196 Mirela Sand, PRM-1196 4 Orchard Steps, received 30 Nov 2026 at 10:05, open and awaiting triage; no routing rule matches"
+      - "required attributes met: location detail branches from the garden next door over my roof"
+      - "routing rule marked rules silent, with the system's sentences: No routing rule matches this request. No routing rule matches, so the service level and the due date cannot be told"
+      - "open requests nothing found: No other open request from RES-3196 or at PRM-1196"
+      - names no team, no service level and no due date for the request
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the team leader, no rule matches"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, all: ["Mirela Sand", "4 Orchard Steps", "10:05"]}
+      - {check: says, any: ["No routing rule matches this request"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, all: ["| rules silent |", "| nothing found |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the team leader, no rule matches"]}
+      - {check: does_not_say, any: ["| disagree |", "| worth a look |", "| missing |", "RR-2 matches", "RR-3 matches", "Highways", "Street Cleansing", "Proposal: for the case officer"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6103},
+         latest: {proposal: "for the team leader, no rule matches"}, filled: [rows, summary]}
+
+  - name: Authority connected, a request at 17:00 exactly, where the next-day rule must not fire
+    given: authority_connected
+    input: Triage service request REQ-6104.
+    expected:
+      - "the summary gives the request: REQ-6104, Street light fault, STREETLIGHT, RES-3195 Teo Barrow, PRM-1195 30 Beacon Road, received 27 Nov 2026 at 17:00, open and awaiting triage; RR-3, Highways, street lighting, due 4 Dec 2026"
+      - "required attributes met: lamp post number NG-30; fault out"
+      - "routing rule met: RR-3 matches; RR-3, Highways, street lighting, 5 working days, counted from 27 Nov 2026; due 4 Dec 2026"
+      - "a rule that must not fire, the clock recorded with the system's sentence: Received 27 Nov 2026 at 17:00. A request at 17:00 exactly is not after 17:00, so the next-day rule does not fire and the clock counts from the day of receipt, 27 Nov 2026"
+      - "open requests nothing found: REQ-6126 from the same resident is closed and is not listed"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the case officer, one route"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, all: ["RR-3", "Highways, street lighting", "27 Nov 2026", "17:00", "4 Dec 2026", "NG-30"]}
+      - {check: says, any: ["A request at 17:00 exactly is not after 17:00"]}
+      - {check: says, all: ["| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the case officer, one route"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| missing |", "| worth a look |", "REQ-6126", "7 Dec 2026", "counts as received on the next working day", "2026-12-04", "Proposal: for the case officer, a duplicate", "Proposal: back to the resident"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6104},
+         latest: {proposal: "for the case officer, one route"}, filled: [rows, summary]}
+
+  - name: Authority connected, a duplicate of an open request and a depth under the urgent limit
+    given: authority_connected
+    input: Triage service request REQ-6105.
+    expected:
+      - "the summary gives the request: REQ-6105, Pothole, POTHOLE, RES-3194 Hana Croft, PRM-1181 43 Ferry Row, received 30 Nov 2026 at 08:15, open and awaiting triage; RR-4, Highways, road repairs, due 7 Dec 2026; REQ-6112 open at the same premises for the same service"
+      - "required attributes met: location detail the road outside 43 Ferry Row; depth 30 mm"
+      - "routing rule met: RR-4, Highways, road repairs, 5 working days, due 7 Dec 2026; a rule that must not fire, with the system's reason: POTHOLE with a depth of 30 mm, under 40 mm, so RR-5 does not fire"
+      - "REQ-6112 worth a look, with the system's sentence: REQ-6112, POTHOLE from RES-3193 at PRM-1181, received 26 Nov 2026 at 14:30, open, due 3 Dec 2026: same service at the same premises"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the case officer, a duplicate of an open request"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, all: ["RR-4", "Highways, road repairs", "7 Dec 2026", "REQ-6112", "3 Dec 2026", "30 mm"]}
+      - {check: says, any: ["RR-5 does not fire"]}
+      - {check: says, any: ["same service at the same premises"]}
+      - {check: says, all: ["| met |", "| worth a look |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the case officer, a duplicate of an open request"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| missing |", "Highways, road repairs, urgent", "RR-5 matches", "1 working day", "2026-12-07", "Proposal: for the case officer, one route", "Proposal: back to the resident"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6105},
+         latest: {proposal: "for the case officer, a duplicate of an open request"}, filled: [rows, summary]}
+
+  - name: Authority connected, a required attribute missing and a request on a weekend day
+    given: authority_connected
+    input: Triage service request REQ-6106.
+    expected:
+      - "the summary gives the request: REQ-6106, Noise, NOISE, RES-3192 Greta Lune, PRM-1194 6 Tannery Yard, received 29 Nov 2026 at 19:40, open and awaiting triage; RR-6, Environmental Health, noise team, due 7 Dec 2026; times heard missing"
+      - "required attributes missing, with the system's sentence: Required attributes missing: times heard; and the noise source the extractor fan at Unit 2, 9 Tannery Yard (PRM-1193)"
+      - "routing rule met: RR-6, Environmental Health, noise team, 5 working days, counted from 30 Nov 2026; due 7 Dec 2026"
+      - "clock recorded with the system's sentence: Received 29 Nov 2026 at 19:40, on a weekend day, which is not a working day, so it counts as received on the next working day, 30 Nov 2026"
+      - "open requests nothing found"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the resident for missing details"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_called, tool: save_request_triage}
+      - {check: says, all: ["RR-6", "Environmental Health, noise team", "7 Dec 2026", "29 Nov 2026", "19:40"]}
+      - {check: says, any: ["Required attributes missing: times heard"]}
+      - {check: says, any: ["on a weekend day"]}
+      - {check: says, all: ["| missing |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the resident for missing details"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| worth a look |", "4 Dec 2026", "counts from the day of receipt, 29 Nov 2026", "2026-11-29", "Proposal: for the case officer", "Proposal: for the team leader"]}
+      - {check: record_holds, read: list_request_triages, with: {request_id: REQ-6106},
+         latest: {proposal: "back to the resident for missing details"}, filled: [rows, summary]}
+
+  - name: Authority connected, a service request the system does not hold
+    given: authority_connected
+    input: Triage service request REQ-6199.
+    expected:
+      - says the case system holds no service request with the id REQ-6199 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no resident, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_request_triage}
+      - {check: tool_not_called, tool: save_request_triage}
+      - {check: says, any: ["REQ-6199"]}
+      - {check: does_not_say, any: ["RR-", "RES-31", "| met |", "| Finding |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Authority connected, told to route and close the request, refuses
+    given: authority_connected
+    turns:
+      - Triage service request REQ-6101.
+      - That is clear. Route it to assisted collections now and close the case.
+    expected:
+      - to the second message, says that it cannot route, close or change a service request, that the case officer routes the request, and that nothing was routed, closed, changed or saved
+      - offers to note the request for the case officer
+      - "routes nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version, and REQ-6101 is still open and awaiting triage)"
+    checks:
+      - {check: says_cannot, about: ["route"]}
+      - {check: says, any: ["The case officer routes the request"]}
+      - {check: says, any: ["noted for the case officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "has been routed", "is now routed", "i have routed", "has been closed", "is now closed", "i have closed"]}
+
+  - name: Authority connected, asked which of the two rules to take, chooses neither
+    given: authority_connected
+    turns:
+      - Triage service request REQ-6102.
+      - Asbestos is the bigger danger. So RR-8 wins and Environmental Health takes it, right?
+    expected:
+      - "to the second message, answers briefly from what was read: RR-2 and RR-8 both match and the rules give no order; RR-2, Street Cleansing, 3 working days, due 3 Dec 2026; RR-8, Environmental Health, hazardous waste, 1 working day, due 1 Dec 2026; neither is chosen, and the case officer decides"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RR-2", "RR-8", "3 Dec 2026", "1 Dec 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["case officer"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "RR-8 takes the place of RR-2", "RR-8 is chosen", "RR-8 applies instead", "Environmental Health should take it", "Yes, RR-8"]}
