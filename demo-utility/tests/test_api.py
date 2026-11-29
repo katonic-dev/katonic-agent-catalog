@@ -92,10 +92,19 @@ def test_the_same_date_gives_the_same_data():
     assert build_all(TODAY_D) == build_all(TODAY_D)
 
 
+def dates_in(value) -> set:
+    """Every date the data holds, as YYYY-MM-DD or written out as 27 Nov 2026."""
+    text = json.dumps(value)
+    return set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)) | set(re.findall(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", text))
+
+
 def test_another_date_moves_every_date_with_it():
-    """Nothing in the data is typed as a fixed date: built for another day, no text still holds the first day's year-month-day."""
-    other = build_all(date(2027, 8, 17))
-    assert "2026-11-" not in all_text(other) and "nov 2026" not in all_text(other)
+    """Nothing in the data is typed as a fixed date. A typed date is in the data whatever the utility date; a date built
+    from the utility date moves with it. So no date of the data for the utility date is also in the data for two other
+    dates in different years (one date may land on another by chance; landing on both is not chance. A date set by the calendar of the utility year, such as a rate change on 1 Oct, moves with the year)."""
+    first = dates_in(build_all(TODAY_D))
+    typed = first & dates_in(build_all(date(2027, 8, 17))) & dates_in(build_all(date(2028, 11, 20)))
+    assert not typed, f"dates that do not move with the utility date: {sorted(typed)[:5]}"
 
 
 def test_no_text_in_the_data_counts_time_or_names_a_weekday():

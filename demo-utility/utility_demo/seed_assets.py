@@ -104,12 +104,12 @@ def _work_orders(today: date) -> dict:
         asset_id="WM-804", crew_id="CRW-24", depot="Marlow Reach", skills=["water mains"], materials=[("MAT-14", 1)],
         needs_isolation=False, outage_id="OUT-7006", raised_days_ago=0, raised_at="06:40",
         raised_by="the water network controller", priority="emergency")
-    add("WO-9004", work="Replace the leaning wood pole PL-3399 at Tallowby Down",
+    add("WO-9004", work="Inspect and tag pole PL-3399 at Tallowby Down, reported leaning",
         asset_id="PL-3399", crew_id="CRW-26", depot="Tallowby", skills=["overhead lines"],
-        materials=[("MAT-17", 1), ("MAT-11", 1)], needs_isolation=False, raised_days_ago=2, raised_by="a customer report")
-    add("WO-9005", work="Routine change of the 11 kV fuse links at FUS-1312, Brook End",
-        asset_id="FUS-1312", crew_id="CRW-26", depot="Tallowby", skills=["high voltage switching"],
-        materials=[("MAT-16", 3)], needs_isolation=False, raised_days_ago=4)
+        materials=[], needs_isolation=False, raised_days_ago=2, raised_by="a customer report")
+    add("WO-9005", work="Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground",
+        asset_id="FUS-1312", crew_id="CRW-26", depot="Tallowby", skills=["overhead lines"],
+        materials=[], needs_isolation=False, raised_days_ago=4)
     # earlier work orders, done
     add("WO-9011", work="Pole inspection and climb test at PL-3307, Cooper's Yard", asset_id="PL-3307", crew_id="CRW-21",
         depot="Marlow Reach", skills=["overhead lines"], materials=[], needs_isolation=False, status="completed",

@@ -1,0 +1,58 @@
+id: outage-triage
+name: Outage Triage
+pack: utilities
+area: Outage and field operations
+summary: >
+  Sets out what the utility's records hold about an outage the control room
+  has opened: where the calls sit on the network, the device every call is fed
+  through, the control system's events on it, what the meters at the calling
+  premises report, the customers and life-support customers behind the device,
+  and earlier outages on it. It prepares the triage for the control room
+  engineer. It names no cause and operates nothing.
+
+type: workflow
+form: event-triggered
+started_by: An outage being opened by the control room, or handed to it
+
+meets_people_through: application
+application: Outage and field desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# outage's id and reads the reply. One read gives the whole case: the outage
+# and its calls, the calls grouped by feeder with the lowest device each group
+# is fed through, the customers and life-support customers behind it from the
+# network model, the control system's device events, the meter events at each
+# calling premises with the meter's standing, and earlier outages on the same
+# device. So the agent holds no operation of the network or the meter system:
+# the triage read already returns what those reads would give.
+needs:
+  - id: outage-system
+    kind: api
+    required: true
+    label: The utility's outage system, to read the whole triage case of an outage, and to save a draft triage
+    operations:
+      - get_outage_triage
+      - save_outage_triage
+
+demo_utility_systems: [outage]
+
+stops_for_a_person:
+  - The control room engineer decides which device to look at, sends the crews and restores supply. The agent names a likely device from the records and no cause.
+  - Where a call and a meter disagree, the agent shows both and chooses neither. The control room engineer settles it.
+  - Every life-support customer behind the device is named in a row of its own, so the control room engineer sees who must be called.
+  - A cause is for the crew to record. An earlier outage's cause is given only as the record of that outage.
+
+# Saving a triage is a draft kept with its author, a time and a version number.
+# It leaves the outage's status, device and counts as they were.
+changes:
+  - {tool: save_outage_triage, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -188,15 +188,18 @@ def build_outage(today: date) -> dict:
 
     # ---------------------------------------------------------------- planned
     works = {"OUT-7005": ("Planned interruption for a bushing replacement on TX-641 at Saltings Road", "Port Ilvane",
-                          a(-3, "09:00"), a(-3, "13:00")),
-             "OUT-7008": ("Planned interruption for work on TX-633 at Weir Lane", "Marlow Reach", a(-10, "08:00"), a(-10, "12:00")),
-             "OUT-7009": ("Planned interruption for work on TX-624 at Harbour Rise", "Marlow Reach", a(-8, "09:00"), a(-8, "12:00"))}
+                          a(-3, "09:00"), a(-3, "13:00"), "repairs to the local electricity transformer on Saltings Road"),
+             "OUT-7008": ("Planned interruption for work on TX-633 at Weir Lane", "Marlow Reach", a(-10, "08:00"), a(-10, "12:00"),
+                          "maintenance of the local electricity transformer on Weir Lane"),
+             "OUT-7009": ("Planned interruption for work on TX-624 at Harbour Rise", "Marlow Reach", a(-8, "09:00"), a(-8, "12:00"),
+                          "maintenance of the local electricity transformer at Harbour Rise")}
     for oid, (swp, tx) in PLANNED.items():
-        title, region, start, end = works[oid]
+        title, region, start, end, for_customers = works[oid]
         outages[oid] = _outage(
             oid, kind="planned", service="electricity", status="open", region=region, title=title,
             description=f"Supply from {tx} is off for the work of switching plan {swp}.",
             start=start, end=end, device_id=tx, switching_plan_id=swp, customers_affected=behind(tx), basis=on_device)
+        outages[oid]["work_for_customers"] = for_customers
 
     # ---------------------------------------------------------------- calls
     calls_rows = [

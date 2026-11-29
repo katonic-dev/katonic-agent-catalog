@@ -8,6 +8,7 @@ from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
+from . import meter_reads
 
 KEY = "meter"
 TITLE = "Meter data"
@@ -29,7 +30,7 @@ def build(ctx: Ctx):
         "meter's kind, its premises and the date it was fitted, and the events the meters sent through the head-end system: "
         "last gasp (the meter lost supply), power restored (supply came back), power present (the meter answered a poll and "
         "has supply) and, for water meters, continuous flow (water has run for 24 hours without stopping). A meter that sent "
-        "nothing has no events: that says nothing either way about its supply. Every operation here reads. " + WORDS_NOTE))
+        "nothing has no events: that says nothing either way about its supply. The meters and their events only read; the readings part adds one draft, the review of a batch of read exceptions. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -102,4 +103,5 @@ def build(ctx: Ctx):
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items
                                         else f"Looked for: {looked}. The meter system holds no event that matches."))
 
+    meter_reads.register(app, ctx)
     return app

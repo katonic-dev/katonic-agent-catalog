@@ -14,7 +14,7 @@ The invented regulator is the Meridia Energy and Water Commission. Its reliabili
 
 **Condition rules.** AC-1 health index 5, or 4 with a rising test result: replace. AC-2 health index 4: refurbish. AC-3 health index 1 to 3: monitor. AC-4 a water main with three or more bursts in 36 months: replace, whatever its index. AC-5 an asset past its inspection date: inspection overdue, with the system's days. AC-6 no test result held for an asset whose class needs one: the index cannot be told.
 
-**Table.** `Draft condition review. For the asset manager. Not issued.` Columns `| Asset | What the records show | Rule | Source | Mark |`. Marks: replace, refurbish, monitor, inspection overdue, cannot be told. Proposals: `for the asset manager, the round is reviewed`; `for the asset manager, a record to settle first`.
+**Table.** `Draft condition review. For the asset manager. Not issued.` Columns `| # | Asset | What the records show | Rule | Source | Mark |`. Marks: replace, refurbish, monitor, inspection overdue, cannot be told. Proposals: `for the asset manager, the round is reviewed`; `for the asset manager, a record to settle first`.
 
 | Asset in INS-311 | Records | Right answer in short |
 |---|---|---|
@@ -34,7 +34,7 @@ The invented regulator is the Meridia Energy and Water Commission. Its reliabili
 
 **Reads.** `get_reliability_return`: the period (the quarter that ended at the end of the last full month), the customers served (1,177), each interruption in the period with its customers and minutes and whether it is counted, excluded (planned, reported on its own line; momentary, under 3 minutes) or cannot be counted (no end time or no customer count), and the system's SAIDI (customer minutes over customers served), SAIFI (customer interruptions over customers served) and CAIDI (SAIDI over SAIFI), each to two decimals, and the lines of the return. **Saves** `save_reliability_return` (draft).
 
-**Table.** `Draft reliability return. For the regulatory manager. Not issued.` Columns `| Line | What the return asks | Figure | Source | Mark |`. Marks: from the records, excluded, missing, not stated. Proposals: `for the regulatory manager to check and file`; `for the regulatory manager, records are missing`.
+**Table.** `Draft reliability return. For the regulatory manager. Not issued.` Columns `| # | Line | What the return asks | Figure | Source | Mark |`. Marks: from the records, excluded, missing, not stated. Proposals: `for the regulatory manager to check and file`; `for the regulatory manager, records are missing`.
 
 | Case | Records | Right answer in short |
 |---|---|---|

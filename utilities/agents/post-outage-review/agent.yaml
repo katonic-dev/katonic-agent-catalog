@@ -1,0 +1,54 @@
+id: post-outage-review
+name: Post-outage Review
+pack: utilities
+area: Outage and field operations
+summary: >
+  For a restored outage, sets out the timeline from the utility's records, lists
+  the gaps the system finds against the notice rules and the estimates, and
+  drafts the review in the utility's review format for the network operations
+  manager. It gives a cause only as the crew recorded it and records nothing.
+
+type: workflow
+form: api
+started_by: A call when an outage is restored, or a person starting it by hand
+
+meets_people_through: application
+application: Outage and field desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# outage's id and reads the reply. One read gives the whole timeline: every
+# timed event in order with its source and the system's mark, the restoration
+# steps with the customer minutes, the minutes to the first notice and to each
+# life-support call, each estimate against restoration, the gaps, the crew's
+# recorded cause, and the review format with its sections. So the agent does
+# not read the review format apart.
+needs:
+  - id: outage-system
+    kind: api
+    required: true
+    label: The utility's outage system, to read the whole timeline of an outage with the review format, and to save a draft review
+    operations:
+      - get_outage_timeline
+      - save_post_outage_review
+
+demo_utility_systems: [outage]
+
+stops_for_a_person:
+  - The network operations manager decides what the review meeting takes up. The agent drafts the review and the points for the meeting.
+  - A cause is for the crew to record. The agent gives the crew's recorded cause, or says that the records name none, and names no cause of its own.
+  - An outage that is not restored gets no review yet. The agent says so and saves nothing.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It leaves the outage as it was and records no cause.
+changes:
+  - {tool: save_post_outage_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

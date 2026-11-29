@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are five packs: banking, retail and restaurants, insurance, telecom, and utilities. Each comes with an invented company to build against. The telecom pack is being built: its design is written, and its first four groups, twenty agents for network operations, fraud and security, customer care with billing, and orders and activation, are written and not yet built on a cluster. The utilities pack is a starter pack of twelve agents and three desks; its design is written.
+There are five packs: banking, retail and restaurants, insurance, telecom, and utilities. Each comes with an invented company to build against. The telecom pack is being built: its design is written, and its first four groups, twenty agents for network operations, fraud and security, customer care with billing, and orders and activation, are written and not yet built on a cluster. The utilities pack is a starter pack of twelve agents and three desks; its design is written, the invented utility's systems for its first two groups are built, and the five outage and field agents are written and not yet built on a cluster.
 
 In the three packs that are built, 97 agents are written and 77 of them have been built and tested on a development cluster. One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -24,7 +24,8 @@ In the three packs that are built, 97 agents are written and 77 of them have bee
 | [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, an invented insurer: nine back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`telecom/`](telecom/README.md) | The telecom pack: 32 agents and eight desks, specified against Larkstone Telecom, an invented operator. The design, the build plan and the review of open source that came first. The twenty agents of the first four groups (network operations, fraud and security, customer care with billing, orders and activation) are written; none is built on a cluster yet |
 | [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: the first ten of its fourteen systems behind an API, each with an OpenAPI file and an MCP address |
-| [`utilities/`](utilities/README.md) | The utilities starter pack: 12 agents and three desks for an electricity, water and gas utility, specified against Quillmoor Utilities, an invented utility. The design, the build plan and the review of open source that came first. Nothing is written or built yet beyond the design |
+| [`utilities/`](utilities/README.md) | The utilities starter pack: 12 agents and three desks for an electricity, water and gas utility, specified against Quillmoor Utilities, an invented utility. The design, the build plan and the review of open source that came first. The five outage and field operations agents are written; none is built on a cluster yet |
+| [`demo-utility/`](demo-utility/README.md) | Quillmoor Utilities, an invented utility: its network model, outage, assets, meter and customer systems behind an API, each with an OpenAPI file and an MCP address |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 
 ## How the pieces fit

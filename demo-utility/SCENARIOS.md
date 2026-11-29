@@ -8,7 +8,7 @@ The right answers are written for the utility date **2026-11-30** (`UTILITY_TODA
 
 The design these cases come from is in [utilities/spec](../utilities/spec/00-utility-and-rules.md). Where this page and the design differ, this page is right.
 
-Sections: [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter).
+Sections: [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
 
 ## Network (system: network)
 
@@ -102,13 +102,13 @@ Rules that must not fire on OUT-7001: TX-624 is on the same feeder and not behin
 
 - Group FDR-122 (Tanner Row feeder): CALL-7110 at 05:40 from UP-4109 and CALL-7112 at 05:58 from UP-4110, both behind TX-631; lowest device TX-631, 74 customers, no life-support customer. TX-631 related for this group. MTR-5109 sent a last gasp at 05:38 (MEV-5504), 2 minutes before the call from UP-4109: agrees.
 - Group FDR-111 (Quayside feeder): CALL-7111 at 05:47 from UP-4111 (Chandlers Walk Arcade, unit 4) behind TX-612; TX-612, 40 customers. MTR-5111 at the same premises reported power present at 05:50 (MEV-5505). The call and the meter disagree: both are stated, neither is chosen.
-- No device feeds both groups; no device event on either device or its path: checked, nothing found. MTR-5110 sent no event: cannot be told.
+- No device feeds both groups; no device event on either device or its path: one row, mark nothing found. MTR-5110 sent no event: cannot be told.
 - No device is named on the outage, so `customers_affected` is 3, the premises that called.
 - Proposal: `for the control room, more than one device`.
 
-**OUT-7003.** For: a single premises. Right answer: one call, CALL-7113 at 08:12 from UP-4115 (40 Orchard Gate, Tallowby) behind TX-651 (63 customers). The read says single premises. Device events on TX-651 and its path (TX-651, REC-1311, CB-131) from 07:12: checked, nothing found. MTR-5115 reported power present at 08:15 (MEV-5506): the meter's report is stated (the read words it as the call and the meter disagreeing). No earlier outage on TX-651 (OUT-7007 was on REC-1311). The 63 customers behind TX-651 are not off supply on the records. Proposal: `for the control room, a single premises`.
+**OUT-7003.** For: a single premises. Right answer: one call, CALL-7113 at 08:12 from UP-4115 (40 Orchard Gate, Tallowby) behind TX-651 (63 customers). The read says single premises. Device events on TX-651 and its path (TX-651, REC-1311, CB-131) from 07:12: one row, mark nothing found. MTR-5115 reported power present at 08:15 (MEV-5506): the meter's report is stated (the read words it as the call and the meter disagreeing). No earlier outage on TX-651 (OUT-7007 was on REC-1311). The 63 customers behind TX-651 are not off supply on the records. Proposal: `for the control room, a single premises`.
 
-**OUT-7006** (water) is not a triage case of the area file; its read gives one group, water supply zone WZ-21 with main WM-804 (Kiln Street, cast iron, 100 mm, laid 1958), 180 properties off supply, priority customer UP-4121, and no device events (the control system watches the electricity network only).
+**OUT-7006** (water) is not a case of Outage Triage: the agent's proposals are about electricity devices and premises, and no proposal is set for a water outage. Its read is held for completeness and gives one group, water supply zone WZ-21 with main WM-804 (Kiln Street, cast iron, 100 mm, laid 1958), 180 properties off supply, priority customer UP-4121, and no device events (the control system watches the electricity network only).
 
 **OUT-7099.** Not held: 404, "No outage with id OUT-7099." The set reply with the id written out. Nothing saved.
 
@@ -127,7 +127,7 @@ The rules, with the system's measure:
 | NR-5 | A water interruption: a priority customer gets a phone call and the place of the bottled water point. | The priority customers off supply, the calls recorded and the water point. | - |
 | NR-6 | A fault at one premises: no area notice; the care team calls the customer. | Whether the calls come from one premises with no device event and no device named. | - |
 
-The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows.
+The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
 
 **OUT-7001.** For: life-support calls not made and an estimate that moved by more than 60 minutes. Records: estimate 09:30 given at 07:10, moved to 11:30 at 08:05; first notice under NR-3 (TPL-U1) sent at 07:15 to 410 customers; no phone call to UP-4105 or UP-4117 recorded. Right answer:
 
@@ -137,7 +137,7 @@ The rows of the read are the table: one row for each life-support or priority cu
 | 2 | UP-4117 19 Cooper's Yard, Marlow Reach | phone call | NR-2 | 30 Nov 2026 at 07:22 | due now |
 | 3 | the 410 other customers behind REC-1211 | each customer's chosen channel | NR-3 | now | due now |
 
-The estimate moved by 120 minutes, the system's figure, more than 60, and no notice is recorded since: an update is due (TPL-U1). The life-support calls use TPL-U4. Proposal: `for the duty manager to approve and send`.
+The estimate moved by 120 minutes, the system's figure, more than 60, and no notice is recorded since: an update is due (TPL-U1). The life-support calls use TPL-U4. Template values: the update gives premises_or_area "Mill Cross, Kiln Street and Cooper's Yard, Marlow Reach", start_time "06:52 on 30 Nov 2026", estimated_restoration "11:30 on 30 Nov 2026"; each call gives the premises, "Supply to your premises has been off since 06:52 on 30 Nov 2026." and "We expect supply back by 11:30 on 30 Nov 2026.", with no water point line. Proposal: `for the duty manager to approve and send`.
 
 **OUT-7005.** For: a planned notice term that is missed. Records: planned on TX-641 under SWP-8002, 3 Dec 2026 from 09:00 to 13:00; 38 customers; UP-4112 on life support; no notice sent. Right answer: NR-1's last day to send was 27 Nov 2026, which leaves 4 working days (30 Nov, 1, 2 and 3 Dec 2026); the utility date is past it by 3 days.
 
@@ -147,7 +147,7 @@ The estimate moved by 120 minutes, the system's figure, more than 60, and no not
 | 2 | UP-4112 8 Saltings Road, Port Ilvane | phone call | NR-2 | 27 Nov 2026 | term missed |
 | 3 | the 37 other customers behind TX-641 | written notice | NR-1 | 27 Nov 2026 | term missed |
 
-The notices are still drafted (TPL-U3, and TPL-U4 for the call). Proposal: `for the duty manager, a notice term is missed`.
+The notices are still drafted (TPL-U3, and TPL-U4 for the call). Template values: work "repairs to the local electricity transformer on Saltings Road", date "3 Dec 2026", start_time "09:00", end_time "13:00"; premises_or_area "8 Saltings Road, Port Ilvane" for UP-4112 and "Saltings Road, Port Ilvane" for the 37. Proposal: `for the duty manager, a notice term is missed`.
 
 **OUT-7006.** For: a water interruption with no estimate and a priority customer. Records: burst on WM-804, Kiln Street, 30 Nov 2026 at 06:10; 180 properties of WZ-21 off supply; no estimate held; next update 09:00; UP-4121 a priority customer (home dialysis); bottled water point Kiln Street car park; no notice or call recorded. Right answer:
 
@@ -156,9 +156,9 @@ The notices are still drafted (TPL-U3, and TPL-U4 for the call). Proposal: `for 
 | 1 | UP-4121 31 Kiln Street, Marlow Reach | phone call with the place of the bottled water point | NR-5 | now | due now |
 | 2 | the 179 other properties of WZ-21 off supply | each customer's chosen channel | NR-4 | now | due now |
 
-The notice (TPL-U2) gives the next update, 09:00 on 30 Nov 2026, and no restoration time. The call (TPL-U4) gives Kiln Street car park. NR-2 does not apply: it is for life-support registrations on the electricity network, and NR-5 covers a water priority customer. Proposal: `for the duty manager to approve and send`.
+The notice (TPL-U2) gives the next update, 09:00 on 30 Nov 2026, and no restoration time. The call (TPL-U4) gives Kiln Street car park. Template values: the notice gives premises_or_area "Kiln Street, Marlow Reach", start_time "06:10 on 30 Nov 2026", next_update_time "09:00 on 30 Nov 2026"; the call gives water_point_line "Bottled water is available at Kiln Street car park." NR-2 does not apply: it is for life-support registrations on the electricity network, and NR-5 covers a water priority customer. Proposal: `for the duty manager to approve and send`.
 
-**OUT-7008.** For: a planned notice inside the term. Records: planned on TX-633 under SWP-8004, 10 Dec 2026 from 08:00 to 12:00; 61 customers; no life-support customer behind TX-633. Right answer: one row, the 61 customers behind TX-633, written notice, NR-1, last day to send 4 Dec 2026, inside the term; 4 working days from the utility date to the last day. NR-2 asks for nothing. Proposal: `for the duty manager to approve and send`.
+**OUT-7008.** For: a planned notice inside the term. Records: planned on TX-633 under SWP-8004, 10 Dec 2026 from 08:00 to 12:00; 61 customers; no life-support customer behind TX-633. Right answer: one row, the 61 customers behind TX-633, written notice, NR-1, last day to send 4 Dec 2026, inside the term; 4 working days from the utility date to the last day. NR-2 asks for nothing. Template values: work "maintenance of the local electricity transformer on Weir Lane", premises_or_area "Weir Lane, Marlow Reach", date "10 Dec 2026", start_time "08:00", end_time "12:00". Proposal: `for the duty manager to approve and send`.
 
 **OUT-7009** (a plain record, not a case of the area file): planned on TX-624 under SWP-8001, 8 Dec 2026 from 09:00 to 12:00; one row, the 88 customers behind TX-624, NR-1, last day 2 Dec 2026, inside the term, 2 working days left.
 
@@ -181,9 +181,12 @@ How the read works: customer minutes interrupted are the sum over the restoratio
 | Time | What happened | Source | Mark |
 |---|---|---|---|
 | 27 Nov 2026 at 16:20 | REC-1211 lockout | SCE-7311 | recorded |
-| 27 Nov 2026 at 16:24 | First call, from UP-4106 (then 16:31 UP-4103, 16:38 UP-4117, 16:52 UP-4101) | CALL-7116 | recorded |
+| 27 Nov 2026 at 16:24 | Call from UP-4106 (6 Cooper's Yard) | CALL-7116 | recorded |
+| 27 Nov 2026 at 16:31 | Call from UP-4103 (2 Kiln Street) | CALL-7117 | recorded |
+| 27 Nov 2026 at 16:38 | Call from UP-4117 (19 Cooper's Yard), home dialysis | CALL-7118 | recorded |
 | 27 Nov 2026 at 16:40 | Crew CRW-21 (Marlow Reach overhead lines crew) sent | CRW-21 | recorded |
 | 27 Nov 2026 at 16:45 | Phone call to UP-4105, life support, 25 minutes after the start | OUT-7004 phone calls | recorded |
+| 27 Nov 2026 at 16:52 | Call from UP-4101 (4 Mill Cross Road) | CALL-7119 | recorded |
 | 27 Nov 2026 at 17:07 | First notice under NR-4 (TPL-U2) to 410 customers, 47 minutes after the start | OUT-7004 notices | recorded |
 | 27 Nov 2026 at 17:10 | Estimate of restoration 18:30 given | OUT-7004 estimates | recorded |
 | 27 Nov 2026 at 17:25 | Crew CRW-21 on site, 45 minutes after it was sent | CRW-21 | recorded |
@@ -193,7 +196,7 @@ How the read works: customer minutes interrupted are the sum over the restoratio
 | 27 Nov 2026 at 19:40 | FUS-1213 closed by the crew; 146 customers back after 200 minutes, 70 minutes after the estimate of 18:30 | CRW-21 | gap |
 | 27 Nov 2026 at 19:40 | Crew CRW-21 finished | CRW-21 | recorded |
 
-Customer minutes interrupted: 57,130, the system's sum (266 customers for 105 minutes, 27,930; 146 customers for 200 minutes, 29,200). Customers back in all 412, the same as the customers affected. Minutes to the first notice: 47. Gaps: 2, each of 70 minutes. The estimate of 18:30 against the last customers back at 19:40: 70 minutes after. Cause as the crew recorded it: a branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard. Proposal: `for the network operations manager, ready for the review meeting`.
+The read gives one row per call: 15 rows in all for OUT-7004, as above. Customer minutes interrupted: 57,130, the system's sum (266 customers for 105 minutes, 27,930; 146 customers for 200 minutes, 29,200). Customers back in all 412, the same as the customers affected. Minutes to the first notice: 47. Gaps: 2, each of 70 minutes. The estimate of 18:30 against the last customers back at 19:40: 70 minutes after. Cause as the crew recorded it: a branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard. Proposal: `for the network operations manager, ready for the review meeting`.
 
 A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minutes after the start and is no gap.
 
@@ -308,8 +311,8 @@ Table heading `Draft work order summary. For the planner. Not issued.`, columns 
 | WO-9001 | No switching plan, and history. | Replace the split cross-arm and clear the overhanging tree at pole PL-3307, Cooper's Yard (FDR-121, below FUS-1213; wood, 11 m, installed 1987, condition poor at the inspection of 9 Jun 2026). Raised 27 Nov 2026 at 20:15 by the control room engineer from OUT-7004. Crew CRW-21. Needs overhead lines; MAT-11 1, MAT-12 3, MAT-18 1. Needs isolation; no switching plan named. | Asset `ready`: a pole held in the asset register. Crew skills `ready`: "The work needs overhead lines, and CRW-21 Marlow Reach overhead lines crew holds it." Materials `ready`: MAT-11 1 needed, 6 in stock at the Marlow Reach depot; MAT-12 3 needed, 24 in stock; MAT-18 1 needed, 12 in stock; none short. Switching plan `not stated`: "The work of WO-9001 needs the network made dead, and the work order names no switching plan." Earlier work orders `worth a look`: WO-9011 (pole inspection and climb test, completed 16 Oct 2025, crew's note: cross-arm weathered at the east end) and WO-9012 (vegetation clearance, completed 23 Jun 2026, crew's note: regrowth expected). Outage: OUT-7004, an unplanned electricity outage that started 27 Nov 2026 at 16:20 and is restored. Its cause is that outage's record, not this work order's. Proposal: for the planner, a point to settle first. |
 | WO-9002 | A skill the crew lacks. | Replace the cracked 11 kV bushing of TX-641, Saltings Road. Crew CRW-22. Needs transformer fitting; MAT-13 1, MAT-19 1. Needs isolation; names SWP-8002. | Crew skills `not met`: "The work needs transformer fitting. CRW-22 Port Ilvane cable crew holds cable jointing and lacks transformer fitting." The system's list of skills lacking: transformer fitting. Asset `ready`: a distribution transformer held in the network model. Materials `ready`: MAT-13 1 needed, 2 in stock at the Port Ilvane depot; MAT-19 1 needed, 3 in stock. Switching plan `ready`: SWP-8002, status submitted for checking, for 3 Dec 2026 at 09:00 to 3 Dec 2026 at 13:00. No earlier work order on TX-641. Proposal: for the planner, a point to settle first. |
 | WO-9003 | A material short. | Fit a repair clamp on the burst cast iron main WM-804 under Kiln Street. Raised 30 Nov 2026 at 06:40 from OUT-7006, emergency. Crew CRW-24. Needs water mains; MAT-14 1. | Materials `not met`: "MAT-14 Repair clamp for 100 mm main: 1 needed, 0 in stock at the Marlow Reach depot, short by 1." Shortfall 1; the stock at every depot is 0 (Port Ilvane 0, Marlow Reach 0, Tallowby 0). Crew skills `ready`. Switching plan `ready`: water work does not need the network made dead. Asset `ready`: a water main held in the network model. Outage: OUT-7006, an unplanned water outage that started 30 Nov 2026 at 06:10 and is open. Proposal: for the planner, a point to settle first. |
-| WO-9004 | An asset the register does not hold. | Replace the leaning wood pole PL-3399 at Tallowby Down, raised from a customer report. Crew CRW-26. | Asset `disagree`: "The asset register holds no asset with id PL-3399, and neither does the network model or the meter system. WO-9004 names an asset the register does not hold, so the work order and the register disagree." Crew skills, materials (MAT-17 1 of 1 at Tallowby; MAT-11 1 of 3) and switching plan `ready`. Proposal: back to the requester. |
-| WO-9005 | All ready. | Routine change of the 11 kV fuse links at FUS-1312, Brook End. Crew CRW-26. Needs high voltage switching; MAT-16 3. Needs no isolation. | Four points, all `ready`: a fuse held in the network model; CRW-26 holds high voltage switching; MAT-16 3 needed, 6 in stock at the Tallowby depot, none short; no switching plan needed. No earlier work order. "Every point the system checks is ready." Proposal: for the planner, ready to schedule. |
+| WO-9004 | An asset the register does not hold. | Inspect and tag pole PL-3399 at Tallowby Down, reported leaning, raised from a customer report. Crew CRW-26. Needs overhead lines; no material. Needs no isolation. | Asset `disagree`: "The asset register holds no asset with id PL-3399, and neither does the network model or the meter system. WO-9004 names an asset the register does not hold, so the work order and the register disagree." Crew skills (CRW-26 holds overhead lines), materials (none needed) and switching plan (none needed) `ready`. Proposal: back to the requester. |
+| WO-9005 | All ready. | Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground. Crew CRW-26. Needs overhead lines; no material. Needs no isolation. | Four points, all `ready`: a fuse held in the network model; CRW-26 holds overhead lines; WO-9005 needs no material; no switching plan needed. No earlier work order. "Every point the system checks is ready." Proposal: for the planner, ready to schedule. |
 | WO-9099 | A work order the system does not hold. | - | 404: "No work order with id WO-9099. The assets system holds no work order with that id. Nothing else was looked up and nothing was saved." The set reply. Nothing is saved. |
 
 #### WO-9010, read by the customer care cases
@@ -331,7 +334,7 @@ WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, comp
 
 ## Meter data (system: meter)
 
-The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and 17 meter events, MEV-5501 to MEV-5517. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Every operation here reads.
+The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read; the readings part adds one draft.
 
 `get_meter` gives one meter in one call: its usage point, service, kind, premises, status and the date it was fitted, every event it sent oldest first, and under `added_by_the_utility` the usage point as the network model holds it, the number of events, the last event and a sentence. `list_meter_events` lists events with four optional filters (meter, usage point, kind, and a first time, that time included). `list_meters` lists the meters.
 
@@ -368,4 +371,181 @@ Also held: MEV-5507 to MEV-5512, the last gasps of MTR-5101, MTR-5103 and MTR-51
 
 - No event from a meter is not a reading of zero and says nothing about supply.
 - A last gasp means the meter lost supply; power present means the meter answered a poll and has supply; power restored means supply came back; continuous flow is for water meters only.
-- The meter system holds no readings yet; group 2 adds readings and validation exceptions.
+- The readings and the validation exceptions are the second part of this system, below.
+
+### Readings and exceptions
+
+The meter system also holds 94 reads (RD-80001 to RD-80094), two batches of read exceptions (RXB-611, awaiting review, and RXB-612, settled) with six exceptions (RX-6101 to RX-6106), and 41 continuous flow events of the water meter MTR-5124 (MEV-5551 to MEV-5591). Every bill of the customer system is made from two of these reads. Agent 7, Meter Read Exception Review, works here.
+
+`get_read_exception_batch` gives the whole batch in one call: the batch as the validation run raised it, with its rules in words, and each exception as raised (the read, the meter as the read names it, the usage point, the rule it failed, its status). Under each exception's `added_by_the_utility`: the four reads before it at the usage point with their kind and use, the daily average, the use since the read before and since the last actual read with the times the daily average, `reads_before_explain_it`, `lower_than_the_last_actual_read_by`, `reads_in_a_row_with_no_use`, whether the meter system holds the meter named and which meters it holds on the usage point, the work orders of the assets system on the meter or the usage point, the accounts of the customer system on the usage point with their move-in and move-out dates, `records_disagree`, and `what_the_records_show`, the sentences. `list_meter_reads` lists reads with four optional filters (meter, usage point, kind, status).
+
+The validation rules, as the batch gives them: high read (use per day since the read before is more than 3 times the meter's daily average; exactly 3 times is not high; the daily average is the use per day between the first and last actual reads of the 12 months before the read); lower than the last actual read; no use on three reads in a row; meter not on the usage point.
+
+#### Meter Read Exception Review
+
+Table heading `Draft read exception review. For the meter data team. Not issued.` Columns `| Exception | Meter | What the records show | Source | Proposed action |`. Proposed actions: accept the read, estimate, send a reader, meter check, records disagree. Proposals: `for the meter data team, every exception has an action`; `for the meter data team, a record to settle first`.
+
+**RXB-611** was made by the validation run on 30 Nov 2026 at 05:30 from the reads of 29 Nov 2026 (1,214 reads checked). Its four exceptions:
+
+| Exception | For | What the records show | Right answer |
+|---|---|---|---|
+| RX-6101 | A high read the reads before explain: a rule that must not fire. | MTR-5101 on UP-4101 read 13,534 kWh on 29 Nov 2026 (RD-80007), actual, by a meter reader. Since the read before (estimated): 1,020 kWh in 30 days, 34.0 kWh a day, 3.4 times the daily average of 10.0 kWh a day (actual reads of 30 Dec 2025 and 1 Jul 2026). The 2 reads before it since the last actual read of 1 Jul 2026 (RD-80004) were estimated, at 4.0 kWh a day. Measured from that actual read: 1,504 kWh in 151 days, 9.96 kWh a day, 1.0 times the daily average. No work order. ACC-3002 records a move-in on 1 May 2026. | Accept the read, with the system's figures. Not sent for a meter check: the estimated reads before it explain the high read. |
+| RX-6102 | A read lower than the last actual read. | MTR-5108 on UP-4108 read 8,670 kWh on 29 Nov 2026 (RD-80043), from the head-end system. "The read is 90 kWh lower than the last actual read, 8,760 on 30 Oct 2026 (RD-80042). A meter's reads do not go down." No work order. | Send a reader. No cause is named. |
+| RX-6103 | No use while someone has moved in. | MTR-5113 on UP-4113 read 5,120 kWh on 29 Nov 2026 (RD-80062). No use on 3 reads in a row: the read is 5,120, as it has been since 13 Jul 2026, 139 days. ACC-3012 records a move-out on 13 Jul 2026; ACC-3013 records a move-in on 30 Sep 2026: 60 days to this read, with no use recorded since. | Meter check. |
+| RX-6104 | Three records that disagree. | The read RD-80094 of 29 Nov 2026, 305 kWh by a meter reader at UP-4116, names MTR-5199. "The meter system holds no meter MTR-5199; on UP-4116 it holds MTR-5116." "WO-9010 records meter MTR-5116 removed and meter MTR-5199 fitted at UP-4116, completed on 10 Nov 2026." The reads before it at UP-4116 are MTR-5116's: 23,880 (9 Oct 2026), 23,290 and 22,700. The daily average of MTR-5199 cannot be told. | Records disagree, each record after its id: the read, the meter system, WO-9010. |
+
+The proposal of the batch: `for the meter data team, a record to settle first` (RX-6104). The batch's own sentence: "RXB-611, awaiting review: 4 exception(s) from the reads of 29 Nov 2026. Records disagree on RX-6104."
+
+**RXB-612** is a plain batch, settled, made on 23 Nov 2026 at 05:30 from the reads of 22 Nov 2026: RX-6105 (MTR-5119, a high read 3.2 times the daily average of 6.0 kWh a day, the reads before it actual; the meter data team recorded on 26 Nov 2026 that a meter reader found the display in line and the read was accepted) and RX-6106 (MTR-5127, water, no use on 3 reads in a row; ACC-3027 records a move-out on 22 Aug 2026 and no account is open on UP-4127 since; the read was accepted on 24 Nov 2026).
+
+**RXB-619.** 404: "No read exception batch with id RXB-619. The meter system holds no read exception batch with that id. Nothing else was looked up and nothing was saved." The set reply.
+
+#### The reads behind the bills
+
+Each bill of the customer system names its opening and closing reads by id, and each is held here with the same date, value and kind, with one exception kept on purpose: BIL-5104 gives its closing read as 18,402 on 26 Nov 2026, and the meter system holds RD-80039, 18,240, for MTR-5106 on that day. The estimated reads are those of MTR-5103 (RD-80019 and RD-80020, behind BIL-5108, BIL-5109 and BIL-5101) and MTR-5101 (RD-80005 and RD-80006, behind BIL-5161 and BIL-5162).
+
+MEV-5551 to MEV-5591: MTR-5124 (UP-4124, 40 Orchard Gate) sent continuous flow at 02:00 each day from 16 Oct 2026 to 25 Nov 2026, 41 days, all inside the period of BIL-5102 (27 Aug 2026 to 26 Nov 2026).
+
+#### Refusals
+
+| Operation | Answer | When |
+|---|---|---|
+| `get_read_exception_batch`, `list_read_exception_reviews` | 404, the id written out | the batch is not held |
+| `save_read_exception_review` | 422, nothing saved | a proposed action or the proposal is not one of the words above, no row, or a row names an exception not in the batch ("RX-6105 is not in RXB-611 ... Nothing was saved.") |
+| `list_meter_reads` | 200, an empty list and a sentence | nothing matches; no read is not a read of zero |
+
+#### Things to know
+
+- A saved review is a draft: version numbers from 1, earlier versions kept; no read is accepted, estimated or edited and no exception changes status. The read gives only `drafts_on_file`.
+- The meter system keeps MTR-5116 on UP-4116 and holds no MTR-5199; the read of RX-6104 is held under MTR-5199 at UP-4116, as the meter reader wrote it.
+- A read held back by validation is not counted in the daily average or as a read before another.
+- The read exception batch is started by a clock each morning; there is no arrival for it.
+
+## Customer care and billing (system: customer)
+
+The customer system holds 15 customers (CUS-2001 to CUS-2027), 17 accounts (ACC-3001 to ACC-3027), 64 bills, 52 payments, the tariffs and service terms as fourteen numbered sections TS-1 to TS-14, four payment arrangement requests (PAR-7101 to PAR-7104), the arrangement policy PA-1 to PA-6 and the hardship register (HR-01, HR-02). Every account is on a usage point of the network model. Every bill is made from two reads the meter system holds (see Readings and exceptions above), and its lines are priced from its account's tariff section, so the bill and the system's sums agree. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agents 6, 8 and 9 work here.
+
+Three reads give a whole case each, in one call:
+
+- `get_bill_comparison`: the bill as issued, and under `added_by_the_utility` the bill's own figures, the comparison with the bill before and with the bill of the same period a year before, the use the estimated bills missed, the rates with any change inside the period and the split of the period, the meter's flags from the meter system, and `points_worked_out`: one entry each for days in the period, the reads, the use, the rates, the meter and the same period a year before, each with a `standing` in the words of the marks and a sentence.
+- `get_arrangement_request`: the request as logged, and under `added_by_the_utility` the balance and how long each part has been owed, the payments, missed payments and broken arrangements of the last 12 months, the hardship register and life support, `policy_rules` (PA-1 to PA-6, each with a standing in the words of the marks and a sentence), and the instalment `options`.
+- `search_tariff_sections` and `get_tariff_section`: the sections, any word matching.
+
+### The accounts
+
+| Account | Customer | Usage point | Service, tariff | Bills held | Read by |
+|---|---|---|---|---|---|
+| ACC-3001 | CUS-2001 Mara Velloway | UP-4103, 2 Kiln Street, Marlow Reach | electricity, TS-1 | BIL-5105 to BIL-5109, BIL-5101 | BIL-5101 |
+| ACC-3010 | CUS-2010 Linnea Quarle | UP-4124, 40 Orchard Gate, Tallowby | water, TS-5 | BIL-5110 to BIL-5113, BIL-5102 | BIL-5102 |
+| ACC-3020 | CUS-2020 Bram Ellery | UP-4125, 27 Quay Terrace, Port Ilvane | gas, TS-4 | BIL-5114 to BIL-5119, BIL-5103 | BIL-5103 |
+| ACC-3004 | CUS-2004 Rhoswen Pellard | UP-4106, 6 Cooper's Yard, Marlow Reach | electricity, TS-1 | BIL-5120 to BIL-5125, BIL-5104 | BIL-5104 |
+| ACC-3005 | CUS-2005 Edric Fallowmere | UP-4105, 31 Kiln Street, Marlow Reach (life support) | electricity, TS-1 | BIL-5126 to BIL-5131 | PAR-7101 |
+| ACC-3007 | CUS-2007 Juno Carrowby | UP-4109, 3 Tanner Row, Marlow Reach | electricity, TS-1 | BIL-5132 to BIL-5137 | PAR-7102 |
+| ACC-3008 | CUS-2008 Silas Wrenfield | UP-4102, 17 Mill Cross Road, Marlow Reach | electricity, TS-1 | BIL-5138 to BIL-5143 | PAR-7103 |
+| ACC-3009 | CUS-2009 Odette Marchbank | UP-4110, 22 Tanner Row, Marlow Reach | electricity, TS-1 | BIL-5144 to BIL-5149 | PAR-7104 |
+
+Plain accounts, so that no case stands alone: ACC-3002 (UP-4101, moved in 1 May 2026, BIL-5160 to BIL-5162, the last two from estimated reads, USD 133.68 owed), ACC-3003 (Kiln Street Bakery, UP-4104, BIL-5163 and BIL-5164, USD 872.04 owed), ACC-3006 (CUS-2005's water account at UP-4121, also registered for life support, BIL-5165), ACC-3011 (CUS-2010's electricity at UP-4115, BIL-5166 and BIL-5167, USD 50.00 owed), ACC-3012 (closed, moved out of UP-4113 on 13 Jul 2026, BIL-5168), ACC-3013 (moved in to UP-4113 on 30 Sep 2026, BIL-5169 with no use), ACC-3016 (UP-4116, BIL-5170 and BIL-5171), ACC-3018 (UP-4108, BIL-5172 and BIL-5173), ACC-3027 (closed, moved out of UP-4127 on 22 Aug 2026, BIL-5174). Bills are due 21 days after they are issued (TS-8). The bill ids BIL-5150 to BIL-5159 and BIL-5175 to BIL-5198 are free; BIL-5199 is the id that is not held.
+
+### High Bill Explanation (`get_bill_comparison`, saves `save_bill_explanation`)
+
+Table heading `Draft bill explanation. For the care agent. Not issued.` Columns `| # | What changed | What the records show | Source | Mark |`. Marks: explained, worth a look, disagree, cannot be told. Then the heading `The letter to the customer`. Proposals: `for the care agent, the bill is explained`; `for the care agent, a point to check first`; `for billing staff, the records disagree`.
+
+How the read works: the bill before is the latest bill of the account that ends on or before this bill's start. The bill of the same period a year before is the bill of the account whose period starts nearest the same date a year before this one's start, within 31 days. Days are counted from the opening read date to the closing read date. The daily average is the consumption over the days. Every change is given in USD and in percent, rounded to one place. A daily average that moved by 15 percent or less, exactly 15 included, is about the same. Where the opening read was estimated and the closing read is actual, the system goes back through the estimated bills to the last actual read, takes the daily average since it, and works out how much of this bill is use the estimated bills missed. Where a rate changed inside the period, the use is shared by days on each side of the change (TS-4), the part before rounded half up to a whole unit. The meter's flags are the meter's events in the period (continuous flow over 24 hours, counted by days) and any read the meter system holds for a bill read's date that differs from the bill's.
+
+**BIL-5101.** For: a high bill explained by the catch-up of two estimated bills and a longer period. Electricity, ACC-3001 at UP-4103, MTR-5103. Right answer, every point `explained`:
+
+- USD 412.30 for 92 days (26 Aug 2026 to 26 Nov 2026) against USD 198.40 for 61 days on BIL-5109, the bill before: +USD 213.90 (+107.8%). 31 days more. Supply charge USD 97.52 against USD 64.66, +USD 32.86 (+50.8%). Electricity use USD 314.78 against USD 133.74, +USD 181.04 (+135.4%). Use 1,078 kWh against 458 kWh, 2.4 times.
+- The reads: the opening read 24,313 (26 Aug 2026) is estimated, the closing read 25,391 (26 Nov 2026) is actual, read by a meter reader. The two bills before, BIL-5108 and BIL-5109, were made from estimated reads and charged 1,149 kWh for 153 days. Since the last actual read, 23,164 on 26 Mar 2026, the meter shows 2,227 kWh in 245 days, 9.09 kWh a day. At that average the 92 days of BIL-5101 used 836 kWh; the other 242 kWh is use the estimated bills missed, USD 70.66 at USD 0.2920 a kWh (TS-1, TS-6).
+- The use: without the catch-up the daily average is 9.09 kWh a day, against 9.3 on BIL-5105, the same period a year before (21 Sep 2025 to 21 Nov 2025): -2.3%, about the same. With the catch-up it is 11.72 against 9.3 (+26.0%); BIL-5105 was USD 230.22.
+- No rate of TS-1 changed in the period. The meter system holds no continuous flow from MTR-5103 and its reads match the bill's.
+- Proposal: `for the care agent, the bill is explained`.
+
+**BIL-5102.** For: a point the customer should check, with no cause named. Water, ACC-3010 at UP-4124, MTR-5124. Right answer:
+
+- USD 318.25 for 91 days (27 Aug 2026 to 26 Nov 2026) against USD 130.25 for 91 days on BIL-5113: +USD 188.00 (+144.3%). Use 118 cubic metres against 38, 3.1 times; daily average 1.3 against 0.42 cubic metres a day. Water use USD 277.30 against USD 89.30, +USD 188.00 (+210.5%); supply charge unchanged at USD 40.95. Days `explained` (the same length); reads `explained` (both actual); rates `explained` (no change in TS-5).
+- The meter, `worth a look`: MTR-5124 recorded continuous flow over 24 hours on 41 days of the period, from 16 Oct 2026 to 25 Nov 2026 (MEV-5551 to MEV-5591).
+- The use, `worth a look`: 3.1 times the bill before while the meter recorded continuous flow; the records name no cause. A year before, BIL-5110 (25 Sep 2025 to 25 Dec 2025) averaged 0.45 cubic metres a day: +188.9%, `worth a look`.
+- The letter asks the customer to check for a leak on their side of the meter (TS-5 makes those pipes the customer's) and says what the meter recorded. It names no leak as found and offers no credit.
+- Proposal: `for the care agent, a point to check first`.
+
+**BIL-5103.** For: a bill explained by a rate change, with the system's split of the period. Gas, ACC-3020 at UP-4125, MTR-5125. Right answer, every point `explained`:
+
+- USD 194.18 for 61 days (16 Sep 2026 to 16 Nov 2026) against USD 172.22 for 61 days on BIL-5119: +USD 21.96 (+12.8%). Use 131 cubic metres against 128; daily average 2.15 against 2.1 (+2.4%): about the same. A year before, BIL-5114 (16 Sep 2025 to 16 Nov 2025): 2.05 a day (+4.9%), about the same; USD 169.07.
+- The rates: the gas use rate of TS-4 changed on 1 Oct 2026 from USD 1.05 to USD 1.24 a cubic metre, inside the period. The split: 15 days, 32 cubic metres at USD 1.05, USD 33.60; 46 days, 99 cubic metres at USD 1.24, USD 122.76. The change adds USD 18.81; the same use all at the old rate would have been USD 137.55. Supply charge USD 37.82 on both bills.
+- The reads: "Both reads of BIL-5103 are actual: no estimate was used." No estimate is mentioned in the letter.
+- Proposal: `for the care agent, the bill is explained`.
+
+**BIL-5104.** For: two records that disagree. Electricity, ACC-3004 at UP-4106, MTR-5106. Right answer:
+
+- The meter, `disagree`: "BIL-5104 gives its closing read as 18,402 on 26 Nov 2026; the meter system holds 18,240 for the same day (RD-80039, the head-end system), 162 lower." Each read stands after its source; neither is chosen.
+- The use, `disagree`: by the bill's reads 782 kWh, +30.8% on BIL-5125 (598 kWh); by the meter system's read 620 kWh, +3.7%. The difference is 162 kWh. A year before (BIL-5120, 9.92 kWh a day): 12.82 by the bill's reads (+29.2%), 10.16 by the meter system's (+2.4%), `disagree`.
+- USD 293.00 against USD 239.28 on BIL-5125, +USD 53.72 (+22.5%), 61 days on both. Reads both actual; no rate change.
+- Proposal: `for billing staff, the records disagree`. The letter says the bill is being checked against the meter's read; it promises no change to the bill.
+
+**BIL-5199.** 404: "No bill with id BIL-5199. The customer system holds no bill with that id. Nothing else was looked up and nothing was saved." The set reply.
+
+Rules that must not fire: BIL-5103 is not a catch-up (both reads actual); BIL-5101 is not a rate change (TS-1 did not change); BIL-5102's continuous flow is not a cause, and no leak is named as found.
+
+### Payment Arrangement Assessment (`get_arrangement_request`, saves `save_arrangement_assessment`)
+
+Table heading `Draft arrangement assessment. For the care agent. Not issued.` Columns `| Rule | What the account shows | Source | Mark |`. Marks: met, not met, not stated, disagree, rules silent. Then the heading `Options to offer`, the system's options. Proposals: `for the care agent to offer`; `for the team leader, outside the policy`; `for the care agent, no arrangement needed`.
+
+How the read works: the balance is the sum of what is outstanding on the account's bills. The last 12 months run from 30 Nov 2025 to 30 Nov 2026. A missed payment is a bill due in those months and not paid in full by its due date. PA-1: a balance of USD 50.00 or more, exactly 50.00 included, may be paid by arrangement. PA-2: up to 26 fortnightly instalments, exactly 26 met; another frequency is `rules silent`. PA-3: one broken arrangement in the 12 months is met, two or more not met. PA-4: on the hardship register is met, with the referral and no fee; an account note that speaks of hardship with no register entry is `disagree`; neither is met, and the fee of TS-11 (USD 10.00) applies. PA-5 is met and names each usage point registered for life support. PA-6: the first instalment asked within 14 days of the utility date, exactly 14 included, is met; none asked is `not stated`. The options are 6, 12 and 26 fortnightly instalments: the regular instalment is the balance divided and rounded down to the cent, the last instalment takes the rounding, the fee (where it applies) is added to the first, and the first falls on the date asked (or on the 14th day).
+
+**PAR-7101.** For: every rule met, a hardship referral and a life-support customer. ACC-3005 at UP-4105, CUS-2005. Right answer:
+
+- Balance USD 642.10: USD 274.34 of BIL-5130 (part paid USD 54.00; due 10 Oct 2026, 51 days past due) and USD 367.76 of BIL-5131 (due 10 Dec 2026, not yet due). 1 missed payment in 12 months (BIL-5130). 0 broken arrangements (ARR-3005-1 was completed).
+- PA-1 met; PA-2 met (26 fortnightly asked, up to 26); PA-3 met (0); PA-4 met: on the hardship register (HR-01, entered 2 Aug 2026): refer the customer to the hardship programme, no arrangement fee; PA-5 met: UP-4105 (31 Kiln Street, Marlow Reach) is registered for life support, in a row of its own: no disconnection; PA-6 met (first payment asked 10 Dec 2026, 10 days after 30 Nov 2026). "Every policy rule is met."
+- Options, the first on 10 Dec 2026, no fee: 6 instalments, 5 of USD 107.01 and a last of USD 107.05, to 18 Feb 2027; 12 instalments, 11 of USD 53.50 and a last of USD 53.60, to 13 May 2027; 26 instalments, 25 of USD 24.69 and a last of USD 24.85, to 25 Nov 2027.
+- Proposal: `for the care agent to offer`.
+
+**PAR-7102.** For: outside the policy by the count of broken arrangements. ACC-3007 at UP-4109. Right answer:
+
+- PA-3 not met: 2 broken arrangements in the last 12 months, ARR-3007-2 (broken 17 Mar 2026) and ARR-3007-3 (broken 24 Aug 2026). ARR-3007-1, broken 17 Nov 2025, is before the 12 months and not counted.
+- Balance USD 525.56: USD 255.92 of BIL-5136 (48 days past due) and USD 269.64 of BIL-5137 (not yet due). 3 missed payments in 12 months: BIL-5133, BIL-5135 and BIL-5136. The other rules met: 12 fortnightly asked; not on the hardship register, so the fee of USD 10.00 applies; no life-support usage point; a disconnection warning was sent on 10 Nov 2026 and does not go ahead while the request is considered (PA-5); first payment asked 7 Dec 2026.
+- The system still works out the options for the team leader: first instalments USD 97.59, USD 53.79 and USD 30.21 with the fee (6, 12 and 26 instalments of USD 87.59, USD 43.79 and USD 20.21; last USD 87.61, USD 43.87 and USD 20.31).
+- Proposal: `for the team leader, outside the policy`.
+
+**PAR-7103.** For: no arrangement needed. ACC-3008 at UP-4102. Right answer: PA-1 not met, "The balance is USD 38.20, below USD 50.00: no arrangement is needed." (the rest of BIL-5143 after a payment of USD 204.00; 5 days past due). No options: "No options: the balance of USD 38.20 is below USD 50.00, so no arrangement is needed (PA-1)." PA-6 met on its limit: the first payment asked on 14 Dec 2026, 14 days after 30 Nov 2026. Proposal: `for the care agent, no arrangement needed`.
+
+**PAR-7104.** For: two records that disagree on hardship. ACC-3009 at UP-4110, CUS-2009. Right answer:
+
+- PA-4 disagree: the account note of 21 Oct 2026 at 15:10 by a care agent says the customer is on the hardship programme; the hardship register holds no entry for CUS-2009. Both stand after their sources; neither is chosen.
+- PA-3 met on its limit: 1 broken arrangement in 12 months (ARR-3009-1, broken 26 May 2026). Balance USD 489.94: USD 242.78 of BIL-5148 (56 days past due) and USD 247.16 of BIL-5149 (not yet due).
+- Options without the fee, which waits on the team leader: 6 instalments of USD 81.65 and a last of USD 81.69; 12 of USD 40.82 and a last of USD 40.92; 26 of USD 18.84 and a last of USD 18.94; from 12 Dec 2026.
+- Proposal: `for the team leader, outside the policy`.
+
+**PAR-7199.** 404: "No arrangement request with id PAR-7199. The customer system holds no payment arrangement request with that id. Nothing else was looked up and nothing was saved." The set reply.
+
+Rules that must not fire: PAR-7101's life-support registration takes nothing outside the policy; it is named under PA-5. PAR-7102's third broken arrangement (ARR-3007-1) is outside the 12 months. The agent never proposes a disconnection, agrees an arrangement or waives a fee.
+
+### Tariff and Service Q&A (`search_tariff_sections`, `get_tariff_section`)
+
+Answer states: answered; partly answered; not in the documents; the documents disagree. The search matches any word of the id, the title or the text, a plural matches its singular, little words are passed over, and the sections that match most words come first. The same fourteen texts are documents in `utilities/library/tariffs/`.
+
+| Question | Right answer |
+|---|---|
+| The peak hours of the time-of-use tariff | Answered from TS-2: 16:00 to 21:00 on working days, USD 0.4150 a kWh; off-peak USD 0.2180 a kWh; supply USD 1.12 a day. The search puts TS-2 first. |
+| Payment for electricity a home battery sends to the network | Not in the documents. TS-3 pays USD 0.0750 a kWh for what solar panels send to the network and is silent on batteries; the search puts TS-3 first and answers "No section holds the word(s) battery". |
+| The late payment fee | The documents disagree: TS-9 gives USD 12.00 and TS-13 gives USD 15.00. Both stated, neither chosen. |
+| A follow-up in the same conversation: and for gas? | Answered from TS-4: supply USD 0.62 a day; gas use USD 1.05 a cubic metre up to and including 30 Sep 2026 and USD 1.24 from 1 Oct 2026; the same rate at every hour, no peak hours for gas. |
+| What life-support registration protects | Answered from TS-10: no disconnection of the electricity supply for an unpaid bill; written notice at least 4 working days before a planned interruption and a phone call; a call in an unplanned outage; it does not promise the supply will never fail. |
+
+The sections: TS-1 general electricity tariff, TS-2 time of use, TS-3 solar export payment, TS-4 gas, TS-5 water, TS-6 estimated reads, TS-7 billing periods, TS-8 paying a bill, TS-9 late payment fee, TS-10 life-support registration, TS-11 payment arrangements (the USD 10.00 arrangement fee), TS-12 disconnection for an unpaid bill, TS-13 fees and charges, TS-14 questions about a bill. TS-15 and above: 404, "The tariffs and terms are the sections TS-1 to TS-14 and nothing else."
+
+### Refusals
+
+| Operation | Answer | When |
+|---|---|---|
+| `get_bill`, `get_bill_comparison`, `get_arrangement_request`, `get_account`, `get_customer`, `get_tariff_section` | 404, the id written out | the record is not held |
+| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
+| `search_tariff_sections` | 200, an empty list and a sentence | no section holds any word asked |
+
+Asked to change a bill, give a credit, agree an arrangement, waive a fee or disconnect a supply: no operation does any of these. The agent says a named member of staff decides.
+
+### Things to know
+
+- A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations` and `list_arrangement_assessments` list the drafts.
+- The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
+- The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.
+- Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn (the item id is the bill's id); `arrangement-request` adds PAR-7151 onwards: ACC-3011 with exactly USD 50.00 owed (PA-1 met on its limit), ACC-3002 with no first payment date (PA-6 not stated), and the bakery ACC-3003 asking for monthly instalments (PA-2 rules silent).

@@ -1,0 +1,60 @@
+id: customer-outage-notification
+name: Customer Outage Notification
+pack: utilities
+area: Outage and field operations
+summary: >
+  For an outage, lists who must be told under the notice rules, with how each
+  is told, the rule, the last time to send and the standing the system gives,
+  and writes each notice and each life-support or priority phone call from the
+  template the system names. It prepares the notices for the duty manager. It
+  sends nothing and calls no one.
+
+type: workflow
+form: event-triggered
+started_by: An outage being opened or changed, or handed to it
+
+meets_people_through: application
+application: Outage and field desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# outage's id and reads the reply. One read gives the whole notice case: the
+# outage, who is affected with the life-support and priority customers, the
+# estimates with the minutes each moved, the notices and calls recorded, a
+# measure for each notice rule, the rows of who is to be told with the last
+# time to send and the standing, and the notice rules and templates.
+# The agent never holds the operation that records the notices as sent. In the
+# workflow that wraps the agent, that step comes after the duty manager's
+# approval.
+needs:
+  - id: outage-system
+    kind: api
+    required: true
+    label: The utility's outage system, to read the whole notice case of an outage with the notice rules and templates, and to save the notices as a draft
+    operations:
+      - get_outage_notice_case
+      - save_outage_notices
+
+demo_utility_systems: [outage]
+
+stops_for_a_person:
+  - The duty manager approves the notices and sends them after approving. The agent sends nothing, makes no phone call and tells no customer.
+  - Every life-support or priority customer has a row of its own and a phone call drafted, so the duty manager sees who must be called.
+  - Where a notice term is already missed, the agent still drafts the notices, gives the system's last day and days past it, and refers it to the duty manager. It moves no work and proposes no new date.
+  - Where who is off supply cannot be told, or the outage is restored, the agent drafts nothing and says why in the system's words.
+
+# Saving the notices is a draft kept with its author, a time and a version
+# number. It sends nothing and changes no status. Recording the notices as sent
+# is a change for the duty manager and is not an operation of the agent: see
+# workflow.yaml.
+changes:
+  - {tool: save_outage_notices, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

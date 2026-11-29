@@ -76,7 +76,8 @@ def _transformer_plan(today: date, pid: str, *, isolating: list[str], equipment:
 
     for dev in isolating:
         add("operate", f"Open {dev}.", [dev])
-    add("isolate", f"Lock {' and '.join(isolating)} open and fix a caution notice at each.", isolating)
+    add("isolate", f"Lock {' and '.join(isolating)} open and fix a caution notice "
+                   f"{'at each' if len(isolating) > 1 else 'at it'}.", isolating)
     permit_text = f"Issue permit to work PTW-{pid[4:]} to {holder} ({holder_crew}) for the work on {equipment}."
     earth_text = f"Apply earths at {' and '.join(isolating)} on the {equipment} side."
     if earth_after_permit:

@@ -17,6 +17,7 @@ READ_CALLS = {
     "outage": ("get_outage", {"outage_id": "OUT-7001"}, "id", "OUT-7001"),
     "assets": ("get_work_order", {"work_order_id": "WO-9001"}, "id", "WO-9001"),
     "meter": ("get_meter", {"meter_id": "MTR-5105"}, "id", "MTR-5105"),
+    "customer": ("get_account", {"account_id": "ACC-3001"}, "id", "ACC-3001"),
 }
 
 
