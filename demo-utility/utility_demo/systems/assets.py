@@ -10,6 +10,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, long_time
+from . import assets_condition
 
 KEY = "assets"
 TITLE = "Assets and work"
@@ -438,4 +439,5 @@ def build(ctx: Ctx):
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items else
                                         f"Looked for: {looked}. The assets system holds no material that matches."))
 
+    assets_condition.register(app, ctx)
     return app

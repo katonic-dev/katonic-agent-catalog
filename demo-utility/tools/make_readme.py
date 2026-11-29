@@ -17,12 +17,12 @@ from utility_demo.seed import event_makers  # noqa: E402
 # (note file, title of its block of things to know). Each built part has a note.
 PARTS = [("network", "Network"), ("outage", "Outage"), ("outage-switching", "Outage: switching plans"),
          ("assets", "Assets and work"), ("meter", "Meter data")]
-EXTRA = ["customer", "customer-arrangements", "meter-reads", "assets-condition", "outage-reliability", "network-connections"]
+EXTRA = ["customer", "meter-reads", "assets-condition", "outage-reliability", "network-connections"]
 
-STATUS = ("All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written for the first two groups "
-          "of the [utilities pack](../utilities/README.md): network, outage, assets, meter and customer, for the five outage and "
-          "field operations agents and the four customer care and billing agents. The inspection rounds, the reliability return "
-          "and the connection applications come with group 3 of the [build plan](../utilities/BUILD-PLAN.md).")
+STATUS = ("All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written, with the parts each "
+          "of the three groups of the [utilities pack](../utilities/README.md) needs: network (with connection applications), "
+          "outage (with switching plans and the reliability return), assets (with inspection rounds), meter (with readings) "
+          "and customer.")
 
 NETWORK_ROW = ("| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution "
                "transformers with the customers behind each (1,177 in all), the named usage points with their meters and "
@@ -59,6 +59,17 @@ def main() -> str:
         if row and not any(r.split("|")[1].split()[0] == system for r in rows):  # one row a system; a part counts in it
             rows += [r.replace(f"| /{r.split('|')[1].strip().split()[0]} |", f"| `/{r.split('|')[1].strip().split()[0]}` |", 1) for r in row]
         blocks += ["", f"### {title}", "", *things]
+    from fastapi.testclient import TestClient
+    from utility_demo.app import create_app
+    client = TestClient(create_app({"UTILITY_API_KEY": "k", "UTILITY_TODAY": "2026-11-30"}))
+
+    def counted(row: str) -> str:  # the last cell is the system's operation count, read from the service
+        cells = row.rstrip().rstrip("|").split("|")
+        system = cells[1].split()[0]
+        n = sum(len(item) for item in client.get(f"/{system}/openapi.json").json()["paths"].values())
+        return "|".join(cells[:-1]) + f"| {n} |"
+
+    rows = [counted(r) for r in rows]
     events = [f"- `POST /admin/simulate/{kind}` makes one new item arrive in the {system} system and tells every subscriber: "
               f"`{{\"message\": \"...\", \"event_type\": \"{kind}\", \"item_id\": \"...\", \"system\": \"{system}\", \"demo_data\": true}}`."
               for kind, (system, _) in sorted(event_makers().items())]

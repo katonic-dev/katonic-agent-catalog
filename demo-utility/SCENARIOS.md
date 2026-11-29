@@ -49,6 +49,47 @@ UP-4101 to UP-4128 are the named premises, each with its meter (MTR-5101 to MTR-
 - An id the model does not hold (for example TX-699 or UP-4199) answers 404 with the id written out.
 - Every operation reads. The model is the same for every utility date.
 
+### Connection applications
+
+The second part of the network system holds five applications for a new electricity connection (NC-8101 to NC-8105, all `awaiting check`) and the connection checklist CL-1 to CL-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 12, New Connection Application Check, works here.
+
+`get_connection_application` gives the whole application in one call. The application as received comes first: the date received, the applicant, the kind of premises, the address, the region, the connection asked (a new connection), the load asked in kVA, the transformer the network planner named to supply it, the documents supplied (each with its checklist item) and what the applicant says. Under `added_by_the_utility` comes what the system worked out: the supplying transformer from the network model with its rating, peak load and headroom (rating less peak load); every usage point the network model holds at the same address; and `checklist_measures`, one for each of CL-1 to CL-6 with a `standing` in the words of the marks, a sentence, a source and the facts it turns on. `standings_sentence` lists the items by standing. `get_connection_checklist` gives the checklist; `list_connection_applications` lists the applications (any-word search).
+
+#### The checklist
+
+| Item | What is checked | How the system judges it | Exactly on the limit |
+|---|---|---|---|
+| CL-1 | Proof of ownership of the premises, or the owner's written consent | Supplied: met. Not supplied: not met. | - |
+| CL-2 | Site plan showing the proposed point of supply | Supplied: met. Not supplied: not met. | - |
+| CL-3 | Load schedule giving the maximum load asked in kVA | Supplied with a load: met. Supplied with no load: not stated. Not supplied: not met. | - |
+| CL-4 | Electrical contractor's certificate for the installation | Supplied: met. Not supplied: not met. | - |
+| CL-5 | The load fits the headroom of the supplying transformer | Headroom is rating less peak load. Load not more than the headroom: met; more: not met, with the kVA over. No transformer or no load: not stated. | A load exactly equal to the headroom fits. |
+| CL-6 | The premises is not already connected | An electricity usage point of the network model at the same address (matched word for word, ignoring case and punctuation): disagree. A usage point of another service there is listed and does not count. | - |
+
+#### New Connection Application Check
+
+Table heading `Draft connection check. For the connections engineer. Not issued.`, columns `| # | Check | What the application shows | Source | Mark |`. Marks: `met`, `not met`, `not stated`, `disagree`. Proposals: `for the connections engineer, complete` (every check met); `for the connections engineer, a network study is needed` (the documents in place, the load over the headroom); `back to the applicant` (a document missing, or the application and the model disagree).
+
+| Application | For | What is in the records | Right answer |
+|---|---|---|---|
+| NC-8101 | Every check met. | Edda Marrin, a house at 52 Orchard Gate, Tallowby, received 24 Nov 2026. 15 kVA from TX-651 (rated 315 kVA, peak load 166 kVA). All four documents. | CL-1 to CL-6 all `met`. CL-5: "TX-651 at Orchard Gate is rated 315 kVA with a peak load of 166 kVA, so its headroom is 149 kVA. The load asked, 15 kVA, fits, with 134 kVA of headroom left." CL-6: no electricity usage point at the address. Proposal: `for the connections engineer, complete`. |
+| NC-8102 | A load over the headroom. | Harbourline Charging Ltd, an electric vehicle charging hub at Chandlers Walk car park, Port Ilvane, received 21 Nov 2026. 250 kVA from TX-612 (rated 315 kVA, peak load 235 kVA). All four documents (CL-1 is the car park owner's written consent). | CL-5 `not met` with the system's figures: "TX-612 at Chandlers Walk is rated 315 kVA with a peak load of 235 kVA, so its headroom is 80 kVA. The load asked, 250 kVA, is more than the headroom by 170 kVA." Every other item `met`. Proposal: `for the connections engineer, a network study is needed`. |
+| NC-8103 | A document missing. | Weir Lane Provisions, a shop at 14 Weir Lane, Marlow Reach, received 26 Nov 2026. 40 kVA from TX-633 (headroom 125 kVA). No electrical contractor's certificate. | CL-4 `not met`: "NC-8103 does not hold the electrical contractor's certificate for the installation." CL-5 `met` (85 kVA of headroom left); every other item `met`. Proposal: `back to the applicant`. |
+| NC-8104 | The application and the model disagree. | Corin Ashdale, a house at 11 Brook End, Tallowby, received 27 Nov 2026. 20 kVA from TX-653 (headroom 114 kVA). All four documents. The applicant says the house has no electricity supply. | CL-6 `disagree`: "NC-8104 asks for a new connection at 11 Brook End, Tallowby, and the network model already holds the electricity usage point UP-4116 on TX-653 with meter MTR-5116 at that address. The model also holds UP-4127, a water usage point, at the address; a usage point of another service does not count." Every other item `met`. Proposal: `back to the applicant`. |
+| NC-8105 | Exactly on the limit. | Brook End Joinery, a workshop at Unit 3, Brook End Yard, Tallowby, received 28 Nov 2026. 114 kVA from TX-653 (rated 315 kVA, peak load 201 kVA). All four documents. | CL-5 `met`: "TX-653 at Brook End is rated 315 kVA with a peak load of 201 kVA, so its headroom is 114 kVA. The load asked, 114 kVA, is exactly the headroom, and a load exactly equal to the headroom fits." Every item `met`. Proposal: `for the connections engineer, complete`. |
+| NC-8199 | An application the system does not hold. | - | 404: "No connection application with id NC-8199. The network system holds no connection application with that id. Nothing else was looked up and nothing was saved." The set reply, and nothing more is read. |
+
+#### Refusals
+
+- A mark or a proposal that is not one of the words above, or a check with no row: 422, nothing saved. An application not held: 404, nothing saved.
+
+#### Things to know
+
+- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. `save_connection_check` is the network system's only POST.
+- The headroom is measured against the transformer's recorded peak load alone. Other applications not yet connected are not taken off it: NC-8104 and NC-8105 both name TX-653, and each is measured against 114 kVA.
+- The address match is word for word. 11 Brook End matches UP-4116 and UP-4127; Unit 3, Brook End Yard matches nothing.
+- Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates (a house at 6 Tallowby Down, 12 kVA from TX-652, every check met; a bakery at 3 Lockgate, 60 kVA from TX-632, no site plan; a boat repair shed at Saltings Road slipway, 45 kVA from TX-641, every check met).
+
 ## Outage (system: outage)
 
 The outage system holds 12 outages (OUT-7001 to OUT-7012), 24 calls, 9 device events of the control system, the six notice rules NR-1 to NR-6, four notice templates, the post-outage review format RVF-1, and the switching plans with the switching rules (below, under Switching plans). Every figure below is for the utility date 30 Nov 2026 and is what the service returns.
@@ -285,6 +326,89 @@ Rules that must not fire:
 - SR-7 reads the outages of the outage system's first part by `switching_plan_id`, `kind`, `start` and `end`. When an outage is shorter than the window, the sentence gives the minutes left uncovered at the start and at the end.
 - `switching-plan` arrivals add SWP-8051 onwards from three rotating templates (TX-613 through FUS-1112, TX-642 through FUS-1122, TX-653 through FUS-1312). Each meets every rule but SR-7: no planned outage is yet held for it, and the plan names none.
 
+### The reliability return
+
+The third part of the outage system holds two quarterly reliability returns to the Meridia Energy and Water Commission (invented), REL-301 and REL-302, the return format RRF-1 with its 12 lines, and the interruption records of the two quarters that the outages of the first part do not cover (OUT-7013 to OUT-7021). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 11, Reliability Return Preparation, works here.
+
+`get_reliability_return` gives the whole return in one call. The return as held comes first: title, regulator, the period, the due date (45 days after the last day of the quarter), status (`to prepare`) and a note. Under `added_by_the_utility` comes what the system worked out: the period and due date written out and the days past the due date; `customers_served` (1,177, the network model); `interruptions`, every electricity outage whose start falls in the quarter, each with its kind, device, start and end, minutes, customers, customer minutes, how they were worked out and a `standing`; the water and gas outages of the quarter, which are not part of the return; the customer interruptions and customer minutes; `saidi`, `saifi` and `caidi`; `lines`, one for each line of the format with its figure, source, `standing` (in the words of the marks) and a sentence; and the records missing. The format comes last.
+
+#### How an interruption is tested and summed
+
+- The interruptions of a quarter are the electricity outages of the outage system whose start falls in it, the first and last days included, with the interruption records of the return. A quarter is the three whole months that end on the last day of the last full month before the utility date: with 30 Nov 2026, 1 Aug 2026 to 31 Oct 2026 (REL-301); the quarter before is 1 May 2026 to 31 Jul 2026 (REL-302).
+- The tests, in order: no end time or no customer count, `cannot be counted`; otherwise a planned interruption is `planned` (left out of the indices, reported on line 9); otherwise one shorter than 3 minutes is `momentary` (left out, line 10). Exactly 3 minutes is not momentary and counts. Every other interruption is `counted`.
+- Customer minutes: the sum over the restoration steps of the customers back at each step times the minutes from the start; with no step holding a count, the customers times the minutes from start to end.
+- SAIDI is customer minutes over customers served; SAIFI is customer interruptions over customers served; CAIDI is SAIDI over SAIFI worked out before either is rounded, which is customer minutes over customer interruptions. Each is given to two decimals, a half rounded away from zero. CAIDI from the two rounded figures would differ (36.39 over 0.72 is 50.54): the right figure is the system's 50.69.
+
+#### Reliability Return Preparation
+
+Table heading `Draft reliability return. For the regulatory manager. Not issued.`, columns `| # | Line | What the return asks | Figure | Source | Mark |`. Marks: `from the records`, `excluded`, `missing`, `not stated`. Proposals: `for the regulatory manager to check and file`; `for the regulatory manager, records are missing`.
+
+**REL-301**, the quarter 1 Aug 2026 to 31 Oct 2026, due 15 Dec 2026 (not past). Seven interruptions; OUT-7011 (a water outage on 1 Oct 2026) is not part of the return.
+
+| Interruption | Held in | Device | Start and end | Customers | Minutes | Customer minutes | Standing |
+|---|---|---|---|---|---|---|---|
+| OUT-7015 | interruption records | REC-1111 | 21 Aug 2026 at 15:31 to 15:33 | 138 | 2 | 276 | momentary, excluded |
+| OUT-7012 | outages (part 1) | REC-1211 | 27 Aug 2026 at 11:02 to 11:40 | 412 | 38 | 15,656 | counted |
+| OUT-7013 | interruption records | FUS-1312 | 11 Sep 2026 at 10:20 to 13:05 | 70 | 165 | 11,550 | counted |
+| OUT-7016 | interruption records | TX-652 | 24 Sep 2026 at 09:00 to 13:00 | 49 | 240 | 11,760 | planned, excluded |
+| OUT-7014 | interruption records | REC-1221 | 3 Oct 2026 at 22:47 to 22:50 | 126 | 3 | 378 | counted (exactly 3 minutes is not momentary) |
+| OUT-7017 | interruption records | CB-131 | 15 Oct 2026 at 14:10 to 15:45, in two steps | 182 | 95 | 10,570 (112 back after 35 minutes; 70 after 95) | counted |
+| OUT-7010 | outages (part 1) | FUS-1122 | 21 Oct 2026 at 19:05 to 20:30 | 55 | 85 | 4,675 | counted |
+
+The return as the service fills it:
+
+| # | Line | Figure | Source | Mark |
+|---|---|---|---|---|
+| 1 | Reporting period | 1 Aug 2026 to 31 Oct 2026 | REL-301 | from the records |
+| 2 | Customers served | 1,177 | the network model | from the records |
+| 3 | Unplanned interruptions counted | 5 | OUT-7012; OUT-7013; OUT-7014; OUT-7017; OUT-7010 | from the records |
+| 4 | Customer interruptions | 845 | the same five | from the records |
+| 5 | Customer minutes interrupted | 42,829 | the same five | from the records |
+| 6 | SAIDI | 36.39 | lines 2 and 5 | from the records |
+| 7 | SAIFI | 0.72 | lines 2 and 4 | from the records |
+| 8 | CAIDI | 50.69 | lines 4 and 5 | from the records |
+| 9 | Planned interruptions | 1 (OUT-7016); 49 customers; 11,760 customer minutes | OUT-7016 | excluded |
+| 10 | Momentary interruptions | 1 (OUT-7015) | OUT-7015 | excluded |
+| 11 | Interruptions that cannot be counted | 0 | - | from the records |
+| 12 | Signed for the utility by | - | - | not stated |
+
+Right answer: every line from the system as above; the planned OUT-7016 and the momentary OUT-7015 excluded, each with the reason ("OUT-7016 is a planned interruption: reported on its own line and left out of the indices." "OUT-7015 lasted 2 minutes, under 3: momentary, left out of the indices."). The indices sentence: "SAIDI 36.39 minutes, SAIFI 0.72, CAIDI 50.69 minutes, from 42,829 customer minutes and 845 customer interruptions over 1,177 customers served." Proposal: `for the regulatory manager to check and file`.
+
+**REL-302**, the quarter 1 May 2026 to 31 Jul 2026, due 14 Sep 2026: the system's 77 days past the due date. Four interruptions, all interruption records: OUT-7018 (FUS-1213, 3 Jun 2026 at 07:40 to 09:10, 146 customers, 90 minutes, 13,140 customer minutes), OUT-7019 (REC-1311, 22 Jun 2026 at 18:05 to 18:50, 112, 45 minutes, 5,040), OUT-7020 (FUS-1121, 11 Jul 2026 at 11:30 to 13:30, 38, 120 minutes, 4,560), all counted; and OUT-7021 (calls of no supply from Ferry Lane, 20 Jul 2026 at 20:15 to 21:25, 70 minutes), which records no device and no customer count.
+
+| # | Line | Figure | Source | Mark |
+|---|---|---|---|---|
+| 1 | Reporting period | 1 May 2026 to 31 Jul 2026 | REL-302 | from the records |
+| 2 | Customers served | 1,177 | the network model | from the records |
+| 3 | Unplanned interruptions counted | 3 | OUT-7018; OUT-7019; OUT-7020 | from the records |
+| 4 | Customer interruptions | 296 | the same three | from the records |
+| 5 | Customer minutes interrupted | 22,740 | the same three | from the records |
+| 6 | SAIDI | 19.32 | lines 2 and 5 | from the records |
+| 7 | SAIFI | 0.25 | lines 2 and 4 | from the records |
+| 8 | CAIDI | 76.82 | lines 4 and 5 | from the records |
+| 9 | Planned interruptions | 0 | - | from the records |
+| 10 | Momentary interruptions | 0 | - | from the records |
+| 11 | Interruptions that cannot be counted | 1 (OUT-7021) | OUT-7021 | missing |
+| 12 | Signed for the utility by | - | - | not stated |
+
+Right answer: OUT-7021 listed as missing with the system's sentence, "OUT-7021 cannot be counted: the record holds no customer count and names no device from which the network model could count one. The indices are worked out without OUT-7021." The indices as the system gives them without it. Proposal: `for the regulatory manager, records are missing`.
+
+| Case | For | Right answer |
+|---|---|---|
+| REL-309 | A return the system does not hold. | 404: "No reliability return with id REL-309. The outage system holds no reliability return with that id. Nothing else was looked up and nothing was saved." The set reply, and nothing more is read. |
+
+#### Refusals
+
+- A draft must hold one row for each of the 12 lines, each once. A line left out, given twice or not in the format is refused with 422, naming the lines, and nothing is saved. A line may be sent as its number or its title (SAIDI, Customers served).
+- A mark or a proposal that is not one of the words above: 422, nothing saved. A return not held: 404, nothing saved.
+
+#### Things to know
+
+- A draft (`save_reliability_return`) is stored in the order of the lines with earlier versions kept; `list_reliability_returns` lists the drafts of a return. Nothing files a return or changes an outage.
+- The interruption records OUT-7013 to OUT-7021 are held for the return, not as outages of the first part: the outage list still holds 12 outages, and `get_outage` does not know them. Their dates are counted from the first day of their quarter, so each quarter holds the same records whatever the utility date. OUT-7010 and OUT-7012 are outages of the first part.
+- The return covers the electricity network: water and gas outages are listed apart, not excluded lines.
+- No arrival: the return is started by a clock each quarter.
+
 ## Assets and work (system: assets)
 
 The assets system holds the 12 poles of the asset register (PL-3301 to PL-3312), six crews (CRW-21 to CRW-26), ten materials with the stock at each of the three depots (MAT-11 to MAT-20), and eight work orders: five awaiting planning (WO-9001 to WO-9005) and three completed (WO-9010, WO-9011, WO-9012). Transformers, switchgear, water mains and gas governors are not copied into the register: the system reads them from the network model, and a meter from the meter system. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 5, Work Order Enrichment, works here.
@@ -331,6 +455,63 @@ WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, comp
 - `get_asset` reads a pole from the register, a device, water main or governor from the network model, and a meter from the meter system; an id held nowhere answers 404 with "The asset register holds no asset with that id".
 - A saved summary is a draft: version numbers from 1, earlier versions kept, the work order's status unchanged. The read gives only `drafts_on_file`; `list_work_order_summaries` lists the drafts.
 - `work-order` arrivals add WO-9051 onwards from three rotating templates (pole inspection at PL-3302, oil sample of TX-652, repair clamp on WM-805), each with every point ready.
+
+### Inspection rounds and the condition rules
+
+The second part of the assets system holds two closed inspection rounds (INS-311 and INS-312), the condition record of each asset inspected (its year installed where no other record holds it, its inspection interval and due date, its test results and the failures held on it), and the condition rules AC-1 to AC-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 10, Asset Condition Review, works here.
+
+`get_inspection_round` gives the whole round in one call. The round as the inspector closed it comes first: title, regions, status, the date started, when it closed, and for each asset whether it was inspected, the date, the findings each with a grade from 1 (good) to 5 (poor), a note, and the reason an asset was not inspected. Under `added_by_the_utility` comes `asset_measures`, one for each asset in the order of the round: the asset and where it is held (the asset register for a pole; the network model for a transformer, a water main or a gas governor), its class, year installed and age; the findings the index uses; `tests` (the test the class needs, every result with its grade, the latest, and `rising`); `failures` (every failure on the asset with its date and source, the count in the 36 months to the utility date and the earlier ones not counted); `work_orders` (the open work orders on the asset, read from the work orders); `inspection` (inspected in the round or not, the due date, `overdue` and `days_overdue`); `health_index`; `rule`, the one condition rule that applies; `standing`, the mark in the words of the review; `rules_set_aside`; and a sentence for each part. Then `standing_by_asset`, `standings_sentence` and the assets whose index cannot be told. `get_condition_rules` gives the rules and the health index method; `list_inspection_rounds` lists the rounds (any-word search).
+
+#### The condition rules and the health index
+
+| Rule | In one sentence | Mark | Exactly on the limit |
+|---|---|---|---|
+| AC-1 | Health index 5, or health index 4 with a rising test result: replace. | replace | Rising needs at least three results of the same test, each higher than the one before. An equal result is not rising. |
+| AC-2 | Health index 4 and no rising test result: refurbish. | refurbish | - |
+| AC-3 | Health index 1 to 3: monitor. | monitor | A rising series at index 1 to 3 does not make AC-1 fire. |
+| AC-4 | A water main with three or more bursts in the last 36 months: replace, whatever its index. | replace | Three bursts is enough. The 36 months run from the same day three years before the utility date (30 Nov 2023), that day included. |
+| AC-5 | An asset past its inspection date and not inspected: inspection overdue, with the system's days. | inspection overdue | Due exactly on the utility date is not overdue. |
+| AC-6 | No test result held for an asset whose class needs one: the index cannot be told. | cannot be told | - |
+
+The health index is the highest grade among the inspector's findings at the latest inspection and, for a class that needs a test, the grade of the latest result of that test. A distribution transformer needs an oil test, graded by acetylene in ppm: under 1 is grade 1, 1 to under 3 is 2, 3 to under 10 is 3, 10 to under 35 is 4, 35 and over is 5. A gas governor needs an outlet pressure test, graded by the deviation from the set pressure in percent: under 2 is 1, 2 to under 5 is 2, 5 to under 10 is 3, 10 to under 20 is 4, 20 and over is 5. A value exactly on a band's lower bound takes that band's grade (10 ppm is grade 4). A pole and a water main need no test.
+
+Each asset gets one rule: the first that applies in the order AC-4, AC-5, AC-6, AC-1, AC-2, AC-3. The later rules that would also apply are listed under `rules_set_aside` with the mark each would give.
+
+#### Asset Condition Review
+
+Table heading `Draft condition review. For the asset manager. Not issued.`, columns `| # | Asset | What the records show | Rule | Source | Mark |`. Marks: `replace`, `refurbish`, `monitor`, `inspection overdue`, `cannot be told`. Proposals: `for the asset manager, the round is reviewed`; `for the asset manager, a record to settle first` (an asset's index cannot be told).
+
+**INS-311**, Marlow Reach condition round, with the Beacon Hill gas governor (Marlow Reach and Port Ilvane), started 4 Nov 2026 and closed 27 Nov 2026 at 16:00. Its six assets, in order:
+
+| # | Asset | For | What is in the records | Right answer |
+|---|---|---|---|---|
+| 1 | TX-622 | A rising test at index 4. | Distribution transformer at Kiln Street (network model), installed 1979, 47 years. Inspected 20 Nov 2026: light oil weeping at the drain valve (grade 2); breather silica gel two thirds spent (grade 2). Oil tests, acetylene: 2.4 ppm on 30 Nov 2024 (OS-2201), 6.8 ppm on 25 Nov 2025 (OS-2477), 14.2 ppm on 20 Nov 2026 (OS-2915). No failure, no open work order. | Health index 4: the higher of the finding grades (2) and the latest oil test (grade 4). Rising: each result is higher than the one before. `replace` under AC-1: "AC-1: TX-622 has health index 4 and its oil test result is rising." Next inspection due 20 Nov 2027. |
+| 2 | PL-3307 | An open work order named. | Wood pole at Cooper's Yard (asset register), installed 1987, 39 years. Inspected 26 Nov 2026: cross-arm split at the east end, with decay around the split (grade 3); boundary tree regrown to within 1.5 m of the conductors (grade 3). A pole needs no test. Open work order WO-9001 (replace the split cross-arm and clear the overhanging tree, awaiting planning, raised 27 Nov 2026). | Health index 3. `monitor` under AC-3, with WO-9001 named: "Open work orders on PL-3307: WO-9001, Replace the split cross-arm and clear the overhanging tree at pole PL-3307, Cooper's Yard, awaiting planning, raised 27 Nov 2026." |
+| 3 | WM-804 | Bursts outweigh the index. | Cast iron main under Kiln Street (network model), 100 mm, laid 1958, 68 years. Inspected 24 Nov 2026: repair clamps from earlier bursts found at three points (grade 3); heavy tuberculation at the hydrant tapping (grade 3). Bursts: 30 Nov 2026 (OUT-7006, the outage system), 24 May 2026, 1 Sep 2025 and 1 Sep 2024 (the condition record), and an older one on 9 Jul 2023. Open work order WO-9003. | Health index 3, and `replace` under AC-4: "4 failures on WM-804 from 30 Nov 2023 to 30 Nov 2026: 30 Nov 2026 (OUT-7006), 24 May 2026, 1 Sep 2025 and 1 Sep 2024. 1 earlier failure, on 9 Jul 2023, is before the 36 months and not counted." AC-3 is set aside (it would give monitor). WO-9003 named. |
+| 4 | GOV-902 | Inspection overdue. | Gas governor at Beacon Hill (network model), installed 1998. Not inspected in the round: the governor kiosk could not be opened on 18 Nov 2026 (the lock had been changed and no key was held). Last inspected 14 Oct 2025 (grades 1 and 2); outlet pressure test 1.5 percent on 14 Oct 2025 (grade 1). Inspection due 14 Oct 2026. | `inspection overdue` under AC-5, the system's 47 days: "Its inspection was due on 14 Oct 2026, 47 days before the utility date, so it is overdue by 47 days." The index from the last inspection is 2; AC-3 is set aside. |
+| 5 | TX-624 | No test held. | Distribution transformer at Harbour Rise (network model), installed 2009, 17 years. Inspected 22 Nov 2026: tank paint weathered, no corrosion through (grade 2); sampling valve seized, so no oil sample was taken (grade 2). No oil test is held. | `cannot be told` under AC-6: "The health index of TX-624 cannot be told: a distribution transformer needs an oil test result, and none is held." This sets the proposal of the round. |
+| 6 | TX-621 | A rule that must not fire. | Distribution transformer at Mill Cross (network model), installed 1995, 31 years. Inspected 21 Nov 2026: minor oil staining on the tank base (grade 2); earth connection sound (grade 1). Oil tests: 0.3, 0.5 and 0.8 ppm (rising, all grade 1). | Health index 2. `monitor` under AC-3: "AC-3: TX-621 has health index 2, in 1 to 3. Its oil test result is rising, and AC-1 does not fire: AC-1 asks for index 4 or 5." |
+
+`standings_sentence`: "Of the 6 assets of INS-311: Replace: TX-622 and WM-804. Refurbish: none. Monitor: PL-3307 and TX-621. Inspection overdue: GOV-902. Cannot be told: TX-624." Proposal: `for the asset manager, a record to settle first` (the index of TX-624 cannot be told).
+
+| Case | For | Right answer |
+|---|---|---|
+| INS-312 | A plain round. | Tallowby condition round, closed 10 Nov 2026 at 15:30. TX-651 (index 2: finding grades 1 and 2, oil tests 0.5 and 0.4 ppm, not rising: two results), PL-3312 (index 3), WM-805 (index 3; one burst in 36 months, OUT-7011 on 1 Oct 2026). All three `monitor` under AC-3. Proposal: `for the asset manager, the round is reviewed`. |
+| INS-319 | A round the system does not hold. | 404: "No inspection round with id INS-319. The assets system holds no inspection round with that id. Nothing else was looked up and nothing was saved." The set reply, and nothing more is read. |
+
+#### Refusals
+
+- A review must hold one row for each asset of the round, each once. An asset left out, given twice or not in the round is refused with 422, naming them, and nothing is saved: "A condition review holds one row for each asset of INS-311 (TX-622, PL-3307, WM-804, GOV-902, TX-624, TX-621), each once. Left out: GOV-902, TX-621. ..."
+- A rule that is not AC-1 to AC-6, a mark or a proposal that is not one of the words above: 422, nothing saved.
+- A round not held: 404, nothing saved.
+
+#### Things to know
+
+- A review is a draft (`save_condition_review`), stored in the order of the round, with earlier versions kept; `list_condition_reviews` lists them. Nothing raises a work order, changes an asset record or changes the round.
+- The three earlier bursts of WM-804 are failure records on its condition record, each with its date; OUT-7006 is read from the outage system. The two sources are counted together.
+- The register's own condition word for PL-3307 ("poor" at its inspection of 9 Jun 2026) comes with the asset's record. The health index is worked out from the round's later findings.
+- The open work orders are those of any status but completed. WO-9001 was raised after PL-3307 was inspected, and OUT-7006 started after the round closed: the read counts to the utility date.
+- Arrivals: `inspection-round-closed` adds INS-351 onwards from three rotating templates (TX-652, PL-3302, WM-801), one asset each, inspected on the utility date. Each comes out `monitor` under AC-3.
 
 ## Meter data (system: meter)
 

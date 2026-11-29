@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, long_date, long_time
+from . import seed_assets_condition
 
 DEPOTS = ("Port Ilvane", "Marlow Reach", "Tallowby")
 
@@ -126,13 +127,15 @@ def _work_orders(today: date) -> dict:
 
 
 def build_assets(today: date) -> dict:
-    return {"am_assets": _poles(today), "am_crews": _crews(), "am_materials": _materials(), "am_work_orders": _work_orders(today)}
+    return {"am_assets": _poles(today), "am_crews": _crews(), "am_materials": _materials(), "am_work_orders": _work_orders(today),
+            **seed_assets_condition.build_assets_condition(today)}
 
 
 def counts(d: dict) -> dict:
     wos = d.get("am_work_orders", {}).values()
     return {"poles in the asset register": len(d.get("am_assets", {})),
-            "work orders awaiting planning": sum(1 for w in wos if w.get("status") == "awaiting planning")}
+            "work orders awaiting planning": sum(1 for w in wos if w.get("status") == "awaiting planning"),
+            **seed_assets_condition.counts(d)}
 
 
 # ------------------------------------------------------------------ arrivals
@@ -157,4 +160,4 @@ def _new_work_order(store, n: int) -> tuple[str, str]:
     return wid, f"A new work order arrived: {wid}, {work}, raised {long_time(wos[wid]['raised_at'])}, for crew {crew}."
 
 
-EVENTS = {"work-order": _new_work_order}
+EVENTS = {"work-order": _new_work_order, **seed_assets_condition.EVENTS}

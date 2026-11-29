@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import seed_outage_switching
+from . import seed_outage_reliability
 from .seed_common import at, clock, long_date
 from .seed_network import build_network, customers_behind
 
@@ -324,6 +325,7 @@ def build_outage(today: date) -> dict:
     if clash:
         raise ValueError(f"The two parts of the outage system use the same record set name: {sorted(clash)}")
     out.update(part2)
+    out.update(seed_outage_reliability.build_outage_reliability(today))
     return out
 
 
@@ -331,6 +333,7 @@ def counts(d: dict) -> dict:
     outages = d.get("ou_outages", {})
     mine = {"outages": len(outages), "open outages": sum(1 for o in outages.values() if o.get("status") == "open")}
     mine.update(seed_outage_switching.counts(d))
+    mine.update(seed_outage_reliability.counts(d))
     return mine
 
 
