@@ -9,7 +9,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 | How people meet it | An application: the Change desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's change system: the planned work of a change with who is to be told, each notice term and the last day to send, and the notice templates |
 | Changes | Saves the notices as a draft. The draft sends nothing. In the workflow that wraps the agent, recording the notices as sent waits for the service manager's approval |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 5 once claimed a save it did not make, and tests 8 and 9 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
