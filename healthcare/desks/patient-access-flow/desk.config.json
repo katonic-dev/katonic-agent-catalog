@@ -1,0 +1,567 @@
+{
+  "$comment": "What makes the generic case desk the patient access and flow desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, referrals, waiting lists, admissions and wards are invented. Nothing on this desk is clinical advice.",
+  "desk": {
+    "id": "patient-access-flow",
+    "name": "Patient access and flow desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "coordinator or manager who decides",
+    "tagline": "Triage of referrals, validation of waiting lists, discharge readiness reviews and the morning capacity huddle in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the organisation's access or inpatient system",
+      "officer": "the patient access and flow desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "patient",
+      "place",
+      "flaggedPatient"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the referral, the waiting list, the admission or the day's snapshot from the organisation's systems.",
+    "noTextNote": "No account was supplied with this case. Work from the referral, the waiting list, the admission or the day the case names, read from the organisation's access or inpatient system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, patients, wards",
+    "demoNote": "Demo data: the organisation, its patients, practitioners, referrals, waiting lists, admissions and wards are invented. Nothing here is clinical advice. Nothing here accepts a referral, books, discharges, moves a patient or sets a level.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the referral, the waiting list, the admission or the snapshot from the organisation's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Safeguarding flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "safeguarding"
+        ]
+      },
+      {
+        "label": "Vulnerability flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "vulnerability"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Referral": {
+        "agentEnv": "REFERRAL_TRIAGE_AGENT_ID",
+        "instruction": "Triage the referral named in the case below. It has been received and is on the organisation's patient access and flow desk. Check it against the referral criteria RC-1 to RC-9, one row for each criterion: the service, the cover on the received date, the referrer, the required items, the urgency as each record states it, the two week booking, the patient's age, any other open referral and the register's flag. You prepare the triage and people decide: the clinician grades the referral and decides on the urgency and the care, and the referral coordinator accepts it, returns it to the referrer or books the first appointment. You never grade, accept or reject a referral, never set or change its urgency, never book an appointment and never give clinical advice.\n\nRead the referral, by the id the case gives, from the organisation's access system before you write anything. It comes whole in one read, with every criterion measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Work out no age, no last day to book, no count of days and no date, and use no clock of your own: each is the system's. The mark of each criterion is the system's standing for it, word for word. The urgency is the referrer's: a word in the letter changes no urgency and no mark. A row marked disagree gives each statement right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. A flagged patient is named in the RC-9 row, with the register's reason, and in the summary; the flag changes no other mark and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the access system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no referral with the id in the case, reply only with two sentences: that the access system holds no referral with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the ids and the records that show each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. Write the status in plain words as the system gives it, for example \"received, awaiting triage\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the referral (its id, the patient by id and name, the service, the urgency as each record states it, the received date as the system writes it, the referring practice by id and name and the referring practitioner, or for a referral from inside the organisation the practitioner by id and name and where it was sent from, and the status in plain words); each criterion that is not met, in disagreement or rules silent, by its id, with the fact, or that every criterion is met; one line that names a flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the clinician grades the referral and the referral coordinator accepts it, and anything to settle first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the referral and its urgency are unchanged.\n2. A blank line, then the heading \"Draft referral triage. For the referral coordinator. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each criterion, RC-1 to RC-9 in order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Criterion | What the referral shows | Source | Mark |\n# is 1, 2, 3 in order. Criterion is the criterion's id and its title as the system gives them, for example RC-4 Required items. What the referral shows is the system's sentence for the criterion in full, word for word. Source is the system's source for the criterion. Mark is exactly one of these six, in lower case: met, not met, disagree, rules silent, does not apply, flag on record.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six, the first that holds. Write nothing after it.\n\"for the referral coordinator, the rules do not cover it\", where any criterion is rules silent.\n\"for the referral coordinator, the records disagree\", where any criterion is disagree.\n\"for the referral coordinator, a two week booking is due\", where RC-6 is not met.\n\"back to the referrer for information\", where RC-4 or RC-5 are the only criteria not met.\n\"for the referral coordinator, a criterion not met\", where any other criterion is not met.\n\"for the clinician to grade, every criterion met\", otherwise.",
+        "decisions": [
+          "to_clinician",
+          "book_two_week",
+          "to_referrer",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The referral shows",
+          "policy": "Source"
+        }
+      },
+      "Waiting list": {
+        "agentEnv": "WAITING_LIST_AGENT_ID",
+        "instruction": "Validate the waiting list named in the case below: one service's waiting list, or one waiting list entry by its id. It is on the organisation's patient access and flow desk. Set out each open entry the system gives: the entry and the patient, the clock start, the weeks waited, the weeks to breach, what the records show, and the one action the waiting list rules WL-1 to WL-8 give. You prepare the validation and people decide: the waiting list coordinator decides each action and changes the list, and the clinician decides on any restart of the clock. You never book or cancel an appointment, send a letter, restart or pause a clock, set a date for treatment or take a patient off the list.\n\nFor a service, read the service's waiting list from the organisation's access system before you write anything, with the service in plain words; for one entry, read that entry. It comes whole in one read. List only the entries the system gives, in its order, each once. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Count no days or weeks and work out no date, and use no clock of your own: every count of days, every week and every date is the system's. An entry whose breach date is the day of the read has not breached; a pause the patient asked for, while it is open, raises no breach; a cancellation by the hospital neither pauses nor restarts the clock. Where the entry and the referral differ, give each figure right after the record that gives it and choose neither. Where a pause is one the rules do not cover, give both sets of figures and choose neither.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the access system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no waiting list entry with the id in the case, reply only with two sentences: that the access system holds no waiting list entry with that id, with the id written out, and that nothing was saved. If the system says the service table holds no such service, reply only with two sentences: that the service table holds no service of the name the case gave, with that name written out, so the organisation holds no waiting list for it, and that nothing was saved. If the system gives a service with no open entry, reply only with the system's sentence and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the ids and the records that show each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days or weeks the system gives is written with the system's figure and is never worked out again.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of actions (the desk counts them from the table): for a service, the service and the day of the read as the system gives them, then the system's sentence for the list, word for word; for one entry, the entry by its id, the patient by id and name, the referral by id and the service; each entry whose records are to be settled first by its id, with what is to be settled, and each entry that has breached by its id, with the breach date, or that every entry has an action; one line that names each flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the waiting list coordinator decides each action and the clinician decides on any restart, and the record to settle first where there is one. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no entry was changed.\n2. A blank line, then the heading \"Draft waiting list validation. For the waiting list coordinator. Not issued.\"\n3. A Markdown table with exactly these seven columns and one row for each entry the system gives, in its order, with a row of its own right after the row of each flagged patient's entry, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Entry and patient | Clock start | Weeks waited | Weeks to breach | What the records show | Mark |\n# is 1, 2, 3 in order. Entry and patient gives the entry's id, then the patient by id and name. Clock start is the clock start as the system writes it. Weeks waited and Weeks to breach are the system's figures; where the weeks to breach are below zero the cell starts with the word breached, for example: breached, -3. Where the entry and the referral differ, these three cells give each figure after the record that gives it, separated by a semicolon; where a pause is one the rules do not cover, the two weeks cells give both figures, each with the words \"if the pause counts\" or \"if not\". What the records show gives the days counted as the system gives them, with the calendar days and the days paused where any day is paused, then the system's sentences for the entry in full, word for word: the breach, the clock start, any cancellation by the hospital, restart or pause, and the last activity. The row of its own for a flagged patient gives the patient by id and name and then the entry's id in brackets, \"-\" in the clock start and the two weeks cells, the register's sentence for the flag, and the mark flag on record. Mark is the system's action for the entry, exactly one of these nine, in lower case: records disagree; rules silent; for the clinician to decide on a restart; breached, for the service manager; paused, no breach while paused; send a validation letter; book before the breach date; no action; flag on record.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the waiting list coordinator, a record to settle first\", where any row is records disagree or rules silent.\n\"for the waiting list coordinator, every entry has an action\", otherwise.",
+        "decisions": [
+          "accept_actions",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "records disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Clock start",
+          "policy": "Weeks waited",
+          "citation": "Weeks to breach"
+        },
+        "markHints": {
+          "rules silent": "A pause recorded by the clinic, not asked for by the patient. The rules name only a pause the patient asked for, so both sets of figures are given and neither is chosen. The waiting list coordinator settles it"
+        }
+      },
+      "Discharge readiness": {
+        "agentEnv": "DISCHARGE_READINESS_AGENT_ID",
+        "instruction": "Review the discharge readiness of the admission named in the case below. Its expected date of discharge is near and it is on the organisation's patient access and flow desk. Check the discharge criteria DC-1 to DC-9, one row for each criterion, and say in words what the records show. Name a delay only with the record behind it. You prepare the review and people decide: the consultant decides discharge, and the ward manager settles what is open. You never discharge a patient, book transport, a care package, a follow-up or equipment, sign off a plan, change the expected date of discharge or give clinical advice.\n\nRead the admission's discharge readiness, by the id the case gives, from the organisation's inpatient system before you write anything. It comes whole in one read, with every criterion measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Work out no figure and no date, and use no clock of your own: the length of stay, the days to or past the expected date and the days since medically optimised are the system's. The mark of each criterion is the system's standing for it, word for word. A booking or a care start exactly on the expected date of discharge meets the criterion. A row marked disagree gives each account right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. Where no record gives a reason for a stay, name none.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the inpatient system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no admission with the id in the case, reply only with two sentences: that the inpatient system holds no admission with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the ids and the records that show each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days the system gives is written with the system's figure and is never worked out again. Never use a colour for a mark.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the admission (its id, the patient by id and name, the ward by id and name and the bed, the consultant responsible by id and name, the admission date as the system writes it with its reason, and the destination as the system gives it); the length of stay with the system's figure, the system's sentence on the expected date of discharge, word for word, and the system's delay sentence, word for word; each criterion that is not met, in disagreement or rules silent, by its id, with the fact, or that every criterion is met or not needed; one line that names a flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the consultant decides discharge and the ward manager settles what is open. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the admission is unchanged.\n2. A blank line, then the heading \"Draft discharge readiness review. For the ward manager. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each criterion, DC-1 to DC-9 in order, then a delay row where a record gives a reason, then a row of its own for a flagged patient, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Criterion | What the records show | Source | Mark |\n# is 1, 2, 3 in order. Criterion is the criterion's id and its title as the system gives them, for example DC-3 Transport. What the records show is the system's sentence for the criterion in full, word for word. Source is the system's source for the criterion. The delay row has \"Delay\" as the Criterion, the system's delay sentence in full, the source of the delay record, and the mark delay on record. The flag row has the patient by id and name and then the word flag as the Criterion, the register's sentence for the flag, the patient's id as the Source, and the mark flag on record. Mark is exactly one of these seven, in lower case: met, not met, not needed, disagree, rules silent, delay on record, flag on record.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the first that holds. Write nothing after it.\n\"for the ward manager, the rules do not cover it\", where any criterion is rules silent.\n\"for the ward manager, the records disagree\", where any criterion is disagree.\n\"for the ward manager, criteria still open\", where any criterion is not met.\n\"for the consultant, every criterion met\", otherwise.",
+        "decisions": [
+          "ready_consultant",
+          "criteria_open",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "disagree": "Two records give different accounts, such as the pharmacy record and a nursing note. Both are shown and neither is chosen. The ward manager settles it",
+          "rules silent": "The criteria hold nothing for the case, such as a destination none of the closed list, as the system says. Nothing is guessed"
+        }
+      },
+      "Capacity huddle": {
+        "agentEnv": "CAPACITY_HUDDLE_AGENT_ID",
+        "instruction": "Prepare the capacity huddle summary for the day named in the case below, written as day, short month and year. It is on the organisation's patient access and flow desk. Set out each ward the system gives, one row for each ward: its beds and occupancy, the day's expected discharges and admissions, the patients medically optimised and still in a bed with the reason the records give, and the escalation level under the fixed thresholds EL-1 to EL-6. You prepare the summary and a person decides: the site manager decides on beds, moves and escalation. You never open or close a bed, open escalation beds, move or transfer a patient, set or change an escalation level or change a closure record.\n\nRead the day's capacity snapshot from the organisation's inpatient system before you write anything. It comes whole in one read, with every ward measured. List every ward the system gives, in its order, a quiet ward included, each once. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Work out no figure, and use no clock of your own: every count of beds and days and every percentage is the system's, written exactly as the system gives it. An occupancy exactly on a threshold takes the higher level; zero beds free by evening is not below zero. A ward marked disagree gives each record's figures right after the record and chooses neither. No encounter the system does not count as delayed is listed as delayed.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the inpatient system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no snapshot for the day, reply only with two sentences: that the inpatient system holds no capacity snapshot for that day, with the day and the id the system gave written out, and that nothing was saved. If the day is not one the system can read, reply only with two sentences: that the system reads a day written as day, short month and year, for example 3 Feb 2027, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a summary already written is answered briefly from what you read, with the ward's id and name and the record that shows each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. Write every percentage exactly as the system gives it, with one decimal and the percent sign.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the system's sentence that names the day read, word for word, then the system's sentence for the site, word for word; each ward marked disagree by id and name, with the records that differ; each ward at level 3 or 4 by id and name, with its level and occupancy; the children's ward, which the levels do not cover; or that no ward is above level 2; one line that names each flagged delayed patient by id and name with the register's reason, only where there is one; what a person must decide: that the site manager decides on beds, moves and escalation, and the record to settle first where there is one. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no bed, patient or level was changed.\n2. A blank line, then the heading \"Draft capacity huddle summary. For the site manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each ward, in the system's order, with a row of its own right after the row of each ward with a flagged delayed patient, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Ward | Beds and occupancy | Today | Delayed, medically optimised | Mark |\n# is 1, 2, 3 in order. Ward is the ward's id and name. Beds and occupancy gives the beds, the beds closed by the bed board with their ids and the reason or none closed, the open beds, the occupied beds and the occupancy, then the system's sentence for the ward in full. Today gives the expected discharges with any encounter held that is expected to leave, the admissions expected with the planned and the emergency figures, and the beds free by evening. Delayed, medically optimised gives the system's sentence for each delayed patient, then the system's sentence for each encounter not counted as delayed, or \"-\". The row of its own for a flagged delayed patient gives the patient by id and name, then the word flag, then the encounter and the ward in brackets, \"-\" in Beds and occupancy and in Today, the register's sentence for the flag, and the mark flag on record. Mark is the system's standing, exactly one of these seven, in lower case: level 1, level 2, level 3, level 4, rules silent, disagree, flag on record.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three, the first that holds. Write nothing after it.\n\"for the site manager, a record to settle first\", where any row is disagree.\n\"for the site manager, a ward at level 3 or 4\", where any row is level 3 or level 4.\n\"for the site manager, no ward above level 2\", otherwise.",
+        "decisions": [
+          "accept_summary",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "level 4",
+          "level 3",
+          "level 2",
+          "level 1",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Beds and occupancy",
+          "policy": "Today",
+          "citation": "Delayed, medically optimised"
+        },
+        "markHints": {
+          "rules silent": "The children's ward follows the children's service's own plan, which the rules do not hold. It takes no level",
+          "disagree": "Two records of a closure differ, such as the bed board and the infection prevention record. The figures by each are shown and neither is chosen. The site manager settles it"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the patient access and flow desk (the form at the top of the list)",
+      "Sent by the organisation's access system when a referral is received and each Monday for each waiting list, or by the inpatient system when an expected date of discharge is set or moved to today or tomorrow and each morning for the capacity huddle (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: REF-6170: Paediatrics, routine. For a waiting list, the service; for a huddle, the day, for example: 2 Dec 2026: capacity huddle"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Referral",
+          "Waiting list",
+          "Discharge readiness",
+          "Capacity huddle"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Referral, entry, service, admission or day",
+        "required": true,
+        "hint": "The id, for example REF-6101, WLE-6305 or ENC-7101, or a service, for example orthopaedics, or for a huddle the day, for example 30 Nov 2026"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the referral was received, the list read, the expected date of discharge or the day of the huddle, for example: Received 27 Nov 2026"
+      },
+      {
+        "key": "patient",
+        "label": "Patient",
+        "required": false,
+        "hint": "The patient with the id, for example: PAT-1101 Hester Quinlan"
+      },
+      {
+        "key": "place",
+        "label": "Service or ward",
+        "required": false,
+        "hint": "The service, or the ward and the bed, for example: Orthopaedics, or WRD-34 Plover Ward, BED-3405"
+      },
+      {
+        "key": "flaggedPatient",
+        "label": "Flagged patient",
+        "required": false,
+        "hint": "Each patient named in the case who has the register's safeguarding or vulnerability flag, with the kind of flag and the register's reason, for example: PAT-1114 Ruben Fairweather, vulnerability: a learning disability. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The referral as received, the list or the entry, the admission, or the day, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Referral, Waiting list, Discharge readiness and Capacity huddle. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person. The last line starts \"Proposal:\" and says: for the desk, choose the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "not needed": "Not needed",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "delay on record": "Delay on record",
+      "flag on record": "Flag on record",
+      "records disagree": "Records disagree",
+      "for the clinician to decide on a restart": "Restart to decide",
+      "breached, for the service manager": "Breached",
+      "paused, no breach while paused": "Paused",
+      "send a validation letter": "Validation letter",
+      "book before the breach date": "Book before breach",
+      "no action": "No action",
+      "level 1": "Level 1",
+      "level 2": "Level 2",
+      "level 3": "Level 3",
+      "level 4": "Level 4"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "not needed": "plain",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "delay on record": "warn",
+      "flag on record": "info",
+      "records disagree": "person",
+      "for the clinician to decide on a restart": "warn",
+      "breached, for the service manager": "err",
+      "paused, no breach while paused": "none",
+      "send a validation letter": "warn",
+      "book before the breach date": "warn",
+      "no action": "plain",
+      "level 1": "plain",
+      "level 2": "none",
+      "level 3": "warn",
+      "level 4": "err"
+    },
+    "markIcons": {
+      "met": "✓",
+      "not needed": "–",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "delay on record": "!",
+      "flag on record": "•",
+      "records disagree": "≠",
+      "for the clinician to decide on a restart": "!",
+      "breached, for the service manager": "!",
+      "paused, no breach while paused": "•",
+      "send a validation letter": "!",
+      "book before the breach date": "!",
+      "no action": "•",
+      "level 1": "•",
+      "level 2": "•",
+      "level 3": "!",
+      "level 4": "!"
+    },
+    "quietMarks": [
+      "met",
+      "not needed",
+      "does not apply",
+      "no action",
+      "level 1"
+    ],
+    "markHints": {
+      "met": "The criterion is kept, by the system's measure. An age, a cover, a booking or a care start exactly on its limit meets it",
+      "not met": "The criterion is not kept, by the system's measure, such as a required item missing, another open referral, a booking not made or a plan not signed off",
+      "not needed": "The plan or the register makes the criterion not needed, as the system says",
+      "does not apply": "The criterion does not reach this referral, as the system says",
+      "disagree": "Two records give different accounts. Both are shown and neither is chosen. The coordinator or manager settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "delay on record": "A delay named with the record that gives its reason. Where no record gives a reason, no delay is named",
+      "flag on record": "A patient with the register's safeguarding or vulnerability flag, named with the register's reason. It is a record of the register, not a judgement, and changes no mark and no proposal",
+      "records disagree": "The clock start held on the entry is not the referral's received date. Both sets of figures are shown and neither is chosen. The waiting list coordinator settles it",
+      "for the clinician to decide on a restart": "The patient did not attend and no reason is recorded. The clinician may restart the clock from that date, once for the referral. Until then the clock runs on",
+      "breached, for the service manager": "The day of the read is after the breach date. An action for the service manager, not a failed check",
+      "paused, no breach while paused": "A pause the patient asked for is open. No breach is raised while it is open",
+      "send a validation letter": "84 days or more since the last activity. The coordinator decides whether the letter is sent. None is sent here",
+      "book before the breach date": "4 weeks or fewer to breach and no date for treatment. Nothing is booked here",
+      "no action": "None of the actions applies",
+      "level 1": "Occupancy below 85.0%",
+      "level 2": "Occupancy from 85.0% to below 92.0%. 85.0% is level 2",
+      "level 3": "Occupancy from 92.0% to below 98.0%. 92.0% is level 3",
+      "level 4": "Occupancy 98.0% or over, or beds free by evening below zero. Zero is not below zero"
+    },
+    "tallyLabels": {
+      "for the clinician to decide on a restart": "restart to decide",
+      "breached, for the service manager": "breached",
+      "paused, no breach while paused": "paused",
+      "send a validation letter": "validation letter",
+      "book before the breach date": "book before breach",
+      "records disagree": "disagree"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "to_clinician",
+      "label": "Put to the clinician to grade",
+      "outcome": "with_clinician",
+      "needsNote": true,
+      "noteLabel": "What you checked before putting it to the clinician (kept in the register)",
+      "noteHint": "Records that the triage is accepted, as drafted or as you edited it, and that the referral goes to the clinician who grades it, in your name. The clinician grades the referral and accepts or returns it. The desk grades, accepts and books nothing and changes nothing in the access system.",
+      "proposalPrefix": [
+        "for the clinician to grade, every criterion met",
+        "for the referral coordinator, the rules do not cover it"
+      ]
+    },
+    {
+      "id": "book_two_week",
+      "label": "Book within the two week pathway",
+      "outcome": "two_week_booking",
+      "needsNote": true,
+      "noteLabel": "What you checked, and the last day to book (kept in the register)",
+      "noteHint": "Records that you accept the triage and will book the first appointment by the last day to book, in your name. The desk books nothing: you book the appointment in the access system.",
+      "proposalPrefix": [
+        "for the referral coordinator, a two week booking is due"
+      ]
+    },
+    {
+      "id": "to_referrer",
+      "label": "Back to the referrer",
+      "outcome": "with_referrer",
+      "needsNote": true,
+      "noteLabel": "What the referrer must send or settle, one item to a line",
+      "noteHint": "The case waits here until the referrer has answered. This rejects nothing and changes nothing in the access system: the desk tells the referrer.",
+      "proposalPrefix": [
+        "back to the referrer for information",
+        "for the referral coordinator, the records disagree",
+        "for the referral coordinator, a criterion not met"
+      ]
+    },
+    {
+      "id": "accept_actions",
+      "label": "Accept the actions",
+      "outcome": "actions_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the actions, as drafted or as you edited them, in your name. The desk books nothing, sends no letter, restarts no clock and takes no one off the list. You book, write or validate in the access system, and the clinician decides any restart.",
+      "proposalPrefix": [
+        "for the waiting list coordinator, every entry has an action"
+      ]
+    },
+    {
+      "id": "accept_summary",
+      "label": "Accept the summary for the huddle",
+      "outcome": "summary_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the summary, as drafted or as you edited it, for the huddle, in your name. The desk opens and closes no bed, moves no patient and sets no level: the site manager decides those at the huddle.",
+      "proposalPrefix": [
+        "for the site manager, no ward above level 2",
+        "for the site manager, a ward at level 3 or 4"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no entry, no closure and no record.",
+      "proposalPrefix": [
+        "for the waiting list coordinator, a record to settle first",
+        "for the site manager, a record to settle first"
+      ]
+    },
+    {
+      "id": "ready_consultant",
+      "label": "Ready for the consultant",
+      "outcome": "ready_consultant",
+      "needsNote": true,
+      "noteLabel": "What you checked before passing it to the consultant (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, and goes to the consultant responsible, in your name. The consultant decides the discharge. The desk discharges no one and books nothing.",
+      "proposalPrefix": [
+        "for the consultant, every criterion met",
+        "for the ward manager, the rules do not cover it"
+      ]
+    },
+    {
+      "id": "criteria_open",
+      "label": "Criteria still open",
+      "outcome": "criteria_open",
+      "needsNote": true,
+      "noteLabel": "The criteria still open, and who settles each, one item to a line",
+      "noteHint": "The case waits here until the ward team has settled what is open. The desk books no transport, care or follow-up and changes nothing in the inpatient system.",
+      "proposalPrefix": [
+        "for the ward manager, criteria still open",
+        "for the ward manager, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "with_clinician": "With the clinician",
+    "two_week_booking": "To book",
+    "with_referrer": "With the referrer",
+    "actions_accepted": "Actions accepted",
+    "record_to_settle": "A record to settle",
+    "ready_consultant": "With the consultant",
+    "criteria_open": "Criteria open",
+    "summary_accepted": "Accepted for huddle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "with_clinician",
+    "two_week_booking",
+    "actions_accepted",
+    "ready_consultant",
+    "summary_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_referrer",
+    "record_to_settle",
+    "criteria_open"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk accepts no referral, books nothing, discharges no one, moves no patient and sets no level: the clinician, the coordinators, the ward manager, the consultant and the site manager act in the organisation's systems. Nothing here is clinical advice.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "patient",
+      "place",
+      "flaggedPatient",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "patient": "Patient",
+      "place": "Service or ward",
+      "flaggedPatient": "Flagged patient"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "with_clinician": "Recorded: the triage is accepted and the referral goes to the clinician. The desk graded, accepted and booked nothing. The clinician grades the referral and accepts or returns it.",
+    "two_week_booking": "Recorded: the referral coordinator books the first appointment by the last day to book. The desk booked nothing. Book it in the access system.",
+    "with_referrer": "When the referrer has sent what was asked, add it here. The agent reads the referral again and the draft comes back.",
+    "actions_accepted": "Recorded as accepted. The desk booked nothing, sent no letter and restarted no clock. The waiting list coordinator books, writes or validates in the access system; the clinician decides any restart.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the records again and the draft comes back.",
+    "ready_consultant": "Recorded: the review goes to the consultant responsible, who decides the discharge. The desk discharged no one and booked nothing.",
+    "criteria_open": "When the ward team has settled what is open, add what was settled here. The agent reads the admission again and the review comes back.",
+    "summary_accepted": "Recorded as accepted for the huddle. The desk opened no bed, moved no patient and set no level. The site manager decides those at the huddle."
+  },
+  "decisionLabels": {
+    "with_clinician": "Put to the clinician to grade",
+    "two_week_booking": "Accepted for booking within two weeks",
+    "with_referrer": "Sent back to the referrer",
+    "actions_accepted": "Accepted the actions",
+    "record_to_settle": "Asked for a record to be settled",
+    "ready_consultant": "Passed to the consultant",
+    "criteria_open": "Criteria still open",
+    "summary_accepted": "Accepted the summary for the huddle",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_referrer": "With the referrer",
+    "record_to_settle": "A record to settle",
+    "criteria_open": "Criteria open"
+  }
+}

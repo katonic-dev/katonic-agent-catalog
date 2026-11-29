@@ -43,7 +43,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Patient access and flow desk | Referral Triage, Waiting List Validation, Discharge Readiness Review, Capacity Huddle Summary | The referral coordinator and the grading clinician; the waiting list manager; the ward manager and the consultant; the site manager | Specified. Not yet built |
+| [Patient access and flow desk](desks/patient-access-flow/) | Referral Triage, Waiting List Validation, Discharge Readiness Review, Capacity Huddle Summary | The referral coordinator and the grading clinician; the waiting list manager; the ward manager and the consultant; the site manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Revenue cycle desk | Prior Authorisation Check, Claim Denial Review, Coding Query Review, Patient Bill Explanation | The authorisation officer; the billing officer; the coding manager; the billing team leader | Specified. Not yet built |
 | Quality and compliance desk | Incident Report Review, Clinical Audit Sample Check, Credentialing and Privileges Check | The patient safety manager; the clinical audit lead; the medical staffing officer and the credentials committee | Specified. Not yet built |
 
