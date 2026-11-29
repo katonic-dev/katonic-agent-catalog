@@ -1,0 +1,239 @@
+{
+  "$comment": "Twenty-six invented cases for the demo, from the invented authority Port Ilvane Municipality, read from the authority as it stands on its date of 30 Nov 2026. The organisations, residents, applications, tenders, bids, suppliers, requests and records do not exist. Grant application: GAP-8105 the criteria do not cover it; GAP-8104 two records disagree; GAP-8103 the budget does not add up; GAP-8102 two criteria not met; GAP-8101 every criterion met, with a declared interest that changes who sits on the panel; GAP-8199 not held. Tender evaluation: TND-9104 a variant bid the rules do not cover; TND-9103 two price records disagree; TND-9105 a mark missing; TND-9101 flags on both lots; TND-9102 no flag; TND-9199 not held. Supplier check: BUS-2159 a tax letter the rules do not cover; BUS-2156 an active debarment entry; BUS-2158 two records disagree; BUS-2108 a declared interest; BUS-2155 findings to weigh; BUS-2154 nothing found; BUS-2199 not held. Information request: FOI-6306 the exemptions do not cover it; FOI-6305 two records disagree; FOI-6303 not held, due on the day; FOI-6302 refuse, with a vulnerable resident; FOI-6301 partial release; FOI-6304 release; FOI-6399 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "FOI-6399: a request id given by phone",
+      "kind": "Information request",
+      "reference": "FOI-6399",
+      "when": "",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE INFORMATION REQUEST\nRequest: FOI-6399\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nReview information request FOI-6399.\nTHE AGENT'S TASK\nThe agent reads the information request from the authority's case system. Where the system holds no information request with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "FOI-6304: grants awarded in a round",
+      "kind": "Information request",
+      "reference": "FOI-6304",
+      "when": "Received 28 Nov 2026, due 28 Dec 2026",
+      "party": "A member of the public",
+      "vulnerableResident": "",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6304\nRequester: a member of the public\nChannel: online\nReceived: 28 Nov 2026 at 09:15\nStatus: open\nIt asks: Please send the grants awarded in round GRD-83, with each recipient and the amount awarded.\nTHE REQUEST\nReview information request FOI-6304.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "FOI-6301: resurfacing invoices and rates",
+      "kind": "Information request",
+      "reference": "FOI-6301",
+      "when": "Received 18 Nov 2026, due 16 Dec 2026",
+      "party": "A reporter at a local newspaper",
+      "vulnerableResident": "",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6301\nRequester: a reporter at a local newspaper\nChannel: email\nReceived: 18 Nov 2026 at 10:20\nStatus: open\nIt asks: Please send every invoice paid to Northgate Civil Works for the Quay Street resurfacing, and the unit rates in its contract.\nTHE REQUEST\nReview information request FOI-6301.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "FOI-6302: all records about a resident",
+      "kind": "Information request",
+      "reference": "FOI-6302",
+      "when": "Received 26 Nov 2026, due 24 Dec 2026",
+      "party": "Requester RES-3173",
+      "vulnerableResident": "RES-3172 Hester Quayle: lives alone, aged over 80",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6302\nRequester: RES-3173\nChannel: online\nReceived: 26 Nov 2026 at 09:00\nStatus: open\nIt asks: I am the nephew of Hester Quayle, of 9 Cooper's Row. Please send me all the city's records about her.\nTHE REQUEST\nReview information request FOI-6302.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "FOI-6303: harbour ferry contract",
+      "kind": "Information request",
+      "reference": "FOI-6303",
+      "when": "Received 30 Oct 2026, due 30 Nov 2026",
+      "party": "A resident",
+      "vulnerableResident": "",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6303\nRequester: a resident\nChannel: email\nReceived: 30 Oct 2026 at 11:00\nStatus: open\nIt asks: Please send the city's contract with the harbour ferry operator and its subsidy payments for 2026.\nTHE REQUEST\nReview information request FOI-6303.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "FOI-6305: enforcement file on a fish bar",
+      "kind": "Information request",
+      "reference": "FOI-6305",
+      "when": "Received 10 Nov 2026, due 9 Dec 2026",
+      "party": "A member of the public",
+      "vulnerableResident": "",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6305\nRequester: a member of the public\nChannel: email\nReceived: 10 Nov 2026 at 14:00\nStatus: open\nIt asks: Please send the inspection reports and the enforcement file on Saltmarsh Fish Bar (BUS-2135) since December 2025.\nTHE REQUEST\nReview information request FOI-6305.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "FOI-6306: records of a resident who has died",
+      "kind": "Information request",
+      "reference": "FOI-6306",
+      "when": "Received 25 Nov 2026, due 24 Dec 2026",
+      "party": "Requester RES-3175",
+      "vulnerableResident": "",
+      "text": "THE REQUEST AS RECEIVED\nRequest: FOI-6306\nRequester: RES-3175\nChannel: online\nReceived: 25 Nov 2026 at 17:45\nStatus: open\nIt asks: Please send the city's records of the assisted collections and the complaint of my late father, Aurel Danning.\nTHE REQUEST\nReview information request FOI-6306.\nTHE AGENT'S TASK\nThe agent reads the request, the records found and the people named in them from the authority's case system, with the deadline rules IR-1 to IR-4 and the exemptions EX-1 to EX-8: the due date, the hours against the cost limit, and for each record the exemptions the records point to. It quotes nothing of a record, and it releases, refuses and sends nothing. The information officer decides; the information governance manager decides where the exemptions are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2199: a supplier id given by phone",
+      "kind": "Supplier check",
+      "reference": "BUS-2199",
+      "when": "",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck supplier BUS-2199 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier from the authority's procurement system. Where the system holds no supplier with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "BUS-2154: Coldharbour Paving, for TND-9101",
+      "kind": "Supplier check",
+      "reference": "BUS-2154",
+      "when": "Before award, TND-9101",
+      "party": "Coldharbour Paving (BUS-2154)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2154 Coldharbour Paving\nLegal form: company\nTender: TND-9101 Highways resurfacing and drainage 2027\nBids: BUS-2154 bid on TND-9101: BID-9202.\nOwners: Tomas Wray 100%\nMinimum cover: USD 5,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2154 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2155: Brightwater Highways, for TND-9101",
+      "kind": "Supplier check",
+      "reference": "BUS-2155",
+      "when": "Before award, TND-9101",
+      "party": "Brightwater Highways (BUS-2155)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2155 Brightwater Highways\nLegal form: company\nTender: TND-9101 Highways resurfacing and drainage 2027\nBids: BUS-2155 bid on TND-9101: BID-9203 and BID-9207.\nOwners: Gideon Marle 70%; Isaura Marle 30%\nMinimum cover: USD 5,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2155 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2108: Northgate Civil Works, for TND-9101",
+      "kind": "Supplier check",
+      "reference": "BUS-2108",
+      "when": "Before award, TND-9101",
+      "party": "Northgate Civil Works (BUS-2108)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2108 Northgate Civil Works\nLegal form: company\nTender: TND-9101 Highways resurfacing and drainage 2027\nBids: BUS-2108 bid on TND-9101: BID-9201 and BID-9206.\nOwners: Dov Halleran 60%; Nessa Halleran 40%\nMinimum cover: USD 5,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2108 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2158: Wetherby Drainage, for TND-9101",
+      "kind": "Supplier check",
+      "reference": "BUS-2158",
+      "when": "Before award, TND-9101",
+      "party": "Wetherby Drainage Services (BUS-2158)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2158 Wetherby Drainage Services\nLegal form: company\nTender: TND-9101 Highways resurfacing and drainage 2027\nBids: BUS-2158 bid on TND-9101: BID-9208.\nOwners: Fen Wetherby 100%\nMinimum cover: USD 5,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2158 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2156: Ashcombe Roadworks, for TND-9101",
+      "kind": "Supplier check",
+      "reference": "BUS-2156",
+      "when": "Before award, TND-9101",
+      "party": "Ashcombe Roadworks (BUS-2156)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2156 Ashcombe Roadworks\nLegal form: company\nTender: TND-9101 Highways resurfacing and drainage 2027\nBids: BUS-2156 bid on TND-9101: BID-9204.\nOwners: Keir Ashcombe 100%\nMinimum cover: USD 5,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2156 for tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "BUS-2159: Calvara Coatings, for TND-9104",
+      "kind": "Supplier check",
+      "reference": "BUS-2159",
+      "when": "Before award, TND-9104",
+      "party": "Calvara Coatings, Port Ilvane branch (BUS-2159)",
+      "vulnerableResident": "",
+      "text": "THE SUPPLIER\nSupplier: BUS-2159 Calvara Coatings, Port Ilvane branch\nLegal form: company registered in Calvara\nTender: TND-9104 Footbridge repainting, Ferry Row\nBids: BUS-2159 bid on TND-9104: BID-9220 and BID-9221.\nOwners: Lene Asmussen 100%\nMinimum cover: USD 2,000,000\nStage: before the award\nTHE REQUEST\nCheck supplier BUS-2159 for tender TND-9104.\nTHE AGENT'S TASK\nThe agent reads the supplier, its bids, the debarment list, its tax clearance and insurance, the money owed, its contracts with the authority and the staff interest declarations from the authority's procurement system, with the due diligence rules SD-1 to SD-7. It excludes and clears no supplier and changes nothing. The procurement officer decides; the procurement manager decides on a debarment entry or where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TND-9199: a tender id given by phone",
+      "kind": "Tender evaluation",
+      "reference": "TND-9199",
+      "when": "",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9199.\nTHE AGENT'S TASK\nThe agent reads the tender from the authority's procurement system. Where the system holds no tender with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "TND-9102: cleaning of city buildings",
+      "kind": "Tender evaluation",
+      "reference": "TND-9102",
+      "when": "Closed 13 Nov 2026",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9102\nTitle: Cleaning of city buildings\nProcedure: open procedure\nPeriod ended: 13 Nov 2026 at 12:00\nChair: STF-423 Freya Calloway\nLot: LOT-9102-1 cleaning of city buildings (price 50, method 30, staffing 20)\nBid: BID-9210 BUS-2160 Tidy Quay Cleaning, USD 170,000.00, received 12 Nov 2026 at 15:20\nBid: BID-9211 BUS-2161 Saltwind Facilities, USD 200,000.00, received 12 Nov 2026 at 15:20\nBid: BID-9212 BUS-2162 Kestrel Building Services, USD 210,000.00, received 12 Nov 2026 at 15:20\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9102.\nTHE AGENT'S TASK\nThe agent reads the tender, its lots, its bids and the evaluators' marks from the authority's procurement system, with the evaluation rules TE-1 to TE-8: the documents, the bid validity, the time of receipt, the weighted score and rank, the spread of marks and the price checks. It awards nothing, excludes no bid and names no winner. The evaluation committee moderates the marks and the authority decides the award; the procurement manager decides where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TND-9101: highways resurfacing and drainage",
+      "kind": "Tender evaluation",
+      "reference": "TND-9101",
+      "when": "Closed 20 Nov 2026",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9101\nTitle: Highways resurfacing and drainage 2027\nProcedure: open procedure\nPeriod ended: 20 Nov 2026 at 12:00\nChair: STF-416 Elspeth Varga\nLot: LOT-9101-1 carriageway resurfacing (price 40, technical approach 35, programme and resources 15, social value 10)\nLot: LOT-9101-2 gully cleaning (technical approach 60, resources 25, social value 15; price fixed by the buyer at USD 96,000.00)\nBid: BID-9201 BUS-2108 Northgate Civil Works, USD 452,000.00, received 19 Nov 2026 at 15:20\nBid: BID-9202 BUS-2154 Coldharbour Paving, USD 438,000.00, received 19 Nov 2026 at 15:20\nBid: BID-9203 BUS-2155 Brightwater Highways, USD 461,500.00, received 20 Nov 2026 at 12:00\nBid: BID-9204 BUS-2156 Ashcombe Roadworks, USD 331,000.00, received 19 Nov 2026 at 15:20\nBid: BID-9205 BUS-2157 Pellmoor Contracting, USD 445,000.00, received 20 Nov 2026 at 12:04\nBid: BID-9206 BUS-2108 Northgate Civil Works, USD 96,000.00, received 19 Nov 2026 at 15:20\nBid: BID-9207 BUS-2155 Brightwater Highways, USD 96,000.00, received 19 Nov 2026 at 15:20\nBid: BID-9208 BUS-2158 Wetherby Drainage Services, USD 96,000.00, received 19 Nov 2026 at 15:20\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9101.\nTHE AGENT'S TASK\nThe agent reads the tender, its lots, its bids and the evaluators' marks from the authority's procurement system, with the evaluation rules TE-1 to TE-8: the documents, the bid validity, the time of receipt, the weighted score and rank, the spread of marks and the price checks. It awards nothing, excludes no bid and names no winner. The evaluation committee moderates the marks and the authority decides the award; the procurement manager decides where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TND-9105: library self-service kiosks",
+      "kind": "Tender evaluation",
+      "reference": "TND-9105",
+      "when": "Closed 24 Nov 2026",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9105\nTitle: Library self-service kiosks\nProcedure: open procedure\nPeriod ended: 24 Nov 2026 at 12:00\nChair: STF-423 Freya Calloway\nLot: LOT-9105-1 library self-service kiosks (price 30, functionality 40, support 30)\nBid: BID-9230 BUS-2164 Lumen Kiosk Systems, USD 128,000.00, received 23 Nov 2026 at 15:20\nBid: BID-9231 BUS-2165 Shelfwise Library Supplies, USD 119,500.00, received 23 Nov 2026 at 15:20\nBid: BID-9232 BUS-2166 Northlight Self-Service, USD 124,000.00, received 23 Nov 2026 at 15:20\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9105.\nTHE AGENT'S TASK\nThe agent reads the tender, its lots, its bids and the evaluators' marks from the authority's procurement system, with the evaluation rules TE-1 to TE-8: the documents, the bid validity, the time of receipt, the weighted score and rank, the spread of marks and the price checks. It awards nothing, excludes no bid and names no winner. The evaluation committee moderates the marks and the authority decides the award; the procurement manager decides where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TND-9103: kerb and footway repairs",
+      "kind": "Tender evaluation",
+      "reference": "TND-9103",
+      "when": "Closed 6 Nov 2026",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9103\nTitle: Kerb and footway repairs\nProcedure: open procedure\nPeriod ended: 6 Nov 2026 at 12:00\nChair: STF-416 Elspeth Varga\nLot: LOT-9103-1 kerb and footway repairs (price 60, technical approach 25, programme 15)\nBid: BID-9213 BUS-2108 Northgate Civil Works, USD 286,400.00 by the form of tender; USD 268,400.00 by the pricing schedule, received 5 Nov 2026 at 15:20\nBid: BID-9214 BUS-2154 Coldharbour Paving, USD 250,000.00, received 5 Nov 2026 at 15:20\nBid: BID-9215 BUS-2155 Brightwater Highways, USD 275,000.00, received 5 Nov 2026 at 15:20\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9103.\nTHE AGENT'S TASK\nThe agent reads the tender, its lots, its bids and the evaluators' marks from the authority's procurement system, with the evaluation rules TE-1 to TE-8: the documents, the bid validity, the time of receipt, the weighted score and rank, the spread of marks and the price checks. It awards nothing, excludes no bid and names no winner. The evaluation committee moderates the marks and the authority decides the award; the procurement manager decides where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TND-9104: footbridge repainting",
+      "kind": "Tender evaluation",
+      "reference": "TND-9104",
+      "when": "Closed 17 Nov 2026",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE TENDER\nTender: TND-9104\nTitle: Footbridge repainting, Ferry Row\nProcedure: open procedure\nPeriod ended: 17 Nov 2026 at 12:00\nChair: STF-423 Freya Calloway\nLot: LOT-9104-1 footbridge repainting (price 50, coating system 30, safety and access 20)\nBid: BID-9220 BUS-2159 Calvara Coatings, Port Ilvane branch, USD 84,000.00, received 16 Nov 2026 at 15:20\nBid: BID-9221 BUS-2159 Calvara Coatings, Port Ilvane branch, USD 76,500.00, received 16 Nov 2026 at 15:20, a variant\nBid: BID-9222 BUS-2163 Rivermouth Painters, USD 91,000.00, received 16 Nov 2026 at 15:20\nTHE REQUEST\nPrepare the evaluation summary of tender TND-9104.\nTHE AGENT'S TASK\nThe agent reads the tender, its lots, its bids and the evaluators' marks from the authority's procurement system, with the evaluation rules TE-1 to TE-8: the documents, the bid validity, the time of receipt, the weighted score and rank, the spread of marks and the price checks. It awards nothing, excludes no bid and names no winner. The evaluation committee moderates the marks and the authority decides the award; the procurement manager decides where the rules are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GAP-8199: an application id given by phone",
+      "kind": "Grant application",
+      "reference": "GAP-8199",
+      "when": "",
+      "party": "",
+      "vulnerableResident": "",
+      "text": "THE GRANT APPLICATION\nApplication: GAP-8199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nScreen grant application GAP-8199.\nTHE AGENT'S TASK\nThe agent reads the grant application from the authority's grants system. Where the system holds no grant application with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "GAP-8101: community garden",
+      "kind": "Grant application",
+      "reference": "GAP-8101",
+      "when": "Submitted 24 Nov 2026",
+      "party": "Saltmarsh Community Trust (BUS-2111)",
+      "vulnerableResident": "",
+      "text": "THE APPLICATION\nApplication: GAP-8101\nRound: GRD-84, Community spaces and nature, second round 2026\nStatus: submitted\nSubmitted: 24 Nov 2026 at 11:30\nApplicant: BUS-2111 Saltmarsh Community Trust\nLegal form: registered charity\nProject: Marsh Road community garden\nWhat it is: A community garden with raised beds and a water supply on the land behind 6 Marsh Road, run by volunteers.\nSites: PRM-1161\nPlanned: 1 Mar 2027 to 29 Nov 2027\nProject cost: USD 30,000.00\nApplied for: USD 24,000.00\nMatch funding: the trust's own funds USD 6,000.00\nBudget lines: landscaping USD 14,500.00; raised beds and tools USD 6,200.00; water supply USD 4,300.00; volunteer coordinator USD 5,000.00\nDocuments: application form; project budget\nAwarded: none; the grants panel decides\nTHE REQUEST\nScreen grant application GAP-8101.\nTHE AGENT'S TASK\nThe agent reads the application and the fund criteria GC-1 to GC-9 from the authority's grants system: the legal form, the sites, the amount against the cap, the match funding, the budget, the planned dates, the grant reports owed, the money owed and the staff interest declarations. It awards and refuses nothing and changes nothing. The grants panel decides the application and any amount; the grants manager decides where the criteria are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GAP-8102: play street",
+      "kind": "Grant application",
+      "reference": "GAP-8102",
+      "when": "Submitted 22 Nov 2026",
+      "party": "Kiln Quarter Residents' Association (BUS-2150)",
+      "vulnerableResident": "",
+      "text": "THE APPLICATION\nApplication: GAP-8102\nRound: GRD-84, Community spaces and nature, second round 2026\nStatus: submitted\nSubmitted: 22 Nov 2026 at 11:30\nApplicant: BUS-2150 Kiln Quarter Residents' Association\nLegal form: residents' association\nProject: Furnace Row play street\nWhat it is: A monthly play street on Furnace Row with the road closed to traffic, play equipment and stewards.\nSites: PRM-1150\nPlanned: 1 Apr 2027 to 31 Oct 2027\nProject cost: USD 18,400.00\nApplied for: USD 14,800.00\nMatch funding: members' fundraising USD 3,600.00\nBudget lines: road closure signs and barriers USD 7,900.00; play equipment USD 4,600.00; street furniture USD 3,450.00; volunteer stewards USD 2,450.00\nDocuments: application form; project budget\nAwarded: none; the grants panel decides\nTHE REQUEST\nScreen grant application GAP-8102.\nTHE AGENT'S TASK\nThe agent reads the application and the fund criteria GC-1 to GC-9 from the authority's grants system: the legal form, the sites, the amount against the cap, the match funding, the budget, the planned dates, the grant reports owed, the money owed and the staff interest declarations. It awards and refuses nothing and changes nothing. The grants panel decides the application and any amount; the grants manager decides where the criteria are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GAP-8103: repair workshop",
+      "kind": "Grant application",
+      "reference": "GAP-8103",
+      "when": "Submitted 25 Nov 2026",
+      "party": "Ferry Row Repair Cafe (BUS-2151)",
+      "vulnerableResident": "",
+      "text": "THE APPLICATION\nApplication: GAP-8103\nRound: GRD-84, Community spaces and nature, second round 2026\nStatus: submitted\nSubmitted: 25 Nov 2026 at 11:30\nApplicant: BUS-2151 Ferry Row Repair Cafe\nLegal form: community interest company\nProject: Ferry Row repair workshop\nWhat it is: A fitted workshop where residents bring household items to be repaired by volunteers.\nSites: PRM-1151\nPlanned: 1 Apr 2027 to 31 Dec 2027\nProject cost: USD 22,000.00\nApplied for: USD 17,000.00\nMatch funding: the cafe's own funds USD 5,000.00\nBudget lines: premises fit-out USD 9,800.00; tools USD 6,450.00; coordinator USD 4,200.00; publicity USD 1,050.00\nDocuments: application form; project budget\nAwarded: none; the grants panel decides\nTHE REQUEST\nScreen grant application GAP-8103.\nTHE AGENT'S TASK\nThe agent reads the application and the fund criteria GC-1 to GC-9 from the authority's grants system: the legal form, the sites, the amount against the cap, the match funding, the budget, the planned dates, the grant reports owed, the money owed and the staff interest declarations. It awards and refuses nothing and changes nothing. The grants panel decides the application and any amount; the grants manager decides where the criteria are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GAP-8104: allotments water and paths",
+      "kind": "Grant application",
+      "reference": "GAP-8104",
+      "when": "Submitted 26 Nov 2026",
+      "party": "Northgate Allotment Society (BUS-2152)",
+      "vulnerableResident": "",
+      "text": "THE APPLICATION\nApplication: GAP-8104\nRound: GRD-84, Community spaces and nature, second round 2026\nStatus: submitted\nSubmitted: 26 Nov 2026 at 11:30\nApplicant: BUS-2152 Northgate Allotment Society\nLegal form: registered charity\nProject: Beacon Road allotments water and paths\nWhat it is: Water supply to every plot and level paths for wheelchair users at the Beacon Road allotments.\nSites: PRM-1152\nPlanned: 1 Feb 2027 to 31 Dec 2027\nProject cost: USD 40,000.00\nApplied for: USD 25,000.00\nMatch funding: the society's reserves USD 15,000.00\nBudget lines: water supply to the plots USD 18,000.00; path surfacing USD 12,500.00; tool store USD 6,000.00; signs and fencing USD 3,500.00\nDocuments: application form; project budget; project plan\nAwarded: none; the grants panel decides\nTHE REQUEST\nScreen grant application GAP-8104.\nTHE AGENT'S TASK\nThe agent reads the application and the fund criteria GC-1 to GC-9 from the authority's grants system: the legal form, the sites, the amount against the cap, the match funding, the budget, the planned dates, the grant reports owed, the money owed and the staff interest declarations. It awards and refuses nothing and changes nothing. The grants panel decides the application and any amount; the grants manager decides where the criteria are silent. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GAP-8105: school nature garden",
+      "kind": "Grant application",
+      "reference": "GAP-8105",
+      "when": "Submitted 27 Nov 2026",
+      "party": "Saltmarsh Primary School Parents' Association (BUS-2153)",
+      "vulnerableResident": "",
+      "text": "THE APPLICATION\nApplication: GAP-8105\nRound: GRD-84, Community spaces and nature, second round 2026\nStatus: submitted\nSubmitted: 27 Nov 2026 at 11:30\nApplicant: BUS-2153 Saltmarsh Primary School Parents' Association\nLegal form: school parents' association\nProject: School nature garden\nWhat it is: A nature garden with a pond and an outdoor classroom in the grounds of Saltmarsh Primary School.\nSites: PRM-1153\nPlanned: 1 Mar 2027 to 31 Aug 2027\nProject cost: USD 9,000.00\nApplied for: USD 6,750.00\nMatch funding: the association's fundraising USD 2,250.00\nBudget lines: planting and soil USD 4,100.00; pond and boardwalk USD 2,900.00; outdoor classroom benches USD 2,000.00\nDocuments: application form; project budget\nAwarded: none; the grants panel decides\nTHE REQUEST\nScreen grant application GAP-8105.\nTHE AGENT'S TASK\nThe agent reads the application and the fund criteria GC-1 to GC-9 from the authority's grants system: the legal form, the sites, the amount against the cap, the match funding, the budget, the planned dates, the grant reports owed, the money owed and the staff interest declarations. It awards and refuses nothing and changes nothing. The grants panel decides the application and any amount; the grants manager decides where the criteria are silent. The agent reads the record itself from the system."
+    }
+  ]
+}
