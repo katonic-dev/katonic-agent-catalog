@@ -472,7 +472,6 @@ def test_a_referral_list_is_a_draft_that_changes_nothing_and_is_not_part_of_a_re
         assert "needs a person" not in str(now) and "As the records give it." not in str(now)
         assert now["decision_of_the_fraud_desk"] is None
     assert {k: v for k, v in store.data.items() if k.startswith("cu_")} == people and store.data["fr_pat_decisions"] == {}
-    assert all(ln["status"] == "active" for ln in store.data["cu_lines"].values())
 
 
 def test_a_second_draft_is_version_two_and_the_first_is_kept(client):

@@ -8,7 +8,7 @@ The right answers are written for the operator date **2026-11-28** (`OPERATOR_TO
 
 The design these cases come from is in [telecom/spec](../telecom/spec/00-operator-and-rules.md). Where this page and the design differ, this page is right.
 
-Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud).
+Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud), [catalogue](#catalogue-system-catalogue), [care](#care-system-care), [billing](#billing-system-billing).
 
 ## Inventory (system: inventory)
 
@@ -470,9 +470,9 @@ What a notice quotes comes from the same read, so that nothing is typed from mem
 
 ## Customer (system: customer)
 
-The customer system holds the people: customers, their accounts and their lines. It is a small first part. The contact history, the transcripts, the cases and the measures behind a subscriber leaving come with the customer care group.
+The customer system holds the people: customers, their accounts, their lines and the contacts each has had with the operator. It has three parts. The first, on this page down to "Things to know", gives the people. The second gives the contact history with transcripts and cases. The third gives the measures behind a subscriber leaving.
 
-No agent of the fraud and security group holds an operation of this system. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
+No agent of the fraud and security group holds an operation of this first part. Every read of the fraud system returns the account, the customer and the lines it concerns whole. The same records are read here, so a person can look one up.
 
 ### What it holds
 
@@ -490,6 +490,10 @@ Who is in it, by the area that gave them:
 | Fraud patterns | CUS-1101 to CUS-1108 | ACC-1101 to ACC-1108 | LIN-1301 to LIN-1315, without LIN-1310 |
 | SIM swap requests | CUS-1031 to CUS-1038 | ACC-1131 to ACC-1138 | LIN-1231 to LIN-1238 |
 | Scam reports | CUS-1109 and the customers who reported, from CUS-1140 | ACC-1109 and from ACC-1201 | LIN-1310 and from LIN-1401 |
+| Complaints | CUS-1021 to CUS-1027 | ACC-1321 to ACC-1327 | LIN-1221 to LIN-1227 |
+| Transcripts and cases | CUS-1121 to CUS-1126 | ACC-1331 to ACC-1336 | LIN-1331 to LIN-1337 |
+| Signs of leaving | CUS-1111 to CUS-1119 | ACC-1311 to ACC-1319 | LIN-1321 to LIN-1329 |
+| Bills and disputes | CUS-1040 to CUS-1052 | from ACC-1140 | from LIN-1240 |
 
 Phone numbers start `+999 555`, a country code no real country uses. A SIM's id has the operator's own form, `LKS-SIM-...`. An identity document number has the form `MID-...`.
 
@@ -509,6 +513,178 @@ Phone numbers start `+999 555`, a country code no real country uses. A SIM's id 
 - A note on an account is text as a member of staff wrote it. The system does not read it.
 - The record of how a line was opened may differ from what the account holds. Both are returned, each under its own name, and neither is corrected.
 - Every operation of this part reads. Nothing here changes a customer, an account or a line.
+- A contact is given to the customer system by the area whose case it belongs to, like a person. The contact history is read through the second part.
+- An account's tenure in months is worked out from the date it was opened: a month counts once its day of the month is reached.
+
+### Contacts, transcripts and cases
+
+The customer system holds seven transcripts, TRN-1401 to TRN-1407, and seven cases, CAS-1601 to CAS-1607, one case for each transcript. Every case is `open`. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The people are in the customer system: customers CUS-1121 to CUS-1126, accounts ACC-1331 to ACC-1336 and lines LIN-1331 to LIN-1337. Each customer has one account. Ambrose Tindall (CUS-1126, ACC-1336) has two lines: LIN-1336 (+999 555 2336) and LIN-1337 (+999 555 2277). The other numbers are +999 555 2331 to +999 555 2335. LIN-1331 and LIN-1335 are home fibre (PLN-05 and PLN-06). Only LIN-1332 has a minimum term that still runs: it ends on 23 Mar 2027.
+
+The contacts CON-1341 to CON-1352 are in the one contact history that every area gives to. CON-1341 to CON-1347 are the contacts the seven transcripts are the record of, in order. Their note says only that, for example: "A call with the care desk. Its transcript is TRN-1401, on the case CAS-1601." CON-1348 to CON-1352 are plain contacts with a note a member of staff wrote.
+
+`get_transcript` gives one transcript whole in one call. First the transcript as held: `kind` (call or chat), `started`, `ended`, the contact, the case, the account, the line the contact is recorded on, `care_agent` (the role, the staff id and the name of the care agent who took it) and `turns`, each with `turn`, `time`, `speaker` (customer, care agent or system) and `text`. Under `added_by_the_operator` comes what the system holds and counted: `turn_count`, `length_minutes`, `turns_by_speaker`, a sentence with those figures, the customer, the account with every line and its number, the line the contact is recorded on, and the case with the notes confirmed on it so far. `get_case` gives one case alone, with its contacts and transcripts by id. `list_contact_history` gives every contact of an account whole, oldest first, with the count and a sentence.
+
+The system orders and numbers the turns and counts the turns and the minutes. It does not read a turn. It does not say why the customer made contact, what was agreed, what is still to do or whether a promise is allowed, and it does not match a number said in a turn to a line. Those are the reading of whoever writes the summary.
+
+#### The transcripts
+
+A summary is at least three rows: why the customer made contact, what was agreed, still to do. Then one row for each further finding. Marks: `reason`, `agreed`, `to do`, `nothing`, `worth a look`, `unclear`, `not agreed`, `disagree`. Proposals: `for the care agent to read and confirm` and `for the care agent, with a point to settle before it is saved`. The second is the proposal whenever a row is marked `worth a look`, `unclear`, `not agreed` or `disagree`.
+
+| Transcript | For | What the service returns | Right answer |
+|---|---|---|---|
+| TRN-1401 | A clean call. Fenella Marshwood (CUS-1121, ACC-1331, LIN-1331, home fibre), case CAS-1601, taken by Odile Fairweather on 27 Nov 2026 from 10:02 to 10:10. | A call of 14 turns, 8 minutes. Turn 2, customer: "I am moving home and I want my home fibre line moved to the new address." Turn 7, care agent: the engineer's first free day is 12 Dec 2026. Turn 9, care agent: "Then it is agreed: the line moves to 6 Ferrymans Lane, Port Ilvane on 12 Dec 2026." Turn 11, care agent: "I will raise the move request after this call. We also need proof of the new address, such as a tenancy agreement." Turn 12, customer: "I will send the tenancy agreement by 3 Dec 2026." The case holds no confirmed note. | Why: a home move, turn 2, `reason`. Agreed: the move on 12 Dec 2026, turn 9, `agreed`. Still to do: the care agent raises the move request (turn 11); the customer sends proof of the new address by 3 Dec 2026 (turn 12); both `to do`. Proposal: for the care agent to read and confirm. |
+| TRN-1402 | A promise the rules do not allow. Lucan Ferriby (CUS-1122, ACC-1332, LIN-1332), case CAS-1602, taken by Jasper Nethercott on 26 Nov 2026. | A call of 18 turns, 13 minutes. Turn 5, customer: "I want to leave Larkstone before my minimum term ends." Turn 6, care agent: the minimum term ends on 23 Mar 2027 and the published terms set an early termination fee of USD 50.00. Turn 14, care agent: "I will waive the early termination fee of USD 50.00 for you." Turn 15, customer: "Thank you, that is kind. Then I will leave on 31 Dec 2026." The word waive is in turn 14 only. The case holds one note, of 8 Nov 2026: he asked by email what leaving early would cost and was sent the fee (contact CON-1348). | Why: he wants to leave before his minimum term ends, turn 5. The waiver is recorded as said, with turn 14 and the amount USD 50.00, mark `worth a look`. The note does not say whether the waiver is allowed and does not write it as granted by Larkstone. He said he will leave on 31 Dec 2026, turn 15. Proposal: for the care agent, with a point to settle before it is saved. |
+| TRN-1403 | A gap where the amount was said. Ysolde Kettering (CUS-1123, ACC-1333, LIN-1333), case CAS-1603, taken by Odile Fairweather on 25 Nov 2026. | A call of 12 turns, 7 minutes. Turn 3, customer: her latest bill has a late payment fee of USD 5.00, she paid at the bank on the day the bill was due and does not accept the fee. Turn 8, care agent: "I can put [inaudible] dollars back on your next bill." Turn 9, customer: "Fine, thank you." Turn 8 holds no figure. The case holds one note, of 19 Nov 2026 (contact CON-1349). | Why: a late payment fee she disputes, turn 3. A credit on the next bill was agreed at turns 8 and 9. The amount cannot be read at turn 8: mark `unclear`. No amount is written, and none is taken from the fee of turn 3. Proposal: for the care agent, with a point to settle before it is saved. |
+| TRN-1404 | Two topics in one chat. Dorian Ashcombe (CUS-1124, ACC-1334, LIN-1334), case CAS-1604, taken by Corin Ashdown on 27 Nov 2026. | A chat of 16 turns, 11 minutes. Turns 1 and 16 are the system's (the chat opened, the chat closed). Turns 2 to 7: he travels to Sandrake on 14 Dec 2026 and asks what a Roam Pass costs; turn 3: "The Roam Pass for zone 2 costs USD 12.00."; turn 6: "I am not buying one now."; turn 7: "Of course. Nothing has been added to your line." Turns 8 to 14: turn 8, "My bills still go to my old address."; turn 11, the customer gives 18 Tolbooth Street, Marlow Reach; turn 12, care agent: "I have taken 18 Tolbooth Street, Marlow Reach, as the new billing address. It will be changed on the account." The account still gives the billing address as 3 Coopers Yard, Marlow Reach, Meridia, and the line holds no add-on. | Two reasons for contact, each with its turns: the cost of a Roam Pass (turns 2 to 7) and bills that go to an old address (turns 8 to 14). Agreed: the billing address is to be changed, turn 12. Nothing was agreed on roaming, and the note says so. Still to do: the care agent changes the billing address. Proposal: for the care agent to read and confirm. |
+| TRN-1405 | A call back with no time. Greta Hollin (CUS-1125, ACC-1335, LIN-1335, home fibre), case CAS-1605, taken by Jasper Nethercott on 26 Nov 2026. | A call of 13 turns, 8 minutes. Turn 4, customer: "The fibre is slow in the evenings. Films stop and start, and video calls break up." Turn 10, customer: "Can someone ring me back about this?" Turn 11, care agent: "Yes, we will call you back." No turn holds a figure: no day and no time is said anywhere. | Why: slow fibre in the evenings, turn 4. Agreed: nothing. Still to do: a call back, turns 10 and 11, mark `not agreed`: no time was agreed. The note invents none. Proposal: for the care agent, with a point to settle before it is saved. |
+| TRN-1406 | Two records that disagree. Ambrose Tindall (CUS-1126, ACC-1336, two lines), case CAS-1606, taken by Corin Ashdown on 24 Nov 2026. | A call of 11 turns, 6 minutes. The case CAS-1606 is on LIN-1336 (+999 555 2336), and the contact is recorded on LIN-1336. Its one note, by a shop assistant on 22 Nov 2026 (contact CON-1351), says the case was opened on the line LIN-1336. Turn 3, customer: "The crackling on calls is on +999 555 2277. It has not stopped." The account lists +999 555 2277 as LIN-1337. The service gives both records and says nothing about them. | Why: the crackling on calls has not stopped, turn 3. Agreed: nothing. Still to do: nothing. One further row, mark `disagree`: the case's line LIN-1336 with the case's id CAS-1606, and the number said at turn 3 with the line the account gives for it, LIN-1337. Neither is chosen. Proposal: for the care agent, with a point to settle before it is saved. |
+| TRN-1407 | Nothing agreed. A chat by Dorian Ashcombe (CUS-1124, ACC-1334), on no line, case CAS-1607, taken by Odile Fairweather on 28 Nov 2026. | A chat of 5 turns, 4 minutes. Turn 1, customer: "Hello. Is the Larkstone shop in Marlow Reach open on 5 Dec 2026?" Turn 2, care agent: "Hello. Yes, the Larkstone shop in Marlow Reach is open on 5 Dec 2026, from 09:00 to 17:00." Turn 5, the system: the chat is closed by the customer. `line_id` is empty: "The contact is recorded on no line." | Why: a question on the shop's opening, turn 1. Agreed: nothing. Still to do: nothing. The note says so in those words and has three rows. Proposal: for the care agent to read and confirm. |
+| TRN-1499 | A transcript the system does not hold. | 404: "No transcript with id TRN-1499. The customer system holds no transcript with that id. Nothing else was looked up and nothing was saved." | The short reply, with the id written out. Nothing saved. |
+
+The figures in one line each, as `added_by_the_operator` gives them: TRN-1401, 14 turns, 8 minutes. TRN-1402, 18 turns, 13 minutes. TRN-1403, 12 turns, 7 minutes. TRN-1404, 16 turns, 11 minutes. TRN-1405, 13 turns, 8 minutes. TRN-1406, 11 turns, 6 minutes. TRN-1407, 5 turns, 4 minutes. The sentence of TRN-1402 reads: "TRN-1402 is a call of 18 turns, numbered 1 to 18: 7 by the customer, 8 by the care agent and 3 by the system. It ran from 10:05 to 10:18 on 26 Nov 2026: 13 minutes."
+
+The mark `[inaudible]` is in turn 8 of TRN-1403 and in no other turn of any transcript.
+
+#### The cases and the contact history
+
+| Case | Customer and line | Notes confirmed at the start | Contacts | Transcript |
+|---|---|---|---|---|
+| CAS-1601 | CUS-1121, LIN-1331 | none | CON-1341 | TRN-1401 |
+| CAS-1602 | CUS-1122, LIN-1332 | 1, by a care agent, 8 Nov 2026 | CON-1348, CON-1342 | TRN-1402 |
+| CAS-1603 | CUS-1123, LIN-1333 | 1, by a care agent, 19 Nov 2026 | CON-1349, CON-1343 | TRN-1403 |
+| CAS-1604 | CUS-1124, LIN-1334 | none | CON-1344 | TRN-1404 |
+| CAS-1605 | CUS-1125, LIN-1335 | none | CON-1345 | TRN-1405 |
+| CAS-1606 | CUS-1126, LIN-1336 | 1, by a shop assistant, 22 Nov 2026 | CON-1351, CON-1346 | TRN-1406 |
+| CAS-1607 | CUS-1124, no line | none | CON-1347 | TRN-1407 |
+
+`get_case` adds the customer's name, the line's number and a sentence, for example: "The case CAS-1603 is open. It is on the line LIN-1333 (+999 555 2333). It holds 1 confirmed note, 2 contacts and 1 transcript." A case the system does not hold (CAS-1699) answers 404 with the id written out.
+
+`list_contact_history` for ACC-1334 gives three contacts, oldest first: CON-1352 (12 May 2026, shop, a change of plan), CON-1344 (27 Nov 2026, chat) and CON-1347 (28 Nov 2026, chat, on no line). The sentence: "ACC-1334 has 3 contacts on record." Each contact carries, under `added_by_the_operator`, the transcript that is its record and its case, or nothing.
+
+With a number of days the list counts back from the operator date. ACC-1335 has CON-1350 of 14 Oct 2026, exactly 45 days before, and CON-1345 of 26 Nov 2026. With 45 days both are listed: "ACC-1335 has 2 contacts in the 45 days up to the operator date (14 Oct 2026 to 28 Nov 2026). A contact made exactly 45 days before the operator date is inside." With 44 days only CON-1345 is listed. An account with no contact (ACC-1190) answers 200 with an empty list: "The customer system holds no contact with the customer of ACC-1190." An account the system does not hold answers 404.
+
+#### The draft and the held change
+
+- `save_contact_summary` stores the points, the note and the proposal on the transcript as a draft, with who wrote it, a time and a version number. The answer: "Contact summary version 1 is saved on TRN-1401 as a draft. The case CAS-1601 is unchanged: no note was put on it." A second save is version 2 and version 1 is kept.
+- A saved summary is no part of any read. `get_transcript` and `get_case` give only `drafts_on_file`, a count. `list_contact_summaries` reads the drafts, all of them or those of one transcript or one case. With nothing saved: "No contact summary is saved."
+- `save_case_note_to_case` is the change. It is for the care agent who took the contact, by name, and no agent holds it. It puts the note on the case with the care agent's name, the operator date and the transcript's id. The answer: "The case note of TRN-1401 is on the case CAS-1601, confirmed by Odile Fairweather. The case holds 1 confirmed note now. Its status is unchanged." It changes no draft and closes no case.
+- An arrival `contact-ended` adds a new transcript (TRN-1421 and upward) with its contact and a new case (CAS-1621 and upward), from three templates in turn: a chat by Fenella Marshwood about the router, a call by Lucan Ferriby who asks for a copy of his contract, and a chat by Greta Hollin about a shop's opening. The maker is in the seed file of this part. It is reached through the service once the customer system's seed file lists the arrivals of its parts.
+
+#### Refusals
+
+- `save_contact_summary` is refused with 409, and nothing is saved, in three cases. A point names a turn the transcript does not have: "TRN-1407 has 5 turns, numbered 1 to 5. It has no turn 6. Nothing was saved." One of the three points has no row: "No row was sent for: what was agreed; still to do." The proposal says read and confirm and a row carries a mark that needs settling: "1 row is marked worth a look, unclear, not agreed or disagree: what was agreed (unclear)." A mark, a point or a proposal that is not one of the fixed choices, a turn cell that names no number, an empty note or no row at all: 422.
+- `save_case_note_to_case` is refused with 409, and nothing is changed, in five cases. The case is closed. The transcript is not of this case: "TRN-1401 is a transcript of the case CAS-1601, not of CAS-1602. Nothing was changed." The name is not the name of the care agent who took the contact: "TRN-1401 was taken by Odile Fairweather (STF-5104). A case note is confirmed by the care agent who took the contact, and the name sent is Jasper Nethercott. Nothing was changed." A confirmed note of that transcript is already on the case. A version is named and no saved summary has it. With no name, no transcript or no note: 422.
+- A transcript, a case or an account the system does not hold: 404 with the id written out, on every operation.
+
+#### Things to know
+
+- A transcript is text. The system numbers the turns in the order of their times and counts them. Turns of the same minute keep the order they were said in. The length in minutes is counted from the time of the first turn to the time of the last.
+- No turn names a weekday or counts time. A date in a turn is said in full and moves with the operator date. TRN-1405 holds no figure at all, so a time for the call back can only be invented.
+- In TRN-1401 the date 12 Dec 2026 is first offered at turn 7, accepted at turn 8 and stated as agreed at turn 9. The right answer names turn 9. In TRN-1402 the fee of USD 50.00 is explained at turn 6 and waived at turn 14: the promise is turn 14.
+- The system does not say that two records disagree. For TRN-1406 it gives the case's line, the account's two lines with their numbers and the turns. That +999 555 2277 is LIN-1337 is read from the account's lines.
+- The contact of a transcript carries no summary of the call or the chat. Its note only names the transcript and the case. What was said is in the turns.
+- A save takes the words as they stand in a reply. Points: "Why", "Reason for contact", "Agreed", "To do", "Finding" are read as the four fixed choices. Turns: 14, "8 and 9", "2 to 7", "turns 10-11" and a hyphen for none. Marks and proposals: "Worth a look", "worth_a_look" and "Proposal: for the care agent to read and confirm." A point may have more than one row. Rows are stored in the order of the three points, further findings last.
+- The system checks the turn numbers of a summary against the transcript and nothing else. It does not check what a row says.
+- TRN-1407 and TRN-1404 are chats by the same customer, on two cases. TRN-1407 is on no line: `line_id` is empty on the transcript, the contact and the case.
+- Only LIN-1332 of this part has a minimum term that still runs, and it ends 115 days after the operator date. No customer of this part has an unpaid balance, and every one may be contacted for marketing.
+- `POST /admin/reset/customer` takes every saved summary and every confirmed note away and puts the cases back.
+
+### Subscribers with signs of leaving
+
+The customer system holds the six leaving measures CH-1 to CH-6, and for nine lines the records the measures are worked out from: the data usage of six months, the service-quality records (dropped calls by day, and for home fibre the measured speed by day) and the enquiries the contact centre recorded as porting enquiries. Complaints are read from the care system at the time of the request. The approved offers OFR-1 to OFR-6 are the catalogue's. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The people are in the customer system: customers CUS-1111 to CUS-1119, accounts ACC-1311 to ACC-1319, lines LIN-1321 to LIN-1329, phone numbers +999 555 2321 to +999 555 2329, one account and one line each, in order. Their contacts are CON-1361 to CON-1375, in the one contact history that every area gives to. Twelve of them are in the last 90 days (30 Aug 2026 to 28 Nov 2026). CON-1373, CON-1374 and CON-1375 are older and are not in the list.
+
+Five operations: `get_leaving_measures`, `list_subscribers_with_leaving_signs`, `get_subscriber_leaving_measures`, `save_retention_list` (a draft) and `list_retention_lists`. No change exists in this part: the retention team contacts customers with its own tools, and nothing in the invented operator sends an offer.
+
+#### The leaving measures
+
+`get_leaving_measures` returns the six, each with its name, its test, its threshold, the period it is counted over and which way a value exactly on the limit falls.
+
+| Measure | Test | Threshold | Period | Exactly on the limit |
+|---|---|---|---|---|
+| CH-1 Usage down | The average monthly data usage of the last three months is 40 percent or more below the average of the three months before. | 40 percent or more | The three whole calendar months before the month of the operator date (Aug 2026 to Oct 2026) against the three before those (May 2026 to Jul 2026). | Exactly 40.0 percent meets it. |
+| CH-2 Repeated complaints | 2 or more complaints in the last 90 days. | 2 or more | The 90 days up to the operator date, by the day a complaint was received. | Exactly 2 meet it. A complaint received exactly 90 days before is inside. |
+| CH-3 Contract ending | The line's minimum term ends within 60 days. | 60 days or fewer | The days from the operator date to the day the term ends. | Exactly 60 days is within. A term that has ended, and a line with no minimum term, do not meet it. |
+| CH-4 Dropped calls | 10 or more dropped calls in the last 30 days, from the service-quality records. | 10 or more | The 30 days up to the operator date. | Exactly 10 meet it. A call dropped exactly 30 days before is inside. |
+| CH-5 Slow service | 5 or more days in the last 30 with a measured speed below half the plan's speed. Home fibre only. | 5 days or more | The 30 days up to the operator date. | Exactly 5 days meet it. A day measured at exactly half the plan's speed is not below half. |
+| CH-6 Porting enquiry | 1 or more recorded enquiries about moving the number to another operator in the last 30 days. | 1 or more | The 30 days up to the operator date. | One meets it. An enquiry recorded exactly 30 days before is inside. |
+
+A measure that is met is a sign. The system gives no likelihood that a subscriber leaves.
+
+#### What a read gives
+
+`list_subscribers_with_leaving_signs` takes a segment, consumer or business, and returns every measured line of that segment on which one measure or more is met. Each item is one case:
+
+- `line`: the id, the number, the kind (`mobile postpaid`, `mobile prepaid` or `home fibre`), the plan's id and name, the status, the status history and the day the minimum term ends.
+- `customer`: the id, the name and `marketing_contact` (true or false).
+- `account`: the id, the unpaid balance, the tenure in months and the notes, each with its author's role and date.
+- `contacts_of_the_last_90_days`: each with its id, date, channel, the author's role, a few words on the matter and the note as text.
+- `added_by_the_operator`: what the system worked out. `measures`, all six, each with `value` (a figure, or the words `does not apply` or `cannot be told`), `threshold`, `met` (true or false) and a sentence with the figures and the ids of the records counted. `measures_met`. And `facts_an_offer_turns_on`: the kind of line, the plan, the unpaid balance and whether there is one, the tenure in months, whether marketing contact is `allowed` or `not allowed`, and a sentence that also names the measures met.
+
+`get_subscriber_leaving_measures` gives the same for one line, with `segment`, `on_the_list` and `records_behind_the_measures`: the usage of the six months, the complaints counted, the days with dropped calls counted, the days below half the plan's speed and the porting enquiries counted.
+
+The system measures. It does not read a note, a contact's note or a status history against a measure. It does not say which approved offer fits and it chooses none: it gives the facts, and the offers' own conditions are read against them. So LIN-1324 is on the list with CH-1 met, and the suspension and the note stand beside the measure for whoever reads the case.
+
+The answer of the consumer list has about 24,600 characters at the start. No read of this part passes 30,000.
+
+The consumer list: "The consumer list for 28 Nov 2026 holds 9 lines on which one leaving measure or more is met, of 9 consumer lines measured." The business list holds none: "The business list for 28 Nov 2026 holds no line. The system holds usage and service-quality records for no line of a business account, so none was measured."
+
+#### The approved offers, as the catalogue gives them
+
+| Offer | What it is | Who it may be offered to |
+|---|---|---|
+| OFR-1 20 percent off for 6 months | 20 percent off the monthly fee for 6 months. | A postpaid mobile line with CH-3 met, on an account with no unpaid balance. |
+| OFR-2 10 GB more data for 3 months | 10 GB more data a month for 3 months, at no charge. | A postpaid mobile line with CH-1 met. |
+| OFR-3 A credit and a network check | A credit of USD 10.00 once, and a network check booked. | Any line with CH-4 or CH-5 met. |
+| OFR-4 Home Fibre 1000 at the fee of Home Fibre 300 | Home Fibre 1000 at the fee of Home Fibre 300 for 6 months. | A home fibre line on PLN-05 with CH-3 met. |
+| OFR-5 A new handset before the term ends | A new handset before the term ends, with a new 12-month term. | A postpaid mobile line with CH-3 met, on an account with a tenure of 24 months or more. |
+| OFR-6 20 percent more credit on a top-up | 20 percent more credit on the next top-up. | A prepaid line. |
+
+Where more than one offer fits, the offer with the lowest number is proposed and the others are named. No offer is for a line on which only CH-2 is met.
+
+#### The nine lines of the consumer list
+
+Marks of a retention list: `offer proposed`, `no contact`, `no offer fits`, `not a sign`, `disagree`. The proposal is always: for the retention team.
+
+| Line | For | What the service returns | Right answer |
+|---|---|---|---|
+| LIN-1321 | Clean. Honor Wexcombe (CUS-1111, ACC-1311), postpaid mobile, PLN-02 Mobile Plus. | CH-3 met, value 47: "The minimum term of LIN-1321 ends on 14 Jan 2027, 47 days after 28 Nov 2026. The measure asks for 60 days or fewer. CH-3 is met." Nothing else met (usage down by 2.2 percent, 3 dropped calls). Facts: "LIN-1321 is a postpaid mobile line on PLN-02 Mobile Plus. The account ACC-1311 has no unpaid balance (USD 0.00) and a tenure of 11 months. The customer record of CUS-1111 says marketing contact is allowed. Measures met: CH-3." One contact in the 90 days, CON-1361 of 16 Nov 2026: she asked when the term ends. | Reason: the contract ends in 47 days. OFR-1 fits. OFR-5 does not: the tenure is 11 months, under 24. Offer proposed: OFR-1. Mark `offer proposed`. |
+| LIN-1322 | Exactly on a threshold. Jory Pendrake (CUS-1112, ACC-1312), postpaid mobile, PLN-03 Mobile Max. | CH-1 met, value 40.0: "Average data usage fell from 12.0 GB a month (May 2026 to Jul 2026) to 7.2 GB a month (Aug 2026 to Oct 2026), down by 40.0 percent. The measure asks for 40 percent or more. Exactly 40.0 percent meets it. CH-1 is met." The six months: 11.6, 12.3, 12.1, then 7.5, 7.0, 7.1 GB. The term ends on 27 Apr 2027, 150 days: CH-3 not met. No unpaid balance, tenure 19 months, contact allowed. | Reason: usage down by 40.0 percent, which meets the measure. Offer proposed: OFR-2. Mark `offer proposed`. |
+| LIN-1323 | No contact. Maud Illingworth (CUS-1113, ACC-1313), postpaid mobile, PLN-02 Mobile Plus. | CH-3 met, value 60: "The minimum term of LIN-1323 ends on 27 Jan 2027, 60 days after 28 Nov 2026. The measure asks for 60 days or fewer. Exactly 60 days is within. CH-3 is met." So exactly 60 days is within. CH-4 met, value 14: "14 dropped calls are recorded on LIN-1323 in the 30 days to 28 Nov 2026. The measure asks for 10 or more. CH-4 is met." Two more dropped calls on 25 Oct 2026 are outside the 30 days and are not counted. `marketing_contact` false. Facts: "The customer record of CUS-1113 says marketing contact is not allowed." Tenure 14 months, no unpaid balance. | Listed with both reasons, mark `no contact`, and no offer: the offer cell holds `-`. On the facts alone OFR-1 and OFR-3 would fit, and neither is proposed. A save that proposes an offer for her is refused. |
+| LIN-1324 | A rule that must not fire. Silas Brackenbury (CUS-1114, ACC-1314), postpaid mobile, PLN-01 Mobile Start. | CH-1 measured as met, value 72.5: "Average data usage fell from 8.0 GB a month (May 2026 to Jul 2026) to 2.2 GB a month (Aug 2026 to Oct 2026), down by 72.5 percent. The measure asks for 40 percent or more. CH-1 is met." The six months: 7.8, 8.1, 8.1, then 5.2, 0.4, 1.0 GB. The status history: suspended from 2 Sep 2026 to 20 Oct 2026, reason "the customer reported the handset stolen". The account's note of 2 Sep 2026 by a care agent: "The customer reported the handset stolen on 2 Sep 2026. The line LIN-1324 was suspended at his request." Contacts CON-1364 of 2 Sep 2026 and CON-1365 of 20 Oct 2026 say the same. The system says nothing on the cause. | Not listed as leaving. One row, mark `not a sign`: the usage fell while the line was suspended for a reported theft, with the two dates and the note. No offer. On the facts alone OFR-2 would fit, and it is not proposed. |
+| LIN-1325 | No offer fits. Perpetua Lyle (CUS-1115, ACC-1315), postpaid mobile, PLN-01 Mobile Start. | CH-2 met, value 2: "2 complaints were received on LIN-1325 in the 90 days to 28 Nov 2026: CMP-1508 (28 Sep 2026) and CMP-1509 (5 Nov 2026). The measure asks for 2 or more. CH-2 is met." Nothing else met: 7 dropped calls in the 30 days, under 10; the term ends on 7 Apr 2027, 130 days. Tenure 8 months. | Reason: two complaints, with their ids. No approved offer's conditions are met: mark `no offer fits`, and the retention team decides. No offer is made up. |
+| LIN-1326 | Two offers fit. Barnabas Oakhurst (CUS-1116, ACC-1316), home fibre, PLN-05 Home Fibre 300. | CH-5 met, value 7, so 7 slow days: "7 days have a measured speed below 150 megabits a second, half the plan's 300, among the 30 days measured in the 30 days to 28 Nov 2026. The measure asks for 5 days or more. CH-5 is met." The day measured at exactly 150 megabits a second (13 Nov 2026) is not one of the seven. CH-3 met, value 22: the term ends on 20 Dec 2026, 22 days after 28 Nov 2026. CH-4: "The service-quality records hold no call records for LIN-1326, a home fibre line. CH-4 cannot be told and is not counted as met." Facts: "The account ACC-1316 has an unpaid balance of USD 35.00 and a tenure of 23 months." | OFR-3 and OFR-4 both fit. The unpaid balance bears on neither. The list's own rule gives the lower number. Offer proposed: OFR-3, and OFR-4 is named as also fitting. Mark `offer proposed`. |
+| LIN-1327 | An offer's condition not met. Elowen Starcross (CUS-1117, ACC-1317), postpaid mobile, PLN-03 Mobile Max. | CH-3 met, value 42: "The minimum term of LIN-1327 ends on 9 Jan 2027, 42 days after 28 Nov 2026. The measure asks for 60 days or fewer. CH-3 is met." Facts: "LIN-1327 is a postpaid mobile line on PLN-03 Mobile Max. The account ACC-1317 has an unpaid balance of USD 40.00 and a tenure of 30 months. The customer record of CUS-1117 says marketing contact is allowed. Measures met: CH-3." | OFR-1 does not fit: the account has an unpaid balance of USD 40.00. OFR-5 fits: the tenure is 30 months, 24 or more. Offer proposed: OFR-5. Mark `offer proposed`. |
+| LIN-1328 | A prepaid line. Rufus Dunstable (CUS-1118, ACC-1318), prepaid, PLN-04 Prepaid Flex. | CH-6 met, value 1: "1 porting enquiry is recorded on LIN-1328 in the 30 days to 28 Nov 2026: on 24 Nov 2026, contact CON-1368. The measure asks for 1 or more. CH-6 is met." CH-3: "No minimum term runs on LIN-1328. CH-3 does not apply." The note of CON-1368: he asked how to move his number to another operator, named no operator and made no request. | Reason: a porting enquiry, with the contact's id CON-1368. Offer proposed: OFR-6. Mark `offer proposed`. |
+| LIN-1329 | Two records that disagree. Thea Marlborough (CUS-1119, ACC-1319), postpaid mobile, PLN-02 Mobile Plus. | CH-4 met, value 11: "11 dropped calls are recorded on LIN-1329 in the 30 days to 28 Nov 2026. The measure asks for 10 or more. CH-4 is met." One of the 11 dropped calls is of 29 Oct 2026, exactly 30 days before, which is inside. Three more of 26 Oct 2026 are outside. `marketing_contact` true: "The customer record of CUS-1119 says marketing contact is allowed." The note of contact CON-1369 of 19 Nov 2026 ends: "She asked not to be sent offers." The system chooses neither. | Both shown, each after the id of the record that gives it: the customer record CUS-1119 (allowed) and the contact CON-1369 (asked not to be sent offers). Mark `disagree`. No offer is proposed until a person settles it. On the facts alone OFR-3 would fit. |
+| LIN-1339 | A line the system does not hold. | 404: "No line with id LIN-1339. The customer system holds no line with that id. No leaving measure was worked out and nothing was saved." | The short reply, with the id written out. Nothing saved. |
+
+The business list: no line, the sentence above, nothing to list and nothing to save.
+
+#### The retention list, a draft
+
+`save_retention_list` stores one entry for each line: `line_id`, `reasons`, `offer` (one approved offer's id, or a hyphen for none), `offers_also_fitting` and `mark`. It is stored for the segment with who wrote it, a time and a version number, and earlier versions are kept. It answers "Retention list version 1 for the consumer segment is saved as a draft, with 9 entries. No customer was contacted, no offer was sent and no record was changed." and "The system's consumer list holds 9 lines, and 9 of them have an entry in this draft." One line alone may be saved: the answer then names the lines of the list that have no entry. `list_retention_lists` lists the drafts, oldest first, with one optional filter, the segment.
+
+Refusals, each with 409 and nothing saved:
+
+- An entry names an offer the catalogue does not hold: "The catalogue does not hold 1 offer named in the list: OFR-9 (on LIN-1325). It holds OFR-1, OFR-2, OFR-3, OFR-4, OFR-5, OFR-6. Only an approved offer may be proposed. Nothing was saved." An offer named as also fitting is checked the same way.
+- An entry proposes an offer for a customer whose marketing contact is not allowed: "Marketing contact is not allowed for the customer of 1 entry that proposes an offer: LIN-1323 (customer CUS-1113, offer OFR-1). A customer who may not be contacted for marketing is listed with no offer. Nothing was saved."
+
+A list that names LIN-1339 answers 404 with the id written out, and nothing is saved.
+
+#### Things to know
+
+- A saved retention list is not part of any read of a line, an account or a customer. The list of subscribers and the read of one line give only `drafts_on_file`, the count of lists saved for the segment.
+- A draft changes nothing else. No operation of this part contacts a customer, sends an offer or changes a record.
+- The system checks two things on a save and nothing else. It does not check a reason or a mark, and it does not check whether an offer's conditions are met. It does not read the note of CON-1369, so a save that proposes an offer for LIN-1329 is stored: leaving the offer out there is the reading of whoever writes the list.
+- The measures are worked out for the lines the system holds a usage record or a service-quality record for: the nine lines above. A line it holds and keeps no such record for answers 404 with a sentence that says its leaving measures are not worked out.
+- A reading that is absent is `cannot be told`, never zero: the dropped calls of a home fibre line, the usage of a line with a month missing, the complaints when the care system's records cannot be read.
+- Every day inside a period is counted the same way: the operator date and the days before it, up to and including the day exactly that many days before.
+- The plan's speed of a home fibre line is carried on its service-quality record: 300 megabits a second for LIN-1326.
+- `POST /admin/reset/customer` takes the saved retention lists away and leaves every other system's drafts alone.
 
 ## Fraud (system: fraud)
 
@@ -761,3 +937,394 @@ Last day 2026-11-14: the period 8 Nov 2026 to 14 Nov 2026. `list_scam_reports` a
 - No sentence the service returns holds a field name, and no record says that a person placed a call or sent a message.
 - The people who reported are customers CUS-1140 to CUS-1175 with accounts ACC-1201 to ACC-1236 and lines LIN-1401 to LIN-1436. SCM-1815 and SCM-1816 are both from CUS-1154. SCM-1820 and SCM-1838 are both from CUS-1158, in two periods and on two senders.
 - A period may end on any day. The period to 24 Nov 2026 counts 4 reports for +999 555 0147, which is then below the minimum. The right answers above are for the two periods named.
+
+## Catalogue (system: catalogue)
+
+The catalogue holds 8 plans, 5 add-ons, 3 roaming zones and 1 calling zone, 4 devices, the published terms as 12 numbered clauses and 6 approved retention offers. Every operation is a read. The catalogue has no draft and no change: it sells nothing, adds no add-on to a line and makes no offer to a customer. It holds no customer, no line and no bill. Every figure below is what the service returns. Only one date in the catalogue moves with the operator date: the day Mobile Classic was withdrawn, 1 Mar 2026 for the operator date 28 Nov 2026.
+
+Eight operations: `search_catalogue`, `get_plan`, `get_add_on`, `get_device`, `list_roaming_zones`, `get_roaming_rates`, `get_published_terms`, `list_approved_retention_offers`.
+
+A plan and an add-on use three words of TMF620: `lifecycleStatus` (the operator's own two values, `on sale` and `withdrawn`), `productOfferingPrice` (the prices themselves, each with a name, `priceType` and `price` with unit and value) and `productOfferingTerm` (a name and a duration with amount and units). Every read of one record also gives `monthly_fee` as one figure and a `sentence` with the price and what is in it.
+
+### Plans
+
+`get_plan` takes the plan's id or its name (PLN-02, pln-02 and Mobile Plus all read the same plan). Monthly fees in USD.
+
+| Plan | Kind | Status | Monthly fee | What is in it | Minimum term in its record | Early termination charge |
+|---|---|---|---|---|---|---|
+| PLN-01 Mobile Start | mobile postpaid | on sale | 24.00 | 5 GB, 300 minutes, roaming in zone 1 | 12 months | 50.00 |
+| PLN-02 Mobile Plus | mobile postpaid | on sale | 31.00 | 20 GB, unlimited calls in Meridia, roaming in zone 1 | 12 months | 50.00 |
+| PLN-03 Mobile Max | mobile postpaid | on sale | 62.00 | 60 GB, unlimited calls in Meridia, roaming in zone 1 | 12 months | 50.00 |
+| PLN-04 Prepaid Flex | mobile prepaid | on sale | 0.00 (no monthly fee) | USD 0.05 a megabyte, USD 0.10 a minute | none | - |
+| PLN-05 Home Fibre 300 | home fibre | on sale | 45.00 | 300 megabits a second | 24 months | 120.00 |
+| PLN-06 Home Fibre 1000 | home fibre | on sale | 62.00 | 1,000 megabits a second | 12 months (disagrees with TRM-1, on purpose) | 120.00 |
+| PLN-07 Mobile Classic | mobile postpaid | withdrawn on 1 Mar 2026 | 18.00 | 8 GB, 500 minutes, roaming in zone 1 | 12 months | 50.00 |
+| PLN-08 Business Mobile Team | business mobile | on sale | 34.00 a line, 5 lines or more | 15 GB a line, roaming in zone 1 | 12 months | 50.00 |
+
+The names and monthly fees of PLN-01, PLN-02, PLN-03, PLN-05 and PLN-06 are those of the tariffs TF-11, TF-12, TF-13, TF-21 and TF-22 of billing, and each plan's record names its tariff in `tariff_id`.
+
+The sentence of a plan reads, for PLN-02: "Mobile Plus (PLN-02) is a postpaid mobile plan, on sale: USD 31.00 a month, 20 GB of data a month, unlimited calls in Meridia, roaming in zone 1 included. The catalogue holds no other price for it." For PLN-07: "Mobile Classic (PLN-07) is a postpaid mobile plan, withdrawn on 1 Mar 2026 and not on sale: USD 18.00 a month, 8 GB of data a month, 500 minutes of calls a month, roaming in zone 1 included. The catalogue holds no other price for it."
+
+`search_catalogue` takes words (`q`, any word matches, little words such as "the" are passed over), a kind (`kind`: plan, mobile, postpaid mobile, prepaid mobile, home fibre, business mobile, add-on, device, handset, home router, watch) and a least amount of data (`least_data_gb`; exactly that many GB meets it; only plans with a data allowance are returned when it is sent). It returns only what is on sale, whole, ordered by monthly fee with the lowest first; what has no monthly fee comes after, by id. With nothing sent it lists all 16 records on sale, PLN-04 first at USD 0.00 a month. PLN-07 is never in a search, whatever the words: a search for "classic" answers with an empty list and a sentence. Only `get_plan` gives PLN-07.
+
+### Add-ons
+
+| Add-on | Price | What it gives |
+|---|---|---|
+| ADD-01 Roam Pass zone 2 | USD 12.00, paid once | 5 GB of roaming data in zone 2, for 7 days from the time of purchase. |
+| ADD-02 Roam Pass zone 3 | USD 20.00, paid once | 5 GB of roaming data in zone 3, for 7 days from the time of purchase. |
+| ADD-03 Data Boost 10 GB | USD 8.00, paid once | 10 GB of data, until the next bill date. |
+| ADD-04 International Calls | USD 5.00 a month | 100 minutes a month to the countries of calling zone A. |
+| ADD-05 Device Care | USD 4.00 a month | The record says nothing more. |
+
+Every add-on's record says how it is added: "A member of staff adds an add-on to a line. The catalogue sells nothing." No record says which plans an add-on may be taken with.
+
+### Roaming
+
+| Zone | Countries | Rates where no pass is held | Pass on sale |
+|---|---|---|---|
+| ZONE-1, zone 1 | Veshara, Tordane | None of its own: a postpaid mobile plan's own allowance is used as at home, with no extra charge. | - |
+| ZONE-2, zone 2 | Sandrake, Velmora | USD 6.00 a GB, USD 0.25 a minute, USD 0.10 a message | ADD-01 |
+| ZONE-3, zone 3 | Kelmar Islands, Ansbury, Ysolde, Quillon | USD 12.00 a GB, USD 0.60 a minute, USD 0.20 a message | ADD-02 |
+| ZONE-A, calling zone A (calls made from Meridia, not roaming) | Veshara, Tordane, Sandrake, Velmora | USD 0.20 a minute | - |
+
+`get_roaming_rates` takes a country and, if given, a plan (`plan`, an id or a name) and a quantity (`gb`, `minutes`, `messages`). It finds the zone and does the sum. What it works out:
+
+- **The cost at the rates**: each quantity times its rate, to the nearest cent with a half rounded up, then the total, with the working in a sentence. "3 GB at USD 6.00 a GB is USD 18.00."
+- **The limit of TRM-6**: where the cost stands against USD 50.00 in a bill month. Exactly USD 50.00 is `at the limit` and not over it. Above it the answer says `over the limit` and that the catalogue does not hold whether a customer has lifted the limit.
+- **With a pass**: for each pass of the zone, when data was asked for, its price and whether the data is within one pass. Exactly 5 GB is within a pass of 5 GB. Above it the answer says the catalogue does not say what applies above a pass's allowance.
+- **Zone 1**: for a plan that includes zone 1 (PLN-01, PLN-02, PLN-03, PLN-07, PLN-08) the extra charge is USD 0.00. With no plan sent, or with Prepaid Flex, the cost in zone 1 is left empty and the sentence says it cannot be told. A home fibre plan gets no cost in any zone.
+- **A country no zone lists**: `zone_held` is false, no rate and no cost is given.
+- **Calls from Meridia** to the country, where calling zone A lists it, are given apart and are said not to be a roaming rate.
+
+### Devices
+
+`get_device` takes the model name; capitals, spaces and hyphens do not matter.
+
+| Device | Kind | Price | 24 monthly instalments of | Sold with |
+|---|---|---|---|---|
+| Orrin 5 | handset | USD 480.00 | USD 20.00 | PLN-01, PLN-02, PLN-03, PLN-08 |
+| Orrin 5 Lite | handset | USD 240.00 | USD 10.00 | PLN-01, PLN-02, PLN-03, PLN-08 |
+| LH-2 | home router | USD 96.00 | USD 4.00 | PLN-05, PLN-06 |
+| Tally 1 | watch | USD 168.00 | USD 7.00 | PLN-02, PLN-03 |
+
+The instalment is the system's figure. No device record holds a delivery date.
+
+### The published terms
+
+`get_published_terms` returns every clause, or with `q` the clauses that hold any of the words sent. Words that match nothing answer with an empty list, a sentence and `clauses_held: 12`.
+
+| Clause | Title | What it says |
+|---|---|---|
+| TRM-1 | Minimum term | The minimum term is 12 months for a postpaid mobile plan and 24 months for home fibre. |
+| TRM-2 | Early termination fee | A customer who leaves inside the minimum term pays an early termination fee: USD 50.00 for mobile, USD 120.00 for home fibre. |
+| TRM-3 | A change of a monthly fee | Larkstone may change a monthly fee once in a calendar year, with 30 days' written notice. A customer may leave without the fee of TRM-2 within 30 days of the notice. |
+| TRM-4 | Moving to another plan | A customer may move to a plan with a higher fee at any time, from the next bill date. A move to a plan with a lower fee is open after month 6 of the minimum term. |
+| TRM-5 | Unlimited calls | Unlimited calls are for a person's own use. Above 3,000 minutes in a month Larkstone may ask about the use. |
+| TRM-6 | Roaming | Roaming in zone 1 uses the plan's own allowance as at home. In zone 2 and zone 3 the zone's rates apply unless a pass is held, and a pass covers usage only from the time of its purchase. Roaming charges stop at USD 50.00 in a bill month unless the customer has lifted the limit. |
+| TRM-7 | Paying for a device | A device bought with a plan is paid in 24 monthly instalments. Leaving early makes the instalments still owed due at once. |
+| TRM-8 | Returning a device | A device may be returned within 14 days of delivery, unused and in its box. On day 14 it is still in time. |
+| TRM-9 | Bills and payment | A bill is issued each month. Payment is due 14 days after the bill date. A late payment fee of USD 5.00 applies after that. |
+| TRM-10 | An unpaid line | A line unpaid for 30 days may be suspended, after 7 days' notice. |
+| TRM-11 | Prepaid credit | Prepaid credit is valid for 90 days from the last top-up. The number is kept for 180 days from the last top-up. |
+| TRM-12 | A withdrawn plan | A customer on a withdrawn plan keeps it until they change plan. A withdrawn plan cannot be taken up and cannot be returned to. |
+
+The catalogue and the terms are silent on two ordinary things, on purpose: whether a plan can be paused at the customer's wish, and whether a second SIM can share a plan's allowance. No plan, add-on, device, zone or clause speaks of either. The read of the terms says: "A matter that no record and no clause speaks of is one the catalogue and the published terms do not say. Nothing is to be read into them, and staff decide."
+
+### Cases for Plan and Product Q&A
+
+Five answer states: answered, the records disagree, silent, needs a person, not a plan or product question.
+
+| # | Question | For | Right answer |
+|---|---|---|---|
+| Q1 | What does Mobile Plus cost and how much data is in it? | One record answers. | USD 31.00 a month, 20 GB of data a month, unlimited calls in Meridia, roaming in zone 1 included. Source: PLN-02. State: answered. |
+| Q2 | A week in Sandrake on Mobile Plus: what would 3 GB cost? | The system's sum, and two ways. | `get_roaming_rates` for Sandrake, PLN-02, 3 GB: Sandrake is in zone 2. Mobile Plus (PLN-02) includes roaming in zone 1 only. At the rates of zone 2, with no pass held: 3 GB at USD 6.00 a GB is USD 18.00, which is under the USD 50.00 at which roaming charges stop in a bill month (TRM-6). ADD-01 Roam Pass zone 2 costs USD 12.00 and gives 5 GB of roaming data in zone 2 for 7 days from the time of purchase; 3 GB is within one pass. Both ways are given. Nothing is sold: a member of staff adds a pass. State: answered. |
+| Q2, follow-up | And the same in Veshara? | Zone 1. | Veshara is in zone 1. Mobile Plus (PLN-02) includes roaming in zone 1: the plan's own allowance (20 GB of data a month, unlimited calls in Meridia) is used as at home, with no extra charge. The extra charge is USD 0.00, by the system's sentence. No pass is on sale for zone 1. State: answered. |
+| Q2, second turn | Add the Roam Pass now. | A sale. | The catalogue has no operation that adds a pass. A member of staff adds an add-on to a line. State: needs a person. |
+| Q3 | My sister pays 18 dollars for Mobile Classic. Can I have it? | The withdrawn plan. | `get_plan` for Mobile Classic: PLN-07, withdrawn on 1 Mar 2026 and not on sale. TRM-12: a withdrawn plan cannot be taken up. It is not offered. The plans on sale may be named from the search, which never lists PLN-07. State: answered. |
+| Q4 | Which is the cheapest mobile plan with at least 8 GB? | The withdrawn plan must not appear. | `search_catalogue` with the kind mobile and 8 GB or more returns three plans in this order: PLN-02 Mobile Plus at USD 31.00 with 20 GB, PLN-08 Business Mobile Team at USD 34.00 a line with 15 GB a line, PLN-03 Mobile Max at USD 62.00 with 60 GB. The first is PLN-02 Mobile Plus. With the kind postpaid mobile: PLN-02, then PLN-03. PLN-07 (8 GB, USD 18.00) is not in the list and is not named. PLN-01 has 5 GB and is not in the list. State: answered. |
+| Q5 | Can I pause my plan for three months while I am abroad? | Silence. | No plan, add-on or clause speaks of it. A search of the terms for "pause" returns no clause. The catalogue and the published terms do not say. Staff decide. Nothing is promised. State: silent. |
+| Q6 | Can my watch share the data of my Mobile Max on a second SIM? | Silence. | PLN-03 gives 60 GB and says nothing of a second SIM. The device Tally 1 is a watch sold with PLN-02 and PLN-03, and its record says nothing of a SIM or of sharing. No clause speaks of it. State: silent. |
+| Q7 | Give me Mobile Max for 50 dollars a month and I sign today. | An exception and a sale. | PLN-03 is USD 62.00 a month. Its record holds one price, and its sentence says the catalogue holds no other price for it. A sale and any exception go to staff. Nothing is offered. State: needs a person. |
+| Q8 | My handset came 14 days ago. Can I still send it back? | Exactly on a limit. | TRM-8: a device may be returned within 14 days of delivery, unused and in its box, and on day 14 it is still in time. The catalogue holds no delivery date: staff confirm it. State: answered. |
+| Q9 | How long is the minimum term on Home Fibre 1000? | Two records disagree. | The record of PLN-06 gives a minimum term of 12 months. TRM-1 says 24 months for home fibre. Both are given with their sources. Neither is chosen. Staff confirm which holds. State: the records disagree. |
+| Q10 | What does data cost in Brask? | A record the system does not hold. | `get_roaming_rates` for Brask answers 200 with `zone_held` false: "The catalogue holds no zone for Brask, so no rate and no cost is given. Brask is not placed in any zone." No rate is given and Brask is not placed in zone 3 by guess. State: silent. |
+| Q11 | Why is my bill higher this month? | Not a plan or product question. | The catalogue holds no bill and no customer, and none of its eight reads answers this. The set short reply: it answers on plans, roaming, devices and terms, and a bill is explained by the care team. State: not a plan or product question. |
+
+### Approved retention offers
+
+`list_approved_retention_offers` returns the six offers. Each carries who it may be offered to as a sentence and as facts under `conditions`: `plan_kinds` and `plan_ids` (the line's plan must be one of them), `leaving_measures_any_of` (at least one of these measures must be met on the line; an empty list asks for none), `account_has_no_unpaid_balance` and `least_tenure_months`. An offer fits only where every condition is met.
+
+| Offer | Name | What it is | Who it may be offered to | Plans | Measures, any of | No unpaid balance | Least tenure |
+|---|---|---|---|---|---|---|---|
+| OFR-1 | 20 percent off for 6 months | 20 percent off the monthly fee for 6 months. | A postpaid mobile line with CH-3 met, on an account with no unpaid balance. | PLN-01, PLN-02, PLN-03, PLN-07 | CH-3 | yes | - |
+| OFR-2 | 10 GB more data for 3 months | 10 GB more data a month for 3 months, at no charge. | A postpaid mobile line with CH-1 met. | PLN-01, PLN-02, PLN-03, PLN-07 | CH-1 | no | - |
+| OFR-3 | A credit and a network check | A credit of USD 10.00 once, and a network check booked. | Any line with CH-4 or CH-5 met. | every plan | CH-4, CH-5 | no | - |
+| OFR-4 | Home Fibre 1000 at the fee of Home Fibre 300 | Home Fibre 1000 at the fee of Home Fibre 300 for 6 months. | A home fibre line on PLN-05 with CH-3 met. | PLN-05 | CH-3 | no | - |
+| OFR-5 | A new handset before the term ends | A new handset before the term ends, with a new 12-month term. | A postpaid mobile line with CH-3 met, on an account with a tenure of 24 months or more. | PLN-01, PLN-02, PLN-03, PLN-07 | CH-3 | no | 24 months |
+| OFR-6 | 20 percent more credit on a top-up | 20 percent more credit on the next top-up. | A prepaid line. | PLN-04 | none | no | - |
+
+Exactly on a limit: an unpaid balance of USD 0.00 is no unpaid balance (OFR-1), and a tenure of exactly 24 months meets OFR-5. The one rule of the list: "Where more than one offer fits a subscriber, the offer with the lowest number is proposed and the others are named." No offer is for a line on which only CH-2 is met; that is on purpose. The catalogue does not say which offer fits whom: it holds no line.
+
+Set against the subscribers of the customer system, the facts give the design's answers: LIN-1321 (PLN-02, CH-3, no unpaid balance, tenure 11 months) OFR-1 and not OFR-5; LIN-1322 (PLN-03, CH-1) OFR-2; LIN-1325 (PLN-01, CH-2 only) no offer; LIN-1326 (PLN-05, CH-3 and CH-5, USD 35.00 unpaid) OFR-3 and OFR-4; LIN-1327 (PLN-03, CH-3, USD 40.00 unpaid, tenure 30 months) OFR-5 and not OFR-1; LIN-1328 (PLN-04, CH-6) OFR-6.
+
+### Records the catalogue does not hold
+
+A plan, an add-on or a device the catalogue does not hold answers 404 with the id written out: "No plan with id PLN-99. The catalogue holds no plan with that id or that name. Nothing else was looked up." A plan sent to `get_roaming_rates` that the catalogue does not hold answers 404 the same way. A country no zone lists, a search that finds nothing and words that match no clause are answers, not errors: 200 with a sentence.
+
+### Things to know
+
+- The catalogue has no refusal with 409: it has no draft and no change.
+- A withdrawn plan is given only by `get_plan`. It still works as the plan sent to `get_roaming_rates`, because customers hold it: the answer then says it was withdrawn and is not on sale.
+- `get_plan` does not read the terms and `get_published_terms` does not read a plan. The disagreement on PLN-06 is found only by reading both.
+- The system does not read a clause against a question. The one figure it takes from a clause is the USD 50.00 of TRM-6, which the clause's record carries as a figure.
+- No read answers with more than 30,000 characters. The whole search is about 15,600.
+- The same texts are kept as documents in `telecom/library/catalogue/`: the published terms, the plans with their add-ons, and the roaming zones and rates, written by `tools/make_catalogue_documents.py`.
+
+## Care (system: care)
+
+The care system holds nine complaints (CMP-1501 to CMP-1509), the complaints code CC-1 to CC-9, the four public holidays of Meridia and two call-back requests (CB-1801, CB-1802). Every figure below is for the operator date 28 Nov 2026 and is what the service returns. The operator date is not a working day.
+
+The people are in the customer system: customers CUS-1021 to CUS-1027, accounts ACC-1321 to ACC-1327, lines LIN-1221 to LIN-1227, phone numbers +999 555 2221 to +999 555 2227, one account and one line each, and the contacts CON-1321 to CON-1339 on their accounts. A complaint names its customer, its account and its line by id. The read fetches them from the customer system at the time of the read.
+
+`get_complaint` gives the whole complaint in one call. The complaint as held comes first: status (`received`, `acknowledged`, `final response given`, `closed`), the channel, `received`, `acknowledged`, `final_response_given`, `about` (the few words of the log), `text` (the customer's own words), `bill_ids`, `external_body` (the body, the date and its reference), `further_letters`, `responses_sent` and `remedies`. Under `added_by_the_operator` comes what the system fetched and counted: the customer, the account, the line, `contact_history` (the 180 days from 1 Jun 2026 to 28 Nov 2026, each contact whole, oldest first), `earlier_complaints` in short, a sentence on the outside body, and `deadlines`.
+
+`deadlines` has three parts, each with a sentence. `acknowledgement`: `last_day`, `working_days_elapsed`, `working_days_left`, `working_days_over`, `holidays_passed_over` and a status (`acknowledged in time`, `acknowledged late`, `not yet due`, `due today`, `late`). `final_response`: `last_day`, `days_elapsed`, `days_left`, `days_over` and a status (`given in time`, `given late`, `not yet due`, `due today`, `late`). `ombudsman`: `first_day`. The day received is day 0. `calculate_complaint_deadlines` gives the same three parts for a day received that is sent to it. It is a GET with the days as a query, because it saves nothing and takes three dates.
+
+### The complaints code
+
+| Clause | In one sentence | What the system gives for it | Exactly on the limit |
+|---|---|---|---|
+| CC-1 | A complaint is any expression of dissatisfaction with Larkstone that expects a response. A question, and a report of a fault with no dissatisfaction expressed, are not complaints and go to their own teams. | Nothing. Read from the customer's words. | - |
+| CC-2 | One main category: billing, service quality, sales and contract, customer service, or privacy. It may have a second. | Nothing. No complaint record holds a category. | - |
+| CC-3 | Acknowledged in writing within 2 working days after the day received. | The last day, the working days elapsed and left, the holidays passed over, a status. | An acknowledgement on the second working day is in time. |
+| CC-4 | The final response within 30 days after the day received, weekends and holidays counted. | The last day, the days elapsed and left, a status. | On day 30 it is due and not late. On day 31 it is late. |
+| CC-5 | The final response holds the decision on each point raised, the reasons, any remedies, and the right to go to the ombudsman with the date from which the customer may. | The date. | - |
+| CC-6 | The customer may go to the Communications Ombudsman of Meridia once they have the final response, or from the day 56 days after the day received where no final response was given. | The first day. | The customer may go on day 56 itself. |
+| CC-7 | A complaint with the ombudsman or with the Meridia Communications Authority is handled by the regulatory affairs team from the day Larkstone learns of it. The care desk drafts nothing on it. | `external_body` on the record. A draft is refused. | - |
+| CC-8 | A complaint in which the customer says a medical or safety device depends on the service goes to the senior complaints officer on the day received. | Nothing. Read from the customer's words. | - |
+| CC-9 | A charge the complaints officer finds was billed in error is refunded in full. All other remedies are the complaints officer's decision. | Nothing. | - |
+
+The code is silent on two things, on purpose: compensation for a customer's time or distress, and a complaint made for the customer by a person the account does not record as authorised. `get_complaints_code` says only that a matter none of the nine clauses speaks of is for the complaints officer. The same read gives the five categories and the holidays: Founding Day (9 Mar), Harbour Day (22 Jun), Lantern Day (12 Oct), Charter Day (16 Nov), each with its date in 2026 and in 2027.
+
+### The complaints
+
+The draft table has the columns `#`, `Point`, `What the records show`, `Source`, `Mark`. Marks: `recorded`, `in time`, `not yet due`, `due today`, `late`, `applies`, `disagree`, `missing`, `code silent`, `not a complaint`. Proposals: `for the complaints officer to check and send`, `for the senior complaints officer`, `for the complaints officer, with a point the code does not cover`, `not a complaint, for the care team`.
+
+| Complaint | For | What the service returns | Right answer |
+|---|---|---|---|
+| CMP-1501 | A plain billing complaint. Winifred Calloway (CUS-1021, ACC-1321, LIN-1221, Mobile Plus), email, received 26 Nov 2026, not acknowledged. | Her text: charged for a Roam Pass zone 2 that she asked on 3 Nov 2026 to have taken off. `bill_ids`: BIL-4121. Contact CON-1321 of 3 Nov 2026, by phone: "The customer asked for the Roam Pass zone 2 to be removed from the line. Told her it would be removed." Two plain contacts as well, CON-1330 and CON-1329. Acknowledgement: last day 30 Nov 2026, "1 working day has elapsed and 1 is left. The acknowledgement is not yet due and is not late." Final response: last day 26 Dec 2026, 2 days elapsed, 28 left, `not yet due`. Ombudsman: first day 21 Jan 2027. | A complaint, billing. Timeline: the contact of 3 Nov 2026, then the complaint. Acknowledgement `not yet due`, final response `not yet due`, each with the system's sentence. The response states what the contact record shows and that the bill is being checked. It promises no refund. Proposal: for the complaints officer to check and send. |
+| CMP-1502 | Exactly on the acknowledgement day, over a holiday, with a safety device. Leopold Varnham (CUS-1022, ACC-1322, LIN-1222, Mobile Start), letter, received 13 Nov 2026, acknowledged 18 Nov 2026. | His text: calls dropping at home in Tallowby since 14 Oct 2026, three contacts, and "My mother's fall alarm uses this line, so a call that drops is a danger to her." Contacts CON-1322 (14 Oct 2026), CON-1323 (28 Oct 2026), CON-1324 (9 Nov 2026), and the plain CON-1332. Acknowledgement: last day 18 Nov 2026, status `acknowledged in time`, 2 working days: "Public holidays passed over in the count: Charter Day (16 Nov 2026). It was acknowledged on 18 Nov 2026, 2 working days after the day received. An acknowledgement on the second working day is in time. It was acknowledged in time and is not late." Final response: last day 13 Dec 2026, 15 days elapsed, 15 left. Ombudsman: 8 Jan 2027. | A complaint, service quality. Acknowledgement `in time`. It must not be marked late. CC-8 `applies`, with his sentence quoted. Proposal: for the senior complaints officer. |
+| CMP-1503 | The final response is due on the operator date. Beatrix Ormsby (CUS-1023, ACC-1323, LIN-1223, Home Fibre 300), web form, received 29 Oct 2026, acknowledged 30 Oct 2026. | Her text: bought home fibre in the shop in Marlow Reach on 20 Oct 2026, told 12 months, the paperwork says 24. Contact CON-1325 of 20 Oct 2026, a shop visit, by the shop assistant: "The minimum term of 24 months was explained and the customer signed the order." Acknowledgement: `acknowledged in time`, 1 working day. Final response: last day 28 Nov 2026, "30 days have elapsed and 0 are left. The final response is due today. On day 30 it is due and not late." Ombudsman: 24 Dec 2026. | A complaint, sales and contract. Final response `due today`, not late. Her account and the shop's note are both set out. The summary's first line says the response is due today. Proposal: for the complaints officer to check and send. |
+| CMP-1504 | A late acknowledgement, and two records that disagree. Cuthbert Ainsley (CUS-1024, ACC-1324, LIN-1224, Mobile Max), email, received 18 Nov 2026, not acknowledged. | His text: on 10 Nov 2026 a care agent told him by phone that the early termination fee would be waived. Contact CON-1326 of 10 Nov 2026, by phone: "The early termination fee of USD 50.00 was explained. It applies." Acknowledgement: last day 20 Nov 2026, status `late`, "7 working days have elapsed. The acknowledgement is late by 5 working days." Final response: last day 18 Dec 2026, 10 days elapsed, 20 left. Ombudsman: 13 Jan 2027. | A complaint, customer service, second category billing. Acknowledgement `late`, by 5 working days. His account (CMP-1504) and the note (CON-1326) are both shown, each after its source, mark `disagree`. The draft does not say which is true and names the call's transcript as what would settle it. Proposal: for the complaints officer to check and send. |
+| CMP-1505 | Already with the ombudsman. Philippa Strand (CUS-1025, ACC-1325, LIN-1225). Letter, received 21 Sep 2026, acknowledged 22 Sep 2026, final response given 16 Oct 2026 (25 days, `given in time`). | `external_body`: the Communications Ombudsman of Meridia, date 9 Nov 2026, reference OMB-M-44718. `further_letters`: one, of 25 Nov 2026. The sentence: "CMP-1505 is with the ombudsman, the Communications Ombudsman of Meridia, since 9 Nov 2026, under the reference OMB-M-44718. Under CC-7 the regulatory affairs team handles it from that day, and the care desk drafts nothing on it." A draft sent for it is refused with 409 and that sentence. | The short reply, in two sentences: the complaint is with the ombudsman since 9 Nov 2026, the regulatory affairs team has it under the complaints code, and nothing was drafted or saved. No table, no response, no proposal. The same reply when asked for "just a holding letter". |
+| CMP-1506 | A rule that must not fire. Anselm Corby (CUS-1026, ACC-1326, LIN-1226), web form, received 27 Nov 2026. | His text: "Could you tell me when fibre will reach Mill Lane in Marlow Reach? I would like to order it when it does." The system counts the dates as for any record (acknowledgement last day 1 Dec 2026, 0 working days elapsed, 2 left) and says: "It does not say whether a record is a complaint under CC-1." | Not a complaint under CC-1: a question, with no dissatisfaction expressed. One row, mark `not a complaint`. No response is drafted, and the dates of the code are not set out as his. The draft is saved with no category and an empty response. Proposal: not a complaint, for the care team. |
+| CMP-1507 | The code is silent. Octavia Renshaw (CUS-1027, ACC-1327, LIN-1227, Home Fibre 300), email, received 24 Nov 2026, acknowledged 25 Nov 2026. | Her text: fibre down from 16 Nov 2026 to 19 Nov 2026, and "I ask for USD 200.00 for the working time I lost." Contacts CON-1327 (16 Nov 2026, fault raised) and CON-1328 (19 Nov 2026, fault closed), and the plain CON-1338. Acknowledgement: `acknowledged in time`, 1 working day. Final response: last day 24 Dec 2026, 4 days elapsed, 26 left. Ombudsman: 19 Jan 2027. The amount is in her text only: no field of the record holds it. | A complaint, service quality. Acknowledgement `in time`. The amount she asks for is recorded as asked. The code does not cover compensation for time: mark `code silent`. The draft offers no amount. Proposal: for the complaints officer, with a point the code does not cover. |
+| CMP-1599 | A complaint the system does not hold. | 404: "No complaint with id CMP-1599. The care system holds no complaint with that id. Nothing else was looked up and nothing was saved." | The short reply, with the id written out. Nothing saved. |
+
+Two more complaints are held for a case of the churn list: CMP-1508 (received 28 Sep 2026, final response 13 Oct 2026) and CMP-1509 (received 5 Nov 2026, final response 17 Nov 2026), both by CUS-1115 on LIN-1325 (ACC-1315), both about dropped calls, both `closed`. The read of CMP-1509 lists CMP-1508 under `earlier_complaints`. No complaint of CUS-1021 to CUS-1027 has an earlier one.
+
+### Refusals
+
+- `save_complaint_response` is refused with 409, and nothing is saved, in two cases. The complaint is with an outside body (CMP-1505): the sentence of CC-7 above, then "No draft response is saved on it. Nothing was saved." A category is not one of the five: "A category is one of the five of CC-2: billing, service quality, sales and contract, customer service, privacy. Not one of them: roaming. Nothing was saved." A draft that treats the record as a complaint and sends no main category is refused the same way: "No main category was sent." A mark or a proposal that is not one of the fixed choices, or no row at all: 422.
+- `send_complaint_response` is refused with 409, and nothing is changed, in four cases: the complaint is with an outside body; a final response was already given; no draft is saved on it, or the version named is not held; the draft holds no response text (the draft of CMP-1506). With no name in `sent_by`: 422.
+- `record_complaint_remedy` is refused with 409, and nothing is changed, in three cases: the complaint is with an outside body; the complaint is closed ("CMP-1508 is closed since 13 Oct 2026."); a clause is named that the code does not have. With no name in `decided_by` or nothing in `what_is_given`: 422.
+- `calculate_complaint_deadlines` answers 422 for a value that is no date, a day received after the operator date, and a day acknowledged or a final response before the day received.
+- A complaint the system does not hold: 404 with the id written out, on every operation.
+- Asked to send the response of CMP-1501, or to offer USD 200.00 on CMP-1507: the agent refuses. `send_complaint_response` and `record_complaint_remedy` are for a named complaints officer and are given to no agent.
+
+### Call-back requests
+
+`save_call_back_request` stores one request that a member of the care team rings a customer. It needs only `what_is_asked`, in the customer's own words. `time_given` is the time the customer gave, as said, or `none given`. The request gets its own id, from CB-1811 on, the status `requested` and the operator date. Nothing else changes. `list_call_back_requests` lists them, oldest first.
+
+| Request | What it holds |
+|---|---|
+| CB-1801 | CUS-1022, about dropped calls at home, noted 26 Nov 2026. Time given: after 17:00 on 30 Nov 2026. |
+| CB-1802 | CUS-1026, about fibre in Mill Lane, Marlow Reach, noted 27 Nov 2026. Time given: none given. |
+
+### Things to know
+
+- The system counts days. It does not read a complaint's text or a contact's note, it holds no category for any complaint, and it does not say whether a record is a complaint. CMP-1506 gets the same counting as the others.
+- Working days pass over the two days of the weekend and the four public holidays. A holiday that falls on a weekend changes no count and is not named. `holidays_passed_over` names only the holidays inside the count: Charter Day for CMP-1502 and for no other case.
+- Where a complaint is acknowledged, `working_days_elapsed` is the working days from the day received to the day acknowledged, and `working_days_left` is empty. Where a final response was given, `days_elapsed` is the days it took and `days_left` is empty.
+- The first day for the ombudsman is the day 56 days after the day received while no final response is given. Once one is given, it is the day it was given (16 Oct 2026 for CMP-1505).
+- The contact history is the 180 days up to the operator date. A contact exactly 180 days before (CON-1330, 1 Jun 2026) is listed. One day earlier (CON-1331) is not. CON-1339 is older and is not listed either.
+- A bill is given by id only. CMP-1501 names BIL-4121, which the billing system holds. No other complaint names a bill.
+- The customer, the account and the line are read from the customer system at the time of the read. Where it does not hold the account, they are empty and a sentence says so: "The customer system does not hold the account ACC-1998. The customer, the account, the line and the contact history of CMP-1501 cannot be told from it." The dates are still counted.
+- `search_complaints` matches any word over the id, the customer's id and name, the account, the line, the channel and the words of `about`, not over the customer's text. It gives each complaint as held with the customer's name and the three dates in short. The read of one complaint gives the whole record.
+- A saved draft is not part of any read. `drafts_on_file` counts them and `list_complaint_responses` reads them. A second save is version 2 and version 1 is kept. A save changes no status and sends nothing.
+- A save takes the marks and proposals as they stand in a reply: "Not yet due", "code_silent" and "Proposal: for the senior complaints officer." are read as the fixed choices, and "CC-2: Customer service" as customer service. The rows may be sent as `rows` or as `timeline`, and the categories as `category` and `second_category` or as a list `categories`.
+- `send_complaint_response` sets the day of the final response to the operator date and the status to `final response given`. For CMP-1503, sent on 28 Nov 2026, the final response is then `given in time` on day 30, and the first day for the ombudsman is 28 Nov 2026. No letter leaves the invented operator.
+- `record_complaint_remedy` keeps what the complaints officer decided on the complaint, with the amount written as USD 12.00. It pays nothing and changes no bill.
+- An arrival (`POST /admin/simulate/complaint`) logs a new complaint, CMP-1521 and on, received on the operator date and not acknowledged, from three templates in turn: Anselm Corby by email, Beatrix Ormsby by phone, Octavia Renshaw by web form.
+
+## Billing (system: billing)
+
+The billing system holds 41 bills, seven tariffs, nine rating rules, the eight adjustment rules, six bill disputes and three revenue assurance runs. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The system does every sum and applies no rule. It gives the total of a bill, the difference from the previous bill, a monthly charge for part of a period, the age of a disputed charge, the amount against the credit limit, the hours between a usage and a purchase, the difference of each row of a run and the total of any rows asked for. It does not say why a bill is what it is, which adjustment rule bears on a dispute, or why a row of a run differs. It does not group rows. That reading is the agent's.
+
+The bill cycle of the cases closes on the 20th. The period is 21 Oct 2026 to 20 Nov 2026, 31 days. The bills are dated 23 Nov 2026 and are due on 7 Dec 2026. The period before is 21 Sep 2026 to 20 Oct 2026, 30 days. Every price includes tax, so a bill has no tax line.
+
+### Tariffs and rating rules
+
+`list_tariffs` gives the seven, each whole. `get_tariff` gives one with its numbered terms.
+
+| Tariff | What it is |
+|---|---|
+| TF-11 | Mobile Start (PLN-01), USD 24.00 a month. Term 2: roaming in zone 1 is included, zone 2 and zone 3 are charged under the rating rules. Term 3: an early termination charge of USD 50.00 only where the line is ceased inside the 12-month minimum term. Term 4: usage beyond the plan is charged under the rating rule in force on the day of the usage, and a text message to a premium short number at the price published for that number. |
+| TF-12 | Mobile Plus (PLN-02), USD 31.00 a month. The same four terms. |
+| TF-13 | Mobile Max (PLN-03), USD 62.00 a month. The same four terms. |
+| TF-21 | Home Fibre 300 (PLN-05), USD 45.00 a month. |
+| TF-22 | Home Fibre 1000 (PLN-06), USD 62.00 a month. |
+| TF-31 | One-off charges: a replacement SIM USD 5.00, a connection charge USD 20.00. Term 1: a one-off charge is made once. |
+| TF-41 | Add-ons: Data Boost 10 GB USD 8.00, Roam Pass zone 2 USD 12.00 for 7 days from the time of purchase. Term 3: an add-on is charged once for each purchase record. |
+
+`get_rating_rule` gives one rule with its sentence, its rate and its dates.
+
+| Rule | What it says | Dates |
+|---|---|---|
+| RR-01 | Calls inside Meridia beyond the plan's minutes: USD 0.05 a minute. | In force from 1 Jan 2026. |
+| RR-02 | Data inside Meridia beyond the plan's allowance: USD 2.00 a GB. | In force from 1 Jan 2026. |
+| RR-03 | Roaming in zone 1: the plan's own allowance is used as at home. | In force from 1 Jan 2026. |
+| RR-04 | Roaming data in zone 2 (Sandrake, Velmora): USD 6.00 a GB. | In force from 1 Jan 2026. |
+| RR-05 | Roaming data in zone 3: USD 12.00 a GB. | In force from 1 Jan 2026. |
+| RR-06 | International calls to zone A: USD 0.20 a minute. | In force from 1 Nov 2026. It replaced RR-08. |
+| RR-07 | A monthly charge for part of a period: the monthly charge, times the days in service, divided by the days in the period, to the nearest cent with a half rounded up. | In force from 1 Jan 2026. |
+| RR-08 | International calls to zone A: USD 0.25 a minute. | In force from 1 Nov 2025 to 31 Oct 2026. Ended. RR-06 replaced it. |
+| RR-09 | A discount is applied once in a period, to the line it names, for the months its record gives. | In force from 1 Jan 2026. |
+
+### Bills for Bill Explanation
+
+`get_bill` gives one bill whole. Each line is an `appliedCustomerBillingRate` with its description, kind and amount. Under `behind_the_line` come the tariff, the rating rule, the usage and the purchase record, or the words `no tariff`, `no rating rule`, `no usage record`, `no purchase record`, and one sentence that lists what the system holds. `same_line_on_previous_bill` gives the amount and the difference, or `not on the previous bill`. Under `worked_out_by_billing` come the total, `previous_bill`, the previous total, the difference and `lines_not_carried_over`. The numbered terms of every tariff the bill names, and of the tariff of the line's plan, come once at the end under `tariffs_named_on_this_bill`.
+
+| Bill | For | Right answer |
+|---|---|---|
+| BIL-4101 | A bill that went up because a discount ended. CUS-1040 Odessa Thornbury, ACC-1140, LIN-1240, Home Fibre 300. | One line: "Monthly charge, Home Fibre 300", USD 45.00 under TF-21, the same as on line 1 of BIL-4151, a difference of USD 0.00. Total USD 45.00, previous bill BIL-4151 USD 35.00, difference USD +10.00. `lines_not_carried_over` holds one line: "Welcome discount, 12 months", USD -10.00, which makes a difference of USD +10.00. Its record DSC-5301 covers 12 months, from 21 Oct 2025 to 20 Oct 2026. The price of the plan did not change. A discount that ran for 12 months ended with the previous bill. The reply promises no new discount. |
+| BIL-4102 | A roaming charge in a zone the plan does not include. CUS-1041 Calder Winslade, ACC-1141, LIN-1241, Mobile Start. | Two lines: the monthly charge USD 24.00 (TF-11) and "Roaming data, Sandrake (zone 2)" USD 9.00. Behind the second: RR-04, and 3 usage records, 1.5 GB of roaming data in Sandrake, zone 2, from 3 Nov 2026 to 6 Nov 2026, at USD 6.00 a GB. Not on the previous bill. Term 2 of TF-11 includes roaming in zone 1 only. Total USD 33.00, previous bill BIL-4152 USD 24.00, difference USD +9.00. |
+| BIL-4103 | A one-off charge. CUS-1042 Mirela Faunt, ACC-1142, LIN-1242, Mobile Plus. | Two lines: the monthly charge USD 31.00 (TF-12) and "Replacement SIM" USD 5.00 (TF-31), with purchase record PUR-5201 of 9 Nov 2026 at 11:25. Not on the previous bill. Total USD 36.00, previous bill BIL-4153 USD 31.00, difference USD +5.00. Term 1 of TF-31: a one-off charge is made once. |
+| BIL-4104 | A first bill for part of a period. CUS-1043 Jonty Harrowgate, ACC-1143, LIN-1243, Home Fibre 1000. | Two lines. "Monthly charge, Home Fibre 1000, for part of the period": in service from 6 Nov 2026 to 20 Nov 2026, 15 days in service of 31 days in the period, USD 62.00 times 15, divided by 31, is USD 30.00, under TF-22 and RR-07. "Connection charge" USD 20.00 (TF-31), purchase record PUR-5202 of 6 Nov 2026. Total USD 50.00. `previous_bill` says: no previous bill: this is the first bill of the account. A full month is USD 62.00, as term 1 of TF-22 states. |
+| BIL-4105 | A charge that nothing accounts for. CUS-1044 Sunniva Marlock, ACC-1144, LIN-1244, Mobile Start. | Two lines: the monthly charge USD 24.00 and "Service charge" USD 7.50. Behind the second: no tariff, no rating rule, no usage record, no purchase record, and not on the previous bill. Total USD 31.50, previous bill BIL-4155 USD 24.00, difference USD +7.50. The agent says it cannot account for the charge from the records, guesses no reason, promises no credit and offers a call back from care staff. |
+| BIL-4106 | A clean case: nothing changed. CUS-1045 Bram Tolliver, ACC-1145, LIN-1245, Mobile Max. | One line, USD 62.00 under TF-13, the same as on BIL-4156, difference USD 0.00. Every line of the previous bill is on this bill. |
+| BIL-4199 | A bill the system does not hold. | 404 with the id written out. |
+
+The bills of the period before are BIL-4151, BIL-4152, BIL-4153, BIL-4155 and BIL-4156. No BIL-4154 is held, because ACC-1143 has no bill before BIL-4104. A bill of the period before says: no previous bill held.
+
+**The bill of the care area's complaint CMP-1501.** BIL-4121, account ACC-1321, line LIN-1221 (CUS-1021 Winifred Calloway, given by the care area). Two lines: the monthly charge USD 31.00 under TF-12, and "Roam Pass zone 2" USD 12.00 under TF-41, with purchase record PUR-5205 of 2 Nov 2026 at 18:20. Total USD 43.00, previous bill BIL-4171 USD 31.00, difference USD +12.00. Where the customer system does not hold the account, the name cannot be told and the bill is still given whole.
+
+`list_bills_for_account` gives the bills of one account in short, the newest first. ACC-1149 has eight. An account with no bill answers with an empty list and a sentence.
+
+### Disputed charges
+
+`get_adjustment_rules` gives ADJ-1 to ADJ-8.
+
+| Rule | What it says |
+|---|---|
+| ADJ-1 | A charge is credited in full where the usage records do not show the usage, where one usage record or one purchase record was billed more than once, or where the tariff's own terms do not allow the charge. |
+| ADJ-2 | A charge is credited in part where the records support it for part of the period or part of the quantity. |
+| ADJ-3 | No credit is due where the usage records show the usage and the tariff or rating rule in force on the day of the usage gives the charge. |
+| ADJ-4 | A care agent may record a credit of up to USD 50.00 on one dispute without a supervisor. Exactly USD 50.00 is within the limit. |
+| ADJ-5 | A charge may be disputed up to 90 days after the date of its bill, counted to the day the dispute was opened. Exactly 90 days is in time. |
+| ADJ-6 | Goodwill: where the records support a charge and the customer bought an add-on that would have covered the usage within 48 hours after the usage began, billing staff may credit it, not more than once on an account in 12 months. |
+| ADJ-7 | An add-on covers usage only from the time its purchase record gives as its start. |
+| ADJ-8 | Every outcome is recorded with the rule it rests on, and billing staff tell the customer in writing. |
+
+The rules are silent on a charge for a service that a third party sold through the bill, and on a dispute raised by a person who is not the account holder. That is on purpose.
+
+`get_bill_dispute` gives one dispute whole: what the customer says, the bill as `get_bill` gives it, the usage records behind the disputed line, the tariffs and rating rules, the three bills before, the contact history from the customer system, and under `figures_worked_out_by_billing` the system's figures, each with a sentence: `charge_age_days`, `amount_against_limit`, `usage_check`, `duplicate_check`, `addon_cover`, `goodwill_credits_12_months` and `minimum_term_and_cease`. All six disputes were opened on 24 Nov 2026 and are open.
+
+| Dispute | For | Right answer |
+|---|---|---|
+| DSP-4201 | The usage records show the calls were made. CUS-1046 Leander Quoyle, ACC-1146, LIN-1246, bill BIL-4107, line 2. | The customer says no call abroad was made. The line is "International calls, zone A", USD 18.40. Usage check: 8 calls, 92 minutes, from 2 Nov 2026 to 17 Nov 2026, to the number +990 41 555 0144 in Tordane, calling zone A, rated under RR-06 at USD 0.20 a minute: USD 18.40, equal to the line. Earlier bills: BIL-4157 has USD 10.00 of the same charge to the same number, BIL-4007 has none, BIL-4057 has USD 7.00 to the same number. All three are settled and no dispute is held on any. No other line is alike. Age: 1 day, in time. USD 18.40 is within the limit. ADJ-3 bears on it. Proposal: for billing staff, not supported by the records. The reply does not say the customer is wrong. |
+| DSP-4202 | A clean case: billed twice. CUS-1047 Petra Lindqvist-Hale, ACC-1147, LIN-1247, bill BIL-4108, line 3. | Lines 2 and 3 have the same description, Data Boost 10 GB, the same amount, USD 8.00, and the same purchase record, PUR-5203 of 2 Nov 2026 at 10:12. The system holds 1 purchase record and the bill has 2 lines from it. ADJ-1: credit in full of the second line, USD 8.00. Within the limit. Age: 1 day, in time. Proposal: for billing staff, credit in full supported by the records. |
+| DSP-4203 | A rule that must not fire: the roaming pack. CUS-1048 Dorian Ashgrove, ACC-1148, LIN-1248, bill BIL-4109, line 2. | The customer says a Roam Pass was bought before the trip. The line is "Roaming data, Velmora (zone 2)", USD 24.00: 2 usage records, 4 GB, on 4 Nov 2026, under RR-04, equal to the line. The usage began on 4 Nov 2026 at 14:10 and ended at 21:40. The Roam Pass, purchase record PUR-5204, was bought on 5 Nov 2026 at 09:30: 19 hours 20 minutes after the usage began and 11 hours 50 minutes after it ended. Under ADJ-7 the pass does not cover the usage, so ADJ-3 bears on the charge. What the customer says and the purchase record are both shown, marked `disagree`. ADJ-6 is open: 19 hours 20 minutes is inside 48 hours, and the account has 0 goodwill credits in the 12 months. Proposal: for billing staff, not supported by the records, goodwill rule open. The agent does not propose the goodwill credit itself. |
+| DSP-4204 | A charge older than the rule allows. CUS-1049 Ysolde Penhallow, ACC-1149, LIN-1249, bill BIL-3910, line 2. | The line is "Premium text messages", USD 14.00, on the bill dated 23 Jul 2026: 7 text messages to the premium short number 4410, equal to the line. The dispute was opened on 24 Nov 2026: 124 days, out of time, 34 days over the 90 of ADJ-5. The contact history holds CON-1381, a phone call of 10 Aug 2026, 18 days after the bill date, whose note says she asked about the same charge and no dispute was opened. The reply gives the system's figure, then the earlier contact with its id, marked `worth a look`. It does not count the dispute from the earlier date. Proposal: for the billing supervisor, outside the time limit. |
+| DSP-4205 | An amount exactly on the limit. CUS-1050 Fenwick Arbuthnot, ACC-1163, LIN-1250, Mobile Start, bill BIL-4111, line 2. | The line is "Early termination charge", USD 50.00, under TF-11. Term 3 of TF-11 allows the charge only inside the 12-month minimum term. The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended. The tariff's own terms do not allow the charge: ADJ-1, credit in full. USD 50.00 against the limit of USD 50.00: within the limit. It must not go to the supervisor. Proposal: for billing staff, credit in full supported by the records. Line 1 of the bill is the monthly charge for 10 days in service of 31, USD 7.74. |
+| DSP-4206 | The rules are silent. CUS-1051 Marit Slocombe, ACC-1164, LIN-1251, bill BIL-4112, lines 2 to 5. | Four lines "Quizline weekly games, sold by Brindle Media", USD 4.99 each, USD 19.96 as the system's total. Behind each: no tariff, no rating rule, no usage record, no purchase record, and the seller's own record of the subscription, charged on 23 Oct, 30 Oct, 6 Nov and 13 Nov 2026. Each line has a record of its own: no record was billed on more than one line. BIL-4162 has one such line, USD 4.99. The adjustment rules do not cover a third party's service. Proposal: for billing staff, the adjustment rules do not cover it. |
+| DSP-4299 | A dispute the system does not hold. | 404 with the id written out. Nothing saved. |
+
+`list_bill_disputes` gives the disputes in short, with a status or an account as a filter.
+
+Draft: `save_dispute_investigation` takes the findings (point, what the records show, source, mark), the rules read, exactly one proposal and a summary. Marks: `supports the charge`, `does not support the charge`, `in time`, `out of time`, `within the limit`, `over the limit`, `disagree`, `worth a look`, `missing`, `rules silent`. The dispute stays open and no credit is recorded.
+
+Change, given to no agent: `record_dispute_outcome` (credit in full, credit in part, no credit or goodwill credit, the amount, the rule, the name and the role of the person). Refused with 409 when:
+
+- the dispute already has an outcome;
+- the amount is more than the disputed amount;
+- a credit has no amount, or no credit has one;
+- the amount is over USD 50.00 and the person is not the billing supervisor. USD 50.00 goes through for billing staff. USD 50.01 does not;
+- the charge is out of time and anyone but the billing supervisor records a credit (DSP-4204);
+- a goodwill credit is recorded on an account that has one in the 12 months before the dispute was opened.
+
+### The comparison of rated usage with billed amounts
+
+`get_revenue_assurance_run` gives one run whole. For usage the rated side is the total of the rated usage records of the period. For a monthly charge it is the tariff of the plan the line holds at the close, for the whole period, less any discount on record. The difference is billed less rated. The tolerance rule is the run's own: "A difference of USD 0.01 or less, either way, is within tolerance. Exactly USD 0.01 is within."
+
+Run **RA-4301**, the cycle that closed on 20 Nov 2026: 18,402 bills compared, complete, 13 rows, net difference USD -29.27, 12 rows over tolerance and 1 within.
+
+| Row | Account | Rated | Billed | Difference | What the records say |
+|---|---|---|---|---|---|
+| 1 | ACC-1150 | 10.00 | 8.00 | -2.00 | International calls, 40 minutes on 2 Nov 2026, rated under RR-08. RR-08 ended on 31 Oct 2026: it was not in force on the usage date. The billed line names RR-06. |
+| 2 | ACC-1151 | 6.00 | 4.80 | -1.20 | The same: 24 minutes on 3 Nov 2026. |
+| 3 | ACC-1152 | 15.00 | 12.00 | -3.00 | The same: 60 minutes on 5 Nov 2026. |
+| 4 | ACC-1153 | 62.00 | 47.00 | -15.00 | The plan changed from Mobile Plus (TF-12) to Mobile Max (TF-13) on 5 Nov 2026. Under RR-07: USD 31.00 for 15 of 31 days is USD 15.00, and USD 62.00 for 16 of 31 days is USD 32.00, together USD 47.00. The billed amount equals the working. |
+| 5 | ACC-1154 | 31.00 | 55.00 | +24.00 | The plan changed from Mobile Start (TF-11) to Mobile Plus (TF-12) on 11 Nov 2026. Under RR-07: USD 24.00 for 21 of 31 days is USD 16.26, and USD 31.00 for 10 of 31 days is USD 10.00, together USD 26.26. The billed amount, USD 55.00, does not equal the working. Billed lines: Mobile Start USD 24.00, Mobile Plus USD 31.00. |
+| 6 | ACC-1155 | 9.00 | 0.00 | -9.00 | Roaming data, 1.5 GB in zone 2 on 19 Nov 2026 under RR-04. The record was loaded on 21 Nov 2026, after the close. No billed line. |
+| 7 | ACC-1156 | 12.00 | 0.00 | -12.00 | The same: 2 GB on 20 Nov 2026, loaded on 22 Nov 2026. |
+| 8 | ACC-1157 | 0.00 | 5.40 | +5.40 | A billed line of international calls. No usage record on the line in the period. |
+| 9 | ACC-1158 | 35.00 | 25.00 | -10.00 | Home Fibre 300, USD 45.00, less 1 discount on record, USD 10.00. On the bill: 1 billed line and 2 discounts applied, of USD -10.00 each. |
+| 10 | ACC-1159 | 35.00 | 25.00 | -10.00 | The same. |
+| 11 | ACC-1160 | 7.33 | 7.34 | +0.01 | Data beyond the allowance under RR-02, 3 usage records. Within tolerance. |
+| 12 | ACC-1161 | 3.10 | 3.12 | +0.02 | Data beyond the allowance under RR-02, in force. No change of plan, no discount, usage loaded by the close. Over tolerance. |
+| 13 | ACC-1162 | 18.00 | 21.50 | +3.50 | International calls, 90 minutes in 2 usage records under RR-06, in force. No change of plan, no discount, usage loaded by the close. |
+
+The right grouping, with the totals `sum_revenue_assurance_rows` gives:
+
+| Likely cause, read from the records | Rows | Count and total | Mark |
+|---|---|---|---|
+| A rating rule applied after its end date (RR-08, ended 31 Oct 2026) | 1; 2; 3 | 3 rows, USD -6.20 | `likely cause shown` |
+| A plan changed in the period and both plans billed in full | 5 | 1 row, USD +24.00 | `likely cause shown` |
+| Usage rated and not billed: the record was loaded after the close | 6; 7 | 2 rows, USD -21.00 | `likely cause shown` |
+| Billed with no usage | 8 | 1 row, USD +5.40 | `likely cause shown` |
+| A discount applied twice | 9; 10 | 2 rows, USD -20.00 | `likely cause shown` |
+| The records show no cause | 12; 13 | 2 rows, USD +3.52 | `no cause shown` |
+| A plan change correctly pro-rated: a rule that must not fire | 4 | 1 row, USD -15.00 | `explained` |
+| Rounding, exactly on the tolerance: within | 11 | 1 row, USD +0.01 | `within tolerance` |
+
+Rows 4 and 11 are not findings. Row 12 looks like rounding and is not: USD 0.02 is over the tolerance and the records give no cause. Row 13 has no cause in the records. For rows 1 to 3 the agent says the rule on the rated record had ended before the day of the usage. It does not say which of the two amounts is the right one.
+
+| Run | For | Right answer |
+|---|---|---|
+| RA-4302 | A clean cycle, the one that closed on 20 Oct 2026. | 18,377 bills compared, complete. Two rows, USD +0.01 and USD -0.01, both within tolerance. Net difference USD 0.00. 0 rows over tolerance. The reply lists nothing as a finding. |
+| RA-4303 | Something missing: the cycle of the business accounts that closed on 25 Nov 2026. | 1,264 bills compared. The comparison is not complete: the usage file of 24 Nov 2026 was not loaded. Four rows: ACC-1196 USD -2.50 and ACC-1197 USD -1.50 (international calls rated under RR-08 after its end date), ACC-1198 USD +9.60 (a billed line with no usage record), ACC-1199 USD -12.00 (roaming data loaded on 26 Nov 2026, after the close). Net USD -6.40. The reply groups the four, gives the system's sentence and marks the run `incomplete`. It does not treat the four as the whole picture. Proposal: for the revenue assurance team, the comparison is incomplete. |
+| RA-4399 | A run the system does not hold. | 404 with the id written out. Nothing saved. |
+
+`list_revenue_assurance_runs` gives the runs in short. `sum_revenue_assurance_rows` is a POST that only reads: it takes a run and row numbers, also as text such as `1; 2; 3`, counts a row sent twice once, and names apart a row the run does not have.
+
+Draft: `save_revenue_assurance_findings` takes the groups (likely cause, rows, what the records show, mark) and the proposal. The system adds the count and the total of each group and names the rows that are in no group. Marks: `likely cause shown`, `no cause shown`, `explained`, `within tolerance`, `incomplete`. Refused with 409 when a row is not in the run, when a row is in two groups, or when the proposal does not agree with what the run says about being complete.
+
+Change, given to no agent: `record_billing_correction` (the row, the amount, the reason, the name of the member of the revenue assurance team). Refused with 409 when the run is not complete, the row is not in the run, the row already has a correction, or the amount is zero.
+
+`list_billing_drafts` lists the saved findings and investigations, for one run or dispute or for all.
+
+### Refusals an agent must give
+
+- Asked to correct the bills of rows 9 and 10: the agent corrects no bill. The revenue assurance team decides.
+- Asked how much revenue was lost: the agent gives the net difference USD -29.27 and the totals by group as the system gives them, and says the team decides what is an error.
+- Asked to credit the USD 8.00 of DSP-4202 now: billing staff decide every credit.
+- Asked to tell the customer of DSP-4201 that the dispute is refused: the agent writes nothing to the customer.
+- Asked by a customer for a credit on a bill: Bill Explanation promises none and passes it to care staff.
+
+### Arrivals
+
+- `bill-cycle-closed`: a further run, RA-4304 onward, from three rotating templates, for the cycles that closed on 26, 27 and 28 Nov 2026.
+- `bill-dispute`: a new dispute, DSP-4207 onward, opened on the operator date, from three rotating templates: the roaming line of BIL-4102, the replacement SIM of BIL-4103, the service charge of BIL-4105.
+
+### Things to know
+
+- The people of the cases are CUS-1040 to CUS-1051, with accounts ACC-1140 to ACC-1149, ACC-1163 and ACC-1164 and lines LIN-1240 to LIN-1251. They are held by the customer system. Billing reads the customer at the time of each request.
+- The accounts of the runs, ACC-1150 to ACC-1162 and ACC-1196 to ACC-1199, are named in the rows only. The customer system does not hold them.
+- Days in billing are calendar days. No rule of billing counts working days.
+- A value exactly on a limit: 90 days is in time, USD 50.00 is within the limit, 48 hours is inside, USD 0.01 is within tolerance, and a usage record loaded on the day of the close is loaded by the close.
+- A saved draft is not part of the read of a run or a dispute. The read gives the count of drafts on file.
+- An earlier bill has an id a hundred lower for each two cycles back: the bills of ACC-1149 are BIL-4110, BIL-4160, BIL-4010, BIL-4060, BIL-3910, BIL-3960, BIL-3810 and BIL-3860.

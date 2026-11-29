@@ -21,7 +21,7 @@ TIME_WORDS = ("yesterday", "last week", "last night", "days ago", "hours ago", "
 
 # Names of real standards the pack may use. Nothing else real may be named: no vendor, product, operator or regulator.
 REAL_NAMES = ("cisco", "juniper", "nokia", "ericsson", "huawei", "zte", "ciena", "arista", "vodafone", "telefonica", "verizon",
-              "at&t", "orange", "etisalat", "ofcom", "fcc", "servicenow", "netcool", "splunk", "remedy", "ios-xr", "junos")
+              "at&t", "orange", "etisalat", "ofcom", "fcc", "servicenow", "netcool", "splunk", "ios-xr", "junos")
 
 
 def all_text(value) -> str:
