@@ -33,4 +33,9 @@ Service and Policy Q&A is answered in chat and has no desk.
 
 ## Grants and procurement desk (group 3)
 
-Written with group 3.
+| Kind | Agent | Who decides | Decisions |
+|---|---|---|---|
+| Grant application | Grant Application Screening | The grants panel secretary; the grants manager where the criteria are silent | Put to the panel (recorded: the panel decides the grant); back to the applicant; refer to the grants manager; send back |
+| Tender evaluation | Tender Evaluation Support | The evaluation committee chair; the procurement manager where the rules are silent | Accept for moderation (recorded: the committee moderates and recommends); back to the evaluators; refer to the procurement manager; send back |
+| Supplier check | Supplier Due Diligence | The procurement officer; the procurement manager for a debarment entry or where the rules are silent | Accept the check (recorded: the officer goes on to the award stage); a finding to weigh; refer to the procurement manager; send back |
+| Information request | Information Request Review | The information officer; the information governance manager where the exemptions are silent | Accept the proposal (recorded: the officer releases, refuses or answers not held); settle a record first; refer to the information governance manager; send back |

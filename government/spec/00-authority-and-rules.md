@@ -56,7 +56,9 @@ The registry is fixed in `demo-municipality/municipality_demo/seed_registry.py`,
 | Grant round, grant application, fund criterion | GRD-81 to GRD-89; GAP-8101 to GAP-8199; GC-1 to GC-9 | grants |
 | Grant report owed | GRP-8201 to GRP-8299 | grants |
 | Tender, lot, bid | TND-9101 to TND-9199; LOT-<tender>-<n>; BID-9201 to BID-9299 | procurement |
+| Tender evaluation rule, due diligence rule | TE-1 to TE-8; SD-1 to SD-7 | procurement (group 3) |
 | Debarment entry, contract | DEB-91 to DEB-99; CON-9301 to CON-9399 | procurement |
+| Information request rule | IR-1 to IR-4 | cases (group 3) |
 
 The id ending in 99 of each record kind is the id that is not held (LAP-5199, BPA-5399, INR-5499, LIC-5299, REQ-6199, HAA-7199, GAP-8199, TND-9199, BUS-2199, FOI-6399). Record set names start with the system's two letters: `rg_`, `lc_`, `cs_`, `bn_`, `gr_`, `pr_`. A system reads another system's records with `.get(..., {})`, so each works while another is a stub.
 
@@ -65,8 +67,8 @@ The id ending in 99 of each record kind is the id that is not held (LAP-5199, BP
 Every group reads these. Group 1 builds them; the area files may add plain records in the free ids, never change these.
 
 - **Premises.** Each has an address, a district, a zone (commercial, mixed use, residential, industrial) and a heritage flag. PRM-1104 (14 Quay Street, Old Harbour, mixed use, heritage area); PRM-1107 (3 Rope Walk, Kiln Quarter, commercial); PRM-1111 (22 Saltmarsh Lane, Saltmarsh, residential); PRM-1115 (Unit 6, Northgate Trading Estate, industrial); PRM-1118 (41 Ferry Row, Ferry Row, mixed use). The area files add more.
-- **Businesses.** Each has a trading name, an owner (a resident; for a charity, the chair of trustees is the owner of record), its beneficial owners (residents, each with a share as a percentage), its premises, and a registration date. BUS-2101 Harbourlight Kitchen (a restaurant, PRM-1104); BUS-2104 Kiln Quarter Print Works (PRM-1107); BUS-2108 Northgate Civil Works (a contractor, PRM-1115); BUS-2111 Saltmarsh Community Trust (a registered charity); BUS-2115 Ferry Row Greens (a grocer, PRM-1118). The area files add more.
-- **Residents.** Each has a name, an address, a date of birth and, where it applies, a vulnerability flag with its reason (for example "lives alone, aged over 80" or "a registered disability"). The flag is a record of the registry, never a judgement of an agent.
+- **Businesses.** Each has a trading name, an owner (a resident; for a charity, the chair of trustees is the owner of record), its beneficial owners (residents, each with a share as a percentage), its premises, a registration date and a legal form (group 3). BUS-2101 Harbourlight Kitchen (a restaurant, PRM-1104); BUS-2104 Kiln Quarter Print Works (PRM-1107); BUS-2108 Northgate Civil Works (a contractor, PRM-1115); BUS-2111 Saltmarsh Community Trust (a registered charity); BUS-2115 Ferry Row Greens (a grocer, PRM-1118). The area files add more.
+- **Residents.** Each has a name, an address, a date of birth, a personal identifier (the scheme MPR and an id, group 3) and, where it applies, a vulnerability flag with its reason (for example "lives alone, aged over 80" or "a registered disability"). The flag is a record of the registry, never a judgement of an agent.
 - **Staff.** Each has a name, a role and a team. Group 3 adds interest declarations: a staff member names a business or a person and the interest held.
 - **Money owed.** Each entry names a business or a resident, the kind (fine or unpaid fee), the amount, the date due and whether it is paid.
 
