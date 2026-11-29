@@ -26,14 +26,17 @@ def standing(resource: dict) -> dict:
 
 def test_the_network_is_the_size_the_design_gives(client):
     sites = get(client, "/sites")
-    assert sites["count"] == 12
+    assert sites["count"] == 14   # twelve of the first group, and the two the orders area adds: SIT-152 and SIT-153
     assert sorted({s["region"] for s in sites["items"]}) == ["Marlow Reach", "Port Ilvane", "Tallowby"]
     kinds = [s["kind"] for s in sites["items"]]
-    assert kinds.count("core site") == 2 and kinds.count("aggregation site") == 4
-    assert sum(1 for k in kinds if k.startswith("access site")) == 6
+    assert kinds.count("core site") == 2 and kinds.count("aggregation site") == 5
+    assert sum(1 for k in kinds if k.startswith("access site")) == 7
     everything = get(client, "/resources")
-    assert everything["count"] == 34 and sum(1 for r in everything["items"] if r["is_link"]) == 17
-    assert get(client, "/services")["count"] == 18
+    assert everything["count"] == 48 and sum(1 for r in everything["items"] if r["is_link"]) == 25
+    assert get(client, "/services")["count"] == 26
+    old = [r for r in everything["items"] if r["id"] < "RES-2500"]
+    assert len(old) == 34 and sum(1 for r in old if r["is_link"]) == 17   # the network of the first group, as it was
+    assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 18
 
 
 def test_the_four_pieces_of_equipment_other_areas_name_are_where_the_design_puts_them(client):
@@ -167,11 +170,12 @@ def test_list_services_on_a_link_gives_whole_services_with_their_standing(client
 def test_a_search_matches_any_word_and_lists_everything_when_empty(client):
     assert [r["id"] for r in get(client, "/resources", text="RES-2021 nonsenseword")["items"]] == ["RES-2021"]
     both = [r["id"] for r in get(client, "/resources", text="RU-7 FT-3")["items"]]
-    assert both == ["RES-2013", "RES-2014", "RES-2042", "RES-2044", "RES-2062", "RES-2063"]
-    assert get(client, "/resources")["count"] == 34
+    assert both == ["RES-2013", "RES-2014", "RES-2042", "RES-2044", "RES-2062", "RES-2063",
+                    "RES-2511", "RES-2512", "RES-2530", "RES-2531", "RES-2532"]
+    assert get(client, "/resources")["count"] == 48
     assert [s["id"] for s in get(client, "/services", text="CUS-1135")["items"]] == ["SVC-3015"]
     assert {s["id"] for s in get(client, "/services", text="RES-2114")["items"]} == {"SVC-3001", "SVC-3002", "SVC-3003", "SVC-3004"}
-    assert [s["id"] for s in get(client, "/sites", region="tallowby")["items"]] == ["SIT-105", "SIT-109", "SIT-110"]
+    assert [s["id"] for s in get(client, "/sites", region="tallowby")["items"]] == ["SIT-105", "SIT-109", "SIT-110", "SIT-153"]
 
 
 def test_a_search_that_finds_nothing_is_an_answer(client):
@@ -192,19 +196,28 @@ def test_an_id_in_small_letters_is_read_as_the_same_id(client):
     assert get(client, "/resources/res-2114")["id"] == "RES-2114" and get(client, "/services/svc-3001")["id"] == "SVC-3001"
 
 
-# ------------------------------------------------------------------ the inventory only reads
+# ------------------------------------------------------------------ eleven reads, one draft, one held change
 
-def test_the_inventory_has_eight_operations_and_every_one_reads(client):
+def test_the_inventory_has_thirteen_operations_eleven_read_one_saves_a_draft_and_one_is_a_held_change(client):
     doc = client.get("/inventory/openapi.json").json()
-    ops = {op["operationId"]: method for item in doc["paths"].values() for method, op in item.items()}
-    assert sorted(ops) == ["get_resource", "get_service", "get_site", "list_resources_at_site", "list_services_on_resource",
-                           "list_sites", "search_resources", "search_services"]
-    assert set(ops.values()) == {"get"}
+    ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
+    first_group = ["get_resource", "get_service", "get_site", "list_resources_at_site", "list_services_on_resource",
+                   "list_sites", "search_resources", "search_services"]
+    orders_area = ["correct_inventory_record", "get_inventory_reconciliation", "list_inventory_drafts", "list_ports_on_resource",
+                   "save_reconciliation_findings"]
+    assert sorted(ops) == sorted(first_group + orders_area)
+    assert all(ops[name][0] == "get" for name in first_group)   # the eight operations of the first group still only read
+    posts = {name: summary for name, (method, summary) in ops.items() if method == "post"}
+    assert sorted(posts) == ["correct_inventory_record", "save_reconciliation_findings"]
+    assert posts["save_reconciliation_findings"].endswith("(draft)") and posts["correct_inventory_record"].endswith("(change)")
 
 
 def test_reading_changes_nothing(client, store):
-    for path in ("/sites", "/resources/RES-2114", "/services/SVC-3001", "/resources", "/sites/SIT-111/resources"):
+    for path in ("/sites", "/resources/RES-2114", "/services/SVC-3001", "/resources", "/sites/SIT-111/resources",
+                 "/resources/RES-2511/ports", "/reconciliation/findings", "/services/SVC-3511"):
         get(client, path)
+    for region in ("Marlow Reach", "Tallowby", "Port Ilvane"):
+        get(client, "/reconciliation", region=region)
     assert store.data == build_all(TODAY_D)
     assert client.get("/admin/state", headers=H).json()["changed_by"] == {}
 
@@ -213,5 +226,7 @@ def test_the_scenarios_page_holds_every_figure_the_other_systems_cases_rest_on()
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Inventory (system: inventory)")
     for needle in ("RES-2001", "RES-2002", "RES-2021", "RES-2061", "RES-2114", "RES-2044", "RES-2063", "RES-2117", "SVC-3001",
-                   "SVC-3002", "SVC-3007", "SVC-3015", "SIT-111", "SIT-112", "212", "140", "96", "1,840", "RES-2999"):
+                   "SVC-3002", "SVC-3007", "SVC-3015", "SIT-111", "SIT-112", "212", "140", "96", "1,840", "RES-2999",
+                   "SIT-152", "SIT-153", "RES-2511", "RES-2512", "RES-2520", "RES-2530", "RES-2531", "RES-2532", "RES-2540", "RES-2547",
+                   "SVC-3511", "SVC-3514", "SVC-3518", "SVC-3530", "SVC-3533", "SVC-3534"):
         assert needle in text, needle

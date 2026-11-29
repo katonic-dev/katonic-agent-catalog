@@ -27,7 +27,11 @@ CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-
          + [f"BIL-410{n}" for n in range(1, 7)] + ["BIL-4199"]
          + [f"DSP-420{n}" for n in range(1, 7)] + ["DSP-4299", "RA-4301"]
          + [f"PLN-0{n}" for n in range(1, 9)] + [f"OFR-{n}" for n in range(1, 7)]
-         + [f"CC-{n}" for n in range(1, 10)] + [f"CH-{n}" for n in range(1, 7)] + [f"ADJ-{n}" for n in range(1, 9)])
+         + [f"CC-{n}" for n in range(1, 10)] + [f"CH-{n}" for n in range(1, 7)] + [f"ADJ-{n}" for n in range(1, 9)]
+         # the fifth area file: orders and activation
+         + [f"ORD-440{n}" for n in range(1, 9)] + ["ORD-4499"]
+         + [f"PRT-450{n}" for n in range(1, 9)] + ["PRT-4599"]
+         + [f"REC-50{n}" for n in range(1, 9)] + ["SIT-152", "RES-2511", "RES-2520", "SVC-3511", "PORT-2511-07"])
 
 
 def joiner():

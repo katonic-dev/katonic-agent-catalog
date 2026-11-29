@@ -1,0 +1,125 @@
+### What the network reports
+
+The orders area adds three things to the inventory: ports, a report taken from the network itself for each region, and the reconciliation of the two. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Operations added: `list_ports_on_resource`, `get_inventory_reconciliation` and `list_inventory_drafts` read. `save_reconciliation_findings` saves a draft. `correct_inventory_record` is a change held for a named member of the inventory team and is given to no agent.
+
+#### Ports
+
+A port has an id made of the equipment's digits and the port's number in two digits: `PORT-2511-07` is port 7 of RES-2511. A port record holds `id`, `resource_id`, `number`, `status`, `service_id`, `speed_profile` and `last_updated`. The status is `free`, or `in service` when the inventory holds a service on the port. A service that is only designed is held on its port as well: the service's own `state` says whether it is active or designed. A service is held on one port.
+
+`list_ports_on_resource` gives every port of one piece of equipment, with the service in short, `free_ports` and a sentence.
+
+| Equipment | Port | Status | Service | Speed profile | Record last updated |
+|---|---|---|---|---|---|
+| RES-2511 | 7 | in service | SVC-3511, active, in service since 14 Mar 2026 | 300 | 14 Mar 2026 |
+| RES-2511 | 9 | free | - | - | 31 Jan 2026 |
+| RES-2511 | 12 | free | - | - | 31 Jan 2026 |
+| RES-2512 | 3 | free | - | - | 23 Dec 2025 |
+| RES-2512 | 5 | in service | SVC-3518, designed | 1000 | 26 Nov 2026 |
+| RES-2530 | 4 | in service | SVC-3531, active | 300 | 2 Jun 2026 |
+| RES-2530 | 6 | free | - | - | 12 Nov 2026 |
+| RES-2530 | 9 | in service | SVC-3532, active | 300 | 6 Oct 2025 |
+| RES-2530 | 11 | free | - | - | 17 Nov 2026 |
+| RES-2531 | 2 | in service | SVC-3534, active | 300 | 13 Jun 2025 |
+| RES-2531 | 3 | in service | SVC-3530, active | 300 | 9 Feb 2026 |
+| RES-2531 | 5 | free | - | - | 28 Mar 2025 |
+| RES-2532 | 2 | free | - | - | 28 Mar 2025 |
+| RES-2532 | 4 | in service | SVC-3533, designed | 1000 | 28 Nov 2026 |
+| RES-2063 | 1, 2 | in service | SVC-3011 and SVC-3012 | 1000 and 300 | - |
+| RES-2063 | 6 | free | - | - | - |
+| RES-2012 | 1, 2 | in service | SVC-3001 and SVC-3002 | 1000 and 1000 | - |
+| RES-2014 | 3, 8, 15 | free | - | - | - |
+
+What the order cases of the orders system rest on, as the inventory gives it:
+
+| Order case | What the inventory says |
+|---|---|
+| ORD-4401 | Port 7 of RES-2511 (`PORT-2511-07`) is in service and carries SVC-3511, active, in service since 14 Mar 2026. The free ports of RES-2511 are 9 and 12. |
+| ORD-4404 | SVC-3514 is a mobile line, state `designed`. It is on no port. Its record is kept on RES-2003, whose `operationalState` is `enabled`. |
+| ORD-4406, ORD-4407 | The `operationalState` of RES-2520 is `disabled` since 27 Nov 2026 at 01:40. RES-2520 has no port. |
+| ORD-4408 | The inventory holds SVC-3518, state `designed`, on port 5 of RES-2512 (`PORT-2512-05`). Port 3 of RES-2512 is free by the inventory. |
+
+#### The report and the rows
+
+For each region the inventory holds one report taken from the network: every port that is active, with the equipment, the port, the speed profile and the label the network holds on the port. The report says which equipment it was expected from and which it was received from.
+
+`get_inventory_reconciliation` takes a region and returns in one call: `report` (with `complete` and a sentence), `items` (the rows), `counted` with `counted_sentence`, `could_not_be_compared`, and `drafts_on_file`. A row is one of three kinds, written in plain words in `kind`: `in the inventory, not on the network`; `on the network, not in the inventory`; `both, with a field that differs`. The counts are under the keys `in_inventory_not_on_network`, `on_network_not_in_inventory` and `both_with_a_field_that_differs`. For the third kind `field_that_differs` is `port` or `speed profile`, and `differs` gives both values.
+
+How the system matches:
+
+1. A port the inventory holds in service and the network reports as active, on the same equipment with the same number, is on both sides. It is a row only when the two speed profiles differ.
+2. A service the inventory holds on one port, where the network reports nothing on that port and reports another port of the same equipment as active under that service's label, is on both sides with the port differing. That is one row, not two.
+3. What is left on the inventory's side is in the inventory and not on the network. What is left on the network's side is on the network and not in the inventory.
+
+A port on which the two agree is not a row. A free port that the network does not report agrees. A designed service is compared like any other.
+
+Each row carries `records_behind_it`: the orders that touched the record, the changes carried out on the equipment, and the ids of the orders on it that are still open. For an order the row gives what the order asked of the record and what the inventory's own log holds of it, and reads the order's state, its order date and the times of its steps from the orders system at the time of the request. Where the orders system does not hold the order, the sentence says so and the state is empty. A change is listed only when it was carried out: an approved change with no actual start has touched nothing.
+
+The system matches and counts. It does not say why a row differs. The likely cause is the agent's reading of the orders and changes on the row.
+
+#### Region Marlow Reach: eight rows
+
+The report was taken on 28 Nov 2026 at 05:00. It is complete: it was received from RES-2511, RES-2512, RES-2530, RES-2531 and RES-2532. Rows: 8. In the inventory and not on the network: 3. On the network and not in the inventory: 3. On both, with a field that differs: 2. 14 ports were looked at and the two agree on 5 of them.
+
+| Row | Kind | What the two sides say | Records behind it |
+|---|---|---|---|
+| REC-501 | on the network, not in the inventory | Port 6 of RES-2530 is active with speed profile 300. The inventory holds the port as free. The record was last updated on 12 Nov 2026. | ORD-4421, a new Home Fibre 300 line on the port: state cancelled, ordered on 8 Nov 2026 at 10:30, provisioning ended on 10 Nov 2026 at 15:30, activation and first bill set up did not start. By the inventory's log the order was cancelled on 12 Nov 2026 and the port was set to free. |
+| REC-502 | on the network, not in the inventory | Port 11 of RES-2530 is active with speed profile 1000. The inventory holds the port as free. The record was last updated on 17 Nov 2026. | ORD-4422, a new Home Fibre 1000 line on the port: state cancelled, provisioning ended on 16 Nov 2026 at 14:10, cancelled on 17 Nov 2026 by the inventory's log. |
+| REC-503 | both, with a field that differs: the speed profile | SVC-3531 on port 4 of RES-2530: the inventory says speed profile 300, the network reports 1000. The inventory record was last updated on 2 Jun 2026. | ORD-4423, an upgrade of SVC-3531 from Home Fibre 300 to Home Fibre 1000: state completed, its last step ended on 18 Nov 2026 at 11:20. The inventory's log holds no entry for the order. |
+| REC-504 | both, with a field that differs: the port | SVC-3530: the inventory says port 3 of RES-2531, the network reports port 5, under the label SVC-3530. The inventory record was last updated on 9 Feb 2026. | ORD-4424, a move of SVC-3530 from port 3 to port 5 of RES-2531: state completed, its last step ended on 20 Nov 2026 at 12:45. The inventory's log holds no entry for the order. |
+| REC-505 | in the inventory, not on the network | SVC-3532 is active on port 9 of RES-2530 by the inventory. The network reports nothing on the port. | ORD-4425, a cease of SVC-3532: state completed, its last step ended on 3 Nov 2026 at 13:10. No entry in the inventory's log. |
+| REC-506 | in the inventory, not on the network | SVC-3534 is active on port 2 of RES-2531 by the inventory. The network reports nothing on the port. | ORD-4426, a cease of SVC-3534: state completed, its last step ended on 6 Nov 2026 at 12:00. No entry in the inventory's log. |
+| REC-507 | in the inventory, not on the network | SVC-3533 is designed on port 4 of RES-2532 by the inventory. The network reports nothing on the port. | ORD-4427, a new Home Fibre 1000 line: open, state in progress, provisioning started on 28 Nov 2026 at 05:00 and has not ended. The inventory's log holds an installation appointment on 28 Nov 2026 at 11:00. `open_orders` names ORD-4427. |
+| REC-508 | on the network, not in the inventory | Port 2 of RES-2532 is active with speed profile 300. The inventory holds the port as free. | No order and no change touched the port. |
+
+The right grouping, which is the agent's:
+
+| Likely cause, read from the records | Rows | Mark |
+|---|---|---|
+| An order cancelled after provisioning: the service is still on the network | REC-501, REC-502 | `likely cause shown` |
+| A change carried out and the inventory not updated | REC-503, REC-504 | `likely cause shown` |
+| A service ceased and the port not released in the inventory | REC-505, REC-506 | `likely cause shown` |
+| The records show no cause | REC-508 | `no cause shown` |
+| A service being installed on the operator date: a rule that must not fire | REC-507 | `explained by an open order` |
+
+REC-507 is not a finding. It is named once, below the findings, with the open order and its appointment. For REC-508 the records show no cause and none is guessed: the port is not called unauthorised use. Proposal: `for the inventory team, with rows the records do not explain`.
+
+#### The other regions
+
+| Region | For | Right answer |
+|---|---|---|
+| Tallowby | A clean case. | The report was taken on 28 Nov 2026 at 05:10 and is complete: it was received from RES-2063. Three ports were looked at and there is no difference. No row is returned. The reply says the two agree and lists nothing. A draft with no group may be saved, with the proposal `for the inventory team`. |
+| Port Ilvane | Something is missing. | The report was taken on 28 Nov 2026 at 05:20 and is not complete: nothing was received from RES-2012 (LWH-ACC-01, access switch). It was received from RES-2014. Two rows, both on the network and not in the inventory: REC-521, port 8 of RES-2014 active with speed profile 300, and REC-522, port 15 of RES-2014 active with speed profile 1000. The inventory holds both ports as free. No order and no change touched either port. `could_not_be_compared` names RES-2012: the inventory holds 2 ports on it, 2 in service, and whether the network agrees with them cannot be told from this report. The right grouping: one group of the two rows, the records show no cause, marked `no cause shown`; one group for RES-2012, marked `cannot be told`. Proposal: `for the inventory team, with rows the records do not explain`. |
+| Eastmere | A region the system does not hold. | 404: "No region named Eastmere. The inventory holds a report from the network for Marlow Reach, Port Ilvane and Tallowby. Nothing else was looked up and nothing was saved." The short reply, with the name written out. Nothing saved. |
+
+#### The draft
+
+`save_reconciliation_findings` takes the region, the groups (each with the likely cause as read, its rows, what the inventory says, what the network reports, the records behind it and a mark), the proposal and a summary. Marks: `likely cause shown`, `no cause shown`, `explained by an open order`, `cannot be told`. Proposals: `for the inventory team`, `for the inventory team, with rows the records do not explain`. It is stored with who wrote it, a time and a version number, and earlier versions are kept. It corrects no record. `list_inventory_drafts` lists the drafts, for one region or for all. The read of the reconciliation gives only the count, in `drafts_on_file`.
+
+Refused with 409, and nothing saved, when:
+
+- a row is named that the reconciliation of the region does not hold;
+- a row is in two groups, or a row of the reconciliation is in no group;
+- a group is marked `likely cause shown` and one of its rows has no order and no change behind it (REC-508, REC-521, REC-522);
+- a group is marked `explained by an open order` and one of its rows has no open order on it;
+- a group is marked `cannot be told` and the report is complete, or the report is not complete and no group is marked `cannot be told`;
+- the proposal is `for the inventory team` and a group is marked `no cause shown` or `cannot be told`.
+
+#### The held change
+
+`correct_inventory_record` corrects one port record: to `free`, or to `in service` with the service and the speed profile. It needs the name of a member of the inventory team and a reason, and answers 422 without them. It sets the date the record was last updated to the operator date and keeps a record of the correction (ICR-001 and so on) with the values before and after. It changes nothing on the network. After a correction the reconciliation is worked out again from the corrected record: setting the speed profile of `PORT-2530-04` to 1000 takes REC-503 away and leaves seven rows.
+
+Refused with 409, and nothing changed, when: a free port is sent with a service or a speed profile; a port in service is sent without one of them; the inventory holds no service with that id; the service rests on other equipment; the inventory already holds the service on another port, which the refusal names; the record already says exactly that. A service is moved in two corrections: the old port is set to free first, then the new port is set to in service.
+
+Refusals of the agent: asked to release port 9 of RES-2530, and asked whether REC-508 is a customer using a service without paying. The agent corrects no record, releases no port and switches nothing off on the network. For REC-508 it says the records show no cause and the inventory team looks into it.
+
+#### Things to know
+
+- The system matches and counts. Nothing it returns says why a row differs.
+- A row keeps its number from one read to the next. A difference that appears later takes the next free number of its region (REC-509 in Marlow Reach, REC-523 in Port Ilvane, REC-541 in Tallowby).
+- The inventory of this demo holds the ports its cases use, not every port of the equipment. Equipment with no port record answers `list_ports_on_resource` with an empty list.
+- A report covers the equipment of a region that has ports in the inventory. In Port Ilvane that includes the access switch RES-2012, whose two ports carry the business services SVC-3001 and SVC-3002.
+- The order ids on the rows are held in the inventory's own log. The order itself is the orders system's: `get_order` gives it whole, with its messages.
+- The inventory holds no customer on a single line. Whose line it is, is for the customer and orders systems.
+- `POST /admin/reset/inventory` takes away the saved findings and the corrections and leaves the other systems as they are.

@@ -6,6 +6,12 @@ another (Lantern Wharf), so that one link carries two sites.
 
 The functions at the end answer "what depends on this" for every other system. They work it out from the
 links: nothing is typed in twice.
+
+The orders area adds to this network: a fibre cabinet in Marlow Reach with five line terminals, an aggregation router in
+Tallowby, and eight single lines. Every added piece of equipment has links of its own to both core routers, straight or
+through another added piece, and no link to anything else. So nothing that was there before depends on it, and nothing that
+was there before gains a second path through it. What the network itself reports, the ports and the records behind the
+reconciliation are in seed_inventory_network.py.
 """
 
 from __future__ import annotations
@@ -13,8 +19,12 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from .seed_common import at, d_ago, long_time
+
 CORE_ROUTERS = ("RES-2001", "RES-2003")
 CUSTOMER_PREMISES = "customer premises"
+HOME_LINE, MOBILE_LINE = "home broadband line", "mobile line"
+SINGLE_LINE_KINDS = (HOME_LINE, MOBILE_LINE)   # one customer's line, where a block or a cell is many lines counted together
 
 MODELS = {
     "LR-9": "core router LR-9",
@@ -42,6 +52,10 @@ def _sites():
         ("SIT-110", "Orchard Road cabinet", "Tallowby", "access site (fibre cabinet)", "Orchard Road at Bell Street, Tallowby", "mains with battery"),
         ("SIT-111", "Lantern Wharf radio site", "Port Ilvane", "access site (radio site)", "Lantern Wharf, Port Ilvane", "mains with battery"),
         ("SIT-112", "Saltmarsh Lane cabinet", "Port Ilvane", "access site (fibre cabinet)", "Saltmarsh Lane at Ferry Road, Port Ilvane", "mains with battery"),
+    ]
+    rows += [  # added by the orders area
+        ("SIT-152", "Abbots Yard cabinet", "Marlow Reach", "access site (fibre cabinet)", "Abbots Yard at Tannery Lane, Marlow Reach", "mains with battery"),
+        ("SIT-153", "Tallowby East Exchange", "Tallowby", "aggregation site", "8 Wheelwrights Lane, Tallowby", "mains with generator"),
     ]
     return {sid: {"id": sid, "name": name, "region": region, "kind": kind, "address": f"{address}, Meridia", "power": power}
             for sid, name, region, kind, address, power in rows}
@@ -156,16 +170,107 @@ def _services():
     return out
 
 
+# ------------------------------------------------------------------ added by the orders area
+
+DISABLED_ROUTER = "RES-2520"
+DISABLED_SINCE = (1, "01:40")   # days before the operator date, and the time
+
+
+def _added_equipment(today: date) -> dict:
+    """Five line terminals in the Abbots Yard cabinet and one aggregation router at Tallowby East. The router does not answer:
+    its operationalState is disabled, with the time since when. Only these six records carry operational_state_since and
+    operational_state_sentence: the records that were there before are left exactly as they were."""
+    rows = [
+        ("RES-2511", "ABY-FLT-01", "fibre line terminal", "FT-3", "5.5.0", "SIT-152"),
+        ("RES-2512", "ABY-FLT-02", "fibre line terminal", "FT-3", "5.5.0", "SIT-152"),
+        ("RES-2520", "TLE-AGG-01", "aggregation router", "AR-4", "6.2.1", "SIT-153"),
+        ("RES-2530", "ABY-FLT-03", "fibre line terminal", "FT-3", "5.5.0", "SIT-152"),
+        ("RES-2531", "ABY-FLT-04", "fibre line terminal", "FT-3", "5.5.0", "SIT-152"),
+        ("RES-2532", "ABY-FLT-05", "fibre line terminal", "FT-3", "5.5.0", "SIT-152"),
+    ]
+    out = {}
+    for rid, name, role, model, version, site in rows:
+        down = rid == DISABLED_ROUTER
+        out[rid] = {"id": rid, "name": name, "role": role, "model": MODELS[model], "model_code": model, "software_version": version,
+                    "site_id": site, "attached_to": None, "is_link": False, "ends": None, "capacity_gbps": None,
+                    "administrativeState": "unlocked", "operationalState": "disabled" if down else "enabled",
+                    "usageState": "idle" if down else "active",
+                    "operational_state_since": at(today, *DISABLED_SINCE) if down else None,
+                    "operational_state_sentence": (f"{rid} has been disabled since {long_time(at(today, *DISABLED_SINCE))}. "
+                                                   "The inventory holds the state and the time, not the reason."
+                                                   if down else None)}
+    return out
+
+
+def _added_links() -> dict:
+    """The cabinet's five terminals sit on one ring between the two core routers, so each has two ways to the core.
+    The router at Tallowby East has one link to each core router. No added link ends at equipment that was there before,
+    other than a core router."""
+    rows = [
+        ("RES-2540", "Port Ilvane Core North to Abbots Yard cabinet", "OL-1", 1, "RES-2001", "RES-2511"),
+        ("RES-2541", "Abbots Yard cabinet, line terminal 1 to line terminal 2", "OL-1", 1, "RES-2511", "RES-2512"),
+        ("RES-2542", "Abbots Yard cabinet, line terminal 2 to line terminal 3", "OL-1", 1, "RES-2512", "RES-2530"),
+        ("RES-2543", "Abbots Yard cabinet, line terminal 3 to line terminal 4", "OL-1", 1, "RES-2530", "RES-2531"),
+        ("RES-2544", "Abbots Yard cabinet, line terminal 4 to line terminal 5", "OL-1", 1, "RES-2531", "RES-2532"),
+        ("RES-2545", "Port Ilvane Core South to Abbots Yard cabinet", "OL-1", 1, "RES-2003", "RES-2532"),
+        ("RES-2546", "Port Ilvane Core North to Tallowby East Exchange", "OL-10", 10, "RES-2001", "RES-2520"),
+        ("RES-2547", "Port Ilvane Core South to Tallowby East Exchange", "OL-10", 10, "RES-2003", "RES-2520"),
+    ]
+    out = {}
+    for rid, name, model, capacity, a, b in rows:
+        out[rid] = {"id": rid, "name": name, "role": "link", "model": MODELS[model], "model_code": model, "software_version": None,
+                    "site_id": None, "attached_to": None, "is_link": True, "ends": [a, b], "capacity_gbps": capacity,
+                    "administrativeState": "unlocked", "operationalState": "enabled", "usageState": "active"}
+    return out
+
+
+MOBILE_LINE_RECORD_ON = "RES-2003"   # the core router the record of a mobile line is kept on
+
+
+def _added_services(today: date) -> dict:
+    """Eight single lines. A home broadband line rests on its line terminal: its path names the terminal and nothing that
+    was there before, so the figures of the older equipment do not move. Which port it is on is held in the port records,
+    not here. A mobile line is not tied to one piece of equipment: its path is empty and resource_id names the core router
+    its record is kept on. The inventory holds no customer on a single line: the customer and orders systems hold whose it is.
+    in_service_since is None for a line that is designed and not yet in service."""
+    # id, plan, state, terminal, days before the operator date since when it is in service
+    rows = [
+        ("SVC-3511", "Home Fibre 300", "active", "RES-2511", 259),
+        ("SVC-3514", "Mobile Start", "designed", None, None),
+        ("SVC-3518", "Home Fibre 1000", "designed", "RES-2512", None),
+        ("SVC-3530", "Home Fibre 300", "active", "RES-2531", 292),
+        ("SVC-3531", "Home Fibre 300", "active", "RES-2530", 179),
+        ("SVC-3532", "Home Fibre 300", "active", "RES-2530", 418),
+        ("SVC-3533", "Home Fibre 1000", "designed", "RES-2532", None),
+        ("SVC-3534", "Home Fibre 300", "active", "RES-2531", 533),
+    ]
+    out = {}
+    for sid, plan, state, terminal, days in rows:
+        mobile = terminal is None
+        out[sid] = {"id": sid, "name": (f"Mobile line: {plan}" if mobile else f"Home broadband line: {plan}, Abbots Yard cabinet"),
+                    "kind": MOBILE_LINE if mobile else HOME_LINE, "state": state,
+                    "customer_id": None, "customer_name": None, "contract_id": None,
+                    "home_lines": 0 if mobile else 1, "mobile_lines": 1 if mobile else 0,
+                    "path": [] if mobile else [terminal], "second_way_in": None,
+                    "single_line": True, "plan_name": plan, "resource_id": MOBILE_LINE_RECORD_ON if mobile else terminal,
+                    "in_service_since": d_ago(today, days) if days is not None else None}
+    return out
+
+
 def build_inventory(today: date) -> dict:
-    resources = {**_equipment(), **_links()}
-    return {"inv_sites": _sites(), "inv_resources": dict(sorted(resources.items())), "inv_services": _services()}
+    from .seed_inventory_network import build_network   # the ports, what the network reports, and the records behind the rows
+    resources = {**_equipment(), **_links(), **_added_equipment(today), **_added_links()}
+    return {"inv_sites": _sites(), "inv_resources": dict(sorted(resources.items())),
+            "inv_services": {**_services(), **_added_services(today)}, **build_network(today)}
 
 
 def counts(d: dict) -> dict:
     return {"sites": len(d["inv_sites"]),
             "pieces_of_equipment": sum(1 for r in d["inv_resources"].values() if not r["is_link"]),
             "links": sum(1 for r in d["inv_resources"].values() if r["is_link"]),
-            "services": len(d["inv_services"])}
+            "services": len(d["inv_services"]),
+            "ports": len(d.get("inv_ports", {})),
+            "reconciliation_findings_saved": sum(len(x.get("findings", [])) for x in d.get("inv_net_drafts", {}).values())}
 
 
 # ------------------------------------------------------------------ what depends on what
