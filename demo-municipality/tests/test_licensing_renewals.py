@@ -143,3 +143,13 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for figure in ("18 Dec 2026", "29 Dec 2026", "23 Dec 2026", "4 Jan 2027", "1 Jan 2027", "13 Nov 2026", "14 Nov 2026",
                    "14 Jan 2027", "15 Jan 2027", "12 Feb 2027", "61 days", "9 Dec 2025", "| # |"):
         assert figure in text, figure
+
+
+def test_with_no_month_the_list_is_of_the_month_of_the_authority_date(client):
+    """The run on the first working day of each month cannot carry its month: it reads the list with none."""
+    for path in ("/licence-renewals", "/licence-renewals?month="):
+        b = get(client, path)
+        assert b["month"] == "November 2026" and b["first_day"] == "2026-11-01" and b["last_day"] == "2026-11-30"
+        assert [r["id"] for r in b["items"]] == ["LIC-5206", "LIC-5207"] and b["records_to_settle_first"] == []
+        assert b["sentence"].startswith("2 licences for November 2026")
+    assert get(client, "/licence-renewals?month=someday", 422)["applied"] is False

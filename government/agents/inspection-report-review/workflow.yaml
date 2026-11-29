@@ -1,0 +1,36 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each working day and staff can
+# start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Inspection Report Review (automation)
+wraps: inspection-report-review
+summary: A run reviews one inspection report filed the working day before, saves its follow-ups as a draft and returns them for the environmental health manager or the building control officer at the licensing desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the authority has no arrival for an inspection report
+  schedule:
+    in_words: "Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403."
+    cron: "0 7 * * 1-5"      # Monday to Friday; on a holiday of Meridia the list read gives the day before as the system counts it
+form:
+  - {id: report_id, label: Inspection report, kind: text, required: true, example: INR-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: inspection-report-review
+    tier: reasoning
+    message: "Review inspection report {{report_id}}."
+  # No approval step and no tool step. Nothing in a run serves a notice, sends a letter or books a visit:
+  # the environmental health manager or the building control officer does each, and no operation of the
+  # authority does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (INR-5401, INR-5402, INR-5403). A run passes when its result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the follow-ups saved on an inspection report, and no notice, letter or visit exists.
+  - Started once with INR-5499. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record how the clock starts one run for each report the list read gives. If the platform's schedule can carry only fixed values and cannot start one run for each listed report, say so and stop for a decision. The reports INR-5404 to INR-5406, filed on 26 Nov 2026, are not in the run of 30 Nov 2026.
+  - One real start by the clock. Record when it started and the runs it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the licensing desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

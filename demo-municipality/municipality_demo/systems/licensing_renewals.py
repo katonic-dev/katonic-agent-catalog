@@ -262,10 +262,16 @@ def register(app, ctx: Ctx) -> None:
          "owner with the days past its due date, the last food inspection and whether an inspection is needed before expiry "
          "(a food licence needs one on or after the same date 12 months before its expiry date), the action worked out (the "
          "first that applies) with its rule, and what the records show as sentences. Takes the month as December 2026 or "
-         "2026-12; anything else answers 422. A month with no licence answers 200 with an empty list and a sentence. It "
-         "renews nothing and records no lapse. Saved lists are not part of this read: drafts_on_file only counts them.")
-    def list_licences_for_renewal(month: str = Query(..., description="The month, for example December 2026 or 2026-12.")):
-        year, mon = month_or_422(month)
+         "2026-12; with no month it reads the month of the authority date, the day of the check, which is how the run on "
+         "the first working day of each month asks for its own month. The listing names the month it read. Anything else "
+         "answers 422. A month with no licence answers 200 with an empty list and a sentence. It renews nothing and records "
+         "no lapse. Saved lists are not part of this read: drafts_on_file only counts them.")
+    def list_licences_for_renewal(month: str | None = Query(None, description=(
+            "The month, for example December 2026 or 2026-12. Leave empty for the month of the authority date."))):
+        if (month or "").strip():
+            year, mon = month_or_422(month)
+        else:
+            year, mon = st.settings.municipality_today.year, st.settings.municipality_today.month
         rows, first, last = month_rows(year, mon)
         key = f"{year:04d}-{mon:02d}"
         settle = [r["id"] for r in rows if r["added_by_the_authority"]["action_worked_out"] == "records disagree"]

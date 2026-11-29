@@ -1,0 +1,59 @@
+id: service-and-policy-qa
+name: Service and Policy Q&A
+pack: government
+area: Citizen services
+summary: >
+  Answers a question from a resident or a member of staff about the city's
+  services, fees and procedures, from the service guide's forty numbered
+  sections only, with the section after every statement. Every reply is in one
+  of four answer states: answered, partly answered, not in the service guide,
+  or the service guide disagrees. Every fee and time is the section's own
+  figure. It gives no advice on one person's own case, and changes, books and
+  decides nothing.
+
+type: conversational
+form: answering
+started_by: A question from a resident or a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A city keeps its service guide as documents in a knowledge source. Here the
+# invented authority's case system serves each of the forty sections as a
+# numbered record, so that the agent can be tried before any document store is
+# connected. The same texts are kept as documents in
+# government/library/service-guide/. The README says how the agent is also to
+# be tried with them, and that this has not been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text; with no words it lists every section. The read of one
+# section gives it by its id. The agent holds no read of a case, an
+# application or a resident.
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to search the service guide and to read one section by its id
+    operations:
+      - search_service_guide
+      - get_guide_section
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - It gives no advice on one person's own case and reads no case or application. The team handling the case says where it stands.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. A member of staff confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. A member of staff decides.
+  - It books, issues, changes and waives nothing. The team that runs the service does each of these.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

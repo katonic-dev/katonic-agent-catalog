@@ -1,0 +1,60 @@
+id: business-licence-application-check
+name: Business Licence Application Check
+pack: government
+area: Licensing
+summary: >
+  Sets a business licence application against the authority's licence rules
+  LR-1 to LR-9, one row for each rule: the documents and their expiry dates,
+  the zone, the heritage consent, the applicant against the registry's owner,
+  the money owed, any revocation, the inspection, the fee and the premises,
+  each from the measure the licensing system works out. It prepares the check
+  for the licensing officer. It grants, refuses and conditions nothing.
+
+type: workflow
+form: event-triggered
+started_by: A business licence application being submitted, or handed to the desk
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# application's id and reads the reply. One read gives the whole case: the
+# application as received with its documents, and under what the authority
+# worked out the business, its owner and its premises from the registry with
+# the zone, the heritage flag and the heritage consents, each document in date
+# or not, the money owed by the business or its owner with the days past due,
+# the owner's licences with any revocation, the inspections of the premises,
+# and one measure for each rule with a standing and a sentence. So the agent
+# holds no operation of the registry, does not read the licence rules apart and
+# does not read the application as received apart: the check's read already
+# carries them.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a licence application with every licence rule measured, and to save a draft check
+    operations:
+      - get_licence_application_check
+      - save_licence_application_check
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - The licensing officer decides on the application. The agent grants, refuses and conditions no licence.
+  - Where two records give different figures for a rule, such as the floor area on the application form and on the floor plan, the agent shows both and chooses neither. The licensing officer settles it with the applicant.
+  - Where the rules hold nothing for the licence kind or the premises, the agent says so with the system's sentence and the licensing manager decides how the application is dealt with.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It leaves the application and its status as they were.
+changes:
+  - {tool: save_licence_application_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

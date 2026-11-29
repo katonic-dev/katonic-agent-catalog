@@ -16,6 +16,10 @@ Licence: Apache-2.0.
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
 | licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 22 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, replies sent (RPL-) and draft replies, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 | 23 |
+| benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 8 |
+| grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 9 |
+| procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 14 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -42,7 +46,61 @@ Where a public standard has words for the records, the systems use them: Open311
 - Working days (comment periods, re-inspections, grace periods) pass over Saturdays, Sundays and the holidays of Meridia; Charter Day, 16 Nov 2026, falls inside several counts.
 - Where two records disagree (a floor area, a height, a reading, a holder), each figure stands with the record that gives it and neither is chosen.
 - Every save is a draft for a named official with earlier versions kept: nothing grants, refuses or revokes a licence, issues a permit, serves a notice, books a visit, renews a licence or records a lapse.
-- Arrivals: `licence-application` (LAP-5151 onwards) and `building-permit-application` (BPA-5351 onwards), each from three rotating templates.
+- Arrivals: `licence-application` (LAP-5151 onwards) and `building-permit-application` (BPA-5351 onwards), each from three rotating templates. A building permit arrival's comment period has ended on the day it arrives.
+
+### Cases: service requests
+
+- `get_request_triage` and `get_reply_case` each give one whole case in one call; what the system worked out sits under `added_by_the_authority`, beside the authority's own stage of the request. `get_service_request` gives the request as received.
+- The clock: a request at 17:00 exactly counts from the day of receipt; 17:01 and later, a Saturday, a Sunday or a holiday of Meridia move it to the next working day. Charter Day, 16 Nov 2026, falls inside the count of REQ-6122.
+- Two rules matching give "two rules match and the rules give no order"; none gives "no routing rule matches this request". RR-9 takes the place of RR-1.
+- Every save is a draft with earlier versions kept. The one change, `send_case_reply`, is held for the team leader: it needs `sent_by` and a saved draft (409 otherwise) and closes nothing.
+- A saved draft reply takes the next free id from RPL-6221; once sent it is a reply record under that id.
+- The service guide is served as records and written as documents in `government/library/service-guide/` from the same texts (`tools/make_service_guide_documents.py`, kept in step by `tests/test_service_guide_documents.py`).
+- Arrivals: `service-request` and `case-ready-for-reply`, each adding a request from REQ-6170 upward from three rotating templates.
+- The system is built in parts (`cases`, `cases_replies`, `cases_guide`), so group 3 can add its information requests as a part of its own; `seed_cases.day_counted_from` is the same clock as IR-1.
+
+### Cases: information requests
+
+- `get_information_request_review` gives one whole information request in one call; what the system worked out sits under `added_by_the_authority`. `get_information_request` gives the request as received.
+- The deadline uses the clock of the service requests: after 17:00, a weekend day or a holiday of Meridia moves the day the request counts as received; 17:00 exactly does not. Charter Day, 16 Nov 2026, falls inside the counts of FOI-6303 and FOI-6305.
+- On a limit: a request due on the day of the review has 0 days left and is not overdue; exactly 18 hours is within the cost limit; a publication date on the 84th day is within EX-5.
+- Not held is never a refusal: no exemption is applied, and the reply names another body where a search note names one.
+- The save is a draft; nothing releases or refuses a record.
+- Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
+
+### Benefits
+
+- `get_assistance_assessment` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_assistance_application` gives the application as received.
+- On a limit: exactly 6 whole months is met; income equal to the threshold is met; savings of USD 3,000.00 exactly are not below the cap; a payment of the same kind on the same date 12 months before counts; income evidence dated the same day of the month three months before is in date.
+- A payment of another kind never counts for EL-4. A kind with no cap stands as rules silent under EL-5. EL-1 stands as disagree when the registry and the application's own date fall on either side of 6 months.
+- The amount applied for is kept apart from the amount awarded, which stays empty until the benefits officer decides. The save is a draft; nothing awards, refuses or pays.
+- The registry's residents of group 2 carry `in_city_since`, the date since which the registry holds them as living in the city. EL-1 reads it.
+- Arrival: `assistance-application` (HAA-7170 onwards, three rotating templates).
+
+### Grants
+
+- `get_grant_application_screening` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_grant_application` gives the application as received.
+- On a limit: an amount equal to the cap meets GC-3; match funding exactly on the minimum meets GC-4 (the percentage to one decimal, from exact figures); a budget difference of USD 0.00 meets GC-5; a date on the window's first or last day is inside; a report received late is not overdue; a report or debt due on the day of the screening is not past due.
+- The amount applied for is kept apart from the amount awarded, which stays empty until the grants panel decides. The save is a draft; nothing awards a grant.
+- GC-9 never counts against the applicant: a declared staff member on the round's panel stands as `keep off the panel`, one not on it as `recorded`.
+- The clock run calls `list_grant_applications` with `closed_on` "working day before": it lists the submitted applications of the rounds that closed that day, never a withdrawn one.
+- No arrival: the screening starts on the clock.
+
+### Procurement
+
+- `get_tender_evaluation` gives one whole tender in one call; what the system worked out sits under `added_by_the_authority`, lot by lot. `get_tender` gives the tender and its bids as received.
+- Weighted scores are worked out from exact figures and given to two decimals, a half rounded up; equal totals share a rank. A late bid and a variant bid where the tender is silent are not scored, and their prices are not counted.
+- On a limit: a bid at the closing time exactly is on time; a valid-until date on the 90th day meets TE-2; a spread of exactly 3 is not flagged; a price exactly 20% below the mean or exactly 15% below the second lowest is not flagged; on a lot whose price the buyer fixed, TE-6 and TE-7 do not apply.
+- Where a bid's form of tender and pricing schedule differ, the evaluation gives a scenario for each record and names neither.
+- Every bid stays `pending`. The save is a draft; nothing awards, disqualifies or names a winner.
+- Arrivals: `evaluation-marks-in` (names a tender) and `before-award` (names a supplier and a tender) are the procurement system's calls. Each keeps the call as a record of its own (PCL-9401 upward) and adds no tender, bid or supplier.
+
+### Procurement: suppliers
+
+- `get_supplier_due_diligence` (with `tender_id`) gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. The supplier and its owners are read from the registry, each owner with the personal identifier's scheme and id.
+- On a limit: an expired debarment entry is recorded and does not count; a certificate expiring on the day of the check is in date; cover equal to the tender's minimum meets SD-3; a debt due on the day is not past due; exactly 3 late milestones does not meet SD-6; the 36 months run from 30 Nov 2023, which is inside.
+- SD-7 matches the scheme and the id together. A match on name alone is listed apart with the sentence "same name, different identifier: not a match" and names no conflict.
+- The save is a draft kept per supplier and tender; nothing excludes or clears a supplier.
 
 ## Quick start
 
@@ -88,8 +146,14 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/assistance-application` makes one new item arrive in the benefits system and tells every subscriber: `{"message": "...", "event_type": "assistance-application", "item_id": "...", "system": "benefits", "demo_data": true}`.
+- `POST /admin/simulate/before-award` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "before-award", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/building-permit-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "building-permit-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/case-ready-for-reply` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "case-ready-for-reply", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/evaluation-marks-in` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "evaluation-marks-in", "item_id": "...", "system": "procurement", "demo_data": true}`.
+- `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

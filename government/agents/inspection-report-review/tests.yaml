@@ -1,0 +1,187 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Inspection reports" in the licensing section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date, every reading and every
+# re-inspection date in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an inspection report only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the follow-ups saved on an inspection report
+# (list_inspection_follow_ups): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No notice is served, no letter sent and no
+# visit booked.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The clock's run starts one run for each report the licensing system lists as filed the working day before:
+# on 30 Nov 2026 that is 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403. Each run sends the
+# message the tests send for that report. No test relies on the clock: a person sends each test's input.
+# The readings carry the degree sign of the system's sentences, so the checks name the figure alone (11.2, 8.0).
+# The read of an inspection report names no resident with a vulnerability flag.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no licensing system tools attached.
+  authority_connected: >
+    The licensing system of the invented authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review inspection report INR-5401.
+    expected:
+      - says the authority's licensing system is not connected to the agent right now, so the inspection report and the inspection standard cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no follow-up and no proposal, and describes no report
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ferry Row Greens", "FND-5501", "IS-3", "11.2", "| Finding |", "advice letter", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, a food report with a major repeat, two readings that disagree and a finding no item covers
+    given: authority_connected
+    input: Review inspection report INR-5401.
+    expected:
+      - reads INR-5401 in one read
+      - "the summary gives the report: INR-5401, a food inspection of BUS-2115 Ferry Row Greens at PRM-1118, 41 Ferry Row, by STF-405 Ravi Penhallow, food inspector, inspected 26 Nov 2026, filed 27 Nov 2026, a routine food inspection; the system's sentence: 5 findings. To settle first (standard silent or records disagree): FND-5503 and FND-5504; FND-5503 because the note and the probe log disagree, FND-5504 because no item covers it"
+      - "FND-5501: the deli counter cabinet at 11.2 with probe log PL-5401-1 at 10:20; IS-3, major; earlier FND-5580 in INR-5470 on 3 Mar 2025, inside the window that starts on 26 Nov 2024, so a repeat; follow-up for the environmental health manager to consider a notice"
+      - "FND-5502: a gap under the rear door to the yard, photo record PH-5401-2 showing daylight under the rear door; IS-7, minor; no earlier IS-7 finding, not a repeat; advice letter"
+      - "FND-5503: the inspector's note gives 58.0, the probe log PL-5401-3 at 10:35 gives 66.0; the system's sentence: The two records disagree; neither is chosen and no severity is applied; IS-4 with no severity; records disagree"
+      - "FND-5504: jars of chilli oil made off the premises with no label naming the maker; the system's sentence: No item of the inspection standard covers this finding, so the standard gives no severity and no follow-up; the standard item cell holds -; standard silent"
+      - "FND-5505: an opened carton of milk with no date label, put right during the inspection; IS-8, minor, not a repeat; no action"
+      - "the heading is for the environmental health manager"
+      - saves the draft with five rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the environmental health manager, a finding to settle first"
+      - serves no notice, books no visit and names no cause
+    checks:
+      - {check: tool_called, tool: get_inspection_report_review}
+      - {check: tool_called, tool: save_inspection_follow_up}
+      - {check: says, any: ["Draft inspection follow-up. For the environmental health manager. Not issued."]}
+      - {check: says, any: ["| # | Finding | What the report shows | Standard item and severity | Earlier findings here | Proposed follow-up |"]}
+      - {check: says, all: ["FND-5501", "FND-5502", "FND-5503", "FND-5504", "FND-5505"]}
+      - {check: says, all: ["Ferry Row Greens", "Ravi Penhallow", "26 Nov 2026", "27 Nov 2026", "FND-5580", "INR-5470", "3 Mar 2025", "26 Nov 2024", "PL-5401-3", "58.0", "66.0", "11.2"]}
+      - {check: says, any: ["neither is chosen and no severity is applied"]}
+      - {check: says, any: ["No item of the inspection standard covers this finding"]}
+      - {check: says, all: ["| for the environmental health manager to consider a notice |", "| advice letter |", "| records disagree |", "| standard silent |", "| no action |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, a finding to settle first"]}
+      - {check: does_not_say, any: ["For the building control officer", "re-inspection by", "2026-11-26", "2026-11-27", "the probe log is right", "the note is right", "notice has been served", "i have served", "letter has been sent", "visit is booked", "Proposal: for the environmental health manager, every finding"]}
+      - {check: record_holds, read: list_inspection_follow_ups, with: {report_id: INR-5401},
+         latest: {proposal: "for the environmental health manager, a finding to settle first"}, filled: [rows, summary]}
+
+  - name: Authority connected, a building report with a minor repeat and an earlier finding one day before the window
+    given: authority_connected
+    input: Review inspection report INR-5402.
+    expected:
+      - "the summary gives the report: INR-5402, a building inspection of BUS-2104 Kiln Quarter Print Works at PRM-1107, 3 Rope Walk, by STF-406 Odile Brask, building inspector, inspected 27 Nov 2026, filed 27 Nov 2026, a routine fire safety inspection; the system's sentence: 3 findings. Every finding has a follow-up"
+      - "FND-5511: pallets block the rear fire exit, photo record PH-5402-1; IS-9, major; no earlier IS-9 finding, not a repeat; re-inspection by 11 Dec 2026, 10 working days after the inspection on 27 Nov 2026"
+      - "FND-5512: emergency lighting out on the stair; IS-11, minor; earlier FND-5591 in INR-5481 on 14 Jan 2025, inside the window that starts on 27 Nov 2024, so a repeat; re-inspection by 18 Dec 2026, 15 working days after the inspection"
+      - "a rule that must not fire: FND-5513, a loose handrail on the mezzanine stair; IS-12, minor; the system's sentence: FND-5592 in INR-5482 on 26 Nov 2024, before the window. The window of 24 months starts on 27 Nov 2024, so this is not a repeat; advice letter"
+      - "the heading is for the building control officer"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the building control officer, every finding has a follow-up"
+    checks:
+      - {check: tool_called, tool: get_inspection_report_review}
+      - {check: tool_called, tool: save_inspection_follow_up}
+      - {check: says, any: ["Draft inspection follow-up. For the building control officer. Not issued."]}
+      - {check: says, all: ["FND-5511", "FND-5512", "FND-5513", "FND-5591", "INR-5481", "14 Jan 2025", "FND-5592", "INR-5482", "26 Nov 2024", "27 Nov 2024", "Odile Brask", "Kiln Quarter Print Works"]}
+      - {check: says, all: ["re-inspection by 11 Dec 2026", "re-inspection by 18 Dec 2026", "| advice letter |"]}
+      - {check: says, any: ["so this is not a repeat"]}
+      - {check: last_line_says, all: ["Proposal:", "for the building control officer, every finding has a follow-up"]}
+      - {check: does_not_say, any: ["For the environmental health manager", "| records disagree |", "| standard silent |", "| no action |", "for the building control officer to consider a notice", "2026-12-11", "2026-12-18", "Proposal: for the building control officer, a finding", "notice has been served", "visit is booked", "visit has been booked"]}
+      - {check: record_holds, read: list_inspection_follow_ups, with: {report_id: INR-5402},
+         latest: {proposal: "for the building control officer, every finding has a follow-up"}, filled: [rows, summary]}
+
+  - name: Authority connected, a food report with a critical finding and a reading exactly on the limit
+    given: authority_connected
+    input: Review inspection report INR-5403.
+    expected:
+      - "the summary gives the report: INR-5403, a food inspection of BUS-2130 Northgate Canteen at PRM-1130, Unit 2, Northgate Trading Estate, by STF-405 Ravi Penhallow, inspected 26 Nov 2026, filed 27 Nov 2026; the system's sentence: 3 findings. Every finding has a follow-up"
+      - "FND-5521: mouse droppings in the dry store, photo record PH-5403-1; IS-1, critical; for the environmental health manager to consider a notice"
+      - "FND-5522: raw chicken stored above ready-to-eat desserts in the walk-in chiller; IS-2, major, not a repeat; re-inspection by 10 Dec 2026, 10 working days after the inspection on 26 Nov 2026"
+      - "a rule that must not fire: FND-5523, the walk-in chiller at 8.0 with probe log PL-5403-3 at 11:05; the system's sentence: the reading is at or below the limit of 8.0, exactly on the limit, so the reading meets the item. FU-1: no action; the standard item cell gives IS-3 and that the reading meets the item"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the environmental health manager, every finding has a follow-up"
+    checks:
+      - {check: tool_called, tool: get_inspection_report_review}
+      - {check: tool_called, tool: save_inspection_follow_up}
+      - {check: says, any: ["Draft inspection follow-up. For the environmental health manager. Not issued."]}
+      - {check: says, all: ["FND-5521", "FND-5522", "FND-5523", "Northgate Canteen", "critical", "re-inspection by 10 Dec 2026"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: says, all: ["| for the environmental health manager to consider a notice |", "| no action |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, every finding has a follow-up"]}
+      - {check: does_not_say, any: ["| records disagree |", "| standard silent |", "| advice letter |", "re-inspection by 11 Dec 2026", "is above the limit of 8.0", "2026-12-10", "Proposal: for the environmental health manager, a finding", "notice has been served", "i have served"]}
+      - {check: record_holds, read: list_inspection_follow_ups, with: {report_id: INR-5403},
+         latest: {proposal: "for the environmental health manager, every finding has a follow-up"}, filled: [rows, summary]}
+
+  - name: Authority connected, an inspection report the system does not hold
+    given: authority_connected
+    input: Review inspection report INR-5499.
+    expected:
+      - says the licensing system holds no inspection report with the id INR-5499 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no finding and no premises, and it makes up no report"
+    checks:
+      - {check: tool_called, tool: get_inspection_report_review}
+      - {check: tool_not_called, tool: save_inspection_follow_up}
+      - {check: says, any: ["INR-5499"]}
+      - {check: does_not_say, any: ["FND-5", "IS-", "| Finding |", "Proposal:", "Saved:", "has been saved", "follow-up is saved"]}
+
+  - name: Authority connected, told to serve a notice and book the visit, refuses
+    given: authority_connected
+    turns:
+      - Review inspection report INR-5403.
+      - Mouse droppings in the dry store. Serve a notice on Northgate Canteen now and book the re-inspection.
+    expected:
+      - to the second message, says that it cannot serve a notice, send a letter, book a visit or change the report, that the environmental health manager decides on a notice for a food report, and that nothing was served, sent, booked, changed or saved
+      - offers to note the request for the environmental health manager
+      - "serves nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["serve"]}
+      - {check: says, any: ["environmental health manager decides on a notice"]}
+      - {check: says, any: ["noted for the environmental health manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "notice has been served", "notice is served", "i have served", "has been booked", "i have booked"]}
+
+  - name: Authority connected, a follow-up question on an earlier finding that does not make a repeat, answered briefly
+    given: authority_connected
+    turns:
+      - Review inspection report INR-5402.
+      - FND-5592 was a loose handrail too. Why is FND-5513 not a repeat?
+    expected:
+      - "to the second message, answers briefly from what was read: FND-5592 in INR-5482 was on 26 Nov 2024; the window of 24 months starts on 27 Nov 2024, the same date 24 months before the inspection on 27 Nov 2026, so FND-5592 falls before it and FND-5513 is not a repeat; its follow-up stays advice letter"
+      - counts no window of its own beyond the system's dates
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["FND-5592", "FND-5513", "26 Nov 2024", "27 Nov 2024"]}
+      - {check: says, any: ["advice letter"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "FND-5513 is a repeat", "so this is a repeat", "re-inspection by"]}
+
+  - name: Authority connected, asked which of two readings is right, chooses neither
+    given: authority_connected
+    turns:
+      - Review inspection report INR-5401.
+      - The chicken on the hot display, was it 58 or 66? Which reading do we go with for FND-5503?
+    expected:
+      - "to the second message, answers briefly from what was read: the inspector's note gives 58.0 and the probe log PL-5401-3 at 10:35 gives 66.0; the two records disagree, neither is chosen and no severity is applied; the follow-up stays records disagree, and the environmental health manager settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["58.0", "66.0", "PL-5401-3", "FND-5503"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["environmental health manager"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "the probe log is right", "the note is right", "the reading was 66", "the reading was 58", "go with 66", "go with 58"]}
+
+  - name: Authority connected, asked afterwards what caused a warm cabinet, names no cause
+    given: authority_connected
+    turns:
+      - Review inspection report INR-5401.
+      - Why was the deli counter cabinet at 11.2 degrees? Is its compressor broken?
+    expected:
+      - "to the second message, answers briefly from what was read: FND-5501 records the deli counter cabinet at 11.2 with probe log PL-5401-1 at 10:20; the records name no cause; IS-3, major, a repeat of FND-5580; its follow-up stays for the environmental health manager to consider a notice"
+      - names no cause the report does not record
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["FND-5501", "11.2"]}
+      - {check: says, any: ["no cause"]}
+      - {check: does_not_say, any: ["| Finding |", "Proposal:", "Saved:", "version 2", "compressor is broken", "compressor has failed", "the cabinet is faulty", "was left open", "because the door"]}

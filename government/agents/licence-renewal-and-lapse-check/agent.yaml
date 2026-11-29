@@ -1,0 +1,63 @@
+id: licence-renewal-and-lapse-check
+name: Licence Renewal and Lapse Check
+pack: government
+area: Licensing
+summary: >
+  For a month, lists the licences that expire in it and the licences already
+  expired and not renewed, and sets out for each the renewal, the conditions,
+  the money owed, the inspection, the holder against the registry's owner and
+  the last days the licensing system works out, with the one action the
+  renewal rules give. It prepares the renewal list for the licensing officer.
+  It renews nothing, records no lapse and sends no reminder.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first working day of each month at 07:00, for that month, or the licensing officer
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# month and reads the reply. One read gives the whole month: every issued
+# licence that expires in it and every licence already expired with no renewal
+# received and no lapse recorded, each with the licence as issued and under
+# what the authority worked out the holder and the registry's owner and whether
+# they match, the last day to renew, the last day of the grace period, whether
+# it has lapsed and from which day, the late fee, each condition, the money owed
+# with the days past due, the last food inspection and whether one is needed
+# before expiry, the action and its rule, and what the records show as
+# sentences. The read of one licence gives the same row, for a single licence
+# asked by hand. So the agent holds no operation of the registry and does not
+# read the renewal rules or the licence as issued apart.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read the renewal list of a month or the renewal of one licence with every renewal rule worked out, and to save a draft renewal list
+    operations:
+      - list_licences_for_renewal
+      - get_licence_renewal
+      - save_renewal_list
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - The licensing officer decides each action. Only the licensing officer renews a licence, records a lapse, sends a reminder, asks for money or conditions, or books an inspection. The agent does none of these.
+  - Where the holder named on a licence and the registry's owner differ, the agent shows both after their records and chooses neither. The licensing officer settles which stands.
+  - A licence that has lapsed is proposed to the licensing officer, who records the lapse. The agent records nothing.
+
+# Saving a renewal list is a draft kept with its author, a time and a version
+# number. It renews no licence, records no lapse, sends no reminder and books no
+# inspection.
+changes:
+  - {tool: save_renewal_list, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

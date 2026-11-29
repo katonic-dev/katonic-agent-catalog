@@ -282,4 +282,4 @@ def test_the_index_links_every_folder_and_gives_its_state():
 
 def test_the_health_route_answers(operator_ops):
     client = TestClient(create_app(make_env()))
-    assert client.get("/health").status_code == 200 and client.get("/network/feeders", headers=H).status_code == 200
+    assert client.get("/health").status_code == 200 and client.get("/licensing/licence-rules", headers=H).status_code == 200

@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
+# and a new service request or complaint can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Citizen Case Triage (automation)
+wraps: citizen-case-triage
+summary: A run triages one service request or complaint against its service definition and the routing rules, saves the triage as a draft and returns it for the case officer at the citizen service desk.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: service-request      # the authority's arrival: POST /admin/simulate/service-request adds a request, REQ-6170 onward
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Service request, kind: text, required: true, example: REQ-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: citizen-case-triage
+    tier: reasoning
+    message: "Triage service request {{request_id}}."
+  # No approval step and no tool step. Nothing in a run routes or closes a request: the case officer routes it,
+  # and no operation of the authority does it.
+result: work                  # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (REQ-6101 to REQ-6106). A run passes when its result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on a service request, and the request is still open and awaiting triage, with no team and no due date. The draft of REQ-6101 holds the row of its own that names RES-3197.
+  - Started once with REQ-6199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/service-request on the authority starts one run for the request that arrived (REQ-6170 and up). Record what started, when, and the run it made.
+  - Requests arrive from three templates in turn, each received on the authority's date at 09:10. The first is a missed recycling bin from RES-3179 at PRM-1180, routed by RR-1, with REQ-6111 from the same resident listed as worth a look. The second is a pothole of 55 mm from RES-3196 at PRM-1196, routed by RR-5, the urgent rule, with REQ-6103 from the same resident listed as worth a look. The third is a noise report from RES-3188 at PRM-1188, routed by RR-6, with REQ-6124 from the same resident listed as worth a look. Each ends with the proposal of one route. The case-ready-for-reply arrival takes ids from the same range, so the ids of the two arrivals interleave.
+  - Record how the result reached the citizen service desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

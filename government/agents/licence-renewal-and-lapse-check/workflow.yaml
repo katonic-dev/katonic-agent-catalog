@@ -1,0 +1,41 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it on the first working day of each
+# month and the licensing officer can start it from Work Room, Automations. It is written by hand in the plain
+# form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Licence Renewal and Lapse Check (automation)
+wraps: licence-renewal-and-lapse-check
+summary: A run lists the licences due for renewal in one month, or in the month of the day of the check, with the licences already expired and not renewed, saves the renewal list as a draft and returns it for the licensing officer at the licensing desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the licensing officer starts it from Work Room, Automations with the form
+  event: null                # the authority has no arrival for a renewal list
+  schedule:
+    in_words: On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check.
+    cron: "0 7 1 * *"        # 07:00 on the first day of the month; cron alone cannot skip to the first working day
+form:
+  # Not required. Left empty, it means the month of the day of the check: the clock leaves it empty. The
+  # licensing officer fills it in, as a month and year such as March 2027, to have another month listed.
+  - {id: month, label: Month (leave empty for the month of the day of the check), kind: text, required: false, example: March 2027}
+steps:
+  - id: work
+    kind: agent
+    agent: licence-renewal-and-lapse-check
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Check the licences due for renewal in March
+    # 2027." With the field left empty, nothing stands in its place and the message is exactly "Check the
+    # licences due for renewal in ." The agent then reads the list of the month of the day of the check.
+    message: "Check the licences due for renewal in {{month}}."
+  # No approval step and no tool step. Nothing in a run renews a licence, records a lapse, sends a reminder
+  # or books an inspection: the licensing officer does each, and no operation of the authority does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each month test of tests.yaml (December 2026, January 2027, and the field left empty, which on 30 Nov 2026 lists November 2026). A run passes when its result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the renewal lists saved for a month, and no licence is renewed and no lapse recorded.
+  - The single-licence tests (LIC-5203, LIC-5299) send another message, "Check the renewal of licence" with the id, which the licensing officer types in a chat or the desk sends. The workflow does not build it.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - The cron line fires on the first day of the month, which is not always a working day. Record whether the platform's schedule can start on the first working day instead, or that it cannot.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the licensing desk, or that it did not. The table has seven columns. Record whether the desk shows every cell of every row.

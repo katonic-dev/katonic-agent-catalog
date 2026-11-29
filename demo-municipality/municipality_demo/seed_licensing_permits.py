@@ -47,6 +47,15 @@ BUILDING_RULES = [
 ]
 
 
+BUILDING_RULE_TITLES = {"BR-1": "Plot coverage", "BR-2": "Height", "BR-3": "Front setback", "BR-4": "Side setbacks",
+                        "BR-5": "Parking", "BR-6": "Fire escape stair", "BR-7": "Structural certificate",
+                        "BR-8": "Heritage materials and height", "BR-9": "Neighbour notice and comment period"}
+
+# An arrival's neighbour notice is sent this many days before it arrives: 15 working days after the notice, with
+# weekends and up to two holidays passed over, end before the day of arrival, so a plain arrival meets BR-9.
+ARRIVAL_NOTICE_DAYS_BEFORE = 28
+
+
 def _drawings(*, plot, footprint, height, storeys, front=None, sides=(), gfa=(), dwellings=0, parking=0, stair=None,
               materials=(), existing=None, new=None, building_line=None, side_walls=None) -> dict:
     return {"plot_area_sqm": plot, "footprint_after_work_sqm": footprint, "footprint_existing_sqm": existing,
@@ -133,7 +142,7 @@ def permit_application_records(today: date) -> list[dict]:
 
 def build_permits(today: date) -> dict:
     return {"lc_permit_applications": {r["id"]: r for r in permit_application_records(today)},
-            "lc_building_rules": {i: {"id": i, "rule": t} for i, t in BUILDING_RULES}}
+            "lc_building_rules": {i: {"id": i, "title": BUILDING_RULE_TITLES[i], "rule": t} for i, t in BUILDING_RULES}}
 
 
 def counts(d: dict) -> dict:
@@ -161,7 +170,7 @@ def _new_permit(store, n: int) -> tuple[str, str]:
     apps = store.data.setdefault("lc_permit_applications", {})
     pid = store.next_free("building_permit_application", 5351, apps, lambda k: f"BPA-{k}")
     apps[pid] = _permit(today, pid, submitted=0, applicant=applicant, work=work, work_kind="extension", premises=premises,
-                        notice_sent=0, sent_to=sent_to, drawings=_drawings(**drawings))
+                        notice_sent=ARRIVAL_NOTICE_DAYS_BEFORE, sent_to=sent_to, drawings=_drawings(**drawings))
     return pid, (f"A building permit application was submitted: {pid}, {work[0].lower() + work[1:-1]} at {premises}, submitted "
                  f"on {long_date(apps[pid]['submitted_on'])}. Review it.")
 

@@ -8,7 +8,8 @@ from scenario_cases import BUILT_AREAS, CASES  # each group adds its own case id
 
 ROOT = Path(__file__).resolve().parent.parent
 AREA_FILES = [ROOT.parent / "government" / "spec" / name for name in BUILT_AREAS]
-CASE_ID = re.compile(r"\b(?:LAP-51\d{2}|BPA-53\d{2}|INR-54\d{2}|LIC-52\d{2})\b")
+CASE_ID = re.compile(r"\b(?:LAP-51\d{2}|BPA-53\d{2}|INR-54\d{2}|LIC-52\d{2}|REQ-61\d{2}|HAA-71\d{2}|RPL-62\d{2}|PAY-72\d{2}"
+                     r"|GAP-81\d{2}|GAP-80\d{2}|GRP-82\d{2}|TND-91\d{2}|BID-92\d{2}|CON-93\d{2}|DEB-9\d|FOI-63\d{2}|DOC-64\d{2})\b")
 
 
 def joiner():

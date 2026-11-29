@@ -172,10 +172,14 @@ def test_a_new_building_permit_application_arrives_from_three_rotating_templates
         made = client.post("/admin/simulate/building-permit-application", headers=H).json()
         assert made["system"] == "licensing" and made["item_id"] == f"BPA-535{n + 1}" and made["item_id"] in made["message"]
         a = get(client, f"/building-permit-applications/{made['item_id']}")
-        assert a["status"] == "awaiting review" and a["added_by_the_authority"]["standing_by_rule"]["BR-9"] == "not met"
+        standing = a["added_by_the_authority"]["standing_by_rule"]
+        assert a["status"] == "awaiting review" and standing["BR-9"] == "met", "the comment period of an arrival has ended"
+        assert a["neighbour_notice"]["sent_on"] < a["added_by_the_authority"]["comment_period_ends"] < TODAY
         seen.append(a["premises_id"])
     assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
-    assert rows(client, "BPA-5352")["BR-4"]["standing"] == "not met"
+    assert rows(client, "BPA-5352")["BR-4"]["standing"] == "not met" and rows(client, "BPA-5352")["BR-1"]["standing"] == "not met"
+    for pid in ("BPA-5351", "BPA-5353"):
+        assert "not met" not in get(client, f"/building-permit-applications/{pid}")["added_by_the_authority"]["standing_by_rule"].values()
     client.post("/admin/reset/licensing", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
 
@@ -188,3 +192,24 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for figure in ("63.0%", "3.0 points", "short by 1", "24 Nov 2026", "17 Nov 2026", "9 Nov 2026", "25 Nov 2026", "75.0%",
                    "1.1 m", "a registered disability", "| # |"):
         assert figure in text, figure
+
+
+def test_an_arrival_meets_the_comment_period_on_other_dates_too():
+    """Built for dates whose four weeks before hold weekends and holidays, an arrival's comment period has still ended."""
+    from fastapi.testclient import TestClient
+    from municipality_demo.app import create_app
+    from conftest import make_env
+    for day in ("2026-03-23", "2026-06-29", "2026-10-26", "2026-11-30", "2027-01-04"):
+        c = TestClient(create_app(make_env(MUNICIPALITY_TODAY=day)))
+        for _ in range(3):
+            pid = c.post("/admin/simulate/building-permit-application", headers=H).json()["item_id"]
+            a = c.get(f"/licensing/building-permit-applications/{pid}", headers=H).json()
+            assert a["added_by_the_authority"]["standing_by_rule"]["BR-9"] == "met", (day, pid)
+
+
+def test_every_building_rule_measure_carries_its_title(client):
+    titles = {r["id"]: r["title"] for r in get(client, "/building-rules")["items"]}
+    assert titles["BR-1"] == "Plot coverage" and titles["BR-9"] == "Neighbour notice and comment period" and len(titles) == 9
+    for pid in ("BPA-5301", "BPA-5303", "BPA-5304"):
+        for m in get(client, f"/building-permit-applications/{pid}")["added_by_the_authority"]["rule_measures"]:
+            assert m["title"] == titles[m["rule"]]

@@ -96,7 +96,8 @@ def register(app, ctx: Ctx) -> None:
         return a
 
     def measure(rule, standing, sentence, source, part=None, **facts) -> dict:
-        return {"rule": rule, "part": part, "row": f"{rule} {part}" if part else rule, "standing": standing,
+        title = d().get("lc_building_rules", {}).get(rule, {}).get("title")
+        return {"rule": rule, "title": title, "part": part, "row": f"{rule} {part}" if part else rule, "standing": standing,
                 "sentence": sentence, "source": source, "facts": facts}
 
     def silent(rule, a, part=None):

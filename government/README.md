@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one invented authority, Port Ilvane Municipality: the city authority of the harbour city of the invented country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund and buys works, goods and services.
 
-**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written; the invented authority's six systems are built with their tests ([demo-municipality](../demo-municipality/README.md)), and the service guide is written as documents ([library/service-guide](library/service-guide/README.md)); the agent folders of groups 1 and 2 are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-authority-and-rules.md](spec/00-authority-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -22,15 +22,15 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Permits and licensing** ([spec](spec/01-permits-and-licensing.md)) | | | | |
-| 1 | Business Licence Application Check | Checks a licence application rule by rule: documents, the zone of the premises, the heritage consent, the owner, money owed, earlier revocations, the inspection, the fee | Workflow, event-triggered | Licensing desk | Specified. Not yet written |
-| 2 | Building Permit Review | Sets the drawings' figures beside the system's working for each building rule: plot coverage, height, setbacks, parking, fire escape, the engineer's certificate, the heritage area, objections | Workflow, event-triggered | Licensing desk | Specified. Not yet written |
-| 3 | Inspection Report Review | For each finding of a food or building inspection, the standard item, its severity, earlier findings at the premises, and one proposed follow-up | Workflow, scheduled | Licensing desk | Specified. Not yet written |
-| 4 | Licence Renewal and Lapse Check | For a month, every licence due to expire or lapsed, with the renewal, conditions, money owed, the last day of grace, and one proposed action each | Workflow, scheduled | Licensing desk | Specified. Not yet written |
+| 1 | [Business Licence Application Check](agents/business-licence-application-check/) | Checks a licence application rule by rule: documents, the zone of the premises, the heritage consent, the owner, money owed, earlier revocations, the inspection, the fee | Workflow, event-triggered | Licensing desk | Written. Not yet built on a cluster |
+| 2 | [Building Permit Review](agents/building-permit-review/) | Sets the drawings' figures beside the system's working for each building rule: plot coverage, height, setbacks, parking, fire escape, the engineer's certificate, the heritage area, objections | Workflow, event-triggered | Licensing desk | Written. Not yet built on a cluster |
+| 3 | [Inspection Report Review](agents/inspection-report-review/) | For each finding of a food or building inspection, the standard item, its severity, earlier findings at the premises, and one proposed follow-up | Workflow, scheduled | Licensing desk | Written. Not yet built on a cluster |
+| 4 | [Licence Renewal and Lapse Check](agents/licence-renewal-and-lapse-check/) | For a month, every licence due to expire or lapsed, with the renewal, conditions, money owed, the last day of grace, and one proposed action each | Workflow, scheduled | Licensing desk | Written. Not yet built on a cluster |
 | | **Citizen services** ([spec](spec/02-citizen-services.md)) | | | | |
-| 5 | Citizen Case Triage | Sets out a new service request: the service, what it lacks, the routing rule and team, the due date the system works out, related open requests, a vulnerable resident | Workflow, event-triggered | Citizen service desk | Specified. Not yet written |
-| 6 | Citizen Correspondence Reply | Drafts the reply to a resident from the case record and the reply standards; the team leader approves before it is sent | Workflow, event-triggered, with an approval | Citizen service desk | Specified. Not yet written |
-| 7 | Benefit Eligibility Assessment | Checks a hardship assistance application rule by rule, with the income threshold and the difference the system works out, and lists the evidence still needed as questions | Workflow, event-triggered | Citizen service desk | Specified. Not yet written |
-| 8 | Service and Policy Q&A | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat | Specified. Not yet written |
+| 5 | [Citizen Case Triage](agents/citizen-case-triage/) | Sets out a new service request: the service, what it lacks, the routing rule and team, the due date the system works out, related open requests, a vulnerable resident | Workflow, event-triggered | Citizen service desk | Written. Not yet built on a cluster |
+| 6 | [Citizen Correspondence Reply](agents/citizen-correspondence-reply/) | Drafts the reply to a resident from the case record and the reply standards; the team leader approves before it is sent | Workflow, event-triggered, with an approval | Citizen service desk | Written. Not yet built on a cluster |
+| 7 | [Benefit Eligibility Assessment](agents/benefit-eligibility-assessment/) | Checks a hardship assistance application rule by rule, with the income threshold and the difference the system works out, and lists the evidence still needed as questions | Workflow, event-triggered | Citizen service desk | Written. Not yet built on a cluster |
+| 8 | [Service and Policy Q&A](agents/service-and-policy-qa/) | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat | Written. Not yet built on a cluster |
 | | **Grants and procurement** ([spec](spec/03-grants-and-procurement.md)) | | | | |
 | 9 | Grant Application Screening | Screens the applications of a closed grant round against the fund criteria, with the budget sums and earlier grant reports owed | Workflow, scheduled | Grants and procurement desk | Specified. Not yet written |
 | 10 | Tender Evaluation Support | Sets out the bids of a tender against the published criteria, with the weighted scores the system works out, missing documents, abnormally low prices and the evaluators' spread | Workflow, API | Grants and procurement desk | Specified. Not yet written |
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** The service guide, policies and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented authority in `demo-municipality/` offers the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented authority in [`demo-municipality/`](../demo-municipality/README.md) offers the first two routes, and its [scenario list](../demo-municipality/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

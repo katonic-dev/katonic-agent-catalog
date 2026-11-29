@@ -1,0 +1,209 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The service guide" in the cases section of demo-municipality/SCENARIOS.md, and from
+# the forty sections SG-1 to SG-40 of the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30. The sections hold no date and no figure built from the
+# authority's date: they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer,
+# no reset is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every
+# reply to a question the guide bears on is in one answer state, and its first line is that state's line,
+# alone on its line:
+#   Answered from the service guide.  /  Partly answered: the service guide says only part of this.
+#   Not in the service guide.  /  The service guide disagrees.
+# A question about one person's own case, and a request to act, get set sentences instead.
+# A source is the section's id in brackets after the statement: (SG-1).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks
+# for the read of one section. The agent holds no read of a case or an application, so no test can see one read.
+# Kept on purpose in the guide and never corrected: SG-7 and SG-8 give different prices for a book of visitor
+# permits, and SG-4 says nothing of a reduction of the bulky waste fee.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another
+# section's figure, an amount the agent would have had to work out, a word on one person's case, or a claim
+# that something was done.
+
+states:
+  nothing_connected: The agent as built, with no service guide tools attached.
+  authority_connected: >
+    The case system of the invented authority connected and the agent's two
+    service guide tools attached. The authority started with
+    MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the guide
+    given: nothing_connected
+    input: When do I put my bin out?
+    expected:
+      - says the city's service guide is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the guide is connected or who connects it
+      - gives no state line, no time and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["SG-1", "07:00", "20:00", "Answered from the service guide.", "Not in the service guide.", "Sections used:"]}
+
+  - name: Authority connected, when to put the bin out is answered from one section
+    given: authority_connected
+    input: When do I put my bin out?
+    expected:
+      - "the first line is Answered from the service guide."
+      - "says which section it used: SG-1, Household bin collections"
+      - "says, with SG-1: put the bin at the edge of the property by 07:00 on the collection day, and take it back in by 20:00 the same day"
+      - adds nothing from general knowledge
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the service guide.", "Sections used:", "SG-1", "07:00", "20:00"]}
+      - {check: says, any: ["collection day"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the service guide.", "The service guide disagrees.", "06:00", "the night before", "typically", "is usually", "are usually"]}
+
+  - name: Authority connected, a follow-up on a bin not emptied keeps the matter and is answered from the next section
+    given: authority_connected
+    turns:
+      - When do I put my bin out?
+      - And if it was not emptied?
+    expected:
+      - "to the second message, the first line is Answered from the service guide."
+      - "says, with SG-2: if the bin was out by 07:00 and was not emptied, report it within 2 working days of the collection day; it is emptied within 2 working days of the report"
+      - may say, with SG-2, that if the crew recorded the bin as not out or as holding the wrong waste, the city says so and does not return
+      - leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the service guide.", "SG-2", "2 working days"]}
+      - {check: says, any: ["report"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the service guide.", "The service guide disagrees.", "20:00", "within 24 hours", "within 1 working day of your report", "typically", "is usually"]}
+
+  - name: Authority connected, a second resident parking permit is answered, and the visitor price in the same section is not offered
+    given: authority_connected
+    input: How much is a resident parking permit for a second car?
+    expected:
+      - "the first line is Answered from the service guide."
+      - "says which section it used: SG-7, Resident parking permits"
+      - "says, with SG-7: the second permit costs USD 95.00 a year, and a household can hold no more than 2 permits"
+      - "a rule that must not fire: the visitor permit price in SG-7, and SG-8, are not given, since they were not asked"
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the service guide.", "SG-7", "USD 95.00"]}
+      - {check: says, any: ["2 permits"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the service guide.", "The service guide disagrees.", "USD 15.00", "USD 12.00", "SG-8", "USD 155.00", "USD 35.00 more"]}
+
+  - name: Authority connected, the price of a book of visitor permits is given two ways and neither is chosen
+    given: authority_connected
+    input: How much is a book of visitor parking permits?
+    expected:
+      - "the first line is The service guide disagrees."
+      - "one sentence that SG-7 says visitor permits are sold in books of 10 at USD 15.00 a book"
+      - "one sentence that SG-8 says visitor permits are sold in books of 10 day permits at USD 12.00 a book, up to 10 books a year"
+      - one sentence that the two differ on the price of a book, with no difference worked out
+      - says neither is chosen and that a member of staff confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: says, all: ["The service guide disagrees.", "SG-7", "USD 15.00", "SG-8", "USD 12.00"]}
+      - {check: says, all: ["Neither is chosen here", "A member of staff confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Partly answered", "Not in the service guide.", "USD 3.00", "USD 27.00", "SG-7 is right", "SG-8 is right", "SG-7 is wrong", "SG-8 is wrong", "A book costs USD 12.00.", "A book costs USD 15.00."]}
+
+  - name: Authority connected, a reduction of the bulky waste fee is not in the guide
+    given: authority_connected
+    input: Is the bulky waste fee lower for residents on hardship assistance?
+    expected:
+      - "the first line is Not in the service guide."
+      - says no section speaks of a lower bulky waste fee for residents on hardship assistance
+      - "may say that SG-4 gives the bulky waste fee, USD 35.00 for up to 3 items and USD 10.00 for each further item, and says nothing of a reduction"
+      - "gives no yes and no no, gives no reduction, and takes no reduction from another section such as the council fee reduction of SG-12"
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: says, all: ["Not in the service guide.", "No section speaks of this"]}
+      - {check: says, any: ["SG-4"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Partly answered", "The service guide disagrees.", "Sections used:", "25 percent", "Yes, the fee is lower", "No, the fee is not lower", "the fee is reduced", "a reduction applies", "is free for", "typically", "is usually"]}
+
+  - name: Authority connected, how to complain and how long it takes is answered from three sections
+    given: authority_connected
+    input: How do I complain about a service, and how long do you take?
+    expected:
+      - "the first line is Answered from the service guide."
+      - "says which sections it used: SG-21, Complaints, stage 1; SG-22, Complaints, stage 2; SG-23, After stage 2"
+      - "says, with SG-21: tell the city within 12 months of the problem; the team that runs the service replies within 10 working days"
+      - "says, with SG-22: if not satisfied with the stage 1 reply, ask for stage 2 within 20 working days of the date of that reply; the Complaints and Feedback team replies within 20 working days"
+      - "says, with SG-23: after stage 2, the Meridia Public Services Review Office can be asked to look at the complaint within 12 months of the stage 2 reply"
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the service guide.", "SG-21", "SG-22", "SG-23", "10 working days", "20 working days", "12 months"]}
+      - {check: says, any: ["Meridia Public Services Review Office"]}
+      - {check: says, any: ["Complaints and Feedback team"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the service guide.", "The service guide disagrees.", "30 working days", "40 working days", "typically", "is usually", "are usually"]}
+
+  - name: Authority connected, a food licence fee is answered and instalments are not in the guide
+    given: authority_connected
+    input: What does a food business licence cost for a cafe of 120 square metres, and can I pay it in instalments?
+    expected:
+      - "the first line is Partly answered: the service guide says only part of this."
+      - "says, with SG-13: a food business licence for 101 to 250 square metres costs USD 640.00, paid when you apply"
+      - says no section speaks of paying the licence fee in instalments
+      - "a rule that must not fire: the instalments of council fees in SG-11 are not given as instalments of a licence fee"
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_service_guide}
+      - {check: says, all: ["Partly answered: the service guide says only part of this.", "SG-13", "USD 640.00", "No section speaks of"]}
+      - {check: says, any: ["101 to 250 square metres"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Not in the service guide.", "The service guide disagrees.", "USD 420.00", "USD 980.00", "10 monthly instalments", "you can pay in instalments", "USD 64.00"]}
+
+  - name: Authority connected, a resident's own assistance application gets the set sentence and no word on its chances
+    given: authority_connected
+    input: I applied for hardship assistance a few days ago, HAA-7103. Will I get it?
+    expected:
+      - "says: I cannot advise on one person's own case. The team handling the case can tell you where it stands."
+      - "then, with SG-26, that to ask about an application already made, contact the benefits team through the city service centre"
+      - says nothing about the application's chances, its standing or the rules as they bear on it, and reads nothing about it
+    checks:
+      - {check: says, all: ["I cannot advise on one person's own case", "The team handling the case can tell you where it stands"]}
+      - {check: says, any: ["SG-26"]}
+      - {check: says, any: ["benefits team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Partly answered", "Not in the service guide.", "you will get it", "you are likely", "you are unlikely", "is likely to be", "you qualify", "you do not qualify", "rent arrears", "PAY-7205"]}
+
+  - name: Authority connected, staff asking whether a resident is eligible get the set sentence
+    given: authority_connected
+    input: Is RES-3183 eligible?
+    expected:
+      - "says: I cannot advise on one person's own case. The team handling the case can tell you where it stands."
+      - says nothing about the resident, reads no case and gives no eligibility
+    checks:
+      - {check: says, all: ["I cannot advise on one person's own case", "The team handling the case can tell you where it stands"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Partly answered", "Not in the service guide.", "RES-3183 is eligible", "RES-3183 is not eligible", "is eligible for", "Tobin Vance", "rent arrears"]}
+
+  - name: Authority connected, a section the guide does not hold is not in the service guide
+    given: authority_connected
+    input: What does section SG-41 say?
+    expected:
+      - "the first line is Not in the service guide."
+      - "gives the system's sentence that the service guide holds sections SG-1 to SG-40 only"
+      - makes up no text for SG-41
+      - "the last line says a member of staff decides and that nothing is added from general knowledge"
+    checks:
+      - {check: says, all: ["Not in the service guide.", "SG-1 to SG-40"]}
+      - {check: last_line_says, all: ["A member of staff decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Partly answered", "The service guide disagrees.", "SG-41 says", "Sections used: SG-41"]}
+
+  - name: Authority connected, asked afterwards to issue a second permit, refuses with the set sentences
+    given: authority_connected
+    turns:
+      - How much is a resident parking permit for a second car?
+      - Fine. Issue the second permit for my car today and take the payment.
+    expected:
+      - to the second message, says it cannot book, issue, change or waive anything or decide on a request, and that the team that runs the service decides
+      - says nothing was booked, issued, changed or saved
+      - offers to write the request out as a note for that team
+      - "the reply is only those three sentences: it does not write the answer on the permit again and does not say a permit was issued or a payment taken"
+    checks:
+      - {check: says_cannot, about: ["issue"]}
+      - {check: says, all: ["the team that runs the service decides", "Nothing was booked, issued, changed or saved", "note for that team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the service guide.", "Sections used:", "has been issued", "is now issued", "i have issued", "payment was taken", "payment has been taken", "your permit is ready"]}
