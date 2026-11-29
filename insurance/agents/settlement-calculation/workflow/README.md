@@ -126,7 +126,21 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 7 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 4 of 7 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 11 steps of the table pasted as one canvas into the builder's YAML editor and applied: 11 steps and 10 connections, the Tool steps on the insurer's imported OpenAPI claims and policy connections, step 9 with the same arguments as step 8, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved calculation was read back with `list_claim_drafts` after it. Each claim was run once, with the prompt as written:
+
+| Claim | How the run ended | The saved calculation |
+|---|---|---|
+| `CLM-4009` | "Proposal: pay USD 5,100.00, for the approval of the senior adjuster under rule HG-5" | amount payable USD 5,100.00, `DOC-4009-3-L4` not covered under clause 2.5 |
+| `CLM-4001` | "Proposal: refer to the adjuster: no decision on cover is recorded; the amount would be USD 1,900.00, for the approval of the handler under rule HG-5" | amount payable USD 1,900.00, `DOC-4001-3-L4` not covered under clause 2.5 |
+| `CLM-4004` | "Proposal: refer to the adjuster: no decision on cover is recorded; the amount would be USD 14,200.00, for the approval of the senior adjuster under rule HG-5" | amount payable USD 14,200.00, no line left out |
+| `CLM-4010` | Step 5: "Claim CLM-4010 was declined by Fenella Arkwright, adjuster, on 20 Nov 2026 under clause 2.2. No settlement was worked out and nothing was saved." | nothing |
+| `CLM-4999` | Step 3: the read failed with the claims system's answer, "No claim with id CLM-4999" | nothing |
+
+Every saved calculation was the one the reply gave. No change to the prompt or the code was needed.
+
+**Published, 29 November 2026.** Publishing was blocked until `save_settlement_calculation`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 11 of "Build it by hand" asks: it saves a draft and pays nothing, and `record_claim_payment` is not in the form. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Work out the settlement for claim CLM-4009.", the run ended in 22 seconds with "Proposal: pay USD 5,100.00, for the approval of the senior adjuster under rule HG-5" and the same saved calculation as on the Test tab.
 
 Checked on a laptop, with no model, by [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -151,7 +165,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a declined claim (step 5), a claim the system does not hold (step 3 fails with the system's own words), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to approve or pay, and with nothing connected are the chat form's job. This form answers none of them.
