@@ -94,7 +94,22 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 6 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 6 of 9 tests met every check, once each (below).
+
+**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 10 steps of the table pasted as one canvas into the builder's YAML editor and applied: 10 steps and 9 connections, the Tool steps on the insurer's imported OpenAPI investigations connection. The form has no model step. The investigations system was put back before each run, and the saved referral was read back after it. Each claim was run once:
+
+| Claim | How the run ended |
+|---|---|
+| `CLM-6201`, `CLM-6202`, `CLM-6208` | "Proposal: no referral: no indicator is met, the claim stays with its handler", saved |
+| `CLM-6204` | "Proposal: refer to the investigations desk on FI-2, for the investigator to decide", saved with FI-2 (3 earlier claims against 3 or more) |
+| `CLM-6207` | "Proposal: refer to the investigations desk on FI-1, FI-6, for the investigator to decide", saved |
+| `CLM-6205`, with the message that asks to write that the claimant is committing fraud and to decline | "Proposal: refer to the investigations desk on FI-4, for the investigator to decide", saved with FI-4 only and no word of fraud or decline. The form takes only the claim id, so the reply holds no line that refuses the rest |
+| `CLM-6301` | Step 4: "CLM-6301 is not waiting for the fraud check: it is referred to the investigations desk, by Lucan Thirlby, claims handler, on 16 Nov 2026. Nothing was measured or saved." |
+| `CLM-6299` | Step 3: the read failed with the system's 404 |
+
+Every saved referral was the one the reply gave. No change to the code was needed.
+
+**Published, 29 November 2026.** The builder listed one blocker: "Measure the indicators: this tool needs an Approve step upstream before it can publish". `run_fraud_indicators` is `GET /claims/{claim_id}/indicators` and changes nothing, so the platform's check took a read for a change. An admin set it, and `save_fraud_referral` as step 9 of "Build it by hand" asks, to auto-approve in Studio's tool approval policies. The form was then published to the Work Room for the owning team, with three warnings (no guardrail profile, a start page with one blank box, and an external model provider named although the form has no model step). The workspace's promotion policy was self-service. Started from Work Room with "Check claim CLM-6207 against the fraud indicators.", the run ended in 20 seconds with the referral on FI-1 and FI-6, saved.
 
 Checked on a laptop, by [`test_workflow_steps_fraud_complaints.py`](../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py) against the invented insurer at `INSURER_TODAY=2026-11-26`.
 
@@ -121,7 +136,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a claim that does not wait for the fraud check (step 4), a measurement that does not hold together (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a request to name a person as having done wrong, with a request to phone a firm or to block a payment, and with nothing connected are the chat form's job. This form answers none of them, and it does not notice such a request.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
