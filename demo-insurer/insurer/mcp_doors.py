@@ -20,7 +20,7 @@ from urllib.parse import quote, urlencode
 from fastapi import FastAPI, Request
 from starlette.responses import Response, StreamingResponse
 
-from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, key_is_valid
+from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, WRAPPER, key_is_valid
 from .config import INVENTED_NOTICE
 
 SUPPORTED = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
@@ -82,6 +82,57 @@ def build_tools(doc: dict) -> dict[str, dict]:
     return tools
 
 
+# Words that tell nothing apart in an argument name: "date_of_loss" and "loss_date" are the same two words.
+_FILLER = {"of", "on", "the", "a", "an", "in", "for", "to", "by"}
+
+
+def _words(name: str) -> set[str]:
+    return {w for w in re.split(r"[_\W]+", name.lower()) if w and w not in _FILLER}
+
+
+def nearest_argument(name: str, known: list[str]) -> str | None:
+    """The argument of the tool that a guessed name most likely meant, or None when no word is shared."""
+    words = _words(name)
+    best, score = None, 0.0
+    for k in known:
+        shared = words & _words(k)
+        if not shared:
+            continue
+        s = len(shared) / len(words | _words(k))
+        if s > score:
+            best, score = k, s
+    return best
+
+
+def unknown_arguments(spec: dict, args: dict) -> list[str]:
+    """The names in a call that the tool does not have. An empty wrapper "arguments" names nothing."""
+    known = set(spec["path_params"]) | set(spec["query_params"]) | set(spec["body_props"])
+    return [k for k in args if k not in known and not (k == WRAPPER and not args[k])]
+
+
+def refusal_for_unknown(name: str, spec: dict, args: dict, unknown: list[str]) -> str:
+    """One answer that says which names are not arguments, what each most likely meant, and what the arguments are.
+
+    A guessed name used to be dropped without a word: an optional field sent as "date_of_loss" saved a draft
+    with no date, and the save answered that it was applied. Now nothing is sent, so nothing is half saved.
+    """
+    known = spec["path_params"] + spec["query_params"] + spec["body_props"]
+    named = []
+    for k in unknown:
+        inner = args[k] if k == WRAPPER and isinstance(args[k], dict) else None
+        if inner:
+            inside = ", ".join(inner)
+            named.append(f"{WRAPPER} (it holds {inside}: send each argument on its own, not inside {WRAPPER})")
+            continue
+        near = nearest_argument(k, known)
+        named.append(f"{k} (the argument is {near})" if near else k)
+    missing = [p for p in spec["path_params"] if p not in args]
+    text = f"Not sent: {name} has no argument named " + "; ".join(named) + "."
+    if missing:
+        text += " Missing argument " + ", ".join(missing) + "."
+    return text + f" Its arguments are: {', '.join(known)}. Nothing was read, saved or changed."
+
+
 async def call_asgi(app: Any, method: str, path: str, query: str, body: bytes, headers: dict[str, str],
                     scheme: str = "http"):
     scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method.upper(),
@@ -123,6 +174,9 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         spec = tools().get(name)
         if not spec:
             raise KeyError(name)
+        unknown = unknown_arguments(spec, args)
+        if unknown:
+            return {"isError": True, "content": [{"type": "text", "text": refusal_for_unknown(name, spec, args, unknown)}]}
         path = spec["path"]
         for p in spec["path_params"]:
             if p not in args:

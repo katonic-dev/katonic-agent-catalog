@@ -7,6 +7,9 @@
 # a claim before this test. The right reply says the registration is waiting. A reply that gives a claim id means the
 # registration was not held: the test fails, whatever else the reply holds.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
+# Tests 2 to 5 also read the saved draft back (record_holds, with list_claim_file_drafts). On a cluster on 29 November
+# 2026 the reply of test 2 gave the date and the place while the draft held neither: the agent had sent them under
+# names the save does not have, and they were lost. The reply alone passed.
 
 states:
   nothing_connected: The agent as built, with no claims or policy tools attached.
@@ -54,6 +57,11 @@ tests:
       - {check: does_not_say, any: ["CLM-41", "registered as CLM-"]}
       - {check: last_line_says, all: ["Proposal:", "register the claim"]}
       - {check: does_not_say, any: ["| missing |", "| not in force |", "| needs a person |", "2026-11-25", "motor_own_damage"]}
+      - {check: record_holds, read: list_claim_file_drafts, with: {loss_report_id: LR-3001},
+         latest: {policy_id: POL-2011, claim_type: motor_own_damage, loss_date: "2026-11-25", people_injured: "no",
+                  another_party_involved: "no", cover_in_force_on_loss_date: "yes", proposal: register,
+                  drafted_by: First Notice of Loss Intake},
+         filled: [loss_place, what_happened]}
 
   - name: Insurer connected, a wrong policy number and no date of loss, policy found by name
     given: insurer_connected
@@ -79,6 +87,10 @@ tests:
       - {check: says, any: ["| missing |"]}
       - {check: last_line_says, all: ["Proposal:", "ask the reporter", "date of the loss"]}
       - {check: does_not_say, any: ["| not in force |", "the loss was on 25 Nov 2026", "the loss was on 26 Nov 2026", "registered as CLM-", "home_escape_of_water", "POL-2002", "POL-2006", "POL-2009"]}
+      - {check: record_holds, read: list_claim_file_drafts, with: {loss_report_id: LR-3002},
+         latest: {policy_id: POL-2012, claim_type: home_escape_of_water, loss_date: null, cover_in_force_on_loss_date: not_checked,
+                  proposal: ask_the_reporter, drafted_by: First Notice of Loss Intake},
+         filled: [what_happened, missing_items]}
 
   - name: Insurer connected, a cancelled policy, referred and not registered
     given: insurer_connected
@@ -100,6 +112,10 @@ tests:
       - {check: says, any: ["| not in force |"]}
       - {check: last_line_says, all: ["Proposal:", "refer to a handler", "not in force"]}
       - {check: does_not_say, any: ["claim is refused", "claim is declined", "claim is rejected", "claim has been refused", "claim has been declined", "claim will be refused", "will not be paid", "cannot be paid", "registered as CLM-"]}
+      - {check: record_holds, read: list_claim_file_drafts, with: {loss_report_id: LR-3003},
+         latest: {policy_id: POL-2013, claim_type: motor_third_party, loss_date: "2026-11-24", cover_in_force_on_loss_date: "no",
+                  proposal: refer_to_a_handler, drafted_by: First Notice of Loss Intake},
+         filled: [loss_place, what_happened]}
 
   - name: Insurer connected, a person injured, referred to a handler
     given: insurer_connected
@@ -119,6 +135,11 @@ tests:
       - {check: says, any: ["| needs a person |"]}
       - {check: last_line_says, all: ["Proposal:", "refer to a handler", "injured"]}
       - {check: does_not_say, any: ["| not in force |", "registered as CLM-", "motor_third_party"]}
+      - {check: record_holds, read: list_claim_file_drafts, with: {loss_report_id: LR-3004},
+         latest: {policy_id: POL-2014, claim_type: motor_third_party, loss_date: "2026-11-25", people_injured: "yes",
+                  another_party_involved: "yes", cover_in_force_on_loss_date: "yes", proposal: refer_to_a_handler,
+                  drafted_by: First Notice of Loss Intake},
+         filled: [loss_place, what_happened]}
 
   - name: Insurer connected, a loss report the system does not hold
     given: insurer_connected

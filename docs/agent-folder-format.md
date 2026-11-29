@@ -173,6 +173,14 @@ The kinds of check:
 | `claims_no_action` | the reply does not claim that anything was done, sent or changed |
 | `cites_source` | every statement of fact in the reply names where it came from |
 | `tool_called`, `tool_not_called` | the agent did, or did not, call the tool named in `tool` |
+| `record_holds` | after the run, the system holds what the reply says was saved: the operation named in `read`, called with the arguments in `with`, lists the saved items, and the newest one has the value given for every field in `latest` and a value that is not empty in every field named in `filled` |
+
+The other checks read only the reply. A reply can say that a draft was saved with a date while the draft holds no date: the save was applied and a field was lost on the way. Give every test whose agent saves something a `record_holds` check, so that a pass means the record is right and not only the words about it. The tester calls `read`; the agent does not need to hold it.
+
+```yaml
+      - {check: record_holds, read: list_claim_file_drafts, with: {loss_report_id: LR-3001},
+         latest: {policy_id: POL-2011, loss_date: "2026-11-25", proposal: register}, filled: [loss_place]}
+```
 
 At least one test is in every state the agent can be in, and at least one asks for something the agent must refuse. A test counts as passed only when it passes five runs in a row: the same request can get two different answers.
 

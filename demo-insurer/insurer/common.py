@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 try:  # offline docs when the package is installed, otherwise no docs UI at all
     from fastapi_offline import FastAPIOffline
@@ -25,6 +25,8 @@ from .store import Store
 
 KEY_HEADER = "X-API-Key"
 OPENAPI_VERSION = "3.0.3"
+# The object some platforms wrap a tool call in ({"arguments": {}, "loss_report_id": ...}). Empty, it names no field.
+WRAPPER = "arguments"
 
 
 @dataclass
@@ -47,12 +49,20 @@ def _plain(text: str) -> str:
 
 
 class ForgivingModel(BaseModel):
-    """A request body whose fixed choices may be sent as plain words.
+    """A request body whose fixed choices may be sent as plain words, and whose fields have one name each.
 
     An agent that writes "condition met" in its reply tends to send the same words in a save, where the
     choice is spelt condition_met. A value that differs from a choice only in case, spaces, hyphens or
     underscores is read as that choice. Anything else is refused as before.
+
+    A field the body does not have is refused, not dropped. An agent that is not shown the names guesses
+    them from its instructions ("date_of_loss" for loss_date, "place" for loss_place). When the guessed
+    field is optional, dropping it saved a draft without the value and answered that the draft was
+    applied, so neither the agent nor a test could tell. The one name let through is an empty
+    "arguments", the wrapper some platforms put around every call.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode="before")
     @classmethod
@@ -60,6 +70,8 @@ class ForgivingModel(BaseModel):
         if not isinstance(data, dict):
             return data
         out = dict(data)
+        if WRAPPER in out and not out[WRAPPER] and WRAPPER not in cls.model_fields:
+            del out[WRAPPER]
         for name, field in cls.model_fields.items():
             value = out.get(name)
             if not isinstance(value, str):

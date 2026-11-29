@@ -72,6 +72,75 @@ def test_a_tests_file_can_be_read_and_every_test_is_complete(path):
         assert test["expected"] and test["checks"], f"{test['name']}: nothing is expected or nothing is checked"
 
 
+FORMAT = Path(__file__).resolve().parents[2] / "docs" / "agent-folder-format.md"
+
+
+def documented_check_kinds():
+    """The kinds of check in the table of docs/agent-folder-format.md: the names in backticks in the first cell."""
+    text = FORMAT.read_text(encoding="utf-8")
+    table = text[text.index("The kinds of check:"):].split("\n\n")[1]
+    return {name for row in table.splitlines()[2:] for name in re.findall(r"`([a-z_]+)`", row.split("|")[1])}
+
+
+@pytest.fixture(scope="module")
+def insurer_tools():
+    """Every operation as the MCP door sees it: its path and query arguments and its body fields."""
+    from insurer.mcp_doors import build_tools
+    client = TestClient(create_app(make_env()))
+    tools = {}
+    for system in ALL_SYSTEMS:
+        tools.update(build_tools(client.get(f"/{system}/openapi.json").json()))
+    return tools
+
+
+def test_the_format_documents_record_holds():
+    assert {"says", "does_not_say", "tool_called", "tool_not_called", "record_holds"} <= documented_check_kinds()
+
+
+@pytest.mark.parametrize("path", TEST_FILES, ids=lambda p: p.parent.name)
+def test_every_check_is_of_a_documented_kind(path):
+    kinds = documented_check_kinds()
+    for test in load(path)["tests"]:
+        for check in test["checks"]:
+            assert check.get("check") in kinds, f"{test['name']}: {check.get('check')} is not a kind of check the format documents"
+
+
+@pytest.mark.parametrize("path", TEST_FILES, ids=lambda p: p.parent.name)
+def test_a_record_check_reads_with_an_operation_that_exists_and_names_fields_the_saves_have(path, insurer_ops, insurer_tools):
+    """record_holds is read by the tester after the run. The read must exist in a system the agent lists, be sent
+    the arguments it takes, and name only fields that one of the agent's own saves sends."""
+    agent = load(path.parent / "agent.yaml")
+    listed = agent.get("demo_insurer_systems") or []
+    saves = [op for op in named_operations(agent) if insurer_ops.get(op, {}).get("writes")]
+    fields = {f for op in saves for f in insurer_tools[op]["body_props"]}
+    for test in load(path)["tests"]:
+        for check in test["checks"]:
+            if check.get("check") != "record_holds":
+                continue
+            read = check.get("read")
+            assert read in insurer_ops, f"{test['name']}: {read} is not an operation of the insurer"
+            assert not insurer_ops[read]["writes"], f"{test['name']}: {read} writes, and a record check only reads"
+            assert insurer_ops[read]["system"] in listed, f"{test['name']}: {read} is in a system the agent does not list"
+            tool = insurer_tools[read]
+            assert set(check.get("with") or {}) == set(tool["path_params"]), f"{test['name']}: {read} takes {tool['path_params']}"
+            named = set(check.get("latest") or {}) | set(check.get("filled") or [])
+            assert named, f"{test['name']}: the record check names no field"
+            assert named <= fields, f"{test['name']}: {sorted(named - fields)} is not a field any save of the agent sends"
+
+
+@pytest.mark.parametrize("path", TEST_FILES, ids=lambda p: p.parent.name)
+def test_a_test_that_saves_a_draft_reads_it_back(path, insurer_ops):
+    """Any test that checks a draft save was called also checks the record, for the agents whose tests have begun to."""
+    tests = load(path)["tests"]
+    if not any(c.get("check") == "record_holds" for t in tests for c in t["checks"]):
+        pytest.skip("this agent's tests do not read the record yet")
+    for test in tests:
+        called = {c["tool"] for c in test["checks"] if c.get("check") == "tool_called"}
+        saves = [op for op in called if insurer_ops.get(op, {}).get("writes") and not insurer_ops[op]["changes_a_record"]]
+        if saves:
+            assert any(c.get("check") == "record_holds" for c in test["checks"]), f"{test['name']}: it saves {saves} and reads nothing back"
+
+
 def test_the_post_reads_exist_and_are_not_marked_as_changes(insurer_ops):
     for name in POST_READS:
         assert name in insurer_ops, f"{name} is no longer an operation of the insurer"
