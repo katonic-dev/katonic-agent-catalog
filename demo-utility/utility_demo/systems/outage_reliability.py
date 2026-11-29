@@ -11,13 +11,13 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_network import total_electricity_customers
-from ..seed_outage_reliability import MOMENTARY_UNDER_MINUTES
+from ..seed_outage_reliability import MOMENTARY_UNDER_MINUTES, quarter
 
 DRAFT_SETS = ("return_drafts",)
 LINE_COUNT = 12
@@ -308,13 +308,47 @@ def register(app, ctx: Ctx) -> None:
     def get_reliability_return(return_id: str = ret_p):
         return whole(return_or_404(return_id))
 
-    @reg(app, "get", "/reliability-returns/{return_id}/drafts", "list_reliability_returns",
+    @reg(app, "get", "/reliability-returns", "list_reliability_returns", "List the reliability returns",
+         "List every quarterly reliability return the outage system holds, latest quarter first: id, title, regulator, "
+         "period_start and period_end with the period written out, due_on with the due date written out, status (to prepare "
+         "for a return awaiting preparation), and draft_on_file (true when a draft of the return is saved) with the number of "
+         "drafts. One filter, optional: awaiting_preparation, true to list only the returns with the status to prepare. The "
+         "sentence names the return of the latest quarter, the three whole months that end on the last day of the last full "
+         "month before the utility date. A list that finds nothing answers 200 with an empty list and a sentence. The list "
+         "works out no figure: the read of a return does that. It files nothing.")
+    def list_reliability_returns(
+            awaiting_preparation: bool = Query(False, description="True to list only the returns with the status to prepare.")):
+        latest_start = quarter(today(), 0)[0]
+        items = []
+        for r in sorted(d().get("ou_returns", {}).values(), key=lambda x: x.get("period_start", ""), reverse=True):
+            if awaiting_preparation and r.get("status") != "to prepare":
+                continue
+            n = len(r.get("return_drafts", []))
+            items.append({"id": r["id"], "title": r.get("title"), "regulator": r.get("regulator"),
+                          "period_start": r.get("period_start"), "period_end": r.get("period_end"),
+                          "period_written_out": f"{long_date(r['period_start'])} to {long_date(r['period_end'])}",
+                          "due_on": r.get("due_on"), "due_written_out": long_date(r["due_on"]) if r.get("due_on") else None,
+                          "status": r.get("status"), "draft_on_file": n > 0, "drafts_on_file": {"reliability_returns": n},
+                          "latest_quarter": r.get("period_start") == latest_start})
+        latest = next((x for x in items if x["latest_quarter"]), None)
+        looked = "the returns awaiting preparation" if awaiting_preparation else "every reliability return"
+        if not items:
+            sentence = f"Looked for: {looked}. The outage system holds no reliability return that matches."
+        elif latest:
+            sentence = (f"Looked for: {looked}. Found {len(items)}. The return of the latest quarter, "
+                        f"{latest['period_written_out']}, is {latest['id']}, status {latest['status']}.")
+        else:
+            sentence = (f"Looked for: {looked}. Found {len(items)}. None of them is the return of the latest quarter, "
+                        f"{long_date(latest_start)} to {long_date(quarter(today(), 0)[1])}.")
+        return listing(items, sentence=sentence)
+
+    @reg(app, "get", "/reliability-returns/{return_id}/drafts", "list_reliability_return_drafts",
          "List the drafts of a reliability return",
          "Read every draft saved for one reliability return, oldest first, each with its version number, who wrote it and when, "
          "its 12 rows (line, what the return asks, figure, source, mark), its proposal and its summary. A saved draft is a "
          "proposal for the regulatory manager, not a filed return. With no draft saved the list is empty and a sentence says so. "
          "An id the system does not hold answers 404 with the id written out.")
-    def list_reliability_returns(return_id: str = ret_p):
+    def list_reliability_return_drafts(return_id: str = ret_p):
         r = return_or_404(return_id)
         items = r.get("return_drafts", [])
         return listing(items, return_id=r["id"], sentence=(f"{len(items)} saved draft{'' if len(items) == 1 else 's'} of {r['id']}." if items

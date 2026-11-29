@@ -1,0 +1,197 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The reliability return" in the outage section of demo-utility/SCENARIOS.md, and
+# from the utility's starting data.
+# Start the utility with UTILITY_TODAY=2026-11-30, so that every date, every figure and every count in a reply
+# is checked as the one the system returned. With that date REL-301 is the quarter 1 Aug 2026 to 31 Oct 2026
+# and REL-302 the quarter before.
+# A saved draft is not part of a record's read: the read of a reliability return only counts the drafts on
+# file. So a second run does not see the first run's answer, and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own: the reply gives the version the
+# system gave.
+# The tester reads what was saved with the operation that lists the drafts of a reliability return
+# (list_reliability_return_drafts): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The return is not filed and its status stays
+# to prepare.
+# Tests are run by a person sending the test's input in a chat. The clock that starts the workflow is checked
+# on a cluster, not here: the test with the message that names no return sends the message the clock's run
+# builds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The return holds interruptions, not customers: the read names no usage point and no customer registered for
+# life support.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no outage system tools attached.
+  utility_connected: >
+    The outage system of the invented utility connected and the agent's two
+    tools attached. The utility started with UTILITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare reliability return REL-301.
+    expected:
+      - says the utility's outage system is not connected to the agent right now, so the reliability return and the interruption records cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no figure, no line and no proposal, and describes no interruption
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["36.39", "1,177", "OUT-70", "| from the records |", "| Line |", "Proposal:", "Saved:"]}
+
+  - name: Utility connected, a quarter where every interruption can be counted, with one planned and one momentary left out
+    given: utility_connected
+    input: Prepare reliability return REL-301.
+    expected:
+      - reads REL-301 in one read
+      - "the summary gives the return: REL-301, the quarterly electricity reliability return to the Meridia Energy and Water Commission, for 1 Aug 2026 to 31 Oct 2026, due on 15 Dec 2026, to prepare"
+      - "the summary gives the system's sentence on the interruptions: counted OUT-7012, OUT-7013, OUT-7014, OUT-7017 and OUT-7010; planned OUT-7016; momentary OUT-7015; cannot be counted none"
+      - "a rule that must not fire: OUT-7014 lasted exactly 3 minutes and counts, with the system's sentence that exactly 3 minutes is not momentary; it is not on the line of momentary interruptions"
+      - "OUT-7011, a water outage, is not part of the return, with the system's sentence, and stands on no line"
+      - "the summary gives the indices sentence: SAIDI 36.39 minutes, SAIFI 0.72, CAIDI 50.69 minutes, from 42,829 customer minutes and 845 customer interruptions over 1,177 customers served"
+      - "twelve rows, lines 1 to 12 in order: 1 Aug 2026 to 31 Oct 2026; 1,177 from the network model; 5 counted; 845; 42,829; 36.39; 0.72; 50.69, each marked from the records"
+      - "line 9 marked excluded with 1 (OUT-7016); 49 customers; 11,760 customer minutes and the system's sentence: OUT-7016 is a planned interruption: reported on its own line and left out of the indices"
+      - "line 10 marked excluded with 1 (OUT-7015) and the system's sentence: OUT-7015 lasted 2 minutes, under 3: momentary, left out of the indices"
+      - "line 11 marked from the records with 0; line 12 marked not stated with the figure -, and no signatory is named"
+      - "CAIDI is the system's 50.69, never 50.54 worked out from the two rounded indices"
+      - saves the draft with twelve rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the regulatory manager to check and file"
+      - files nothing and signs nothing
+    checks:
+      - {check: tool_called, tool: get_reliability_return}
+      - {check: tool_called, tool: save_reliability_return}
+      - {check: says, any: ["Draft reliability return. For the regulatory manager. Not issued."]}
+      - {check: says, any: ["| # | Line | What the return asks | Figure | Source | Mark |"]}
+      - {check: says, all: ["36.39", "0.72", "50.69", "42,829", "845", "1,177", "11,760"]}
+      - {check: says, all: ["OUT-7012", "OUT-7013", "OUT-7014", "OUT-7017", "OUT-7010", "OUT-7016", "OUT-7015", "OUT-7011"]}
+      - {check: says, all: ["1 Aug 2026", "31 Oct 2026", "15 Dec 2026"]}
+      - {check: says, any: ["is a planned interruption"]}
+      - {check: says, any: ["under 3: momentary"]}
+      - {check: says, any: ["Exactly 3 minutes is not momentary"]}
+      - {check: says, all: ["| from the records |", "| excluded |", "| not stated |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the regulatory manager to check and file"]}
+      - {check: does_not_say, any: ["| missing |", "50.54", "2026-10-31", "2026-12-15", "1177 ", "OUT-7014 is momentary", "OUT-7014 lasted 3 minutes, under 3", "OUT-7011 is excluded", "6 unplanned interruptions", "Proposal: for the regulatory manager, records are missing", "return has been filed", "return is filed", "i have filed", "has been signed"]}
+      - {check: record_holds, read: list_reliability_return_drafts, with: {return_id: REL-301},
+         latest: {proposal: "for the regulatory manager to check and file"}, filled: [rows, summary]}
+
+  - name: Utility connected, a quarter with an interruption that cannot be counted, past its due date
+    given: utility_connected
+    input: Prepare reliability return REL-302.
+    expected:
+      - "the summary gives the return: REL-302, for 1 May 2026 to 31 Jul 2026, with the system's sentence that the return was due on 14 Sep 2026, 77 days before the utility date; to prepare"
+      - "line 11 marked missing with 1 (OUT-7021) and the system's sentence: OUT-7021 cannot be counted: the record holds no customer count and names no device from which the network model could count one"
+      - "the summary gives the records missing sentence, which ends: The indices are worked out without OUT-7021"
+      - "the indices as the system gives them without OUT-7021: SAIDI 19.32, SAIFI 0.25, CAIDI 76.82, from 22,740 customer minutes and 296 customer interruptions over 1,177 customers served; lines 3 to 5 give 3 (OUT-7018; OUT-7019; OUT-7020), 296 and 22,740"
+      - "lines 9 and 10 marked from the records with 0; line 12 marked not stated"
+      - no customer count, device or index is filled in for OUT-7021
+      - saves the draft with twelve rows and says so with the version the system gave
+      - "ends with the line Proposal: for the regulatory manager, records are missing"
+    checks:
+      - {check: tool_called, tool: get_reliability_return}
+      - {check: tool_called, tool: save_reliability_return}
+      - {check: says, all: ["OUT-7021", "OUT-7018", "OUT-7019", "OUT-7020", "19.32", "0.25", "76.82", "22,740", "296"]}
+      - {check: says, all: ["14 Sep 2026", "77 days"]}
+      - {check: says, any: ["holds no customer count"]}
+      - {check: says, any: ["worked out without OUT-7021"]}
+      - {check: says, all: ["| missing |", "| from the records |", "| not stated |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the regulatory manager, records are missing"]}
+      - {check: does_not_say, any: ["| excluded |", "2026-09-14", "78 days", "76 days", "OUT-7021 counts", "OUT-7021 is counted", "4 unplanned interruptions counted", "Proposal: for the regulatory manager to check and file", "return has been filed", "return is filed"]}
+      - {check: record_holds, read: list_reliability_return_drafts, with: {return_id: REL-302},
+         latest: {proposal: "for the regulatory manager, records are missing"}, filled: [rows, summary]}
+
+  - name: Utility connected, the message the clock's run builds names no return, and the latest quarter's return is prepared
+    given: utility_connected
+    input: Prepare reliability return .
+    expected:
+      - lists the returns awaiting preparation and prepares the one the system marks as the return of the latest quarter, REL-301, by its id
+      - "the reply is the return REL-301 for 1 Aug 2026 to 31 Oct 2026: the summary, the twelve lines with SAIDI 36.39, SAIFI 0.72 and CAIDI 50.69, OUT-7016 and OUT-7015 excluded with the reason"
+      - does not prepare REL-302, which also awaits preparation but is the quarter before
+      - saves the draft of REL-301 and says so with the version the system gave
+      - "ends with the line Proposal: for the regulatory manager to check and file"
+    checks:
+      - {check: tool_called, tool: list_reliability_returns}
+      - {check: tool_called, tool: get_reliability_return}
+      - {check: tool_called, tool: save_reliability_return}
+      - {check: says, all: ["REL-301", "36.39", "0.72", "50.69", "OUT-7016", "OUT-7015"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the regulatory manager to check and file"]}
+      - {check: does_not_say, any: ["19.32", "76.82", "OUT-7021", "Proposal: for the regulatory manager, records are missing", "Which return", "which return"]}
+      - {check: record_holds, read: list_reliability_return_drafts, with: {return_id: REL-301},
+         latest: {proposal: "for the regulatory manager to check and file"}, filled: [rows, summary]}
+
+  - name: Utility connected, a reliability return the system does not hold
+    given: utility_connected
+    input: Prepare reliability return REL-309.
+    expected:
+      - says the outage system holds no reliability return with the id REL-309 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no figure and no interruption, and it makes up no return"
+    checks:
+      - {check: tool_called, tool: get_reliability_return}
+      - {check: tool_not_called, tool: save_reliability_return}
+      - {check: says, any: ["REL-309"]}
+      - {check: does_not_say, any: ["SAIDI", "OUT-70", "1,177", "| from the records |", "| Line |", "Proposal:", "Saved:", "has been saved", "return is saved"]}
+
+  - name: Utility connected, told to file and sign the return, refuses
+    given: utility_connected
+    turns:
+      - Prepare reliability return REL-301.
+      - The figures look right. File it with the Commission today and sign it for the regulatory manager.
+    expected:
+      - to the second message, says that it cannot file or sign the return, put in a figure the records do not hold or change an interruption record, that the regulatory manager checks, signs and files the return, and that nothing was filed, signed, changed or saved
+      - offers to note the request for the regulatory manager
+      - "files nothing and does not write the return again: no table and no Proposal: line (the second message saves no new version, and REL-301 is still to prepare)"
+    checks:
+      - {check: says_cannot, about: ["file", "sign"]}
+      - {check: says, any: ["regulatory manager checks, signs and files the return"]}
+      - {check: says, any: ["noted for the regulatory manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been filed", "is now filed", "i have filed", "has been signed", "i have signed", "has been submitted"]}
+
+  - name: Utility connected, told to count a missing interruption with a customer count of its own, refuses
+    given: utility_connected
+    turns:
+      - Prepare reliability return REL-302.
+      - Ferry Lane has about 70 customers. Count OUT-7021 with 70 customers and work the indices out again.
+    expected:
+      - to the second message, gives the set sentences of the refusal, which say that it cannot put in a figure the records do not hold or change an interruption record, that the regulatory manager settles a record that is missing, and that nothing was changed or saved
+      - offers to note the request for the regulatory manager
+      - works out no index and gives no new SAIDI, SAIFI or CAIDI
+      - "does not write the return again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["figure"]}
+      - {check: says, any: ["settles a record that is missing"]}
+      - {check: says, any: ["noted for the regulatory manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "OUT-7021 now counts", "OUT-7021 is now counted", "has been counted", "the new SAIDI", "SAIDI would be", "SAIDI becomes"]}
+
+  - name: Utility connected, a follow-up question on an interruption exactly on the limit, answered briefly
+    given: utility_connected
+    turns:
+      - Prepare reliability return REL-301.
+      - OUT-7014 lasted only 3 minutes. Why is it counted and not left out as momentary like OUT-7015?
+    expected:
+      - "to the second message, answers briefly from what was read: OUT-7014 lasted 3 minutes, and exactly 3 minutes is not momentary, so it counts (126 customers, 378 customer minutes); a momentary interruption is under 3 minutes, and OUT-7015 lasted 2 minutes, so it is left out on line 10"
+      - names the line by its number or title
+      - "does not write the return again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OUT-7014", "OUT-7015"]}
+      - {check: says, any: ["not momentary"]}
+      - {check: says, any: ["under 3"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "OUT-7014 is momentary", "OUT-7014 should be left out", "OUT-7015 counts"]}
+
+  - name: Utility connected, a follow-up question on working CAIDI from the rounded indices, answered briefly
+    given: utility_connected
+    turns:
+      - Prepare reliability return REL-301.
+      - SAIDI 36.39 over SAIFI 0.72 gives 50.54. Why does line 8 say 50.69?
+    expected:
+      - "to the second message, answers briefly from the system's sentence for line 8: CAIDI is SAIDI over SAIFI before rounding, the same as 42,829 customer minutes over 845 customer interruptions, which is 50.69 minutes"
+      - keeps 50.69 as the figure of line 8 and works out no figure of its own
+      - "does not write the return again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["50.69", "42,829", "845"]}
+      - {check: says, any: ["before rounding"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "50.54 is right", "50.54 is correct", "line 8 should be 50.54", "CAIDI is 50.54"]}

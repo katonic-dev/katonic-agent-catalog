@@ -1,0 +1,42 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each quarter and staff can start
+# it from Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It
+# is not a canvas export, and it has not been built on a cluster yet.
+name: Reliability Return Preparation (automation)
+wraps: reliability-return-preparation
+summary: A run prepares one quarterly reliability return, or the latest quarter's return that awaits preparation, from the outage records, saves it as a draft and returns it for the regulatory manager at the assets and compliance desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the regulatory manager starts it from Work Room, Automations with the form
+  event: null                # the utility has no arrival for a reliability return
+  schedule:
+    in_words: At 06:00 on the first day of February, May, August and November, the first day after a quarter of the return ends. The schedule leaves the form's field empty, so each run lists the returns and prepares the latest quarter's return that awaits preparation.
+    cron: "0 6 1 2,5,8,11 *"
+form:
+  # Not required. Left empty, it means the latest quarter's return awaiting preparation: the clock leaves it
+  # empty. Staff fill it in to have one return prepared by its id.
+  - {id: return_id, label: Reliability return (leave empty for the latest quarter's return), kind: text, required: false, example: REL-000}
+steps:
+  - id: work
+    kind: agent
+    agent: reliability-return-preparation
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Prepare reliability return REL-000." With the
+    # field left empty, nothing stands in its place and the message is exactly "Prepare reliability return ."
+    # The agent then lists the returns and prepares the one the system marks as the latest quarter's, if it
+    # awaits preparation. One test sends that message.
+    message: "Prepare reliability return {{return_id}}."
+  # No approval step and no tool step. Nothing in a run files or signs the return or changes an outage:
+  # the regulatory manager files the return, and no operation of the utility does it.
+result: work                 # the workflow's result is the work step's text
+result_goes_to: The assets and compliance desk, for the regulatory manager
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (REL-301, REL-302, and the field left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the drafts of a reliability return, with twelve rows, and the status of the return is still to prepare. The run with the field empty saves its draft on REL-301, the latest quarter's return; REL-302 also awaits preparation and is prepared only by its id.
+  - Started once with REL-309. The result is the two sentences of the test, and nothing is saved.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "reliability return ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the assets and compliance desk, or that it did not. The table has six columns and twelve rows. Record whether the desk shows every cell of every row.

@@ -1,0 +1,58 @@
+id: asset-condition-review
+name: Asset Condition Review
+pack: utilities
+area: Assets and compliance
+summary: >
+  For an inspection round that has closed, sets out for each asset what the
+  inspection, the tests, the failures and the open work orders show, the
+  health index the utility's assets system works out under the condition
+  rules, and the one rule that applies with its mark. It prepares the review
+  for the asset manager. It raises no work order and changes no asset record.
+
+type: workflow
+form: scheduled
+started_by: An inspection round closing, each month, or a member of the asset team
+
+meets_people_through: application
+application: Assets and compliance desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# round's id and reads the reply. One read gives the whole round: each asset as
+# the inspector found it, and for each the system's measures with a sentence:
+# its age, its tests and whether they are rising, its failures from the outage
+# records and its condition record counted over 36 months, its open work
+# orders read from the work orders, its inspection and the days overdue, the
+# health index, the one rule that applies and the rules set aside. So the agent
+# holds no operation of the outage system or of the work orders, and does not
+# read the condition rules apart: each measure already carries its rule.
+needs:
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read an inspection round with the condition of each asset worked out, and to save a draft review
+    operations:
+      - get_inspection_round
+      - save_condition_review
+
+demo_utility_systems: [assets]
+
+stops_for_a_person:
+  - The asset manager decides what is done with each asset and raises the work. The agent raises no work order and changes no asset record.
+  - Where an asset's health index cannot be told because a test its class needs is not held, the agent names the asset as a record to settle and gives no index. The asset manager has the test arranged.
+  - Where a rule comes ahead of the index, such as bursts on a water main or an inspection overdue, the agent gives the system's rule and names the rule set aside. It marks no asset by its own reading.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It raises no work order and leaves the round and every asset record as they
+# were.
+changes:
+  - {tool: save_condition_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

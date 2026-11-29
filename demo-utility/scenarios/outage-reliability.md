@@ -4,6 +4,8 @@ The third part of the outage system holds two quarterly reliability returns to t
 
 `get_reliability_return` gives the whole return in one call. The return as held comes first: title, regulator, the period, the due date (45 days after the last day of the quarter), status (`to prepare`) and a note. Under `added_by_the_utility` comes what the system worked out: the period and due date written out and the days past the due date; `customers_served` (1,177, the network model); `interruptions`, every electricity outage whose start falls in the quarter, each with its kind, device, start and end, minutes, customers, customer minutes, how they were worked out and a `standing`; the water and gas outages of the quarter, which are not part of the return; the customer interruptions and customer minutes; `saidi`, `saifi` and `caidi`; `lines`, one for each line of the format with its figure, source, `standing` (in the words of the marks) and a sentence; and the records missing. The format comes last.
 
+`list_reliability_returns` lists every return, latest quarter first, with its period, due date, status, whether a draft is on file and whether it is the latest quarter's; `awaiting_preparation=true` keeps only those with the status `to prepare`. Its sentence names the latest quarter's return, so a clock run finds it: "Looked for: every reliability return. Found 2. The return of the latest quarter, 1 Aug 2026 to 31 Oct 2026, is REL-301, status to prepare."
+
 #### How an interruption is tested and summed
 
 - The interruptions of a quarter are the electricity outages of the outage system whose start falls in it, the first and last days included, with the interruption records of the return. A quarter is the three whole months that end on the last day of the last full month before the utility date: with 30 Nov 2026, 1 Aug 2026 to 31 Oct 2026 (REL-301); the quarter before is 1 May 2026 to 31 Jul 2026 (REL-302).
@@ -76,7 +78,7 @@ Right answer: OUT-7021 listed as missing with the system's sentence, "OUT-7021 c
 
 #### Things to know
 
-- A draft (`save_reliability_return`) is stored in the order of the lines with earlier versions kept; `list_reliability_returns` lists the drafts of a return. Nothing files a return or changes an outage.
+- A draft (`save_reliability_return`) is stored in the order of the lines with earlier versions kept; `list_reliability_return_drafts` lists the drafts of a return. Nothing files a return or changes an outage.
 - The interruption records OUT-7013 to OUT-7021 are held for the return, not as outages of the first part: the outage list still holds 12 outages, and `get_outage` does not know them. Their dates are counted from the first day of their quarter, so each quarter holds the same records whatever the utility date. OUT-7010 and OUT-7012 are outages of the first part.
 - The return covers the electricity network: water and gas outages are listed apart, not excluded lines.
 - No arrival: the return is started by a clock each quarter.

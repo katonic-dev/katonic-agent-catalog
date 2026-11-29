@@ -220,18 +220,18 @@ def register(app, ctx: Ctx) -> None:
                     "sentence": f"{aid} was inspected in {rid} on {long_date(entry['inspected_on'])}." + (
                         f" Its next inspection is due on {long_date(due)}." if due else "")}
         due = cr.get("next_inspection_due_on")
-        why = entry.get("not_inspected_because") or "no reason is recorded."
+        why = entry.get("not_inspected_because") or "No reason is recorded."
         if not due:
             return {"inspected_in_the_round": False, "inspected_on": None, "due_on": None, "overdue": None, "days_overdue": None,
-                    "sentence": f"{aid} was not inspected in {rid}: {why} Its inspection due date is not held, so whether it "
+                    "sentence": f"{aid} was not inspected in {rid}. {why} Its inspection due date is not held, so whether it "
                                 "is overdue cannot be told."}
         days = (today() - date.fromisoformat(due)).days
         if days > 0:
             return {"inspected_in_the_round": False, "inspected_on": None, "due_on": due, "overdue": True, "days_overdue": days,
-                    "sentence": f"{aid} was not inspected in {rid}: {why} Its inspection was due on {long_date(due)}, "
+                    "sentence": f"{aid} was not inspected in {rid}. {why} Its inspection was due on {long_date(due)}, "
                                 f"{days} days before the utility date, so it is overdue by {days} days."}
         return {"inspected_in_the_round": False, "inspected_on": None, "due_on": due, "overdue": False, "days_overdue": 0,
-                "sentence": f"{aid} was not inspected in {rid}: {why} Its inspection is due on {long_date(due)}, which is not "
+                "sentence": f"{aid} was not inspected in {rid}. {why} Its inspection is due on {long_date(due)}, which is not "
                             "before the utility date, so it is not overdue."}
 
     def findings_part(aid, entry, cr, rid):

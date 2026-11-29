@@ -1,6 +1,6 @@
 ## Table row (the reliability part of the outage system; add its count to the outage row)
 
-| outage (reliability return) | /outage | Quarterly reliability returns to the Meridia Energy and Water Commission (invented) with the regulator's format of 12 lines, and the interruption records of the quarters the outages do not cover | 3 (get_reliability_return, list_reliability_returns, save_reliability_return) |
+| outage (reliability return) | /outage | Quarterly reliability returns to the Meridia Energy and Water Commission (invented) with the regulator's format of 12 lines, and the interruption records of the quarters the outages do not cover | 4 (list_reliability_returns, get_reliability_return, list_reliability_return_drafts, save_reliability_return) |
 
 ## Things to know
 
@@ -13,7 +13,7 @@
 
 ## Where the built service differs from utilities/spec/03-assets-and-compliance.md
 
-- Agent 11, Reads: the system lists the drafts of a return with `list_reliability_returns`. The format has 12 lines; add: "The format's lines: reporting period, customers served, unplanned interruptions counted, customer interruptions, customer minutes interrupted, SAIDI, SAIFI, CAIDI, planned interruptions, momentary interruptions, interruptions that cannot be counted, signed for the utility by (not stated: the person who files signs it)."
+- Agent 11, Reads: `list_reliability_returns` lists the returns and names the latest quarter's (for the clock run), with a filter for those awaiting preparation; `list_reliability_return_drafts` lists the drafts of a return. The format has 12 lines; add: "The format's lines: reporting period, customers served, unplanned interruptions counted, customer interruptions, customer minutes interrupted, SAIDI, SAIFI, CAIDI, planned interruptions, momentary interruptions, interruptions that cannot be counted, signed for the utility by (not stated: the person who files signs it)."
 - CAIDI: "CAIDI (SAIDI over SAIFI, worked out before either is rounded)".
 - REL-301: "| REL-301 | 1 Aug 2026 to 31 Oct 2026. Five unplanned interruptions counted (OUT-7010, OUT-7012, OUT-7013, OUT-7014 of exactly 3 minutes, OUT-7017), the planned OUT-7016, the momentary OUT-7015 | 845 customer interruptions, 42,829 customer minutes; SAIDI 36.39, SAIFI 0.72, CAIDI 50.69; the planned and the momentary excluded with the reason. Proposal: to check and file |"
 - REL-302: "| REL-302 | 1 May 2026 to 31 Jul 2026. OUT-7021 has no customer count and no device | OUT-7021 listed as missing; SAIDI 19.32, SAIFI 0.25, CAIDI 76.82 without it. Proposal: records are missing |"
