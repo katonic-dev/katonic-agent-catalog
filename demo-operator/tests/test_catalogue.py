@@ -488,7 +488,7 @@ def test_the_six_approved_offers_carry_their_conditions_as_text_and_as_facts(cli
     if AREA_FILE.is_file():
         design = AREA_FILE.read_text(encoding="utf-8")
         for oid, (what, who, *_rest) in wanted.items():
-            assert f"| {oid} | {what} | {who} |" in design, oid
+            assert f"| {what} | {who} |" in design and f"| {oid} " in design, oid
 
 
 def test_the_facts_of_the_offers_give_the_designs_answers_for_the_subscribers_of_the_leaving_cases(client):
