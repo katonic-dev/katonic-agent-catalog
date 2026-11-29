@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the author
 | Systems of the invented authority ([`demo-municipality/`](../demo-municipality/README.md)) | 6 (with the parts of all three groups) | 6 |
 | Documents written from the data ([`government/library/service-guide/`](library/service-guide/README.md)) | 1 set | 1 set |
 | Agent folders written (`government/agents/`) | 12 | 12 |
-| Desks built (`government/desks/`) | 1 | 3 |
+| Desks built (`government/desks/`) | 2 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
