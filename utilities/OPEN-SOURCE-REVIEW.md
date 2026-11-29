@@ -1,0 +1,12 @@
+# Open source read before the outage group was designed
+
+Two public repositories were read in code on 29 Nov 2026, for the outage and field group only, for ideas and designs. No code and no sample data was taken from either. The agents, the systems and the data of the invented utility are our own.
+
+| Repository | Licence | What was read | What was taken, as a design |
+|---|---|---|---|
+| [e2nIEE/pandapower](https://github.com/e2nIEE/pandapower) | BSD-3-Clause | `pandapower/topology/graph_searches.py`: `connected_component` (a search from one bus that does not travel on through the buses it is told to stop at), `connected_components`, and `unsupplied_buses` (every group of buses with no path to a source, where an open switch is no path when switches are respected) | Three ideas. What is behind a device is a search the system does, never a count the agent makes. A normally open switch ends the search. And what goes off supply when a device opens is what loses its path to the substation, which on a radial feeder is everything below that device. The network model's helpers `downstream`, `customers_behind` and `lowest_common_device` follow these ideas on a tree of upstream links and are written from scratch |
+| [sogno-platform/cimpy](https://github.com/sogno-platform/cimpy) | Apache-2.0 | The classes of the common grid model profile it reads and writes, in `cimpy/cgmes_v2_4_15/`: `Switch` with its attributes `normalOpen` and `open`, and `Breaker`, `Disconnector`, `LoadBreakSwitch`, `PowerTransformer`, `Substation`, `EnergyConsumer` | The words the systems use for equipment, and one design rule: the model keeps a switch's normal state (`normalOpen`, in the equipment profile) apart from its present state (`open`, in the steady state profile). So the invented network model holds only the normal state of each device (`normally_open`), and a device opened during an outage or for planned work is a record of the outage system, never a change to the model. The profile it implements has no class for a fuse, a recloser or a usage point; those words come from the wider common information model (IEC 61968 and 61970) as published, not from this repository |
+
+A third repository was considered and not read: a platform for distribution system applications whose repository carries no licence file at its root. Without a licence it was left alone.
+
+The SAIDI, SAIFI and CAIDI of the reliability return (group 3) are the definitions in public use; the sums are the utility's own code.
