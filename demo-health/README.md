@@ -17,6 +17,7 @@ Licence: Apache-2.0.
 | registry | `/registry` | The fixed register every system reads: patients with date of birth, cover, practice, contact preference and the register's safeguarding or vulnerability flag; practitioners with role and specialty; the six wards, their 130 beds and the three clinics; the payers, referring practices and care and transport providers | 8 |
 | access | `/access` | The service table and the referral criteria RC-1 to RC-9; referrals with their urgency on the form and in the letter, the items attached and the referrer; appointments; waiting list entries with their clock start and pauses, and the waiting list rules WL-1 to WL-8 | 14 |
 | inpatient | `/inpatient` | Encounters with their discharge plan and the records behind each of the discharge criteria DC-1 to DC-9; bed closures as each record gives them; the daily capacity snapshots with the escalation rules EL-1 to EL-6 | 12 |
+| revenue | `/revenue` | Coverage with the payers' eligibility replies; prior authorisation requests with the payers' rules PR-1 to PR-9; claims with their lines and claim responses with the payers' reason codes, fee tables, filing limits and the denial rules DN-1 to DN-7; coding queries with the encounters' documents and codes, the HX- code table and the coding rules CO-1 to CO-6; patient bills with the billing rules BL-1 to BL-7, and letters | 30 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -46,12 +47,21 @@ The records use the resource names of the HL7 FHIR standard where they fit (Pati
 
 ### Inpatient
 
-- `get_discharge_readiness` gives one encounter whole with each criterion measured; `get_capacity_snapshot` gives one day whole with every ward measured. What the system worked out sits under `added_by_the_organisation`.
+- `get_discharge_readiness` gives one encounter whole with each criterion measured; `get_capacity_snapshot` gives one day whole with every ward measured; the day may be written as today, or left empty, for the organisation's day, and the answer names the day read. What the system worked out sits under `added_by_the_organisation`.
 - A value exactly on a limit: a care start or a transport booking on the expected date of discharge meets the rule; an occupancy exactly on a threshold takes the higher level; zero beds free by evening is not below zero.
 - Medically optimised counts only when recorded by the consultant responsible, for DC-1 and for the delayed patients of the huddle. A delay is named only with the record behind it.
 - Where two records of a bed closure differ (the bed board and the infection prevention record on Curlew Ward on 30 Nov 2026), the snapshot gives the figures by each and chooses neither.
 - Every save is a draft with earlier versions kept: nothing discharges, books, moves, opens a bed or sets a level.
 - Arrival: `nearing-discharge` (ENC-7170 onwards) from three rotating templates, each with an expected date of discharge on the organisation date or the day after.
+
+### Revenue
+
+- One read gives each whole case: `get_authorisation_check`, `get_denial_review_case`, `get_coding_query_case`, `get_bill_explanation_case`. What the system worked out sits under `added_by_the_organisation`, with a standing per rule in the words of the marks and `proposal_the_rules_give`. `get_prior_authorisation`, `get_claim`, `get_coding_query` and `get_bill` give the record as held.
+- A value exactly on a limit falls one way: a coverage is active on its last day; units equal to the limit are within it; the last date of a filing limit is in time; a calendar-day limit is not moved; an open coding query on its 7th working day is not overdue; a balance of exactly USD 200.00 opens instalments. Working days leave out the holidays of Meridia, and the sentence names the holiday passed over.
+- A pended request or claim line is open, never refused. A reason code not in the payer's table is rules silent, with the code as sent and no meaning invented.
+- The amount above the agreed fee is carried by the organisation under the contract and is never owed by the patient. Instalments are the balance divided by 6, rounded up to the cent, the last instalment what remains.
+- Every save is a draft with earlier versions kept. The one change, `send_patient_letter`, needs `sent_by` and a saved draft letter, and is refused with 409 and "No draft letter is saved for this bill. Nothing was sent." without one. A draft letter takes an id from LTR-8621 upward; a letter sent from LTR-8601 upward.
+- Arrivals: `procedure-booked` (PA-8170 onwards), `claim-response-denial` (CLM-8270 with CRS-8370 onwards), `coding-query-raised` (CQ-8470 onwards) and `bill-question` (BIL-8570 onwards), each from three rotating templates.
 
 ## Quick start
 
@@ -97,7 +107,11 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/bill-question` makes one new item arrive in the revenue system and tells every subscriber: `{"message": "...", "event_type": "bill-question", "item_id": "...", "system": "revenue", "demo_data": true}`.
+- `POST /admin/simulate/claim-response-denial` makes one new item arrive in the revenue system and tells every subscriber: `{"message": "...", "event_type": "claim-response-denial", "item_id": "...", "system": "revenue", "demo_data": true}`.
+- `POST /admin/simulate/coding-query-raised` makes one new item arrive in the revenue system and tells every subscriber: `{"message": "...", "event_type": "coding-query-raised", "item_id": "...", "system": "revenue", "demo_data": true}`.
 - `POST /admin/simulate/nearing-discharge` makes one new item arrive in the inpatient system and tells every subscriber: `{"message": "...", "event_type": "nearing-discharge", "item_id": "...", "system": "inpatient", "demo_data": true}`.
+- `POST /admin/simulate/procedure-booked` makes one new item arrive in the revenue system and tells every subscriber: `{"message": "...", "event_type": "procedure-booked", "item_id": "...", "system": "revenue", "demo_data": true}`.
 - `POST /admin/simulate/referral` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "referral", "item_id": "...", "system": "access", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

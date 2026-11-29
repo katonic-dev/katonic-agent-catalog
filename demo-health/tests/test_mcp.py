@@ -16,6 +16,7 @@ READ_CALLS = {
     "registry": ("get_patient", {"patient_id": "PAT-1101"}, "id", "PAT-1101"),
     "access": ("get_referral", {"referral_id": "REF-6101"}, "id", "REF-6101"),
     "inpatient": ("get_encounter", {"encounter_id": "ENC-7101"}, "id", "ENC-7101"),
+    "revenue": ("get_prior_authorisation", {"request_id": "PA-8101"}, "id", "PA-8101"),
 }
 
 

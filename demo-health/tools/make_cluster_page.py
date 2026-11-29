@@ -41,7 +41,7 @@ def main() -> str:
         counts[s] = n
     folders = sorted(p.parent for p in (PACK / "agents").glob("*/agent.yaml"))
     agents = [(f, load(f / "agent.yaml")) for f in folders]
-    order = {"Licensing": 0, "Citizen services": 1, "Grants and procurement": 2}
+    order = {"Patient access and flow": 0, "Revenue cycle": 1, "Quality and compliance": 2}
     agents.sort(key=lambda fa: (order.get(fa[1].get("area"), 9), fa[1]["name"]))
 
     drafts, posts_that_read, changes = [], [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
@@ -66,7 +66,7 @@ def main() -> str:
             starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(sched).rstrip("."))
             fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
             work = next(s for s in w["steps"] if s["kind"] == "agent")
-            extra = " Then the team leader's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
+            extra = " Then the billing team leader's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
             rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
 
     n_agents, n_flows = len(agents), len(rows_flows)
@@ -129,7 +129,7 @@ Check before going on:
 
 - `GET <organisation>/health` gives `"health_date": "2026-11-30"` and `"key_check": "on"`.
 - `GET <organisation>/<system>/openapi.json` answers for {systems}.
-- `GET <organisation>/licensing/licence-applications/LAP-5101` with the key gives the application, and without the key gives 401.
+- `GET <organisation>/access/referrals/REF-6101` with the key gives the referral, and without the key gives 401.
 
 ## Step 2: {n_conn} tool connections
 
@@ -149,7 +149,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 |---|---|
 {draft_rows}
 
-Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
+Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_patient_letter` is a step of one workflow, after that workflow's approval by the billing team leader.
 
 ## Step 4: build and test the chat agents
 
@@ -166,11 +166,11 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
 
 - After a run that should save, read the drafts from the organisation with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the organisation holds after the run, not against "version 1".
-- After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Citizen Correspondence Reply, the replies recorded as sent on the request are as they were.
+- After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Patient Bill Explanation, the letters recorded as sent on the bill are as they were.
 
 ### The agent that is also tried with documents
 
-After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
+After Patient and Staff Guide Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
 
 ## Step 5: the {n_flows} workflows
 
@@ -180,16 +180,16 @@ Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, 
 |---|---|---|---|
 {flow_rows}
 
-Service and Policy Q&A is a chat agent and has no workflow.
+Patient and Staff Guide Q&A is a chat agent and has no workflow.
 
 Things to know:
 
 - **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
-- **Citizen Correspondence Reply holds the pack's one approval.** After the work step comes the team leader's approval, then the step that calls `send_case_reply` with the team leader's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the organisation holds after each is recorded.
-- **A run that drafts no reply ends at the work step**: a request the system does not hold (REQ-6199).
-- **A form field that may be empty.** Licence Renewal and Lapse Check's month may be left empty: the agent then reads the month of the organisation date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
-- **Two workflows start by a call.** Tender Evaluation Support and Supplier Due Diligence are called by the buying system; the organisation's arrivals `evaluation-marks-in` and `before-award` stand in for that call.
-- **One real start by a clock and one by an event.** Inspection Report Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <organisation>/admin/subscriptions`) at the workflow's webhook and send `POST <organisation>/admin/simulate/service-request`. On a cluster the organisation sends events only to a public `https` address, unless the host is listed in `HEALTH_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **Patient Bill Explanation holds the pack's one approval.** After the work step comes the billing team leader's approval, then the step that calls `send_patient_letter` with the billing team leader's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the organisation holds after each is recorded.
+- **A run that drafts no letter ends at the work step**: a bill the system does not hold (BIL-8599).
+- **A form field that may be empty.** Capacity Huddle Summary's date may be left empty: the agent then reads the snapshot of the organisation date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
+- **Two workflows start by a call.** Claim Denial Review is called when a claim response with a denial arrives, and Coding Query Review by the coding system; the organisation's arrivals for them stand in for that call.
+- **One real start by a clock and one by an event.** Capacity Huddle Summary by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <organisation>/admin/subscriptions`) at the workflow's webhook and send `POST <organisation>/admin/simulate/referral`. On a cluster the organisation sends events only to a public `https` address, unless the host is listed in `HEALTH_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ## Step 6: record the result
 

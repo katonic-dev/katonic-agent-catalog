@@ -1,0 +1,63 @@
+id: referral-triage
+name: Referral Triage
+pack: healthcare
+area: Patient access and flow
+summary: >
+  Checks a referral received against the referral criteria RC-1 to RC-9, one
+  row for each criterion: the service, the cover on the received date, the
+  referrer, the required items, the urgency as each record states it, the two
+  week booking, the age, any other open referral and the register's flag. A
+  flagged patient is named in a row of their own. It prepares the triage for
+  the referral coordinator, so that the clinician who grades the referral
+  starts from a complete picture. It grades, accepts and rejects nothing and
+  never changes the urgency the referrer gave.
+
+type: workflow
+form: event-triggered
+started_by: A referral being received, or handed to the desk
+
+meets_people_through: application
+application: Patient access and flow desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# referral's id and reads the reply. One read gives the whole case: the
+# referral as received with the form's urgency and the letter's kept apart and
+# each item attached; and under what the organisation worked out the patient
+# from the register with the cover on the received date and any flag, the
+# referrer, the service table's row, the patient's other referrals, the
+# appointments booked against the referral, and one measure for each criterion
+# with a standing and a sentence. So the agent holds no operation of the
+# register and does not read the referral criteria apart.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The organisation's access system, to read a referral with every referral criterion measured, and to save a draft triage
+    operations:
+      - get_referral_triage
+      - save_referral_triage
+
+demo_health_systems: [access]
+
+stops_for_a_person:
+  - The clinician grades the referral and decides on the urgency and the care. The referral coordinator accepts the referral, returns it to the referrer or books the first appointment. The agent does none of these.
+  - Where two records of the referral state the urgency differently, the agent shows both and chooses neither. The referral coordinator settles it.
+  - Where the criteria hold nothing for the case, such as a referral from inside the organisation, the agent says the rules are silent and the referral coordinator decides how it is dealt with.
+  - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no urgency, no other criterion and no proposal, and the agent judges no person.
+  - The agent gives no clinical advice and judges no clinical question.
+
+# Saving a triage is a draft kept with its author, a time and a version
+# number. It grades, accepts, rejects and books nothing and leaves the
+# referral, its status and its urgency as they were.
+changes:
+  - {tool: save_referral_triage, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

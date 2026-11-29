@@ -96,6 +96,13 @@ def agreed(today, by, days, clock="12:00") -> dict:
 
 def encounter_records(today: date) -> list[dict]:
     care_day = d_ago(today, -2)
+
+    def closed(eid, patient, ward, bed, admitted, left, reason, consultant):
+        return _enc(today, eid, patient, ward, bed, admitted, reason, consultant, left, "home", plan(None, [], True),
+                    optimised=[optimised(today, consultant, left, "09:00")], pharmacy=dispensed(today, left, "10:30"),
+                    transport=own_means("A relative collects the patient."), agreement=agreed(today, "the patient", left + 1),
+                    letter=letter(today, "final", left, "11:00"), discharged=at(today, left, "13:00"))
+
     return [
         _enc(today, "ENC-7101", "PAT-1121", "WRD-34", "BED-3405", 6, "a planned knee replacement", "PRC-201", -1,
              "home with a care package", plan("the orthopaedics clinic", ["walking frame", "raised toilet seat"]),
@@ -171,6 +178,13 @@ def encounter_records(today: date) -> list[dict]:
         _enc(today, "ENC-7131", "PAT-1131", "WRD-32", "BED-3207", 20, "a urinary infection and confusion", "PRC-210", 6,
              "home", plan(None, [], True), optimised=[optimised(today, "PRC-210", 6, "11:00")], pharmacy=dispensed(today, 5),
              agreement=agreed(today, "the patient", 6), letter=letter(today, "preliminary", 5)),
+        # group 2, revenue cycle: closed encounters, one behind each coding query; their codes and documents are revenue's
+        closed("ENC-7198", "PAT-1161", "WRD-31", "BED-3120", 22, 15, "a chest infection", "PRC-295"),
+        closed("ENC-7197", "PAT-1162", "WRD-31", "BED-3121", 18, 11, "feeling unwell with raised kidney tests", "PRC-294"),
+        closed("ENC-7196", "PAT-1163", "WRD-31", "BED-3122", 16, 10, "weight loss and weakness", "PRC-293"),
+        closed("ENC-7195", "PAT-1164", "WRD-33", "BED-3320", 12, 4, "planned bowel surgery", "PRC-292"),
+        closed("ENC-7194", "PAT-1152", "WRD-31", "BED-3123", 12, 6, "a fall at home", "PRC-293"),
+        closed("ENC-7193", "PAT-1161", "WRD-31", "BED-3124", 30, 24, "a chest infection", "PRC-295"),
     ]
 
 

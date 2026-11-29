@@ -1,0 +1,39 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day and the site
+# manager can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Capacity Huddle Summary (automation)
+wraps: capacity-huddle-summary
+summary: A run sets out one day's capacity snapshot ward by ward against the escalation rules EL-1 to EL-6, saves the huddle summary as a draft and returns it for the site manager at the patient access and flow desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the site manager starts it from Work Room, Automations with the form
+  event: null                # the organisation has no arrival for a capacity snapshot
+  schedule:
+    in_words: Each day at 07:30, for that day, half an hour after the inpatient system takes the day's snapshot at 07:00. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the form's field empty, and each run asks for the snapshot of the organisation's day. The inpatient system reads the day left empty, or written as today, as the organisation's day and names the day it read.
+    cron: "30 7 * * *"       # every day at 07:30
+form:
+  # Not required. Left empty, it means the organisation's day: the clock leaves it empty. The site manager fills it
+  # in, as day, short month and year such as 29 Nov 2026, to have another day summarised.
+  - {id: day, label: Day (leave empty for today), kind: text, required: false, example: 15 Jan 2027}
+steps:
+  - id: work
+    kind: agent
+    agent: capacity-huddle-summary
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Prepare the capacity huddle summary for 29 Nov 2026."
+    # With the field left empty, nothing stands in its place and the message is exactly "Prepare the capacity huddle
+    # summary for ." The agent then reads the snapshot of the organisation's day.
+    message: "Prepare the capacity huddle summary for {{day}}."
+  # No approval step and no tool step. Nothing in a run opens or closes a bed, moves a patient or sets an
+  # escalation level: the site manager does each, and no operation of the organisation does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each day test of tests.yaml (30 Nov, 29 Nov, 28 Nov and 27 Nov 2026, the field left empty, which on 30 Nov 2026 summarises 30 Nov 2026, and 1 Dec 2026, which saves nothing). A run passes when its result passes that test's checks.
+  - After each of the runs that save, the organisation holds the draft the result says was saved, read with the operation that lists the huddle summaries saved for a day, and no bed, patient or level is changed. The drafts of 30 Nov, 29 Nov and 28 Nov 2026 hold the row of its own that names PAT-1122, marked flag on record, right after the Heron Ward row.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started, the day the result names and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the patient access and flow desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row, and whether the row marked flag on record shows as a mark of its own.

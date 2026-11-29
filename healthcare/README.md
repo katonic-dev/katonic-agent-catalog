@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
-**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written; the invented organisation's systems for groups 1 and 2 are built with their tests ([demo-health](../demo-health/README.md)); the agent folders of group 1 are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-organisation-and-rules.md](spec/00-organisation-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -22,10 +22,10 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Patient access and flow** ([spec](spec/01-patient-access-and-flow.md)) | | | | |
-| 1 | Referral Triage | Checks a referral against the referral criteria, with the booking deadline of an urgent pathway the system works out | Workflow, event-triggered | Patient access and flow desk | Specified. Not yet written |
-| 2 | Waiting List Validation | For a service's waiting list, each entry's clock, pauses, weeks waited and weeks to breach, and one proposed action each | Workflow, scheduled | Patient access and flow desk | Specified. Not yet written |
-| 3 | Discharge Readiness Review | Sets out each discharge criterion for an admission nearing its expected date of discharge, in words, with any delay only as recorded | Workflow, event-triggered | Patient access and flow desk | Specified. Not yet written |
-| 4 | Capacity Huddle Summary | Each morning, every ward's beds, expected discharges and admissions, delayed transfers and the escalation level the system works out | Workflow, scheduled | Patient access and flow desk | Specified. Not yet written |
+| 1 | [Referral Triage](agents/referral-triage/) | Checks a referral against the referral criteria, with the booking deadline of an urgent pathway the system works out | Workflow, event-triggered | Patient access and flow desk | Written. Not yet built on a cluster |
+| 2 | [Waiting List Validation](agents/waiting-list-validation/) | For a service's waiting list, each entry's clock, pauses, weeks waited and weeks to breach, and one proposed action each | Workflow, scheduled | Patient access and flow desk | Written. Not yet built on a cluster |
+| 3 | [Discharge Readiness Review](agents/discharge-readiness-review/) | Sets out each discharge criterion for an admission nearing its expected date of discharge, in words, with any delay only as recorded | Workflow, event-triggered | Patient access and flow desk | Written. Not yet built on a cluster |
+| 4 | [Capacity Huddle Summary](agents/capacity-huddle-summary/) | Each morning, every ward's beds, expected discharges and admissions, delayed transfers and the escalation level the system works out | Workflow, scheduled | Patient access and flow desk | Written. Not yet built on a cluster |
 | | **Revenue cycle** ([spec](spec/02-revenue-cycle.md)) | | | | |
 | 5 | Prior Authorisation Check | Checks a planned procedure against the payer's rules: coverage on the date, whether authorisation is needed, the documentation, the units | Workflow, event-triggered | Revenue cycle desk | Specified. Not yet written |
 | 6 | Claim Denial Review | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk | Specified. Not yet written |
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** The patient and staff guide, policies and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented organisation in `demo-health/` offers the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented organisation in [`demo-health/`](../demo-health/README.md) offers the first two routes, and its [scenario list](../demo-health/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

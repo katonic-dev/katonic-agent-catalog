@@ -59,7 +59,7 @@ def test_the_criteria_and_the_service_table(client):
 
 def test_the_list_and_a_search_that_matches_any_word(client):
     every = get(client, "/referrals")
-    assert every["count"] == 23 and all(r["drafts_on_file"] == {"referral_triages": 0} for r in every["items"])
+    assert every["count"] == 29 and all(r["drafts_on_file"] == {"referral_triages": 0} for r in every["items"])
     assert all("added_by_the_organisation" not in r for r in every["items"])
     assert [r["id"] for r in get(client, "/referrals?patient_id=PAT-1105")["items"]] == ["REF-6104", "REF-6112"]
     assert [r["id"] for r in get(client, "/referrals?q=lump zebra wheeze")["items"]] == ["REF-6102", "REF-6115"]
@@ -384,3 +384,12 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                    "4 Feb 2027", "21 Jan 2027", "| # |"):
         assert figure in text, figure
     assert "| access | /access |" in (ROOT / "scenarios" / "access-readme.md").read_text(encoding="utf-8")
+
+
+def test_the_sentence_of_a_pause_the_patient_did_not_ask_for_names_who_recorded_it(client):
+    e = get(client, "/waiting-list-entries/WLE-6309")
+    counts = e["added_by_the_organisation"]["figures_if_the_pause_counts"]["breach_sentence"]
+    assert counts.startswith("A pause recorded by the clinic is open since 31 Oct 2026: no breach date while it is open.")
+    assert "the patient asked for" not in counts
+    mine = get(client, "/waiting-list-entries/WLE-6304")["added_by_the_organisation"]["figures"]["breach_sentence"]
+    assert mine.startswith("A pause the patient asked for is open since 11 Oct 2026")
