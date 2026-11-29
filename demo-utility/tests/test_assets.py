@@ -236,8 +236,11 @@ def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
     doc = client.get("/assets/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == {"list_work_orders", "get_work_order", "list_work_order_summaries", "save_work_order_summary",
-                        "list_crews", "get_crew", "get_asset", "list_materials"}
-    assert [n for n, (m, _) in ops.items() if m == "post"] == ["save_work_order_summary"]
+                        "list_crews", "get_crew", "get_asset", "list_materials",
+                        # the inspection rounds, a part added with group 3
+                        "get_condition_rules", "list_inspection_rounds", "get_inspection_round", "list_condition_reviews",
+                        "save_condition_review"}
+    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_condition_review", "save_work_order_summary"]
     assert ops["save_work_order_summary"][1].endswith("(draft)")
 
 

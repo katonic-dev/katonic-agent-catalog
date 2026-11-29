@@ -17,6 +17,7 @@ from ..seed_network import (customers_behind, downstream, lowest_common_device, 
                             usage_points_behind)
 from ..store import now_iso
 from . import outage_switching
+from . import outage_reliability
 
 KEY = "outage"
 TITLE = "Outage"
@@ -1099,4 +1100,5 @@ def build(ctx: Ctx):
                 "message": f"Review version {v['version']} is saved on {o['id']} as a draft. The outage itself is unchanged."}
 
     outage_switching.register(app, ctx)
+    outage_reliability.register(app, ctx)
     return app

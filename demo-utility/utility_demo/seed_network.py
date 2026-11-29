@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_network_connections
 from .seed_common import REGIONS
 
 # --------------------------------------------------------------------- substations and feeders (11 kV)
@@ -130,7 +131,7 @@ GAS_GOVERNORS = [  # id, area, place
 
 
 def build_network(today: date) -> dict:
-    """The network does not move with the date: no date is held here."""
+    """The model itself holds no date; the connection applications added below do, built from the utility date."""
     subs = {i: {"id": i, "name": n, "region": r, "kind": "zone substation"} for i, n, r in SUBSTATIONS}
     feeders = {i: {"id": i, "substation_id": s, "name": n, "voltage_kv": 11, "region": subs[s]["region"]} for i, s, n in FEEDERS}
     devices: dict = {}
@@ -151,11 +152,16 @@ def build_network(today: date) -> dict:
     gas = {i: {"id": i, "name": n, "region": r, "properties": p, "governor_id": g} for i, n, r, p, g in GAS_AREAS}
     govs = {i: {"id": i, "area_id": a, "place": pl} for i, a, pl in GAS_GOVERNORS}
     return {"nw_substations": subs, "nw_feeders": feeders, "nw_devices": devices, "nw_usage_points": ups,
-            "nw_water_zones": zones, "nw_water_mains": mains, "nw_gas_areas": gas, "nw_gas_governors": govs}
+            "nw_water_zones": zones, "nw_water_mains": mains, "nw_gas_areas": gas, "nw_gas_governors": govs,
+            **seed_network_connections.build_network_connections(today)}
 
 
 def counts(d: dict) -> dict:
-    return {"feeders": len(d.get("nw_feeders", {})), "network devices": len(d.get("nw_devices", {}))}
+    return {"feeders": len(d.get("nw_feeders", {})), "network devices": len(d.get("nw_devices", {})),
+            **seed_network_connections.counts(d)}
+
+
+EVENTS = {**seed_network_connections.EVENTS}
 
 
 # --------------------------------------------------------------------- helpers every system uses

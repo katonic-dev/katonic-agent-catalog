@@ -8,16 +8,16 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written for the first two groups of the [utilities pack](../utilities/README.md): network, outage, assets, meter and customer, for the five outage and field operations agents and the four customer care and billing agents. The inspection rounds, the reliability return and the connection applications come with group 3 of the [build plan](../utilities/BUILD-PLAN.md).
+**Status: work in progress.** All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written, with the parts each of the three groups of the [utilities pack](../utilities/README.md) needs: network (with connection applications), outage (with switching plans and the reliability return), assets (with inspection rounds), meter (with readings) and customer.
 
 ## The systems
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 5 |
-| outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 20 (15, and the 5 of the switching plans) |
-| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 8 |
-| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 (3, and the 5 of the readings) |
+| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 10 |
+| outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 23 |
+| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 13 |
+| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 8 |
 | customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 14 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -83,10 +83,36 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 ### Meter reads
 
 - `get_read_exception_batch` gives a whole batch in one call: each exception with the reads before it, the daily average, the use since the read before and since the last actual read with the times the daily average, whether the reads before explain a high read, the work orders on the meter or the usage point, the accounts on the usage point with their move-in and move-out dates, and whether the records disagree.
+- RX-6107 (RXB-613) is the case for the action estimate: a read day with no value (the reader recorded no access, no read came from the meter) and no later read, so `no_read_can_be_used` is true.
 - High read: more than 3 times the daily average; exactly 3 times is not high. A held-back read is not counted in the daily average.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not a meter the meter system holds; the read of RX-6104 is held under MTR-5199 as the reader wrote it, and WO-9010 records the exchange. The three disagree on purpose.
 - A review is a draft; nothing accepts, estimates or edits a read or sends anyone. `save_read_exception_review` is the meter system's only POST.
 - No arrival: the batch is started by a clock each morning.
+
+### Assets condition
+
+- The read of a round works out, for each asset: its age, the grade of each test result, whether a test series is rising (at least three results, each higher than the one before; equal is not rising), the failures in the 36 months to the utility date (its first day included), the open work orders, whether the inspection is overdue and by how many days (due exactly on the utility date is not overdue), the health index from 1 to 5, and the one rule that applies, the first of AC-4, AC-5, AC-6, AC-1, AC-2, AC-3, with the later rules set aside.
+- The health index is the highest of the inspector's finding grades and the grade of the latest result of the test the class needs (an oil test for a transformer, an outlet pressure test for a gas governor). A value on a band's lower bound takes that band's grade.
+- Failures come from two places: the outages of the outage system on the asset (OUT-7006 on WM-804, OUT-7011 on WM-805) and the failures held on the asset's condition record.
+- Condition records are keyed CR-<asset id> so that they do not collide with the asset ids of the network model and the register.
+- A review is a draft of one row per asset of the round, stored in the round's order; an asset left out, repeated or not in the round is refused with 422. Nothing raises a work order or changes an asset record.
+- Arrivals: `inspection-round-closed` adds INS-351 onwards from three rotating templates.
+
+### Outage reliability
+
+- A quarter is the three whole months that end on the last day of the last full month before the utility date (1 Aug 2026 to 31 Oct 2026 for 30 Nov 2026). Its interruptions are the electricity outages whose start falls in it, the first and last days included, from the outages of the outage system and the interruption records of the return.
+- An interruption with no end time or no customer count cannot be counted, whatever its kind; otherwise a planned one is reported on its own line; otherwise one shorter than 3 minutes is momentary. Exactly 3 minutes is not momentary. Every other interruption counts.
+- Customer minutes are summed over the restoration steps. SAIDI, SAIFI and CAIDI are given to two decimals, a half rounded away from zero. CAIDI is worked out before SAIDI and SAIFI are rounded (customer minutes over customer interruptions).
+- The interruption records (OUT-7013 to OUT-7021, record set `ou_interruptions`) are not outages of the first part: the outage list, its counts and every read of the first part are unchanged. Their dates count from the first day of their quarter. The arrival of a new outage still starts at OUT-7051.
+- The return covers the electricity network; water and gas outages of the quarter are listed apart.
+- A draft holds one row for each of the 12 lines, stored in line order; a line may be sent by number or title. Nothing files a return. No arrival: a clock starts the return each quarter.
+
+### Network connections
+
+- The read of an application measures each checklist item: each document supplied (met) or not (not met); the load against the headroom of the transformer named to supply it, rating less peak load (a load exactly equal to the headroom fits); and any electricity usage point the network model holds at the same address, matched word for word ignoring case and punctuation (disagree). A usage point of another service at the address is listed and does not count.
+- The headroom is measured against the recorded peak load alone; other applications not yet connected are not taken off it.
+- A check is a draft; nothing approves a connection, quotes a charge or changes the network model. `save_connection_check` is the network system's only POST: the network is no longer read-only.
+- Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates.
 
 ## Quick start
 
@@ -133,7 +159,9 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/arrangement-request` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "arrangement-request", "item_id": "...", "system": "customer", "demo_data": true}`.
+- `POST /admin/simulate/connection-application` makes one new item arrive in the network system and tells every subscriber: `{"message": "...", "event_type": "connection-application", "item_id": "...", "system": "network", "demo_data": true}`.
 - `POST /admin/simulate/high-bill-enquiry` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "high-bill-enquiry", "item_id": "...", "system": "customer", "demo_data": true}`.
+- `POST /admin/simulate/inspection-round-closed` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "inspection-round-closed", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `POST /admin/simulate/outage` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "outage", "item_id": "...", "system": "outage", "demo_data": true}`.
 - `POST /admin/simulate/switching-plan` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "switching-plan", "item_id": "...", "system": "outage", "demo_data": true}`.
 - `POST /admin/simulate/work-order` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "work-order", "item_id": "...", "system": "assets", "demo_data": true}`.

@@ -7,6 +7,7 @@ from fastapi import Path
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_network import customers_behind, transformers_behind, upstream_path, usage_points_behind
+from . import network_connections
 
 KEY = "network"
 TITLE = "Network"
@@ -24,7 +25,7 @@ def build(ctx: Ctx):
         "distribution transformers, with the number of customers behind each transformer; the usage points a case needs by name; "
         "the water supply zones with their mains; and the gas pressure areas with their governors. For a device it works out "
         "the path up to the substation, every transformer fed through it and the customers behind it, so that nobody has to "
-        "count. Every operation here reads. " + WORDS_NOTE))
+        "count. Every operation here reads, except the draft check of a connection application, which a later part adds. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -102,4 +103,5 @@ def build(ctx: Ctx):
                for a in d()["nw_gas_areas"].values()]
         return listing(out, sentence=f"Gas pressure areas listed: {len(out)}.")
 
+    network_connections.register(app, ctx)
     return app
