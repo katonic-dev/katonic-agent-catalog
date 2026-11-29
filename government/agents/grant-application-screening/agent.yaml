@@ -1,0 +1,67 @@
+id: grant-application-screening
+name: Grant Application Screening
+pack: government
+area: Grants and procurement
+summary: >
+  Screens a grant application to the community fund against the fund criteria
+  GC-1 to GC-9, one row for each criterion with the grants system's measure:
+  the legal form against the round's lists, the project sites, the amount
+  against the cap, the match funding, the budget, the planned dates against
+  the project window, grant reports owed and money owed. It keeps the amount
+  applied for apart from any amount awarded and names each staff member who
+  declared an interest in the applicant in a row of their own, which changes
+  who decides and never the screening. It prepares the screening for the
+  grants panel secretary and awards nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day at 07:00, once for each application of a round that closed the working day before, or a member of the grants team
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# application's id and reads the reply. One read gives the whole case: the
+# application as received with its sites, planned dates, cost, amount applied
+# for, match funding, budget lines, amount awarded and documents, and its round
+# with the cap, the minimum, the window, the lists of applicant types and the
+# panel; and under what the authority worked out the applicant from the
+# registry with its legal form and owners, the grant reports and money owed,
+# the interest declarations with whether each staff member sits on the panel,
+# and one measure for each criterion with a standing and a sentence. So the
+# agent does not read the criteria, the round, the reports or the registry
+# apart. The clock's run starts one run for each submitted application of the
+# rounds that closed the working day before, with that application's id, so
+# the agent itself does not list the applications.
+needs:
+  - id: grants-system
+    kind: api
+    required: true
+    label: The authority's grants system, to read a grant application with every fund criterion measured, and to save a draft screening
+    operations:
+      - get_grant_application_screening
+      - save_grant_screening
+
+demo_municipality_systems: [grants]
+
+stops_for_a_person:
+  - The grants panel decides the application and any amount. The agent awards and refuses nothing, and changes neither the application nor the amount awarded.
+  - A staff member who declared an interest in the applicant and sits on the round's panel is named in a row of their own, marked keep off the panel. The grants panel secretary arranges who decides. The declaration changes no other mark and not the proposal.
+  - Where the application form and a document attached give different planned dates, the agent shows both and chooses neither. The grants panel secretary settles it.
+  - Where the criteria hold nothing for the case, such as a legal form on neither of the round's lists, the agent says so in the system's words. The grants manager decides how the application is dealt with.
+
+# Saving a screening is a draft kept with its author, a time and a version
+# number. It awards nothing and leaves the application, its status and the
+# amount awarded as they were.
+changes:
+  - {tool: save_grant_screening, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

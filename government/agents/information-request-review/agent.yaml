@@ -1,0 +1,63 @@
+id: information-request-review
+name: Information Request Review
+pack: government
+area: Grants and procurement
+summary: >
+  For a request for information, sets out the statutory deadline and the
+  working days left, the hours against the cost limit, every resident the
+  registry flags as vulnerable in a row of their own, and for each record held
+  the exemptions EX-1 to EX-8 the records point to with the fact each turns
+  on, as the case system gives them. It names each record by its title and
+  date and quotes nothing of it, and keeps "not held" apart from "refused". It
+  prepares the review for the information officer and releases and refuses
+  nothing.
+
+type: workflow
+form: event-triggered
+started_by: An information request being received, or handed to the desk
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# request's id and reads the reply. One read gives the whole case: the request
+# as received and the records the search found, each with its items, minutes,
+# people named and notes; and under what the authority worked out the day the
+# request counts as received, the due date, the working days left, the
+# extended date where a qualified exemption may apply, the hours against the
+# limit, each record's exemptions with their standing and the fact each turns
+# on, the record's mark, the not held sentence, and each resident named with a
+# vulnerability flag. So the agent does not read the rules, a record or the
+# registry apart.
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to read an information request with its records, deadline, hours and exemptions worked out, and to save a draft review
+    operations:
+      - get_information_request_review
+      - save_information_request_review
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - The information officer decides what is released, refused or answered as not held, and whether to extend the deadline. The agent releases, sends and refuses nothing, applies no exemption and changes neither the request nor its status.
+  - A resident the registry flags as vulnerable is named in a row of their own with the registry's reason. It changes no mark and no proposal, and the agent judges no person.
+  - Where two records give different facts for an exemption, such as whether a case is open, the agent shows both and chooses neither. The information officer settles it.
+  - Where the exemptions hold nothing for the case, such as the records of a person who has died, the agent says so in the system's words. The information governance manager decides.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It releases and refuses nothing and leaves the request and its
+# status as they were.
+changes:
+  - {tool: save_information_request_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
