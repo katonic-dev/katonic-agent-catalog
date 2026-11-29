@@ -9,7 +9,7 @@ Each morning, reads the reports customers made of a suspicious call or message i
 | How people meet it | An application: the Fraud desk. It also answers in a chat, which is how it is tested |
 | Reads from | The operator's fraud system: the scam reports of a period, the same reports grouped by sender with the system's counts, and the scam categories with the blocking procedure |
 | Changes | Saves a draft triage. The draft blocks nothing, submits no request and changes no report |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 2 passed one of five, test 3 none, test 4 four of five, and tests 6, 8, 9 and 10 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
