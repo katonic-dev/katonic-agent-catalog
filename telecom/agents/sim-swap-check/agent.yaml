@@ -53,7 +53,19 @@ changes:
   - {tool: save_sim_swap_check, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
+    fraud system's four tools imported from its OpenAPI file. Run in Studio's Test tab: test 1 (nothing
+    connected) and tests 2 to 11 passed five runs in a row. For test 3 the request's saved checks rose by
+    exactly the number of saves, its status stayed received with no decision, and the counts of GET
+    /admin/state did not change. Tests 12 and 13 (the look-up not attached) each passed two of five: in some
+    runs the agent wrote that the look-up "was not done" in place of the set sentence; in two runs of test 13
+    it marked the step on an earlier SIM change present and proposed the swap for the member of staff, with no
+    look-up made; and in one run of test 12 it read the request again and again until the platform stopped it
+    at its step limit, with no answer. The instructions say what to write when there is no way to ask the
+    network, but not in so many words that no look-up tool is such a case; nothing was changed. Every saved
+    check read back from the operator held the marks the reply gave. Tests 14, 15 and 16 have two messages
+    and the Test tab sends no history: not run. Not published; the workflow is not built.
