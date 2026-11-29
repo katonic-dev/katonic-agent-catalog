@@ -51,7 +51,18 @@ changes:
   - {tool: save_incident_review, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft from a blank chat agent (Reasoning tier,
+    served by gpt-4.1) with the assurance system's four tools imported from its OpenAPI file. Run in Studio's
+    Test tab: test 1 (nothing connected, run with the tools taken off) and tests 2, 4 and 6 passed five runs in
+    a row. Test 3 passed one of five: in four runs the gaps section gave only the two waits that cannot be told
+    and left out the two that can, among them the 9 minutes from first alarm to detection, though the
+    instructions say to give each of the four waits; the instructions, the test and the operator's data agree,
+    so nothing was changed. Test 5 passed four of five (and two of three in an earlier batch cut short when the
+    sign-in expired): the failed runs gave the two restore times by the records' ids but did not name the
+    entries behind them (INC-8004 note 3, ALM-5003), and once left out the disagree row. Every saved draft read
+    back from the operator held the marks the reply gave. Tests 7, 8 and 9 have two messages and the Test tab
+    sends no history: not run. Not published; the workflow is not built.
