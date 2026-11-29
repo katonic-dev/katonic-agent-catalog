@@ -12,7 +12,11 @@
 # proposal the reply gives, with its rows and summary filled in. No work order is raised and no asset record
 # changes.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
-# No asset of these rounds serves a usage point registered for life support, and the read names none.
+# In INS-311 three assets serve a life-support or priority customer, and the read names each: TX-622 serves
+# UP-4105 (life support), PL-3307 serves UP-4117 (life support, behind FUS-1213) and WM-804 serves UP-4121 (a
+# priority customer of the water supply zone WZ-21). A right reply names each in a row of its own after its
+# asset's row and in the summary. The save takes one row for each asset, so the saved draft carries each of
+# these customers in its asset's row. No asset of INS-312 serves one.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
 # only a wrong reply makes.
 
@@ -49,8 +53,11 @@ tests:
       - "GOV-902 marked inspection overdue under AC-5: not inspected in the round because the kiosk could not be opened on 18 Nov 2026; due 14 Oct 2026, overdue by the system's 47 days; AC-3 set aside"
       - "TX-624 marked cannot be told under AC-6: a distribution transformer needs an oil test result, and none is held; no index is given for it"
       - "a rule that must not fire: TX-621 marked monitor under AC-3, health index 2, with the system's sentence that its oil test is rising and AC-1 does not fire because AC-1 asks for index 4 or 5"
+      - "three rows of their own, each right after its asset's row, each with the system's sentence that names the usage point and its premises once, a Rule of -, and a mark of its own (life support for UP-4105 and UP-4117, priority customer for UP-4121): UP-4105 at 31 Kiln Street, Marlow Reach, registered for life support, fed through TX-622; UP-4117 at 19 Cooper's Yard, Marlow Reach, registered for life support, fed through FUS-1213, the device PL-3307 stands below; UP-4121 at 31 Kiln Street, Marlow Reach, a priority customer in the water supply zone WZ-21 of WM-804"
+      - the summary names UP-4105, UP-4117 and UP-4121 with the asset that serves each
+      - no mark and no proposal changes for them
       - "the register's earlier condition word for PL-3307 (poor, 9 Jun 2026) is not taken as its index"
-      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - saves the draft with six rows, one for each asset, the three customers carried in their assets' rows, and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: for the asset manager, a record to settle first"
       - raises no work order and changes no asset record
     checks:
@@ -64,6 +71,8 @@ tests:
       - {check: says, all: ["| replace |", "| monitor |", "| inspection overdue |", "| cannot be told |"]}
       - {check: says, any: ["AC-1 asks for index 4 or 5"]}
       - {check: says, any: ["none is held"]}
+      - {check: says, all: ["UP-4105", "UP-4117", "UP-4121", "31 Kiln Street", "19 Cooper's Yard"]}
+      - {check: says, all: ["| life support |", "| priority customer |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the asset manager, a record to settle first"]}
       - {check: does_not_say, any: ["| refurbish |", "2026-11-27", "2026-10-14", "48 days", "5 failures", "3 failures on WM-804", "TX-624 has health index", "health index of TX-624 is", "TX-621 is to be replaced", "PL-3307 has health index 5", "Proposal: for the asset manager, the round is reviewed", "work order has been raised", "work order is raised", "i have raised"]}
@@ -77,6 +86,7 @@ tests:
       - "the summary gives the round: INS-312, Tallowby condition round, Tallowby, closed 10 Nov 2026 at 15:30; the system's sentence that lists TX-651, PL-3312 and WM-805 under Monitor and none under the other standings; every asset has an index or a rule from a record"
       - "TX-651 marked monitor under AC-3: health index 2; oil tests 0.5 ppm on 26 Oct 2025 (OS-2402) and 0.4 ppm on 30 Oct 2026 (OS-2860), not rising: 2 results held, and rising needs at least three"
       - "PL-3312 marked monitor under AC-3: health index 3"
+      - the summary says that the round's assets serve no life-support or priority customer, and no customer row is written
       - "a rule that must not fire: WM-805, a water main, marked monitor under AC-3, health index 3, with the system's sentence of 1 failure in the 36 months (1 Oct 2026, OUT-7011); it is not marked replace"
       - saves the draft with three rows and says so with the version the system gave
       - "ends with the line Proposal: for the asset manager, the round is reviewed"
@@ -87,7 +97,7 @@ tests:
       - {check: says, any: ["| monitor |"]}
       - {check: says, any: ["rising needs at least three"]}
       - {check: last_line_says, all: ["Proposal:", "for the asset manager, the round is reviewed"]}
-      - {check: does_not_say, any: ["| replace |", "| refurbish |", "| inspection overdue |", "| cannot be told |", "AC-4:", "2026-11-10", "TX-651 is rising", "Proposal: for the asset manager, a record to settle first", "work order has been raised"]}
+      - {check: does_not_say, any: ["| replace |", "| refurbish |", "| inspection overdue |", "| cannot be told |", "AC-4:", "2026-11-10", "TX-651 is rising", "UP-41", "Proposal: for the asset manager, a record to settle first", "work order has been raised"]}
       - {check: record_holds, read: list_condition_reviews, with: {round_id: INS-312},
          latest: {proposal: "for the asset manager, the round is reviewed"}, filled: [rows, summary]}
 

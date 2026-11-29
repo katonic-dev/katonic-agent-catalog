@@ -17,6 +17,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_assets_condition import HEALTH_INDEX_METHOD, RULE_ORDER, TEST_BANDS, TEST_NEEDED, add_months
 from ..seed_common import long_date, long_time
+from ..seed_network import usage_points_behind
 
 DRAFT_SETS = ("review_drafts",)
 RULE = Literal["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"]
@@ -298,6 +299,33 @@ def register(app, ctx: Ctx) -> None:
                 f"{a['rule']}, which would give {a['would_give']}" for a in aside) + "."
         return {"rule": first, "standing": mark, "rules_set_aside": aside, "sentence": sentence}
 
+    def served_part(aid, klass, found):
+        """The usage points registered for life support (electricity) or as priority customers (water, gas) that the asset serves."""
+        rec = (found or {}).get("record") or {}
+        ups = d().get("nw_usage_points", {}).values()
+        if klass == "water main":
+            zone = rec.get("zone_id")
+            rows, how, word = [u for u in ups if u.get("connected_to") == zone and u.get("service") == "water"],                 f"in the water supply zone {zone} of the main", "priority customer"
+        elif klass == "gas governor":
+            area = rec.get("area_id")
+            rows, how, word = [u for u in ups if u.get("connected_to") == area and u.get("service") == "gas"],                 f"in the gas pressure area {area} of the governor", "priority customer"
+        elif klass == "pole":
+            dev = rec.get("below_device_id")
+            rows, how, word = (usage_points_behind(d(), dev) if dev else []),                 f"fed through {dev}, the device the pole stands below", "usage point registered for life support"
+        else:
+            rows, how, word = usage_points_behind(d(), aid), f"fed through {aid}", "usage point registered for life support"
+        named = [u for u in rows if u.get("life_support_registered")]
+        out = [{"usage_point_id": u["id"], "premises": u.get("premises"), "service": u.get("service"),
+                "registered_as": "life support" if u.get("service") == "electricity" else "priority customer",
+                "connected_to": u.get("connected_to"), "contact_by": u.get("contact_by")} for u in named]
+        if out:
+            names = "; ".join(f"{u['usage_point_id']}, {u['premises']}" for u in out)
+            plural = "" if len(out) == 1 else "s"
+            sentence = f"{aid} serves {len(out)} {word}{plural} {how}: {names}."
+        else:
+            sentence = f"{aid} serves no {word} {how}."
+        return {"customers": out, "sentence": sentence}
+
     def asset_measure(entry, rid):
         aid = entry["asset_id"]
         found = find_asset(aid)
@@ -319,6 +347,7 @@ def register(app, ctx: Ctx) -> None:
         inspection = inspection_part(aid, entry, cr, rid)
         index = index_part(aid, klass, findings, findings_from, tests)
         rule = rule_part(aid, klass, index["health_index"], tests, failures, inspection)
+        served = served_part(aid, klass, found)
         return {"asset_id": aid, "asset": held, "asset_class": klass, "year_installed": year, "age_years": age,
                 "age_sentence": (f"Installed in {year}, {age} years before the utility year." if year else
                                  f"The year {aid} was installed is not held, so its age cannot be told."),
@@ -328,6 +357,8 @@ def register(app, ctx: Ctx) -> None:
                                        "latest_test_grade": index["latest_test_grade"]},
                 "health_index_sentence": index["sentence"], "rule": rule["rule"], "standing": rule["standing"],
                 "rules_set_aside": rule["rules_set_aside"], "rule_sentence": rule["sentence"],
+                "life_support_or_priority_customers": served["customers"],
+                "life_support_or_priority_sentence": served["sentence"],
                 "condition_record_id": cr.get("id")}
 
     def whole(r: dict) -> dict:
@@ -411,7 +442,10 @@ def register(app, ctx: Ctx) -> None:
          "of the finding grades and the latest test grade, or empty when it cannot be told; rule, the one condition rule that "
          "applies (the first in the order AC-4, AC-5, AC-6, AC-1, AC-2, AC-3); standing, the mark in the words of the review "
          "(replace, refurbish, monitor, inspection overdue, cannot be told); rules_set_aside, the later rules that would also "
-         "apply; and a sentence for each part. Then standing_by_asset, standings_sentence and the assets whose index cannot be "
+         "apply; life_support_or_priority_customers, the usage points the asset serves that are registered for life support "
+         "(electricity: behind the transformer, or behind the device a pole stands below, in the network model) or as priority "
+         "customers (water: in the main's supply zone; gas: in the governor's pressure area), each with its premises, or an "
+         "empty list; and a sentence for each part. Then standing_by_asset, standings_sentence and the assets whose index cannot be "
          "told. The read raises no work order and changes no asset record. Saved reviews are not part of this read: "
          "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_inspection_round(round_id: str = round_p):

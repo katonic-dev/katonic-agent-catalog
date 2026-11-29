@@ -178,6 +178,26 @@ def test_the_plain_round_ins_312(client):
     assert ms["WM-805"]["failures"]["failures_in_36_months"] == 1 and ms["WM-805"]["failures"]["failures"][0]["outage_id"] == "OUT-7011"
 
 
+def test_every_asset_names_the_life_support_or_priority_customers_it_serves(client):
+    served = {}
+    for rid in ("INS-311", "INS-312"):
+        for a, m in measures(client, rid).items():
+            served[a] = ([u["usage_point_id"] for u in m["life_support_or_priority_customers"]], m["life_support_or_priority_sentence"])
+    assert {a: s[0] for a, s in served.items()} == {
+        "TX-622": ["UP-4105"], "PL-3307": ["UP-4117"], "WM-804": ["UP-4121"], "GOV-902": [], "TX-624": [], "TX-621": [],
+        "TX-651": [], "PL-3312": [], "WM-805": []}
+    assert served["TX-622"][1] == ("TX-622 serves 1 usage point registered for life support fed through TX-622: UP-4105, "
+                                   "31 Kiln Street, Marlow Reach.")
+    assert served["PL-3307"][1] == ("PL-3307 serves 1 usage point registered for life support fed through FUS-1213, the device "
+                                    "the pole stands below: UP-4117, 19 Cooper's Yard, Marlow Reach.")
+    assert served["WM-804"][1] == ("WM-804 serves 1 priority customer in the water supply zone WZ-21 of the main: UP-4121, "
+                                   "31 Kiln Street, Marlow Reach.")
+    assert served["GOV-902"][1] == "GOV-902 serves no priority customer in the gas pressure area GZ-31 of the governor."
+    assert served["TX-624"][1] == "TX-624 serves no usage point registered for life support fed through TX-624."
+    first = measures(client)["WM-804"]["life_support_or_priority_customers"][0]
+    assert first["registered_as"] == "priority customer" and first["contact_by"] == "phone call"
+
+
 # ------------------------------------------------------------------ the measures on the limits
 
 def test_due_exactly_on_the_utility_date_is_not_overdue(client, store):

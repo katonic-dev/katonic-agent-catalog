@@ -7,17 +7,18 @@ For an inspection round that has closed, sets out for each asset what the inspec
 | Type and form | Workflow, scheduled agent |
 | What starts it | An inspection round closing, each month, or a member of the asset team |
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
-| Reads from | The utility's assets system: the inspection round with the condition of each asset worked out, in one read. That read carries the failures from the outage records and the open work orders |
+| Reads from | The utility's assets system: the inspection round with the condition of each asset worked out, in one read. That read carries the failures from the outage records, the open work orders and the life-support and priority customers each asset serves |
 | Changes | Saves a draft review. The draft raises no work order and leaves the round and every asset record as they were |
 | State | Written. Not yet built on a cluster |
 
 ## What it does
 
 - Reads the inspection round, every time. One read gives the round as the inspector closed it (each asset, whether it was inspected, the findings with their grades and the reason an asset was not inspected) and, for each asset, the system's measures with a sentence: its class, place and age, its tests and whether they are rising, its failures over the last 36 months, its open work orders, its inspection and the days overdue, the health index, the one rule that applies and the rules set aside.
-- Writes one row for each asset, in the order of the round, with the system's sentences and the rule it applied. The mark is the system's standing: replace, refurbish, monitor, inspection overdue or cannot be told. It judges no asset again.
+- Writes one row for each asset, in the order of the round, with the system's sentences and the rule it applied. The mark is the system's standing: replace, refurbish, monitor, inspection overdue or cannot be told. A customer's row is marked life support or priority customer. It judges no asset again.
 - Where a rule comes ahead of the index (three or more bursts on a water main, an inspection overdue), gives the system's rule and names the rule set aside with the mark it would give.
 - Keeps a rising test at a low index under monitor, with the system's sentence on why the rule for replacement does not fire.
 - Names every open work order on an asset in that asset's row.
+- Names each customer an asset serves that is registered for life support or as a priority customer in a row of its own, right after the asset's row, with the system's sentence and a mark of its own (life support or priority customer), and in the summary. These rows change no asset's mark and no proposal. The saved draft, which takes one row for each asset, carries each such customer in its asset's row.
 - Where an asset's index cannot be told because a test its class needs is not held, gives no index and names the asset as the record to settle.
 - Saves the review as a draft, and says it was saved only if the system's reply says so.
 - Ends with one proposal line: for the asset manager, the round is reviewed; or a record to settle first.
@@ -43,7 +44,7 @@ The steps will be written here once they have been run on a cluster. None of the
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
 3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_condition_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft condition review. For the asset manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each asset, and a last line that starts "Proposal:".
+4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft condition review. For the asset manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each asset and a row of its own for each life-support or priority customer, and a last line that starts "Proposal:".
 5. The eight tests are in [`tests.yaml`](tests.yaml).
 
 ## The workflow that wraps it
@@ -62,7 +63,7 @@ To be checked on a cluster, and not yet run: one run from Automations for each r
 
 Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
-- `INS-311`, six assets. `TX-622` replace under AC-1 (index 4, acetylene rising to 14.2 ppm). `PL-3307` monitor under AC-3, with the open work order `WO-9001` named. `WM-804` replace under AC-4 though its index is 3 (4 bursts in 36 months, one of them `OUT-7006`). `GOV-902` inspection overdue under AC-5, by the system's 47 days. `TX-624` cannot be told under AC-6 (no oil test held). `TX-621` monitor under AC-3: its oil test is rising, but at index 2 AC-1 does not fire. Proposal: for the asset manager, a record to settle first.
+- `INS-311`, six assets. `TX-622` replace under AC-1 (index 4, acetylene rising to 14.2 ppm). `PL-3307` monitor under AC-3, with the open work order `WO-9001` named. `WM-804` replace under AC-4 though its index is 3 (4 bursts in 36 months, one of them `OUT-7006`). `GOV-902` inspection overdue under AC-5, by the system's 47 days. `TX-624` cannot be told under AC-6 (no oil test held). `TX-621` monitor under AC-3: its oil test is rising, but at index 2 AC-1 does not fire. Three customers each get a row of their own: `UP-4105` (life support, on `TX-622`), `UP-4117` (life support, behind the fuse `PL-3307` stands below) and `UP-4121` (a priority customer of the zone of `WM-804`). Proposal: for the asset manager, a record to settle first.
 - `INS-312`, three assets, all monitor under AC-3. `WM-805` has one burst in 36 months, so AC-4 does not apply. Proposal: for the asset manager, the round is reviewed.
 - `INS-319`: the system holds no such round. Two sentences, and nothing is saved.
 

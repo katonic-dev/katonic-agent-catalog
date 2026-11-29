@@ -43,6 +43,7 @@ demo_utility_systems: [assets]
 stops_for_a_person:
   - The asset manager decides what is done with each asset and raises the work. The agent raises no work order and changes no asset record.
   - Where an asset's health index cannot be told because a test its class needs is not held, the agent names the asset as a record to settle and gives no index. The asset manager has the test arranged.
+  - Every customer an asset serves that is registered for life support or as a priority customer is named in a row of its own, so the asset manager sees who depends on the asset. It changes no mark.
   - Where a rule comes ahead of the index, such as bursts on a water main or an inspection overdue, the agent gives the system's rule and names the rule set aside. It marks no asset by its own reading.
 
 # Saving a review is a draft kept with its author, a time and a version number.

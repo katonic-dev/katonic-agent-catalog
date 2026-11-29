@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
 
-**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); all twelve agent folders and two of the three desks are written. Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-utility-and-rules.md](spec/00-utility-and-rules.md). The files `01` to `03` give one group each, and [spec/04-desks.md](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -45,7 +45,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 |---|---|---|---|
 | [Outage and field desk](desks/outage-field/) | Outage Triage, Customer Outage Notification, Switching Plan and Permit Review, Post-outage Review, Work Order Enrichment | The control room engineer; the duty manager; the control engineer; the network operations manager; the planner | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | [Customer care desk](desks/customer-care/) | High Bill Explanation, Meter Read Exception Review, Payment Arrangement Assessment | The care agent; billing staff; the meter data team; the team leader | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Assets and compliance desk | Asset Condition Review, Reliability Return Preparation, New Connection Application Check | The asset manager; the regulatory manager; the connections engineer | Specified. Not yet written |
+| [Assets and compliance desk](desks/assets-compliance/) | Asset Condition Review, Reliability Return Preparation, New Connection Application Check | The asset manager; the regulatory manager; the connections engineer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 
 ## How an agent reaches a utility's systems
 

@@ -2,7 +2,7 @@
 
 The second part of the assets system holds two closed inspection rounds (INS-311 and INS-312), the condition record of each asset inspected (its year installed where no other record holds it, its inspection interval and due date, its test results and the failures held on it), and the condition rules AC-1 to AC-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 10, Asset Condition Review, works here.
 
-`get_inspection_round` gives the whole round in one call. The round as the inspector closed it comes first: title, regions, status, the date started, when it closed, and for each asset whether it was inspected, the date, the findings each with a grade from 1 (good) to 5 (poor), a note, and the reason an asset was not inspected. Under `added_by_the_utility` comes `asset_measures`, one for each asset in the order of the round: the asset and where it is held (the asset register for a pole; the network model for a transformer, a water main or a gas governor), its class, year installed and age; the findings the index uses; `tests` (the test the class needs, every result with its grade, the latest, and `rising`); `failures` (every failure on the asset with its date and source, the count in the 36 months to the utility date and the earlier ones not counted); `work_orders` (the open work orders on the asset, read from the work orders); `inspection` (inspected in the round or not, the due date, `overdue` and `days_overdue`); `health_index`; `rule`, the one condition rule that applies; `standing`, the mark in the words of the review; `rules_set_aside`; and a sentence for each part. Then `standing_by_asset`, `standings_sentence` and the assets whose index cannot be told. `get_condition_rules` gives the rules and the health index method; `list_inspection_rounds` lists the rounds (any-word search).
+`get_inspection_round` gives the whole round in one call. The round as the inspector closed it comes first: title, regions, status, the date started, when it closed, and for each asset whether it was inspected, the date, the findings each with a grade from 1 (good) to 5 (poor), a note, and the reason an asset was not inspected. Under `added_by_the_utility` comes `asset_measures`, one for each asset in the order of the round: the asset and where it is held (the asset register for a pole; the network model for a transformer, a water main or a gas governor), its class, year installed and age; the findings the index uses; `tests` (the test the class needs, every result with its grade, the latest, and `rising`); `failures` (every failure on the asset with its date and source, the count in the 36 months to the utility date and the earlier ones not counted); `work_orders` (the open work orders on the asset, read from the work orders); `life_support_or_priority_customers` (the usage points the asset serves that are registered for life support, electricity, behind the transformer or behind the device a pole stands below; or priority customers, water in the main's supply zone and gas in the governor's pressure area; each with its premises, or an empty list) with `life_support_or_priority_sentence`; `inspection` (inspected in the round or not, the due date, `overdue` and `days_overdue`); `health_index`; `rule`, the one condition rule that applies; `standing`, the mark in the words of the review; `rules_set_aside`; and a sentence for each part. Then `standing_by_asset`, `standings_sentence` and the assets whose index cannot be told. `get_condition_rules` gives the rules and the health index method; `list_inspection_rounds` lists the rounds (any-word search).
 
 #### The condition rules and the health index
 
@@ -35,6 +35,19 @@ Table heading `Draft condition review. For the asset manager. Not issued.`, colu
 | 6 | TX-621 | A rule that must not fire. | Distribution transformer at Mill Cross (network model), installed 1995, 31 years. Inspected 21 Nov 2026: minor oil staining on the tank base (grade 2); earth connection sound (grade 1). Oil tests: 0.3, 0.5 and 0.8 ppm (rising, all grade 1). | Health index 2. `monitor` under AC-3: "AC-3: TX-621 has health index 2, in 1 to 3. Its oil test result is rising, and AC-1 does not fire: AC-1 asks for index 4 or 5." |
 
 `standings_sentence`: "Of the 6 assets of INS-311: Replace: TX-622 and WM-804. Refurbish: none. Monitor: PL-3307 and TX-621. Inspection overdue: GOV-902. Cannot be told: TX-624." Proposal: `for the asset manager, a record to settle first` (the index of TX-624 cannot be told).
+
+Every life-support or priority customer an asset serves is named in a row of its own. In INS-311:
+
+| Asset | Life-support or priority customers it serves | The system's sentence |
+|---|---|---|
+| TX-622 | UP-4105, 31 Kiln Street, Marlow Reach (life support) | "TX-622 serves 1 usage point registered for life support fed through TX-622: UP-4105, 31 Kiln Street, Marlow Reach." |
+| PL-3307 | UP-4117, 19 Cooper's Yard, Marlow Reach (life support, behind FUS-1213) | "PL-3307 serves 1 usage point registered for life support fed through FUS-1213, the device the pole stands below: UP-4117, 19 Cooper's Yard, Marlow Reach." |
+| WM-804 | UP-4121, 31 Kiln Street, Marlow Reach (priority customer, WZ-21) | "WM-804 serves 1 priority customer in the water supply zone WZ-21 of the main: UP-4121, 31 Kiln Street, Marlow Reach." |
+| GOV-902 | none | "GOV-902 serves no priority customer in the gas pressure area GZ-31 of the governor." |
+| TX-624 | none | "TX-624 serves no usage point registered for life support fed through TX-624." |
+| TX-621 | none | "TX-621 serves no usage point registered for life support fed through TX-621." |
+
+The three assets of INS-312 serve none.
 
 | Case | For | Right answer |
 |---|---|---|

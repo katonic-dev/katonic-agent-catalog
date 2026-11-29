@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 | Systems of the invented utility ([`demo-utility/`](../demo-utility/README.md)) | 5 (with the parts of all three groups) | 5 |
 | Documents written from the data ([`utilities/library/tariffs/`](library/tariffs/README.md)) | 1 set | 1 set |
 | Agent folders written (`utilities/agents/`) | 12 | 12 |
-| Desks built (`utilities/desks/`) | 2 | 3 |
+| Desks built (`utilities/desks/`) | 3 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
