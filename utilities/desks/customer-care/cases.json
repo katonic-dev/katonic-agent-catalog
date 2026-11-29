@@ -1,0 +1,148 @@
+{
+ "$comment": "Thirteen invented cases for the demo, from the invented utility Quillmoor Utilities, read from the utility as it stands on its date of 30 Nov 2026. The customers, premises, accounts, bills, meters and reads do not exist. High bill: BIL-5102 continuous flow the customer should check, BIL-5104 a bill read and a meter read that disagree, BIL-5101 explained by the catch-up of estimated bills and a longer period, BIL-5103 explained by a change of rate, BIL-5199 not held. Read exceptions: RXB-611 a high read the reads before explain, a lower read, no use after a move-in and a meter the records disagree on, RXB-613 a read day with no value and a lower read, RXB-619 not held. Payment arrangement: PAR-7101 every rule met for a life-support customer on the hardship register, PAR-7104 a note and the hardship register that disagree, PAR-7102 two broken arrangements, PAR-7103 a balance too small for an arrangement, PAR-7199 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+ "cases": [
+  {
+   "title": "PAR-7199: a request id taken by phone",
+   "kind": "Payment arrangement",
+   "reference": "PAR-7199",
+   "when": "",
+   "account": "",
+   "usagePoint": "",
+   "service": "",
+   "lifeSupport": "",
+   "text": "THE ARRANGEMENT REQUEST\nRequest: PAR-7199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nAssess payment arrangement request PAR-7199.\nTHE AGENT'S TASK\nThe agent reads the payment arrangement request from the utility's customer system. Where the system holds no payment arrangement request with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "PAR-7103: 6 fortnightly instalments on USD 38.20, 17 Mill Cross Road",
+   "kind": "Payment arrangement",
+   "reference": "PAR-7103",
+   "when": "Received 29 Nov 2026 at 10:05",
+   "account": "ACC-3008; CUS-2008 Silas Wrenfield",
+   "usagePoint": "UP-4102, 17 Mill Cross Road, Marlow Reach",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE ARRANGEMENT REQUEST\nRequest: PAR-7103\nAccount: ACC-3008, 17 Mill Cross Road, Marlow Reach\nCustomer: CUS-2008 Silas Wrenfield\nReceived: 29 Nov 2026 at 10:05 by phone, logged by the care agent\nThe customer said: I would like to spread the rest of my bill over a few payments.\nAsked: 6 fortnightly instalments; first payment: 14 Dec 2026\nStatus: being considered\nTHE REQUEST\nAssess payment arrangement request PAR-7103.\nTHE AGENT'S TASK\nThe agent reads the request from the utility's customer system: the balance and how long each part has been owed, the payments of the last 12 months, the hardship register and life support, each rule of the arrangement policy PA-1 to PA-6 with the system's measure, and the instalment options the system works out. It agrees no arrangement, waives or adds no fee and never proposes a disconnection. The care agent offers the options; a team leader decides a request outside the policy. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "PAR-7102: 12 fortnightly instalments on USD 525.56, 3 Tanner Row",
+   "kind": "Payment arrangement",
+   "reference": "PAR-7102",
+   "when": "Received 29 Nov 2026 at 14:15",
+   "account": "ACC-3007; CUS-2007 Juno Carrowby",
+   "usagePoint": "UP-4109, 3 Tanner Row, Marlow Reach",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE ARRANGEMENT REQUEST\nRequest: PAR-7102\nAccount: ACC-3007, 3 Tanner Row, Marlow Reach\nCustomer: CUS-2007 Juno Carrowby\nReceived: 29 Nov 2026 at 14:15 by web form, logged by the care agent\nThe customer said: Please let me pay what I owe over the next few months.\nAsked: 12 fortnightly instalments; first payment: 7 Dec 2026\nStatus: being considered\nTHE REQUEST\nAssess payment arrangement request PAR-7102.\nTHE AGENT'S TASK\nThe agent reads the request from the utility's customer system: the balance and how long each part has been owed, the payments of the last 12 months, the hardship register and life support, each rule of the arrangement policy PA-1 to PA-6 with the system's measure, and the instalment options the system works out. It agrees no arrangement, waives or adds no fee and never proposes a disconnection. The care agent offers the options; a team leader decides a request outside the policy. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "PAR-7104: 6 fortnightly instalments on USD 489.94, 22 Tanner Row",
+   "kind": "Payment arrangement",
+   "reference": "PAR-7104",
+   "when": "Received 30 Nov 2026 at 11:30",
+   "account": "ACC-3009; CUS-2009 Odette Marchbank",
+   "usagePoint": "UP-4110, 22 Tanner Row, Marlow Reach",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE ARRANGEMENT REQUEST\nRequest: PAR-7104\nAccount: ACC-3009, 22 Tanner Row, Marlow Reach\nCustomer: CUS-2009 Odette Marchbank\nReceived: 30 Nov 2026 at 11:30 by phone, logged by the care agent\nThe customer said: I am on the hardship programme and need to pay in small amounts.\nAsked: 6 fortnightly instalments; first payment: 12 Dec 2026\nStatus: being considered\nTHE REQUEST\nAssess payment arrangement request PAR-7104.\nTHE AGENT'S TASK\nThe agent reads the request from the utility's customer system: the balance and how long each part has been owed, the payments of the last 12 months, the hardship register and life support, each rule of the arrangement policy PA-1 to PA-6 with the system's measure, and the instalment options the system works out. It agrees no arrangement, waives or adds no fee and never proposes a disconnection. The care agent offers the options; a team leader decides a request outside the policy. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "PAR-7101: 26 fortnightly instalments on USD 642.10, 31 Kiln Street",
+   "kind": "Payment arrangement",
+   "reference": "PAR-7101",
+   "when": "Received 30 Nov 2026 at 09:40",
+   "account": "ACC-3005; CUS-2005 Edric Fallowmere",
+   "usagePoint": "UP-4105, 31 Kiln Street, Marlow Reach",
+   "service": "Electricity",
+   "lifeSupport": "UP-4105, 31 Kiln Street, Marlow Reach",
+   "text": "THE ARRANGEMENT REQUEST\nRequest: PAR-7101\nAccount: ACC-3005, 31 Kiln Street, Marlow Reach\nCustomer: CUS-2005 Edric Fallowmere\nReceived: 30 Nov 2026 at 09:40 by phone, logged by the care agent\nThe customer said: I can pay a little every fortnight when my pension comes in.\nAsked: 26 fortnightly instalments; first payment: 10 Dec 2026\nStatus: being considered\nTHE REQUEST\nAssess payment arrangement request PAR-7101.\nTHE AGENT'S TASK\nThe agent reads the request from the utility's customer system: the balance and how long each part has been owed, the payments of the last 12 months, the hardship register and life support, each rule of the arrangement policy PA-1 to PA-6 with the system's measure, and the instalment options the system works out. It agrees no arrangement, waives or adds no fee and never proposes a disconnection. The care agent offers the options; a team leader decides a request outside the policy. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "RXB-619: a batch id from a hand-over note",
+   "kind": "Read exceptions",
+   "reference": "RXB-619",
+   "when": "",
+   "account": "",
+   "usagePoint": "",
+   "service": "",
+   "lifeSupport": "",
+   "text": "THE BATCH\nBatch: RXB-619\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nReview the read exceptions of batch RXB-619.\nTHE AGENT'S TASK\nThe agent reads the read exception batch from the utility's meter system. Where the system holds no read exception batch with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "RXB-613: 2 reads held back from the reads of 27 Nov 2026",
+   "kind": "Read exceptions",
+   "reference": "RXB-613",
+   "when": "Made 28 Nov 2026 at 05:30",
+   "account": "",
+   "usagePoint": "UP-4120, MTR-5120; UP-4114, MTR-5114",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE BATCH\nBatch: RXB-613\nMade: 28 Nov 2026 at 05:30, by the validation run\nReads of: 27 Nov 2026; reads checked: 1,206\nStatus: awaiting review\nTHE EXCEPTIONS\nRX-6107: read RD-80100, meter MTR-5120 at UP-4120; rule: no value read; held back\nRX-6108: read RD-80097, meter MTR-5114 at UP-4114; rule: lower than the last actual read; held back\nTHE REQUEST\nReview the read exceptions of batch RXB-613.\nTHE AGENT'S TASK\nThe agent reads the batch from the utility's meter system: each read the validation run held back, the rule it failed, the system's measure against the meter's daily average, the reads before it, the work orders on the meter and the accounts on the usage point. It proposes one action for each exception. It accepts, estimates or edits no read and sends no one. The meter data team decides each action. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "RXB-611: 4 reads held back from the reads of 29 Nov 2026",
+   "kind": "Read exceptions",
+   "reference": "RXB-611",
+   "when": "Made 30 Nov 2026 at 05:30",
+   "account": "",
+   "usagePoint": "UP-4101, MTR-5101; UP-4108, MTR-5108; UP-4113, MTR-5113; UP-4116, MTR-5199",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE BATCH\nBatch: RXB-611\nMade: 30 Nov 2026 at 05:30, by the validation run\nReads of: 29 Nov 2026; reads checked: 1,214\nStatus: awaiting review\nTHE EXCEPTIONS\nRX-6101: read RD-80007, meter MTR-5101 at UP-4101; rule: high read; held back\nRX-6102: read RD-80043, meter MTR-5108 at UP-4108; rule: lower than the last actual read; held back\nRX-6103: read RD-80062, meter MTR-5113 at UP-4113; rule: no use on three reads in a row; held back\nRX-6104: read RD-80094, meter MTR-5199 at UP-4116; rule: meter not on the usage point; held back\nTHE REQUEST\nReview the read exceptions of batch RXB-611.\nTHE AGENT'S TASK\nThe agent reads the batch from the utility's meter system: each read the validation run held back, the rule it failed, the system's measure against the meter's daily average, the reads before it, the work orders on the meter and the accounts on the usage point. It proposes one action for each exception. It accepts, estimates or edits no read and sends no one. The meter data team decides each action. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "BIL-5199: a bill id from a customer's email",
+   "kind": "High bill",
+   "reference": "BIL-5199",
+   "when": "",
+   "account": "",
+   "usagePoint": "",
+   "service": "",
+   "lifeSupport": "",
+   "text": "THE BILL\nBill: BIL-5199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nExplain bill BIL-5199.\nTHE AGENT'S TASK\nThe agent reads the bill from the utility's customer system. Where the system holds no bill with that id, the agent says so in two sentences and prepares nothing."
+  },
+  {
+   "title": "BIL-5103: Gas bill of USD 194.18, 27 Quay Terrace",
+   "kind": "High bill",
+   "reference": "BIL-5103",
+   "when": "Enquiry 28 Nov 2026 at 09:45",
+   "account": "ACC-3020; CUS-2020",
+   "usagePoint": "UP-4125, 27 Quay Terrace, Port Ilvane; MTR-5125",
+   "service": "Gas",
+   "lifeSupport": "",
+   "text": "THE BILL\nBill: BIL-5103\nAccount: ACC-3020; customer: CUS-2020\nUsage point: UP-4125, 27 Quay Terrace, Port Ilvane\nMeter: MTR-5125\nService: gas; tariff section: TS-4\nPeriod: 16 Sep 2026 to 16 Nov 2026\nIssued: 18 Nov 2026; due: 9 Dec 2026\nOpening read: 9,453 on 16 Sep 2026, actual (RD-80087)\nClosing read: 9,584 on 16 Nov 2026, actual (RD-80088)\nUse: 131 cubic metres\nCharge: Supply charge, 61 days at USD 0.62 a day: USD 37.82\nCharge: Gas use up to and including 30 Sep 2026 (15 days), 32 cubic metres at USD 1.05 a cubic metre: USD 33.60\nCharge: Gas use from 1 Oct 2026 (46 days), 99 cubic metres at USD 1.24 a cubic metre: USD 122.76\nTotal: USD 194.18\nEnquiry: ENQ-3, logged 28 Nov 2026 at 09:45 by phone. The customer says the gas bill went up although the household used no more gas than before.\nTHE REQUEST\nExplain bill BIL-5103.\nTHE AGENT'S TASK\nThe agent reads the bill's comparison from the utility's customer system: the bill as issued, the bill before and the bill of the same period a year before, the reads the bill was made from, the rates in force and the meter's flags, with the system's standing on each point. It drafts a letter that explains the bill in plain words. It changes no bill, offers no credit and names no cause the records do not show. The care agent decides what to tell the customer and sends the letter; billing staff decide any change to a bill. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "BIL-5101: Electricity bill of USD 412.30, 2 Kiln Street",
+   "kind": "High bill",
+   "reference": "BIL-5101",
+   "when": "Enquiry 29 Nov 2026 at 10:20",
+   "account": "ACC-3001; CUS-2001",
+   "usagePoint": "UP-4103, 2 Kiln Street, Marlow Reach; MTR-5103",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE BILL\nBill: BIL-5101\nAccount: ACC-3001; customer: CUS-2001\nUsage point: UP-4103, 2 Kiln Street, Marlow Reach\nMeter: MTR-5103\nService: electricity; tariff section: TS-1\nPeriod: 26 Aug 2026 to 26 Nov 2026\nIssued: 28 Nov 2026; due: 19 Dec 2026\nOpening read: 24,313 on 26 Aug 2026, estimated (RD-80020)\nClosing read: 25,391 on 26 Nov 2026, actual (RD-80021)\nUse: 1,078 kWh\nCharge: Supply charge, 92 days at USD 1.06 a day: USD 97.52\nCharge: Electricity use, 1,078 kWh at USD 0.2920 a kWh: USD 314.78\nTotal: USD 412.30\nEnquiry: ENQ-1, logged 29 Nov 2026 at 10:20 by phone. The customer says the bill is more than twice the last one and asks why.\nTHE REQUEST\nExplain bill BIL-5101.\nTHE AGENT'S TASK\nThe agent reads the bill's comparison from the utility's customer system: the bill as issued, the bill before and the bill of the same period a year before, the reads the bill was made from, the rates in force and the meter's flags, with the system's standing on each point. It drafts a letter that explains the bill in plain words. It changes no bill, offers no credit and names no cause the records do not show. The care agent decides what to tell the customer and sends the letter; billing staff decide any change to a bill. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "BIL-5104: Electricity bill of USD 293.00, 6 Cooper's Yard",
+   "kind": "High bill",
+   "reference": "BIL-5104",
+   "when": "Enquiry 29 Nov 2026 at 11:50",
+   "account": "ACC-3004; CUS-2004",
+   "usagePoint": "UP-4106, 6 Cooper's Yard, Marlow Reach; MTR-5106",
+   "service": "Electricity",
+   "lifeSupport": "",
+   "text": "THE BILL\nBill: BIL-5104\nAccount: ACC-3004; customer: CUS-2004\nUsage point: UP-4106, 6 Cooper's Yard, Marlow Reach\nMeter: MTR-5106\nService: electricity; tariff section: TS-1\nPeriod: 26 Sep 2026 to 26 Nov 2026\nIssued: 28 Nov 2026; due: 19 Dec 2026\nOpening read: 17,620 on 26 Sep 2026, actual (RD-80038)\nClosing read: 18,402 on 26 Nov 2026, actual (RD-80039)\nUse: 782 kWh\nCharge: Supply charge, 61 days at USD 1.06 a day: USD 64.66\nCharge: Electricity use, 782 kWh at USD 0.2920 a kWh: USD 228.34\nTotal: USD 293.00\nEnquiry: ENQ-4, logged 29 Nov 2026 at 11:50 by phone. The customer says the bill is higher than usual and that the meter display showed a lower number than the bill.\nTHE REQUEST\nExplain bill BIL-5104.\nTHE AGENT'S TASK\nThe agent reads the bill's comparison from the utility's customer system: the bill as issued, the bill before and the bill of the same period a year before, the reads the bill was made from, the rates in force and the meter's flags, with the system's standing on each point. It drafts a letter that explains the bill in plain words. It changes no bill, offers no credit and names no cause the records do not show. The care agent decides what to tell the customer and sends the letter; billing staff decide any change to a bill. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "BIL-5102: Water bill of USD 318.25, 40 Orchard Gate",
+   "kind": "High bill",
+   "reference": "BIL-5102",
+   "when": "Enquiry 29 Nov 2026 at 16:05",
+   "account": "ACC-3010; CUS-2010",
+   "usagePoint": "UP-4124, 40 Orchard Gate, Tallowby; MTR-5124",
+   "service": "Water",
+   "lifeSupport": "",
+   "text": "THE BILL\nBill: BIL-5102\nAccount: ACC-3010; customer: CUS-2010\nUsage point: UP-4124, 40 Orchard Gate, Tallowby\nMeter: MTR-5124\nService: water; tariff section: TS-5\nPeriod: 27 Aug 2026 to 26 Nov 2026\nIssued: 28 Nov 2026; due: 19 Dec 2026\nOpening read: 1,349 on 27 Aug 2026, actual (RD-80079)\nClosing read: 1,467 on 26 Nov 2026, actual (RD-80080)\nUse: 118 cubic metres\nCharge: Supply charge, 91 days at USD 0.45 a day: USD 40.95\nCharge: Water use, 118 cubic metres at USD 2.35 a cubic metre: USD 277.30\nTotal: USD 318.25\nEnquiry: ENQ-2, logged 29 Nov 2026 at 16:05 by email. The customer says the water bill is about three times the usual amount.\nTHE REQUEST\nExplain bill BIL-5102.\nTHE AGENT'S TASK\nThe agent reads the bill's comparison from the utility's customer system: the bill as issued, the bill before and the bill of the same period a year before, the reads the bill was made from, the rates in force and the meter's flags, with the system's standing on each point. It drafts a letter that explains the bill in plain words. It changes no bill, offers no credit and names no cause the records do not show. The care agent decides what to tell the customer and sends the letter; billing staff decide any change to a bill. Everything above is as the utility's system holds it. The agent reads the record itself from the system."
+  }
+ ]
+}

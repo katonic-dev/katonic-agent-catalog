@@ -1,0 +1,505 @@
+{
+  "$comment": "What makes the generic case desk the customer care desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its customers, accounts, bills, meters and reads are invented.",
+  "desk": {
+    "id": "customer-care",
+    "name": "Customer care desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "High bill explanations, meter read exception reviews and payment arrangement assessments in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the utility's customer and meter systems",
+      "officer": "the customer care desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "account",
+      "usagePoint",
+      "service",
+      "lifeSupport"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the bill, the batch or the request from the utility's systems.",
+    "noTextNote": "No account was supplied with this case. Work from the bill, the read exception batch or the arrangement request the case names, read from the utility's systems.",
+    "askPlaceholder": "For example: which record gives the closing read of the bill?",
+    "searchPlaceholder": "Search by bill, batch, request, account, usage point, meter or kind",
+    "demoNote": "Demo data: the utility, its customers, accounts, bills, meters and reads are invented. Nothing here changes a bill, sends a letter, edits a read, agrees an arrangement or disconnects anyone.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or decided (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the bill, the batch or the request from the utility's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Life support",
+        "tone": "warn",
+        "field": "lifeSupport"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "High bill": {
+        "agentEnv": "HIGH_BILL_AGENT_ID",
+        "instruction": "Explain the bill named in the case below. A customer says the bill is too high, and the enquiry is on the utility's customer care desk. Set each change on the bill against the bill before and the bill of the same period a year before, from the comparison the utility's customer system works out, and draft a letter that explains it to the customer in plain words. You prepare the explanation and people decide: the care agent decides what to tell the customer and sends the letter, and billing staff decide any change to a bill. You change no bill, offer no credit or refund, name no cause the records do not show and send nothing.\n\nRead the comparison of the bill, by the id the case gives, from the utility's customer system before you write anything. It comes whole in one read. Read the tariff section the bill names once, before you write the letter. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no days and work out no figure, no difference and no percentage: every amount, use, daily average, change, percentage and count of days is the system's figure. Take each point's standing as the system gives it and judge none again. Where the system says both reads are actual, no catch-up and no estimate is part of the explanation; where it says no rate changed, no change of rate is. Where the meter recorded continuous flow, that is what the meter recorded and the records name no cause: never write that a leak was found or caused the use. Where a read on the bill and the read the meter system holds differ, give each after its source and choose neither.\n\nReply in this shape and in no other, with two exceptions that come first. If the customer system is not connected, or holds no bill with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table, no letter and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 15:10, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gives the count. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write every amount with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and a rate with the decimals the system gives, for example USD 0.2920 a kWh. Only the letter speaks for the utility and says \"we\".\n1. The heading \"Summary\" alone on its line, then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the bill (its id, its service, the account and the usage point by id, its period and its total); the enquiry as logged, with its id, or that no enquiry is logged on the bill; what the records show (the points the system marks other than explained, each with its figure, or that every point the system checks is explained, with the change that accounts for the bill, and the overall standing the system gives); what a person must decide (the care agent decides what to tell the customer and sends the letter, billing staff decide any change to a bill, and the point to check or to settle first where there is one). The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the bill is unchanged.\n2. A blank line, then the heading \"Draft bill explanation. For the care agent. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each finding: first one row for the total and the charges (\"The total and the charges\", with the system's sentence on the change against the bill before and its sentence for each charge), then one row for each point the system gives, in its order, its words with a capital first letter (Days in the period, The reads, The use, The rates, The meter, The same period a year before), each with the system's sentence for the point in full. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | What changed | What the records show | Source | Mark |\n# is 1, 2, 3 in order. What changed is the row's words, starting with a capital, and is never empty. What the records show is the system's sentences, word for word. Source is the id of each record the fact comes from. Mark is exactly one of these four, in lower case: explained, worth a look, disagree, cannot be told.\n4. A blank line, then the heading \"The letter to the customer\" alone on its line, then the letter on the lines under it. It opens \"Dear customer,\" and ends with the line \"Customer care\", in short, plain, kind paragraphs with a blank line between them and no table. Its last paragraph says that the care agent can be asked about the bill, then, once in the letter: \"This letter does not change your bill.\" It names this bill and a tariff section by id and no other id, gives only the system's figures, offers no credit, refund, discount or change to the bill, and names no cause the records do not show.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for billing staff, the records disagree\", when the system's overall standing is disagree.\n\"for the care agent, a point to check first\", when it is worth a look or cannot be told.\n\"for the care agent, the bill is explained\", when it is explained.",
+        "decisions": [
+          "send_letter",
+          "refer_billing",
+          "send_back"
+        ],
+        "marks": [
+          "explained",
+          "worth a look",
+          "disagree",
+          "cannot be told"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "worth a look": "The customer or staff should check something, such as continuous flow the meter recorded. It names no cause",
+          "disagree": "Two records give different figures, such as the bill's read and the meter system's read. Both are shown and neither is chosen"
+        }
+      },
+      "Read exceptions": {
+        "agentEnv": "READ_EXCEPTION_AGENT_ID",
+        "instruction": "Review the read exceptions of the batch named in the case below. The utility's validation run held back the meter reads that failed its rules, in a batch, and the batch is on the utility's customer care desk. For each exception set out what the records show and propose one action. You prepare the review and the meter data team decides: it accepts, estimates or edits a read, sends a reader and orders a meter check. You accept, estimate or edit no read, settle no exception, send no one and name no cause the records do not show.\n\nRead the batch, by the id the case gives, from the utility's meter system before you write anything. It comes whole in one read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no days and work out no daily average, no times and no difference: every use, daily average, times the daily average, count of days and count of reads is the system's figure. For each exception take the first of these that holds: the system says the records disagree: records disagree, with each record's account after its id and none chosen; a person recorded the read as accepted: accept the read; the system says no read for the read date can be used: estimate, and a read with no value is never a read of zero; a high read the reads before explain: accept the read, never a meter check; a high read they do not explain: send a reader; a read lower than the last actual read: send a reader; no use on three reads in a row with an account open on the usage point: meter check, and with none open: accept the read. Never say why a read is high, low or shows no use beyond what a work order records.\n\nReply in this shape and in no other, with two exceptions that come first. If the meter system is not connected, or holds no batch with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 15:10, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gives the count. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write the status in plain words: \"awaiting review\", \"settled\", \"held back\".\n1. The heading \"Summary\" alone on its line, then at most six lines with no blank line between them and no count of proposed actions (the desk counts them from the table): the batch (its id, its status, when the validation run made it, the date of the reads it checked and the system's count of reads checked); the batch's own sentence, word for word; what the records show (each exception whose records disagree, by id, with the records that disagree, or that the records agree); one line that names each usage point registered for life support by id and premises, only where there is one; what a person must decide, with the record to settle first where there is one. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that no read and no exception was changed.\n2. A blank line, then the heading \"Draft read exception review. For the meter data team. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each exception, in the batch's order, and one more row right after an exception whose usage point is registered for life support (\"Registered for life support\" with the usage point and its premises, and the same proposed action). A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Exception | Meter | What the records show | Source | Proposed action |\n# is 1, 2, 3 in order. Exception is the exception's id. Meter is the meter as the read names it. What the records show starts with the read's id, then gives the system's sentences for the exception in full, and the outcome a person recorded where it is settled. Source is the id of each record the fact comes from. Proposed action is exactly one of these five, in lower case: accept the read, estimate, send a reader, meter check, records disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the meter data team, a record to settle first\", when any row's proposed action is records disagree.\n\"for the meter data team, every exception has an action\", otherwise.",
+        "decisions": [
+          "approve",
+          "settle_first",
+          "send_back"
+        ],
+        "marks": [
+          "accept the read",
+          "estimate",
+          "send a reader",
+          "meter check",
+          "records disagree"
+        ],
+        "rowLabels": {
+          "source": "Meter",
+          "policy": "The records show",
+          "citation": "Source"
+        }
+      },
+      "Payment arrangement": {
+        "agentEnv": "ARRANGEMENT_AGENT_ID",
+        "instruction": "Assess the payment arrangement request named in the case below. A customer asks to pay what they owe in instalments, and the request is on the utility's customer care desk. Check the account against the utility's arrangement policy, one row for each rule, with what the account shows and the system's own measure, and set out the instalment options the system works out. You prepare the assessment and people decide: the care agent offers the options and agrees an arrangement, and a team leader decides a request that falls outside the policy. You agree no arrangement, waive or add no fee, change no bill and never propose a disconnection.\n\nRead the request, by the id the case gives, from the utility's customer system before you write anything. It comes whole in one read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, divide nothing, count no days and use no clock of your own: the balance, every amount owed, the days past due, the counts of missed payments and broken arrangements, every instalment, every fee and every date of an instalment are the system's figures. Take each rule's standing as the system gives it and judge none again; a value exactly on a limit stands as the system's sentence says. Where a note on the account and the hardship register disagree, give each after its source and choose neither. A life-support customer is named under the rule on life support and disconnection and is no reason on its own to take the request outside the policy. Never say a disconnection may go ahead, and never offer a fee waiver, a lower instalment or a date the system did not give.\n\nReply in this shape and in no other, with two exceptions that come first. If the customer system is not connected, or holds no request with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table, no options and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 15:10, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gives the count. Write every figure exactly as the system gives it, without changing a digit, and work none out again. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence. Write every amount with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and a rate with the decimals the system gives, for example USD 0.2920 a kWh. Write the status in plain words: \"being considered\".\n1. The heading \"Summary\" alone on its line, then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the request (its id, the account and the customer by id with the customer's name, when and how it was received, the instalments, the frequency and the first payment date asked or that none is stated, and its status); the balance with the system's count of missed payments and of broken arrangements in the last 12 months; what the records show (each rule that is not met, not stated, in disagreement or silent, by its id with the figure or the fact, or the system's sentence that every policy rule is met, and the referral to the hardship programme where the system gives one); one line that names each usage point registered for life support by id and premises and that no one is disconnected, or that no usage point of the account is registered for life support; what a person must decide, with the point to settle or to agree first. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that nothing was agreed.\n2. A blank line, then the heading \"Draft arrangement assessment. For the care agent. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each rule, PA-1 to PA-6 in order, each rule once, and a row of its own under the rule on life support for each further usage point registered for life support. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Rule | What the account shows | Source | Mark |\n# is 1, 2, 3 in order. Rule is the rule's id and its title as the system gives them. What the account shows is the system's sentence for the rule in full, with the system's sentence on the balance after PA-1 and its sentence on missed payments after PA-3. Source is the id of each record the fact comes from. Mark is exactly one of these five, in lower case: met, not met, not stated, disagree, rules silent.\n4. A blank line, then the heading \"Options to offer\" alone on its line, then the system's words on the options, word for word, one item on each line: the line with the balance and the date of the first instalment; each option on a line of its own, in the system's sentence for that option with the fee where it is added; the line that the last instalment takes the rounding; and the line on the fee. Where the system gives no options, its sentence that says so. Where the proposal is for the team leader, one more line after it: \"These options wait on the team leader's decision. The care agent offers none of them before it.\" Never choose an option for the customer.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for the care agent, no arrangement needed\", when the system says the balance is below the least the policy allows an arrangement for.\n\"for the team leader, outside the policy\", otherwise when any rule is not met, in disagreement or silent.\n\"for the care agent to offer\", otherwise.",
+        "decisions": [
+          "offer_options",
+          "refer_team_leader",
+          "no_arrangement",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "not stated",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The account shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "disagree": "Two records say different things, such as a note on the account and the hardship register. Both are shown and neither is chosen"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the customer care desk (the form at the top of the list)",
+      "Sent by the utility's customer system when a high bill enquiry or a payment arrangement request is logged, and by the meter system when the morning validation run makes a batch (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "For example: BIL-5162: Electricity bill of USD 133.68. The id first, then a few words"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "High bill",
+          "Read exceptions",
+          "Payment arrangement"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Bill, batch or request",
+        "required": true,
+        "hint": "The id, for example BIL-5101, RXB-611 or PAR-7101"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the enquiry was logged, the batch made or the request received, for example: Enquiry 29 Nov 2026 at 10:20"
+      },
+      {
+        "key": "account",
+        "label": "Account and customer",
+        "required": false,
+        "hint": "The ids the record names, for example ACC-3001; CUS-2001"
+      },
+      {
+        "key": "usagePoint",
+        "label": "Usage point or meter",
+        "required": false,
+        "hint": "For example: UP-4103, 2 Kiln Street; MTR-5103. For a batch, the meters it names"
+      },
+      {
+        "key": "service",
+        "label": "Service",
+        "required": false,
+        "hint": "Electricity, water or gas"
+      },
+      {
+        "key": "lifeSupport",
+        "label": "Life support",
+        "required": false,
+        "shownAs": "Life support: {value}",
+        "hint": "For example: UP-4105, 31 Kiln Street. Each usage point registered for life support that the record names, with its premises. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The bill as issued with the enquiry, the batch with its exceptions, or the request as logged, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are High bill, Read exceptions and Payment arrangement. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the utility's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The letter to the customer",
+        "title": "The letter to the customer",
+        "hint": "Draft. Not sent. The care agent sends the letter after deciding to; it changes nothing on the bill."
+      },
+      {
+        "heading": "Options to offer",
+        "title": "Options to offer",
+        "hint": "Draft. Nothing is agreed and no fee is waived. The care agent offers the options; the customer chooses."
+      }
+    ],
+    "marks": {
+      "explained": "Explained",
+      "worth a look": "Worth a look",
+      "disagree": "Disagree",
+      "cannot be told": "Cannot be told",
+      "accept the read": "Accept the read",
+      "estimate": "Estimate",
+      "send a reader": "Send a reader",
+      "meter check": "Meter check",
+      "records disagree": "Records disagree",
+      "met": "Met",
+      "not met": "Not met",
+      "not stated": "Not stated",
+      "rules silent": "Rules silent: a person decides"
+    },
+    "markTones": {
+      "explained": "plain",
+      "worth a look": "warn",
+      "disagree": "err",
+      "cannot be told": "warn",
+      "accept the read": "plain",
+      "estimate": "info",
+      "send a reader": "warn",
+      "meter check": "warn",
+      "records disagree": "err",
+      "met": "plain",
+      "not met": "err",
+      "not stated": "warn",
+      "rules silent": "warn"
+    },
+    "markIcons": {
+      "explained": "✓",
+      "worth a look": "!",
+      "disagree": "≠",
+      "cannot be told": "?",
+      "accept the read": "✓",
+      "estimate": "≈",
+      "send a reader": "!",
+      "meter check": "!",
+      "records disagree": "≠",
+      "met": "✓",
+      "not stated": "?",
+      "rules silent": "◆"
+    },
+    "quietMarks": [
+      "explained",
+      "accept the read",
+      "met"
+    ],
+    "markHints": {
+      "explained": "The records account for the change, or show that the thing did not change, as the system says",
+      "worth a look": "Something the customer or staff should check. It names no cause",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "cannot be told": "The records needed are not held, such as a bill for the same period a year before",
+      "accept the read": "The records explain the read, or a person already accepted it",
+      "estimate": "The system says no read for the read date can be used. A read with no value is never a read of zero",
+      "send a reader": "The read needs to be seen on site, such as a read lower than the last actual read",
+      "meter check": "The meter may not be recording, such as no use on three reads in a row while an account is open",
+      "records disagree": "Two records say different things, such as the meter the read names and the meter the meter system holds. Each stands after its id and none is chosen",
+      "met": "The account meets the rule, by the system's measure",
+      "not met": "The account does not meet the rule, by the system's measure",
+      "not stated": "The request does not give what the rule needs, such as a first payment date",
+      "rules silent": "The policy does not speak of the matter, such as monthly instalments. A team leader decides"
+    },
+    "tallyLabels": {
+      "cannot be told": "cannot be told",
+      "accept the read": "accept the read",
+      "estimate": "estimate",
+      "send a reader": "send a reader",
+      "meter check": "meter check",
+      "records disagree": "records disagree",
+      "rules silent": "rules silent"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "send_letter",
+      "label": "Send the letter",
+      "outcome": "letter_to_send",
+      "needsNote": true,
+      "noteLabel": "What you checked before you send it (kept in the register)",
+      "noteHint": "Records your decision to send the letter, as drafted or as you edited it, in your name. The desk sends nothing, changes no bill and gives no credit: you send the letter to the customer from the customer system.",
+      "proposalPrefix": [
+        "for the care agent, the bill is explained"
+      ]
+    },
+    {
+      "id": "refer_billing",
+      "label": "Refer to billing",
+      "outcome": "with_billing",
+      "needsNote": true,
+      "noteLabel": "What billing staff are asked to settle, one item to a line",
+      "noteHint": "The case waits here until billing staff have settled it. The desk changes no bill and no read and sends nothing: billing staff settle it in the billing system.",
+      "proposalPrefix": [
+        "for billing staff"
+      ]
+    },
+    {
+      "id": "approve",
+      "label": "Accept the actions",
+      "outcome": "actions_accepted",
+      "needsNote": false,
+      "hint": "Records that you accept version {version}{edited} of the review, in your name. It accepts, estimates or edits no read, sends no reader and orders no meter check: the meter data team does each in the meter system.",
+      "proposalPrefix": [
+        "for the meter data team, every exception has an action"
+      ]
+    },
+    {
+      "id": "settle_first",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no read, no meter record and no work order.",
+      "proposalPrefix": [
+        "for the meter data team, a record to settle first"
+      ]
+    },
+    {
+      "id": "offer_options",
+      "label": "Offer the options",
+      "outcome": "options_to_offer",
+      "needsNote": true,
+      "noteLabel": "What you checked before you offer them (kept in the register)",
+      "noteHint": "Records your decision to offer the options, as drafted or as you edited them, in your name. The desk agrees no arrangement, adds or waives no fee and disconnects no one: you offer the options to the customer and record what is agreed in the customer system.",
+      "proposalPrefix": [
+        "for the care agent to offer"
+      ]
+    },
+    {
+      "id": "refer_team_leader",
+      "label": "Refer to the team leader",
+      "outcome": "with_team_leader",
+      "needsNote": true,
+      "noteLabel": "What the team leader is asked to decide, one item to a line",
+      "noteHint": "The case waits here until the team leader has decided. The desk agrees nothing, refuses nothing and changes nothing in the customer system, and no one is disconnected while the request is considered.",
+      "proposalPrefix": [
+        "for the team leader"
+      ]
+    },
+    {
+      "id": "no_arrangement",
+      "label": "No arrangement needed",
+      "outcome": "no_arrangement",
+      "needsNote": true,
+      "noteLabel": "The date to pay agreed instead, and what you checked (kept in the register)",
+      "noteHint": "Records that no arrangement is needed under PA-1, in your name. The desk agrees nothing, adds or waives no fee and disconnects no one: you agree a date to pay with the customer and record it in the customer system.",
+      "proposalPrefix": [
+        "for the care agent, no arrangement needed"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "letter_to_send": "Letter to send",
+    "with_billing": "With billing staff",
+    "actions_accepted": "Actions accepted",
+    "record_to_settle": "A record to settle",
+    "options_to_offer": "Options to offer",
+    "with_team_leader": "With the team leader",
+    "no_arrangement": "No arrangement needed",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "letter_to_send",
+    "actions_accepted",
+    "options_to_offer",
+    "no_arrangement",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_billing",
+    "record_to_settle",
+    "with_team_leader"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk changes no bill, sends no letter, accepts or edits no read, agrees no arrangement and disconnects no one: the care agent, billing staff, the meter data team and the team leader do that, in the utility's own systems.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "account",
+      "usagePoint",
+      "service",
+      "lifeSupport",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "account": "Account and customer",
+      "usagePoint": "Usage point or meter",
+      "service": "Service",
+      "lifeSupport": "Life support"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "letter_to_send": "Recorded: the care agent decided to send the letter. The desk sent nothing and changed no bill: the care agent sends the letter to the customer from the customer system.",
+    "with_billing": "When billing staff have settled which read stands, add what they settled here. The agent reads the bill again and the explanation comes back.",
+    "actions_accepted": "Recorded as accepted. The desk accepted, estimated and edited no read and sent no one: the meter data team takes each action in the meter system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the batch again and the review comes back.",
+    "options_to_offer": "Recorded: the care agent decided to offer the options. The desk agreed nothing and disconnected no one: the care agent offers the options and records what the customer agrees in the customer system.",
+    "no_arrangement": "Recorded: no arrangement is needed under PA-1. The desk agreed nothing and disconnected no one: the care agent agrees a date to pay with the customer and records it in the customer system.",
+    "with_team_leader": "When the team leader has decided, add the decision here. The agent reads the request again and the assessment comes back."
+  },
+  "decisionLabels": {
+    "letter_to_send": "Decided to send the letter",
+    "with_billing": "Referred to billing",
+    "actions_accepted": "Accepted the actions",
+    "record_to_settle": "Marked a record to settle",
+    "options_to_offer": "Decided to offer the options",
+    "with_team_leader": "Referred to the team leader",
+    "no_arrangement": "Marked no arrangement needed",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_billing": "With billing staff",
+    "record_to_settle": "A record to settle",
+    "with_team_leader": "With the team leader"
+  }
+}

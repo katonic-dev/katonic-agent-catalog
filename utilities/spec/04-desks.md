@@ -28,7 +28,7 @@ A desk is the shared case desk ([katonic-case-desk](https://github.com/katonic-d
 |---|---|---|---|
 | High bill | High Bill Explanation | The care agent; billing staff where the records disagree | Send the letter (recorded: the care agent sends it); refer to billing; send back |
 | Read exceptions | Meter Read Exception Review | The meter data team | Accept the actions; settle a record first; send back |
-| Payment arrangement | Payment Arrangement Assessment | The care agent; the team leader outside the policy | Offer the options; refer to the team leader; send back |
+| Payment arrangement | Payment Arrangement Assessment | The care agent; the team leader outside the policy | Offer the options; refer to the team leader; no arrangement needed; send back |
 
 Tariff and Service Q&A is answered in chat and has no desk.
 
