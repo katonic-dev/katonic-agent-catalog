@@ -9,7 +9,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 | How people meet it | An application: the Network operations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's assurance system: the trouble ticket with its whole case in one read |
 | Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 2 passed three of five, and tests 9 to 11 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
