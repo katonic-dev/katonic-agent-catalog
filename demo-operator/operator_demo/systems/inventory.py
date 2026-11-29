@@ -7,11 +7,14 @@ import copy
 from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..seed_common import long_date
 from ..seed_inventory import CUSTOMER_PREMISES, dependents, resource_view, service_on
+from . import inventory_network
 
 KEY = "inventory"
 TITLE = "Inventory"
-LINE = "Sites, equipment and links, services, and what depends on what: which services and customers rest on each piece of equipment."
+LINE = ("Sites, equipment and links, services, and what depends on what: which services and customers rest on each piece of "
+        "equipment. Ports, and what the network itself reports as in service, compared with the inventory.")
 
 CLOSED_TICKET = ("closed", "resolved", "cancelled", "rejected")
 
@@ -26,11 +29,13 @@ def _words(text: str) -> list[str]:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The inventory of the invented operator. It holds twelve sites in three regions, the equipment at each site, the links "
+        "The inventory of the invented operator. It holds fourteen sites in three regions, the equipment at each site, the links "
         "between the equipment, and the services that rest on them. It works out what depends on what, so that nobody has to "
         "count: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business "
-        "customers by id and name, and the number of home and mobile lines. Every operation here reads. Nothing here changes the "
-        "network or a record. " + WORDS_NOTE))
+        "customers by id and name, and the number of home and mobile lines. It also holds the ports of some equipment and, for "
+        "each region, a report taken from the network itself, and it works out every difference between the two. Eleven "
+        "operations read. One saves a draft of findings for the inventory team. One is a change held for a named member of the "
+        "inventory team: it corrects one port record. Nothing here changes the network. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -43,7 +48,7 @@ def build(ctx: Ctx):
     def site_or_404(site_id: str) -> dict:
         s = d()["inv_sites"].get(site_id.strip().upper())
         if s is None:
-            raise not_found("site", site_id, "The inventory holds no site with that id. Sites are SIT-101 to SIT-112. Nothing else was looked up.")
+            raise not_found("site", site_id, "The inventory holds no site with that id. Sites are SIT-101 to SIT-112, SIT-152 and SIT-153. Nothing else was looked up.")
         return s
 
     def resource_or_404(resource_id: str) -> dict:
@@ -104,6 +109,24 @@ def build(ctx: Ctx):
         out["open_outages"] = own_outages
         out["open_tickets_on_its_path"] = [t for t in tickets if t not in own_tickets]
         out["open_outages_on_its_path"] = [o for o in outages if o not in own_outages]
+        if s.get("single_line"):   # one customer's line, added by the orders area: the older services carry none of this
+            port = next((p for p in d().get("inv_ports", {}).values() if p["service_id"] == s["id"]), None)
+            out["port"] = copy.deepcopy(port)
+            since = (f"It has been in service since {long_date(s['in_service_since'])}." if s["in_service_since"]
+                     else "It is not yet in service: the inventory holds no date for that.")
+            if port:
+                where = (f"The inventory holds {s['id']} on port {port['number']} of {port['resource_id']}, with speed profile "
+                         f"{port['speed_profile']}.")
+            elif s["path"]:
+                where = f"The inventory holds {s['id']} on no port."
+            else:
+                where = (f"A mobile line is on no port and is not tied to one piece of equipment. The record of {s['id']} is kept "
+                         f"on {s['resource_id']}, whose operational state is {res[s['resource_id']]['operationalState']}.")
+            out["line_sentence"] = f"{s['id']} is one line, {s['plan_name']}. Its state is {s['state']}. {since} {where}"
+            out["customer_sentence"] = (f"{s['id']} is one customer's line. The inventory holds no customer on a single line: the "
+                                        "customer system and the orders system hold whose line it is.")
+            if not s["path"]:
+                out["second_path_sentence"] = f"The inventory holds no path for {s['id']}: a mobile line rests on no one piece of equipment."
         return out
 
     # ------------------------------------------------------------ sites
@@ -208,4 +231,5 @@ def build(ctx: Ctx):
     def get_service(service_id: str = svc_p):
         return full_service(service_or_404(service_id))
 
+    inventory_network.register(app, ctx)   # ports, what the network reports, the reconciliation, its drafts and the held change
     return app

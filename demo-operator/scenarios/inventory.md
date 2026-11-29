@@ -4,7 +4,9 @@ The inventory holds the network and works out what depends on what. No agent of 
 
 ### The network
 
-Three regions: Port Ilvane (the core), Marlow Reach and Tallowby. Twelve sites, 17 pieces of equipment, 17 links, 18 services.
+Three regions: Port Ilvane (the core), Marlow Reach and Tallowby. Fourteen sites, 23 pieces of equipment, 25 links, 26 services.
+
+The first group built twelve sites, 17 pieces of equipment, 17 links and 18 services: the tables below. The orders area added two sites, six pieces of equipment, eight links and eight single lines: see "Added by the orders area" further down. Nothing of the first group's network changed with that: every figure in this section is as it was.
 
 | Site | Name | Region | Kind | Equipment |
 |---|---|---|---|---|
@@ -86,6 +88,41 @@ Every aggregation router has one link to each core router. Saltmarsh Lane is rea
 
 `get_service` gives the path with each part named and, for each part, what happens to the service if that part fails. For SVC-3001: no second path for RES-2012, RES-2114 and RES-2011; a second path through RES-2110 for RES-2109 and RES-2001.
 
+### Added by the orders area
+
+| Site | Name | Region | Kind | Equipment |
+|---|---|---|---|---|
+| SIT-152 | Abbots Yard cabinet | Marlow Reach | access site (fibre cabinet) | RES-2511, RES-2512, RES-2530, RES-2531, RES-2532, each a fibre line terminal FT-3 |
+| SIT-153 | Tallowby East Exchange | Tallowby | aggregation site | RES-2520 aggregation router AR-4 |
+
+RES-2520 does not answer: its `operationalState` is `disabled` since 27 Nov 2026 at 01:40, and its `usageState` is `idle`. The inventory holds the state and the time, not the reason. Every other piece of equipment is `enabled`.
+
+| Link | From | To |
+|---|---|---|
+| RES-2540 | RES-2001 core North | RES-2511 Abbots Yard |
+| RES-2541 | RES-2511 | RES-2512 |
+| RES-2542 | RES-2512 | RES-2530 |
+| RES-2543 | RES-2530 | RES-2531 |
+| RES-2544 | RES-2531 | RES-2532 |
+| RES-2545 | RES-2003 core South | RES-2532 Abbots Yard |
+| RES-2546 | RES-2001 core North | RES-2520 Tallowby East |
+| RES-2547 | RES-2003 core South | RES-2520 Tallowby East |
+
+The five terminals of the cabinet sit on one ring between the two core routers, so each has two ways to the core. The router at Tallowby East has one link to each core router. No added link ends at equipment of the first group other than a core router. So nothing of the first group depends on the added equipment, none of it is cut off when older equipment fails, and no older service gains a second path through it. `get_resource` for any added piece of equipment or link gives an empty list of downstream equipment.
+
+| Service | Kind | Plan | State | In service since | Rests on |
+|---|---|---|---|---|---|
+| SVC-3511 | home broadband line | Home Fibre 300 | active | 14 Mar 2026 | RES-2511 |
+| SVC-3514 | mobile line | Mobile Start | designed | - | no path; its record is kept on RES-2003 |
+| SVC-3518 | home broadband line | Home Fibre 1000 | designed | - | RES-2512 |
+| SVC-3530 | home broadband line | Home Fibre 300 | active | 9 Feb 2026 | RES-2531 |
+| SVC-3531 | home broadband line | Home Fibre 300 | active | 2 Jun 2026 | RES-2530 |
+| SVC-3532 | home broadband line | Home Fibre 300 | active | 6 Oct 2025 | RES-2530 |
+| SVC-3533 | home broadband line | Home Fibre 1000 | designed | - | RES-2532 |
+| SVC-3534 | home broadband line | Home Fibre 300 | active | 13 Jun 2025 | RES-2531 |
+
+These eight are single lines: one customer's line each, where a block of home lines or a cell is many lines counted together. A home broadband line's path names its line terminal only, and the line has no second path if the terminal fails. A mobile line has an empty path. The inventory holds no customer on a single line. `get_service` gives, for a single line, the port the inventory holds it on and a sentence. Which port a line is on is held in the port records: see "What the network reports".
+
 ### A record the inventory does not hold
 
 `get_resource` for RES-2999, `get_service` for SVC-3999 and `get_site` for SIT-199 each answer 404 with the id written out. A search that finds nothing answers 200 with an empty list and a sentence that says what was looked for.
@@ -97,4 +134,5 @@ Every aggregation router has one link to each core router. Saltmarsh Lane is rea
 - The region of a link is the region of its end farther from the core.
 - A site is listed as losing every way to the core only when everything at it is cut off. The site of the failed equipment itself is not listed.
 - The inventory holds the customer's id and name and the contract's id for a business service. The customer's record and the contract are for the customer and business systems, which later groups build.
-- Every operation of the inventory reads. The first group saves nothing in it.
+- The inventory has thirteen operations. Eleven read. The eight of the first group are among them and save nothing. The orders area added three reads (`list_ports_on_resource`, `get_inventory_reconciliation`, `list_inventory_drafts`), one draft (`save_reconciliation_findings`) and one change held for a named member of the inventory team (`correct_inventory_record`). No operation changes the network.
+- `list_sites` with no region and `search_services` with no words return every record whole and are long (about 37,000 and 45,000 characters). Ask for one region, or for words.

@@ -8,13 +8,13 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Nine of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care and billing. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). The other five systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Ten of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents. The other four systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| inventory | `/inventory` | Twelve sites in three regions, the equipment at each site, the links between the equipment, eighteen services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines | 8 |
+| inventory | `/inventory` | Fourteen sites in three regions, the equipment at each site, the links between the equipment, twenty-six services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines. Also 22 ports, a report taken from the network for each region, and the reconciliation of the inventory with that report | 13 |
 | assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them | 20 |
 | performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
 | change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
@@ -23,6 +23,7 @@ Licence: Apache-2.0.
 | catalogue | `/catalogue` | Eight plans, five add-ons, the roaming zones and rates, devices, the published terms as numbered clauses and the six approved retention offers with their conditions | 8 |
 | care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
 | billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
+| orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -47,7 +48,15 @@ Inventory:
 - To depend on equipment is not to be affected by a fault on it. The inventory says what rests on what. Whether a service is down is for the alarms, the outages and the tickets to show.
 - A block of home lines gives a count of lines, never a list of people.
 - The region of a link is the region of its end farther from the core.
-- Every operation of the inventory reads.
+- The inventory no longer only reads. Of its thirteen operations eleven read, one saves a draft (`save_reconciliation_findings`) and one is a change held for a named member of the inventory team (`correct_inventory_record`), given to no agent. The eight operations of the first group still save nothing.
+- A port is a record of its own: `PORT-2511-07` is port 7 of RES-2511. It is `free`, or `in service` with one service and a speed profile. A service that is only designed is held on its port as well. The inventory holds the ports the cases use, not every port of the equipment.
+- For each region the inventory holds one report taken from the network: every active port with its equipment, its number, its speed profile and the label the network holds on it. The report says which equipment it was received from, and so whether it is complete.
+- `get_inventory_reconciliation` gives the differences for one region as rows of three kinds: `in the inventory, not on the network`, `on the network, not in the inventory`, and `both, with a field that differs` (the port or the speed profile). A port on which the two agree is not a row. A designed service is compared like an active one.
+- The system matches and counts. It does not say why a row differs. A row carries the orders that touched the record, the changes carried out on the equipment and any open order. The likely cause is the agent's reading of them.
+- Equipment the report was not received from is named apart as not compared: "cannot be told", never a row.
+- The eight added services are single lines. The inventory holds no customer on a single line.
+- `correct_inventory_record` corrects one port record and changes nothing on the network. A service is moved in two corrections.
+- `list_sites` with no region and `search_services` with no words return every record whole and are long. Ask for one region, or for words.
 
 Assurance:
 
@@ -134,6 +143,20 @@ Billing:
 - A revenue assurance run gives each difference as a numbered row. A difference of USD 0.01 or less, either way, is within tolerance. The system does not say why a row differs and does not group; `sum_revenue_assurance_rows` adds up the rows it is sent, and saves nothing.
 - The two changes (`record_billing_correction`, `record_dispute_outcome`) are for a named person and are given to no agent.
 
+Orders:
+
+- An order has up to five steps, always in this order, each with the hours it is allowed: `credit check` (4), `number assignment` (8), `provisioning` (24), `activation` (4), `first bill set up` (24). A home fibre order has no number assignment step. An order that changes or ceases a service has only the steps it needs.
+- Stopped is counted by the clock alone: the hours of the open step, from its start to 06:00 on the operator date, are longer than its allowed time. Exactly on the allowed time is not stopped. Every answer that counts says so in `counted_to`.
+- Near the limit is three quarters of the allowed time or more and not past it. Exactly three quarters is near the limit, and so is exactly on the allowed time.
+- The system does not read a step's message, and an order holds no field for an appointment or a cause. So an order that waits for a customer is in the stopped list when its step is past the allowed time.
+- `list_stopped_orders` gives each order whole, exactly as `get_order` gives it, with the inventory's records for the service, the equipment and the port the order names. `search_orders` and `list_porting_requests` give short rows.
+- The read of an order does not return the account. The customer is there by id, name and account id.
+- The porting rules: an authorisation exactly 30 days old meets PR-4. A last port exactly 60 days before the request meets PR-5. A port date exactly 2 working days after the request meets PR-6, and exactly 30 meets PR-7.
+- `get_porting_request` compares the name, the reference number and each number, each `same`, `different` or `missing`, and counts the days. A name that differs only in capital letters or spacing is `same`. The system does not read a note or what a name means, and it does not say whether a rule is met.
+- An open porting request holds its number: the number assignment step of an order that names the number cannot be retried until the request is decided.
+- The two drafts are refused with 409 when a mark says the opposite of the clock, the comparison or the count.
+- The three changes (`retry_order_step`, `cancel_order`, `decide_porting_request`) need a named person and are given to no agent. A retry assigns no port, a cancellation takes nothing off the network, and a decision moves no number and retries nothing. A rejection needs a rule of PR-1 to PR-8.
+
 ## Quick start
 
 ```
@@ -178,7 +201,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the eight below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the nine below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
@@ -187,6 +210,7 @@ These routes need the key.
 - `POST /admin/simulate/contact-ended` makes one new transcript arrive in the customer system, with its case.
 - `POST /admin/simulate/bill-cycle-closed` makes one new revenue assurance run arrive in the billing system.
 - `POST /admin/simulate/bill-dispute` makes one new disputed charge arrive in the billing system.
+- `POST /admin/simulate/porting-request` makes one new porting request arrive in the orders system, open and with everything the porting rules ask for.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
