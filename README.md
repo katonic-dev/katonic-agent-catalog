@@ -60,8 +60,8 @@ Thornmere Mutual Insurance does not exist either. Every policy, policyholder, me
 
 Quillmoor Utilities does not exist either. Every customer, premises, network device, outage, meter, bill and work order of it in this repository is invented, and is labelled as invented where it appears. It is set in the invented country Meridia.
 
+Port Ilvane Municipality does not exist either. Every resident, business, premises, application, licence, inspection, request, tender, grant and record of it in this repository is invented, and is labelled as invented where it appears. It is set in the invented country Meridia.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-Port Ilvane Municipality does not exist either. Every resident, business, premises, application, licence, inspection, request, tender, grant and record of it in this repository is invented, and is labelled as invented where it appears. It is set in the invented country Meridia.
