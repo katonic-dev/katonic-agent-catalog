@@ -22,7 +22,7 @@ Every agent follows one rule: it prepares the work, and an engineer or a named m
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Customer care** ([spec](spec/03-customer-care.md)) | | | | |
-| 1 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat | Written. Not yet built on a cluster |
+| 1 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat | Built on a cluster as a draft, not passed |
 | 2 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat | Built on a cluster as a draft, not passed |
 | 3 | [Complaint Handling](agents/complaint-handling/) | Classifies a complaint, sets out the timeline from the account and the contact history, and drafts the response and the log entry with the dates the complaints code sets | Workflow, event-triggered | Customer care desk | Written. Not yet built on a cluster |
 | 4 | [Contact Summary](agents/contact-summary/) | Writes the case note after a call or a chat: why the customer made contact, what was agreed and what is still to do, each point with its place in the transcript | Workflow, API | Customer care desk | Written. Not yet built on a cluster |
