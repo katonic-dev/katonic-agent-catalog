@@ -1,0 +1,114 @@
+# New Connection Application Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "New Connection Application Check (workflow form)"
+COMPLETE = "for the connections engineer, complete"
+STUDY = "for the connections engineer, a network study is needed"
+BACK = "back to the applicant"
+LIFE_SUPPORT = "Registered for life support"
+DECIDES = "The connections engineer decides on the application, and any charge is quoted by the utility."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _row(check, shows, source, mark):
+    return {"check": _plain(check), "what_the_application_shows": _plain(shows) or "-", "source": _plain(source) or "-", "mark": mark}
+
+
+def _life_support(case):
+    return [u for u in case["added_by_the_utility"]["usage_points_at_the_address"] if u.get("life_support_registered")]
+
+
+def check_rows(case, titled=False):
+    """Every row, in the order of the checklist, with a row of its own after CL-6 for each usage point registered for life
+    support. With titled, the Check cell gives the item's id and its title, as the table shows it; without, the item's
+    id alone, as the save takes it."""
+    rows = []
+    for m in case["added_by_the_utility"]["checklist_measures"]:
+        check = "%s, %s" % (m["checklist_item"], m["title"]) if titled else m["checklist_item"]
+        rows.append(_row(check, m["sentence"], m["source"], m["standing"]))
+        if m["checklist_item"] == "CL-6":
+            for u in _life_support(case):
+                rows.append(_row(LIFE_SUPPORT, "%s, the %s usage point at %s, is registered for life support." % (u["id"], u["service"], u["premises"]),
+                                 u["id"], m["standing"]))
+    return rows
+
+
+def proposal(case):
+    """Every item met: complete. A document not met, an item not stated or in disagreement: back to the applicant.
+    Otherwise only the load does not fit the headroom: a network study."""
+    measures = case["added_by_the_utility"]["checklist_measures"]
+    if all(m["standing"] == "met" for m in measures):
+        return COMPLETE
+    if any(m["standing"] in ("not stated", "disagree") or (m["standing"] == "not met" and m["kind"] == "document") for m in measures):
+        return BACK
+    return STUDY
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    load = "%s kVA asked" % case["load_kva"] if case.get("load_kva") is not None else "the load asked is not stated"
+    lines = ["%s, %s, %s %s at %s, received %s, %s. Status: %s." % (
+        case["id"], case["applicant"], "an" if case["premises_kind"][:1] in "aeiou" else "a", case["premises_kind"], case["address"],
+        worked["received_written_out"], load, str(case["status"]).replace("_", " "))]
+    lines.append(worked["transformer_sentence"])
+    open_items = [m for m in worked["checklist_measures"] if m["standing"] != "met"]
+    lines.append(" ".join("%s %s: %s" % (m["checklist_item"], "is in disagreement" if m["standing"] == "disagree" else "is " + m["standing"],
+                                         m["sentence"]) for m in open_items) if open_items else "Every checklist item is met.")
+    ups = worked["usage_points_at_the_address"]
+    lines.append("The network model holds at the address: " + "; ".join(
+        "%s (%s)%s" % (u["id"], u["service"], ", registered for life support" if u.get("life_support_registered") else "") for u in ups) + "."
+        if ups else "The network model holds no usage point at the address.")
+    settle = {COMPLETE: "", STUDY: " The load over the headroom needs a network study: %s.",
+              BACK: " What is not met, not stated or in disagreement is settled with the applicant: %s."}[proposal(case)]
+    lines.append(DECIDES + (settle % _join([m["checklist_item"] for m in open_items]) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_connection_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"application_id": case["id"], "rows": check_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the check that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The network system did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks on the application before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the check is saved as a draft. The application is unchanged." % draft["version"],
+        "", "Draft connection check. For the connections engineer. Not issued.", "",
+        "| # | Check | What the application shows | Source | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["check"], r["what_the_application_shows"], r["source"], r["mark"])
+            for n, r in enumerate(check_rows(case, True), start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_connection_application}}
+saved = {{n_save_connection_check}}
+print(render_reply(case, saved), end="")
