@@ -8,7 +8,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 
 | | Done | Of |
 |---|---|---|
-| Design written ([spec](spec/00-company-and-rules.md)) | 3 files | 5 |
+| Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
 | Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, payables, ledger, receivables) | 0 | 4 |
 | Documents written from the data | 0 | 1 set |
 | Agent folders written (`finance/agents/`) | 0 | 12 |
