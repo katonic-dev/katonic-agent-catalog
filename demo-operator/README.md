@@ -8,14 +8,14 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Ten of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents. The other four systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Eleven of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders and business. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents and its three business customers agents. The other three systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| inventory | `/inventory` | Fourteen sites in three regions, the equipment at each site, the links between the equipment, twenty-six services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines. Also 22 ports, a report taken from the network for each region, and the reconciliation of the inventory with that report | 13 |
-| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them | 20 |
+| inventory | `/inventory` | Nineteen sites in three regions, the equipment at each site, the links between the equipment, thirty-one services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines. Also 22 ports, a report taken from the network for each region, the reconciliation of the inventory with that report, and serviceability by address for business quotes | 14 |
+| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them. Also the tickets and outages of the business contracts in the month before the operator date's month | 20 |
 | performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
 | change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
 | customer | `/customer` | Customers, their accounts with notes and changes, their lines with the plan, the SIM and the record of how each was opened, and the contacts each has had with the operator; seven transcripts of calls and chats with their cases; the six measures behind a subscriber leaving, measured on nine lines | 15 |
@@ -24,6 +24,7 @@ Licence: Apache-2.0.
 | care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
 | billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
 | orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
+| business | `/business` | Business customers' requirements with the site lines keyed from them and the system's prices, the price list and the price rules PX-1 to PX-8, quotes, two tenders with their questions, twelve approved answers and four certificates, and five contracts with their service levels SL-1 to SL-6 and the month's figures | 22 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -90,7 +91,7 @@ Change:
 - Two changes are "in the same window" when their planned starts fall on the same date.
 - `get_planned_work` answers 200 for a change that is not approved, and says that no notice is due before approval.
 - The two changes (`record_change_decision`, `send_planned_work_notice`) need a named person and are given to no agent. Nothing real is sent.
-- The notice terms are keyed by contract id (CTR-4811 to CTR-4819). The contracts of the business customers area are added when that area is built.
+- The notice terms are keyed by contract id: CTR-4811 to CTR-4819, and the five contracts of the business customers area, CTR-4801 to CTR-4805, each 10 days ahead, the same as SL-5 in the business system.
 
 Customer:
 
@@ -157,6 +158,20 @@ Orders:
 - The two drafts are refused with 409 when a mark says the opposite of the clock, the comparison or the count.
 - The three changes (`retry_order_step`, `cancel_order`, `decide_porting_request`) need a named person and are given to no agent. A retry assigns no port, a cancellation takes nothing off the network, and a decision moves no number and retries nothing. A rejection needs a rule of PR-1 to PR-8.
 
+Business:
+
+- `get_requirement` gives the whole requirement in one call: the customer's text word for word, the site lines a member of the sales team keyed from it, and for each line its serviceability and the system's price with the working. Then the totals, each with a sentence, and how many lines they cover.
+- The system prices what was keyed and does not read the text. A discount, a service level the price rules do not offer, a term they do not price and a keyed line that differs from the text are for the reader. A term the rules do not price (60 months) is priced at the list's monthly figure with "no factor", and no total for the term is given.
+- A line is priced only where serviceability confirms it. A speed exactly at the top speed of an address is confirmed. A half cent is rounded up. Connection charges are USD 500.00 a priced site, waived on a 36-month term.
+- `check_serviceability` in the inventory matches an address on its number, street and town, with capital letters, commas and spacing left aside. An address it does not hold is "address not found", with the address as given. It never gives a nearby address: on purpose it holds 4 Quarry Lane in Tallowby and not a Quarry Lane in Dunmere.
+- `search_approved_answers` matches any word of the text against each source's search words, and given a tender's id answers every question at once. An approved answer or a certificate is in date up to and including its expiry day. The match is by words alone: whether a source is about a question is for the reader.
+- `get_service_level_month` gives a contract's month in one call: the tickets with their notes and minutes to the first response, the outages in order with their minutes and, for planned work, the days between the notice and the start, and the first measure of SL-1 to SL-4. The system applies no exclusion and reads no note. `measure_service_levels_with_exclusions` is a POST that reads only: it measures SL-1 and SL-2 again with the outages named left out, and refuses an exclusion the dates contradict.
+- Availability is given to three decimals, a half rounded up, and compared with 99.900 on that figure. Exactly on the target, exactly 240 minutes, exactly 30 minutes and exactly 10 days of notice all meet their terms. A month is complete when its last day is before the operator date; a month that is not complete is measured for nothing. A month is given as 2026-10, October 2026, or the words the last complete month.
+- The service level cases read the month before the operator date's month: with `OPERATOR_TODAY=2026-11-28`, October 2026. Their tickets TT-6801 to TT-6808 and outages OUT-7801 to OUT-7807 are ordinary records of the assurance system.
+- The three drafts are refused with 409 when a mark says the opposite of the records: a serviceability, an expiry date, the days of a notice or the system's measure with the exclusions made. A quote draft and a report hold the system's own totals and measures, added by the system.
+- The four changes (`approve_quote`, `send_quote`, `submit_tender_response`, `send_service_level_report`) need a named person and are given to no agent. A quote that holds a row for the pricing desk or a row marked rules silent needs a named member of the pricing desk as well. Nothing real is sent, and no operation works out or grants a service credit.
+- The business customers CUS-1069 to CUS-1079 are customers of the customer system, of the kind business, with no account or line there.
+
 ## Quick start
 
 ```
@@ -201,7 +216,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the nine below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the ten below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
@@ -211,6 +226,7 @@ These routes need the key.
 - `POST /admin/simulate/bill-cycle-closed` makes one new revenue assurance run arrive in the billing system.
 - `POST /admin/simulate/bill-dispute` makes one new disputed charge arrive in the billing system.
 - `POST /admin/simulate/porting-request` makes one new porting request arrive in the orders system, open and with everything the porting rules ask for.
+- `POST /admin/simulate/business-requirement` makes one new requirement of a business customer arrive in the business system, keyed by the sales team and waiting for a quote.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform

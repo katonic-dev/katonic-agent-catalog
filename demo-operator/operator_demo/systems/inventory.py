@@ -9,7 +9,7 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_inventory import CUSTOMER_PREMISES, dependents, resource_view, service_on
-from . import inventory_network
+from . import inventory_network, inventory_serviceability
 
 KEY = "inventory"
 TITLE = "Inventory"
@@ -29,11 +29,12 @@ def _words(text: str) -> list[str]:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The inventory of the invented operator. It holds fourteen sites in three regions, the equipment at each site, the links "
+        "The inventory of the invented operator. It holds nineteen sites in three regions, the equipment at each site, the links "
         "between the equipment, and the services that rest on them. It works out what depends on what, so that nobody has to "
         "count: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business "
         "customers by id and name, and the number of home and mobile lines. It also holds the ports of some equipment and, for "
-        "each region, a report taken from the network itself, and it works out every difference between the two. Eleven "
+        "each region, a report taken from the network itself, and it works out every difference between the two. For a business "
+        "customer's address it says whether a service can be delivered there, by which access and at what top speed. Twelve "
         "operations read. One saves a draft of findings for the inventory team. One is a change held for a named member of the "
         "inventory team: it corrects one port record. Nothing here changes the network. " + WORDS_NOTE))
     st = ctx.store
@@ -48,7 +49,7 @@ def build(ctx: Ctx):
     def site_or_404(site_id: str) -> dict:
         s = d()["inv_sites"].get(site_id.strip().upper())
         if s is None:
-            raise not_found("site", site_id, "The inventory holds no site with that id. Sites are SIT-101 to SIT-112, SIT-152 and SIT-153. Nothing else was looked up.")
+            raise not_found("site", site_id, "The inventory holds no site with that id. Sites are SIT-101 to SIT-112, SIT-152, SIT-153 and SIT-160 to SIT-164. Nothing else was looked up.")
         return s
 
     def resource_or_404(resource_id: str) -> dict:
@@ -232,4 +233,5 @@ def build(ctx: Ctx):
         return full_service(service_or_404(service_id))
 
     inventory_network.register(app, ctx)   # ports, what the network reports, the reconciliation, its drafts and the held change
+    inventory_serviceability.register(app, ctx)   # serviceability by address, for the business customers area
     return app

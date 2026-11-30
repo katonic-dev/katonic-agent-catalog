@@ -1,6 +1,6 @@
 ## Change (system: change)
 
-The change system holds 19 change requests, the nine change rules, a maintenance window for each region, one freeze, the notice term of each of the nine contracts and three notice templates. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The change system holds 19 change requests, the nine change rules, a maintenance window for each region, one freeze, the notice term of each of the fourteen contracts (the nine of the network cases, CTR-4811 to CTR-4819, and the five of the business customers area, CTR-4801 to CTR-4805, each 10 days ahead as SL-5 says) and three notice templates. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 `get_change_request` gives the whole request in one call. The request as received comes first: status, priority, impact, risk, the date raised, the planned and actual times, what the request says about a customer notice, the approvals, and the documents as text (`CHG-xxxx-MOP` is the method of procedure, `CHG-xxxx-RBK` the rollback plan). Under `added_by_the_operator` comes what the system worked out: what depends on each piece of equipment, how each service stands during the work, the window, the freeze, and `rule_measures`.
 

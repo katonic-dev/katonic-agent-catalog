@@ -377,10 +377,12 @@ def test_a_last_day_on_the_operator_date_itself_has_not_passed(client):
 
 def test_the_notice_terms_differ_and_each_has_its_own_id(store):
     terms = store.data["ch_notice_terms"]
-    assert list(terms) == [f"CTR-48{n}" for n in range(11, 20)]
-    assert [t["id"] for t in terms.values()] == [f"NT-48{n}" for n in range(11, 20)]
+    business = [f"CTR-480{n}" for n in range(1, 6)]   # the contracts of the business customers area: the 10 days of SL-5
+    assert list(terms) == business + [f"CTR-48{n}" for n in range(11, 20)]
+    assert [t["id"] for t in terms.values()] == [f"NT-480{n}" for n in range(1, 6)] + [f"NT-48{n}" for n in range(11, 20)]
     assert {c: t["days_ahead"] for c, t in terms.items()} == {"CTR-4811": 7, "CTR-4812": 5, "CTR-4813": 10, "CTR-4814": 7, "CTR-4815": 3,
-                                                              "CTR-4816": 5, "CTR-4817": 7, "CTR-4818": 7, "CTR-4819": 14}
+                                                              "CTR-4816": 5, "CTR-4817": 7, "CTR-4818": 7, "CTR-4819": 14,
+                                                              **{c: 10 for c in business}}
     assert [c for c, t in terms.items() if t["reduced_resilience_notice"]] == ["CTR-4818"]
     services = store.data["inv_services"]
     assert all(terms[s["contract_id"]]["customer_id"] == s["customer_id"] for s in services.values() if s["contract_id"])
