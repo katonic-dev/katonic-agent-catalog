@@ -1,0 +1,20 @@
+# Referral Triage, Code step 1: the one referral id in the message. The same text as find_referral_id in step.py.
+
+import re
+
+REFERRAL_ID = r"\bREF-\d{4}\b"
+NOTHING = "Nothing was triaged or saved."
+
+
+def find_referral_id(message):
+    """The one referral id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REFERRAL_ID, (message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one referral by its id, for example REF-6101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.referral_id, a message typed by hand as $trigger.message: read both.
+message = r'''$trigger.message $trigger.referral_id'''
+print(find_referral_id(message), end="")
