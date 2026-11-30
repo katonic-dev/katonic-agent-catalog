@@ -22,7 +22,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # file's id and reads the reply. One read gives the whole file: the file as
 # held with the registration and each record of it, the indemnity, the
 # training, the logbook, the qualifications, the references and the

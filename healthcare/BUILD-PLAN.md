@@ -14,7 +14,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | Agent folders written (`healthcare/agents/`) | 12 | 12 |
 | Desks built (`healthcare/desks/`) | 3 | 3 |
 | The one chat agent built on a cluster and passing every test five runs in a row | 0 | 1 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 0 | 11 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 11 | 11 |
 | Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 11 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
@@ -44,7 +44,7 @@ Decided on 30 November 2026 for every pack, and set out in full in [telecom/BUIL
 - **The service** is `demo-health/`, package `health_demo`, settings `HEALTH_...`, date `HEALTH_TODAY=2026-11-30`. Its shared skeleton (app, store, common helpers, MCP doors, events, config, tests of the whole service) is the government service's, renamed. The register in `health_demo/seed_registry.py` is fixed once group 1 builds it: every system reads it and none changes it.
 - **Case ids** each group adds to `demo-health/tests/scenario_cases.py`, with the area file's name under `BUILT_AREAS`, so that the page test checks every case id of a built area is on SCENARIOS.md.
 - **Agent folders** say `pack: healthcare` and list their systems under `demo_health_systems`. The folder check is `demo-health/tests/test_agent_folders.py`.
-- **One approval.** Patient Bill Explanation's `workflow.yaml` has a work step, an approval step for the billing team leader and a send step that calls `send_patient_letter` (a change) with the billing team leader's name. The agent itself holds no change.
+- **One approval.** Patient Bill Explanation's workflow has, after its result, an approval step for the billing team leader and a send step that calls `send_patient_letter` (a change) with the billing team leader's name and the version the run saved. The agent itself holds no change.
 - **One chat agent with documents.** Patient and Staff Guide Q&A answers from the numbered sections of the patient and staff guide; a script in `demo-health/tools/` writes the same texts to `healthcare/library/guide/` and a test keeps the two in step.
 - **Desks** are settings folders for the case desk engine, as in the utilities and government packs. They are written and checked against a stand-in agent that returns the right answers of SCENARIOS.md.
 

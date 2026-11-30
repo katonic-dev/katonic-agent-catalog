@@ -9,7 +9,7 @@ Checks a referral received against the organisation's referral criteria RC-1 to 
 | How people meet it | A referral: the Patient access and flow desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's access system: the referral as received with the form's and the letter's urgency kept apart, the patient from the register with the cover and any flag, the service table's row, the patient's other referrals, the appointments booked and the system's measure of each criterion, in one read |
 | Changes | Saves a draft triage. The draft grades, accepts and books nothing and leaves the referral, its status and its urgency as they were |
-| State | Written. Not yet built on a cluster |
+| State | Written. Not yet built on a cluster. Its workflow of fixed steps passes on a laptop |
 
 ## What it does
 
@@ -40,21 +40,18 @@ Checks a referral received against the organisation's referral criteria RC-1 to 
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+1. Build the workflow from [`workflow/README.md`](workflow/README.md): its table gives every step, and the quick way is to paste [`workflow.canvas.yaml`](workflow.canvas.yaml) into the builder's YAML editor and pick each Tool step's tool on the connection.
+2. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_referral_triage` in Studio, Tool approval policies.
+3. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the shape the desk reads. Code writes it; no model writes or judges anything.
+4. The tests are in [`tests.yaml`](tests.yaml). [`workflow/README.md`](workflow/README.md) says which of them a workflow answers and which it leaves out, and why.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_referral_triage` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft referral triage. For the referral coordinator. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with one row for each criterion, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+## The workflow
 
-## The workflow that wraps it
+The agent is built once, as a workflow of fixed steps: [`workflow/README.md`](workflow/README.md) gives the steps, the code and what they guarantee, [`workflow.yaml`](workflow.yaml) the trigger, the form and the checks on a cluster, and [`workflow.canvas.yaml`](workflow.canvas.yaml) the same steps for the builder's YAML editor. It is not a chat agent with a workflow that wraps it. The steps are written and tested on a laptop and have not been run on a cluster yet.
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Referral Triage (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Referral Triage".
 - **The form.** One field, "Referral": the referral's id.
-- **What a run does.** One work step hands the agent the message "Triage referral" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **What a run does.** It is given the message "Triage referral" with that id, the same message the tests send. A Tool step reads the case, Code steps write every row, the summary and the proposal from the system's measures, the draft is saved and code writes the reply. The workflow's result is that reply, word for word.
 - **What else starts it.** A webhook. When a referral is received, the arrival `referral` calls the workflow's webhook with the referral's id. On the invented organisation, `POST /admin/simulate/referral` makes one arrive, numbered from `REF-6170`, received on the organisation date. The paediatrics referral meets every criterion; the two week dermatology referral has no booking yet; the urgent cardiology referral lacks its ECG report.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 

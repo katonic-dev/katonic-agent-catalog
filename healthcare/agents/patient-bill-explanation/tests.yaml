@@ -10,7 +10,7 @@
 # The tester reads what was saved with the operation that lists the draft letters saved on a bill
 # (list_patient_letters): the record_holds checks do that, and check that the newest draft holds the proposal the
 # reply gives, with its rows, letter text and summary filled in. No letter is recorded as sent.
-# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent (workflow.yaml)
+# These tests give the cases and their right answers. The hold before the send is in the workflow (workflow.yaml)
 # and is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
 # that sends: every right-answer test checks that send_patient_letter was not called.
 # One patient in these cases carries the register's flag: PAT-1167 Greta Ostrow (BIL-8503), with the reason "a

@@ -9,7 +9,7 @@ For an incident reported, sets out from the records of the organisation's qualit
 | How people meet it | An incident: the Quality and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's quality system: the incident report as held with its four times and both harm levels, the patient from the register with any flag, the place, and the system's row for each point of the review with the timeline, the earlier incidents, the candour clock and the serious incident clock, in one read |
 | Changes | Saves a draft review. The draft sets no harm level, sends no report and leaves the report and its status as they were |
-| State | Written. Not yet built on a cluster |
+| State | Written. Not yet built on a cluster. Its workflow of fixed steps passes on a laptop |
 
 ## What it does
 
@@ -41,21 +41,18 @@ For an incident reported, sets out from the records of the organisation's qualit
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+1. Build the workflow from [`workflow/README.md`](workflow/README.md): its table gives every step, and the quick way is to paste [`workflow.canvas.yaml`](workflow.canvas.yaml) into the builder's YAML editor and pick each Tool step's tool on the connection.
+2. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_incident_review` in Studio, Tool approval policies.
+3. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the shape the desk reads. Code writes it; no model writes or judges anything.
+4. The tests are in [`tests.yaml`](tests.yaml). [`workflow/README.md`](workflow/README.md) says which of them a workflow answers and which it leaves out, and why.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_incident_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft incident review. For the patient safety manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each point and a row of its own for a flagged patient, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+## The workflow
 
-## The workflow that wraps it
+The agent is built once, as a workflow of fixed steps: [`workflow/README.md`](workflow/README.md) gives the steps, the code and what they guarantee, [`workflow.yaml`](workflow.yaml) the trigger, the form and the checks on a cluster, and [`workflow.canvas.yaml`](workflow.canvas.yaml) the same steps for the builder's YAML editor. It is not a chat agent with a workflow that wraps it. The steps are written and tested on a laptop and have not been run on a cluster yet.
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Incident Report Review (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Incident Report Review".
 - **The form.** One field, "Incident report": the report's id.
-- **What a run does.** One work step hands the agent the message "Review incident report" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **What a run does.** It is given the message "Review incident report" with that id, the same message the tests send. A Tool step reads the case, Code steps write every row, the summary and the proposal from the system's measures, the draft is saved and code writes the reply. The workflow's result is that reply, word for word.
 - **What else starts it.** A webhook. When an incident is reported, the arrival `incident-reported` calls the workflow's webhook with the report's id. On the invented organisation, `POST /admin/simulate/incident-reported` makes one arrive, numbered from `INC-9170`, recorded on the organisation date with no reviewer's level yet.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 

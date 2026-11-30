@@ -23,7 +23,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # report's id and reads the reply. One read gives the whole case: the report as
 # held with the four times kept apart and both harm levels with who and when;
 # and under what the organisation worked out the patient from the register with

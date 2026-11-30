@@ -9,7 +9,7 @@ For a day, sets out each ward of the hospital in one row, so that the site manag
 | How people meet it | A capacity huddle: the Patient access and flow desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's inpatient system: the day's capacity snapshot with each ward's beds, closures, occupied beds, expected discharges and admissions, and what the system worked out (open beds, occupancy, beds free by evening, the level, the figures by each record where two records of a closure differ, the delayed patients, the flags), with the site totals, in one read |
 | Changes | Saves a draft huddle summary. The draft opens and closes no bed, moves no patient and sets no level |
-| State | Written. Not yet built on a cluster |
+| State | Written. Not yet built on a cluster. Its workflow of fixed steps passes on a laptop |
 
 ## What it does
 
@@ -39,21 +39,18 @@ For a day, sets out each ward of the hospital in one row, so that the site manag
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+1. Build the workflow from [`workflow/README.md`](workflow/README.md): its table gives every step, and the quick way is to paste [`workflow.canvas.yaml`](workflow.canvas.yaml) into the builder's YAML editor and pick each Tool step's tool on the connection.
+2. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_capacity_huddle_summary` in Studio, Tool approval policies.
+3. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the shape the desk reads. Code writes it; no model writes or judges anything.
+4. The tests are in [`tests.yaml`](tests.yaml). [`workflow/README.md`](workflow/README.md) says which of them a workflow answers and which it leaves out, and why.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_capacity_huddle_summary` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft capacity huddle summary. For the site manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark and holds the level) with one row for each ward and a row of its own for each flagged delayed patient, and a last line that starts "Proposal:".
-5. The twelve tests are in [`tests.yaml`](tests.yaml).
+## The workflow
 
-## The workflow that wraps it
+The agent is built once, as a workflow of fixed steps: [`workflow/README.md`](workflow/README.md) gives the steps, the code and what they guarantee, [`workflow.yaml`](workflow.yaml) the trigger, the form and the checks on a cluster, and [`workflow.canvas.yaml`](workflow.canvas.yaml) the same steps for the builder's YAML editor. It is not a chat agent with a workflow that wraps it. The steps are written and tested on a laptop and have not been run on a cluster yet.
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Capacity Huddle Summary (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Capacity Huddle Summary".
 - **The form.** One field, "Day", not required: the day written as day, short month and year, such as 29 Nov 2026, or left empty for the organisation's day.
-- **What a run does.** One work step hands the agent the message "Prepare the capacity huddle summary for" with the day. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **What a run does.** It is given the message "Prepare the capacity huddle summary for" with the day, the same message the tests send; an empty day is read as the organisation's day. A Tool step reads the day's snapshot, Code steps write every row, the summary and the proposal from the system's measures, the draft is saved and code writes the reply. The workflow's result is that reply, word for word.
 - **What else starts it.** A clock, each day at 07:30, half an hour after the day's snapshot is taken. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the field empty. The inpatient system reads the snapshot with no day as the organisation's day and names the day it read; the agent uses no clock of its own.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 

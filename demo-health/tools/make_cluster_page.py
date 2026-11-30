@@ -80,7 +80,7 @@ def main() -> str:
     written = sum(1 for _ in agents)
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
-        n_agents=n_agents, n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        n_agents=n_agents, n_flows=n_flows, laptop=sum(1 for _ in (PACK / "agents").glob("*/workflow/step.py")), n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -102,8 +102,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | Desks built and tested against a stand-in agent | {desks} | 3 |
 | The organisation running on a cluster | 0 | 1 |
 | Tool connections | 0 | {n_conn} |
-| Agents built and passing every test five runs in a row | 0 | {n_agents} |
-| Workflows that wrap an agent, started from Automations and checked | 0 | {n_flows} |
+| The one chat agent built and passing every test five runs in a row | 0 | 1 |
+| Workflows of fixed steps written (`workflow/`) and passing on a laptop | {laptop} | {n_flows} |
+| Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | {n_flows} |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -176,7 +177,7 @@ After Patient and Staff Guide Q&A passes with the sections read as numbered reco
 
 ## Step 5: the {n_flows} workflows
 
-**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below gives how each workflow starts, what its form asks and the message its Request step receives. Each folder's `workflow/README.md` gives the steps, and its `workflow.canvas.yaml` the same steps for the builder's YAML editor. Step 4 of this page is now for the pack's one chat agent only.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|

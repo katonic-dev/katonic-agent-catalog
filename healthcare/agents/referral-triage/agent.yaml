@@ -23,7 +23,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # referral's id and reads the reply. One read gives the whole case: the
 # referral as received with the form's urgency and the letter's kept apart and
 # each item attached; and under what the organisation worked out the patient

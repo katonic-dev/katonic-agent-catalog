@@ -22,7 +22,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # service, or with one entry's id, and reads the reply. One read gives the
 # whole list: every open entry with the patient, the referral and its received
 # date, the clock start held on the entry, each pause, each appointment with
