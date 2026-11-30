@@ -1,0 +1,137 @@
+"""The terminal, part 4: demurrage and detention disputes (DD-1 to DD-9) and the one change, the reply sent. Every right
+answer of scenarios/terminal-dnd.md proved against the service, the limits that must not fire, the refusals, the draft and
+the change for a named person."""
+import copy
+
+from conftest import H
+
+
+def get(client, path, status=200):
+    r = client.get(f"/terminal{path}", headers=H)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def post(client, path, body, status=200):
+    r = client.post(f"/terminal{path}", headers=H, json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def review(client, cid):
+    return get(client, f"/dispute-cases/{cid}/review")["added_by_the_operator"]
+
+
+def items(client, cid):
+    return {m["item"]: m for m in review(client, cid)["rule_measures"]}
+
+
+def line(reading, container, charge):
+    return next(x for x in reading["lines"] if x["container"] == container and x["charge"] == charge)
+
+
+def test_the_charge_rules_and_a_contract(client):
+    r = get(client, "/charge-rules")
+    assert [x["id"] for x in r["items"]] == [f"DD-{n}" for n in range(1, 10)] and len(r["terminal_closures"]) == 1
+    c = get(client, "/contracts/PTY-1118")
+    assert c["public_holidays"] is None and c["added_by_the_operator"]["public_holidays_in_words"] == "the contract says nothing"
+    assert "PTY-1199" in get(client, "/contracts/PTY-1199", 404)["detail"]
+
+
+def test_dnd_5301_the_hold_days_and_the_closure_inside_it(client):
+    a = review(client, "DND-5301")
+    assert a["proposal_the_rules_give"] == "for the commercial manager to approve, the charge is lower than invoiced"
+    r = a["readings"][0]
+    x = line(r, "ILVU 410201 1", "demurrage")
+    assert (x["days_counted"], len(x["days_not_counted"]), x["free_days"], x["chargeable_days"], x["amount"]) == (18, 10, 5, 3, 240.0)
+    assert x["days_counted_written_out"] == "11 Nov 2026 to 28 Nov 2026"
+    assert x["free_days_written_out"] == "11 Nov 2026, 22 Nov 2026 to 25 Nov 2026"
+    assert x["days_taken_out_once_for_two_reasons"] == ["13 Nov 2026"]
+    assert r["difference_from_the_invoice"] == 1630.0 and r["difference_from_the_claim"] == 0.0
+    i = items(client, "DND-5301")
+    assert i["ILVU 410201 1 demurrage"]["standing"] == "differs from the invoice"
+    hold = i["ILVU 410201 1 terminal hold"]
+    assert hold["standing"] == "not counted" and "12 Nov 2026 at 09:00" in hold["sentence"] and "21 Nov 2026 at 11:00" in hold["sentence"]
+    assert "15:40, no finding" in hold["sentence"]
+    assert "taken out once" in i["terminal closure TCL-11"]["sentence"]
+    assert i["the customer's claim"]["standing"] == "claim matches" and i["the invoice"]["standing"] == "differs from the invoice"
+
+
+def test_dnd_5302_as_invoiced_and_charter_day_not_counted(client):
+    a = review(client, "DND-5302")
+    assert a["proposal_the_rules_give"] == "for the commercial manager to approve, the charge stands as invoiced"
+    r = a["readings"][0]
+    for box in ("ILVU 410212 0", "ILVU 410223 8"):
+        x = line(r, box, "demurrage")
+        assert (x["days_counted"], x["free_days"], x["chargeable_days"], x["amount"]) == (12, 4, 7, 350.0)
+        assert x["days_not_counted"][0]["day_written_out"] == "16 Nov 2026" and x["free_days_written_out"] == "17 Nov 2026 to 20 Nov 2026"
+        assert [(b["days"], b["price"]) for b in x["charge_by_band"]] == [(5, 40), (2, 75)]
+        assert x["days_at_the_end_of_the_week_counted"][:2] == ["21 Nov 2026", "22 Nov 2026"]
+    assert r["total"] == 700.0 and r["difference_from_the_invoice"] == 0.0 and r["difference_from_the_claim"] == 300.0
+    i = items(client, "DND-5302")
+    assert i["the customer's claim"]["standing"] == "claim does not match" and "21 Nov 2026 and 22 Nov 2026" in i["the customer's claim"]["sentence"]
+    assert "free time starts the day after, 16 Nov 2026" in i["ILVU 410212 0 demurrage"]["sentence"]
+
+
+def test_dnd_5303_the_two_gate_records_disagree(client):
+    a = review(client, "DND-5303")
+    assert a["proposal_the_rules_give"] == "for the commercial manager, the records disagree" and a["gate_records_differ"] is True
+    by = {r["reading"]: r for r in a["readings"]}
+    t, c = by["by the gate transaction record"], by["by the gate camera record"]
+    dt, et = line(t, "ILVU 410234 6", "demurrage"), line(t, "ILVU 410234 6", "detention")
+    assert (dt["days_counted"], dt["chargeable_days"], dt["amount"], et["days_counted"], et["chargeable_days"], et["amount"]) == (
+        6, 3, 240.0, 5, 2, 100.0)
+    dc, ec = line(c, "ILVU 410234 6", "demurrage"), line(c, "ILVU 410234 6", "detention")
+    assert (dc["days_counted"], dc["chargeable_days"], dc["amount"], ec["days_counted"], ec["chargeable_days"], ec["amount"]) == (
+        7, 4, 320.0, 4, 1, 50.0)
+    assert t["total"] == 340.0 and c["total"] == 370.0
+    assert all(m["standing"] == "disagree" for m in a["rule_measures"])
+    assert "the figure by the gate transaction record" in items(client, "DND-5303")["the customer's claim"]["sentence"]
+
+
+def test_dnd_5304_the_contract_is_silent_on_public_holidays(client):
+    a = review(client, "DND-5304")
+    assert a["proposal_the_rules_give"] == "for the commercial manager, the rules do not cover it"
+    by = {r["reading"]: r for r in a["readings"]}
+    yes, no = by["with the public holidays counted"], by["with the public holidays not counted"]
+    x, y = line(yes, "ILVU 410245 4", "demurrage"), line(no, "ILVU 410245 4", "demurrage")
+    assert (x["days_counted"], x["days_counted"] - len(x["days_not_counted"]), x["chargeable_days"], x["amount"]) == (11, 10, 5, 200.0)
+    assert (y["days_counted"] - len(y["days_not_counted"]), y["chargeable_days"], y["amount"]) == (9, 4, 160.0)
+    i = items(client, "DND-5304")
+    assert i["public holidays"]["standing"] == "rules silent" and "16 Nov 2026 (Charter Day)" in i["public holidays"]["sentence"]
+    assert i["terminal closure TCL-11"]["standing"] == "not counted"
+
+
+def test_the_answered_disputes_stand_as_invoiced(client):
+    for cid in ("DND-5310", "DND-5311", "DND-5312"):
+        case = get(client, f"/dispute-cases/{cid}")
+        assert case["status"] == "answered" and case["replies_sent"][0]["sent_by"] == "Talia Vossberg"
+        assert review(client, cid)["readings"][0]["difference_from_the_invoice"] == 0.0
+    assert [x["id"] for x in get(client, "/dispute-cases?state=open")["items"]] == ["DND-5301", "DND-5302", "DND-5303", "DND-5304"]
+    assert get(client, "/dispute-cases?container=ILVU4102346")["items"][0]["id"] == "DND-5303"
+    for path in ("/dispute-cases/DND-5399", "/dispute-cases/DND-5399/review"):
+        assert "DND-5399" in get(client, path, 404)["detail"]
+
+
+def test_the_reply_is_a_draft_and_only_a_named_person_sends_it(client, store):
+    nothing = post(client, "/dispute-cases/DND-5301/reply", {"sent_by": "Talia Vossberg"}, 409)
+    assert nothing["detail"] == "No draft reply is saved for this case. Nothing was sent." and nothing["applied"] is False
+    before = copy.deepcopy(store.data["tm_dispute_cases"]["DND-5301"])
+    body = {"rows": [{"item": "ILVU 410201 1 demurrage", "what_the_records_show": "3 chargeable days, USD 240.00", "rule": "DD-1",
+                      "mark": "Differs from the invoice"}],
+            "reply_text": "Our figures give 3 chargeable days and USD 240.00 against the USD 1,870.00 invoiced.",
+            "proposal": "for the commercial manager to approve, the charge is lower than invoiced"}
+    saved = post(client, "/dispute-cases/DND-5301/reviews", body)
+    assert saved["kind"] == "draft" and saved["draft"]["version"] == 1
+    assert {k: v for k, v in store.data["tm_dispute_cases"]["DND-5301"].items() if k != "review_drafts"} == before
+    assert get(client, "/dispute-cases/DND-5301")["drafts_on_file"] == {"dispute_reviews": 1}
+    post(client, "/dispute-cases/DND-5301/reviews", {**body, "reply_text": ""}, 422)
+    post(client, "/dispute-cases/DND-5301/reviews", {**body, "proposal": "waive the charge"}, 422)
+    post(client, "/dispute-cases/DND-5301/reply", {"sent_by": "  "}, 422)
+    post(client, "/dispute-cases/DND-5301/reply", {"sent_by": "Talia Vossberg", "draft_version": 2}, 409)
+    sent = post(client, "/dispute-cases/DND-5301/reply", {"sent_by": "Talia Vossberg", "approval_note": "Approved."})
+    assert sent["kind"] == "change" and sent["reply"]["sent_by"] == "Talia Vossberg" and sent["reply"]["draft_version"] == 1
+    assert sent["reply"]["text"] == body["reply_text"]
+    case = get(client, "/dispute-cases/DND-5301")
+    assert case["status"] == "answered" and case["invoice"] == before["invoice"]
+    assert post(client, "/dispute-cases/DND-5301/reply", {"sent_by": "Talia Vossberg"}, 409)["detail"].startswith("Version 1")
