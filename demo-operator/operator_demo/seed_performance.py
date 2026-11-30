@@ -15,6 +15,7 @@ import math
 from datetime import date
 from fractions import Fraction
 
+from . import seed_performance_equipment   # the equipment readings and the fault history of the field area
 from .seed_common import at, clock, d_ago, long_date, long_time
 from .seed_inventory import CUSTOMER_PREMISES, build_inventory, region_of
 
@@ -430,14 +431,16 @@ def _recommendations() -> dict:
 
 def build_performance(today: date) -> dict:
     return {"pf_runbooks": _runbooks(), "pf_manuals": _manuals(), "pf_readings": _readings(today),
-            "pf_capacity": _capacity(today), "pf_recommendations": _recommendations()}
+            "pf_capacity": _capacity(today), "pf_recommendations": _recommendations(),
+            **seed_performance_equipment.build_part(today)}
 
 
 def counts(d: dict) -> dict:
     return {"runbooks": len(d.get("pf_runbooks", {})), "equipment_manuals": len(d.get("pf_manuals", {})),
             "links_with_readings": len(d.get("pf_readings", {})),
             "capacity_recommendations_saved": sum(len(r.get("recommendation_drafts", []))
-                                                  for r in d.get("pf_recommendations", {}).values())}
+                                                  for r in d.get("pf_recommendations", {}).values()),
+            **seed_performance_equipment.counts(d)}
 
 
 # ------------------------------------------------------------------ the measures, worked out

@@ -10,7 +10,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, model_validator
 
-from . import assurance_security
+from . import assurance_security, assurance_tests
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_assurance import CAUSE_OPENINGS, NOT_OPEN_STATUSES, REVIEW_GAP_LIMIT_MINUTES
 from ..seed_common import clock, hours_between, long_time, minutes_between
@@ -1125,5 +1125,7 @@ def build(ctx: Ctx):
 
     # The security alerts are a part of this system kept in a file of its own.
     assurance_security.register(app, ctx)
+    # The service tests, the diagnosis procedure and the two requests that wait are a part kept in a file of its own.
+    assurance_tests.register(app, ctx)
 
     return app

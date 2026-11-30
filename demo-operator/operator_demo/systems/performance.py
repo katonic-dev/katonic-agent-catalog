@@ -8,6 +8,7 @@ from typing import Any, Literal
 from fastapi import Path, Query
 from pydantic import Field, model_validator
 
+from . import performance_equipment
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_common import REGIONS
 from ..seed_performance import (ALL_REGIONS, DEFINITIONS, HEADING_WEEKS, PLANNING_THRESHOLD, STANDING_RULE, WATCH_LEVEL,
@@ -547,4 +548,6 @@ def build(ctx: Ctx):
                 "message": f"Saved as version {v['version']} of the capacity recommendation for {name}. It is a draft for the "
                            "capacity planning team. Nothing else was changed."}
 
+    # The equipment readings and the fault history are a part of this system kept in a file of its own.
+    performance_equipment.register(app, ctx)
     return app

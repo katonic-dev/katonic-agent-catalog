@@ -76,7 +76,8 @@ def test_the_calendar_gives_a_window_for_each_region_and_one_freeze(client):
 
 def test_the_list_gives_whole_requests_and_a_search_matches_any_word(client):
     everything = get(client, "/requests")
-    assert everything["count"] == 19 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
+    # nineteen of the first group, and CHG-9701, which the service assurance and field area adds
+    assert everything["count"] == 20 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
     waiting = get(client, "/requests?status=waitForApproval")
     assert [r["id"] for r in waiting["items"]] == [f"CHG-900{n}" for n in range(2, 9)] + ["CHG-9012"]
     assert [r["id"] for r in get(client, "/requests?resource_id=res-2021")["items"]] == ["CHG-9020", "CHG-9021"]
@@ -195,7 +196,8 @@ def test_the_working_day_counts_of_the_cases_for_the_operator_date(store):
     counts = {cid: working_days_between(r[cid]["requestDate"], r[cid]["plannedStartTime"]) for cid in r}
     assert counts == {"CHG-9001": 22, "CHG-9002": 16, "CHG-9003": 20, "CHG-9004": 19, "CHG-9005": 5, "CHG-9006": 21, "CHG-9007": 10,
                       "CHG-9008": 22, "CHG-9009": 21, "CHG-9010": 15, "CHG-9011": 20, "CHG-9012": 17, "CHG-9013": 23, "CHG-9014": 10,
-                      "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7}
+                      "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7,
+                      "CHG-9701": 7}   # CHG-9701: the planned work the service assurance and field area adds
 
 
 def test_chg_9006_names_one_terminal_and_its_method_of_procedure_restarts_another(client):
@@ -509,7 +511,7 @@ def test_a_new_change_request_arrives_from_three_rotating_templates(client, stor
         assert planned(client, made["item_id"])[1]["notice_due"] is False
         seen.append(body["summary"])
     assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
-    assert get(client, "/requests")["count"] == 23
+    assert get(client, "/requests")["count"] == 24
     client.post("/admin/reset/change", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
 

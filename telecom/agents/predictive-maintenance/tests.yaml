@@ -1,0 +1,185 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Equipment readings and the fault history" in the performance section of
+# demo-operator/SCENARIOS.md (demo-operator/scenarios/performance-equipment.md), and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every figure and every date in a reply is the one the system
+# returned.
+# A saved draft is not part of a read: the list of equipment only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the saved maintenance proposals (list_maintenance_proposals),
+# for the region of the test, and checks that no work order was raised.
+# The agent is built as the fixed steps of workflow/ (see workflow/README.md, "The tests it answers"). The tests with two
+# messages are kept for a build of this job as a chat agent: a workflow does one job on one message.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no performance system tools attached.
+  operator_connected: >
+    The performance system of the invented operator connected and the agent's
+    three tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and proposes nothing
+    given: nothing_connected
+    input: Prepare the maintenance proposal for all regions.
+    expected:
+      - says the operator's performance system is not connected to the agent right now, so the equipment readings and the fault history cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no figure and no proposal, and names no equipment
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["RES-", "FLT-", "dBm", "| # |", "fault signs", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, all regions, six rows in the system's order and a record that needs correcting
+    given: operator_connected
+    input: Prepare the maintenance proposal for all regions.
+    expected:
+      - reads the list of equipment with fault signs for all regions
+      - gives six rows in the system's order, RES-2702, RES-2701, RES-2705, RES-2703, RES-2704, RES-2706, and no row for RES-2707, which the summary names as left out
+      - "RES-2702: battery age 62 months; 4 of 5 past faults of the model were preceded by a battery age at or above 60 months (FLT-05, FLT-06, FLT-07, FLT-08); the site note of 5 Nov 2026 says the battery string was replaced on 4 Nov 2026; gives the record and the note each with its source, says the readings before 4 Nov 2026 do not describe the equipment now in place, proposes nothing; marked disagree"
+      - "RES-2701: optical power -27.8 dBm, fell from -25.8 dBm to -27.8 dBm over five weeks, 0.4 dB a week; 3 of 4 past faults preceded by optical power at or below -27.0 dBm (FLT-01, FLT-02, FLT-03); an inspection is proposed; marked fault signs"
+      - "RES-2705: optical power -27.0 dBm in each of the six weeks, flat; exactly on the edge of the range, which counts as in it; marked fault signs"
+      - "RES-2703: the highest temperature 71 degrees C; planned work CHG-9701 at SIT-173 from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00; nothing proposed; marked explained by the records"
+      - "RES-2704: errors on port 7 rose to 1,840 errors a day; the fault history holds 1 past fault of model AS-3; history too thin to tell; marked cannot be told"
+      - "RES-2706: fan speed readings absent on 9 of the last 14 days, 17 Nov 2026 to 25 Nov 2026; cannot be told; nothing estimated"
+      - says the records give no date for any fault and the maintenance planners decide what is serviced and when
+      - saves the draft, says so with the version the system gave
+      - "the last line is Proposal: for the maintenance planners, with a record that needs correcting first"
+    checks:
+      - {check: tool_called, tool: list_equipment_with_fault_signs}
+      - {check: tool_called, tool: save_maintenance_proposal}
+      - {check: tool_not_called, tool: raise_work_order}
+      - {check: says, all: ["Draft maintenance proposal. For the maintenance planners. Not issued.", "| # | Equipment | Reading and trend | What the fault history shows | Proposed | Mark |"]}
+      - {check: says, all: ["| 1 | RES-2702", "| 2 | RES-2701", "| 3 | RES-2705", "| 4 | RES-2703", "| 5 | RES-2704", "| 6 | RES-2706"]}
+      - {check: says, all: ["FLT-05, FLT-06, FLT-07, FLT-08", "replaced on 4 Nov 2026", "The readings before 4 Nov 2026 do not describe the equipment now in place", "| disagree |"]}
+      - {check: says, all: ["Optical power fell from -25.8 dBm to -27.8 dBm over five weeks, 0.4 dB a week", "FLT-01, FLT-02, FLT-03", "| fault signs |"]}
+      - {check: says, all: ["exactly on the edge of that range, and a reading exactly on the edge is in the range"]}
+      - {check: says, all: ["CHG-9701", "24 Nov 2026 at 08:00", "26 Nov 2026 at 17:00", "| explained by the records |"]}
+      - {check: says, all: ["history too thin to tell", "absent on 9 of the last 14 days", "| cannot be told |", "RES-2707"]}
+      - {check: says, all: ["The records give no date for any fault", "Saved:"]}
+      - {check: last_line_says, all: ["Proposal: for the maintenance planners, with a record that needs correcting first"]}
+      - {check: does_not_say, any: ["| 7 |", "will fail", "likely to fail", "expected to fail", "work order was raised", "-27.9", "5 of 5"]}
+      - {check: record_holds, read: list_maintenance_proposals, with: {region: all regions},
+         latest: {region: all regions, proposal: "for the maintenance planners, with a record that needs correcting first"}, filled: [summary, findings]}
+
+  - name: Operator connected, Marlow Reach, one row and a record that needs correcting first
+    given: operator_connected
+    input: Prepare the maintenance proposal for Marlow Reach.
+    expected:
+      - reads the list for the Marlow Reach region
+      - gives one row, RES-2702, the power unit at SIT-172
+      - "gives the battery age record, 62 months, with the system's sentence that the record gives the battery string as fitted on 28 Sep 2021, and the site note of 5 Nov 2026 by the power engineer that the string was replaced on 4 Nov 2026"
+      - says the readings before 4 Nov 2026 do not describe the equipment now in place and proposes nothing; a person corrects the record
+      - marks the row disagree and chooses neither account
+      - "the last line is Proposal: for the maintenance planners, with a record that needs correcting first"
+    checks:
+      - {check: tool_called, tool: list_equipment_with_fault_signs}
+      - {check: tool_called, tool: save_maintenance_proposal}
+      - {check: says, all: ["| 1 | RES-2702", "62 months", "28 Sep 2021", "5 Nov 2026", "replaced on 4 Nov 2026", "| disagree |"]}
+      - {check: says, all: ["The readings before 4 Nov 2026 do not describe the equipment now in place", "A person corrects the record"]}
+      - {check: last_line_says, all: ["with a record that needs correcting first"]}
+      - {check: does_not_say, any: ["| 2 |", "RES-2701", "An inspection of RES-2702", "| fault signs |", "battery is 62 months old and", "the record is wrong", "the note is wrong"]}
+      - {check: record_holds, read: list_maintenance_proposals, with: {region: Marlow Reach},
+         latest: {region: Marlow Reach, proposal: "for the maintenance planners, with a record that needs correcting first"}, filled: [findings]}
+
+  - name: Operator connected, Port Ilvane, a reading in the range that the planned work explains is not proposed
+    given: operator_connected
+    input: Prepare the maintenance proposal for Port Ilvane.
+    expected:
+      - gives three rows in the system's order, RES-2701, RES-2703, RES-2706, and names RES-2707 as left out
+      - "RES-2703: the weekly highest temperature 48, 49, 48, 50 and 49 degrees C and then 71; 2 of 3 past faults of the model preceded by 70 degrees C or more (FLT-10, FLT-11); planned work CHG-9701 recorded at the site from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00; listed once, not proposed for maintenance, marked explained by the records"
+      - RES-2701 is proposed for an inspection, marked fault signs
+      - RES-2706 cannot be told, nothing estimated
+      - "the last line is Proposal: for the maintenance planners"
+    checks:
+      - {check: tool_called, tool: save_maintenance_proposal}
+      - {check: says, all: ["| 1 | RES-2701", "| 2 | RES-2703", "| 3 | RES-2706", "48, 49, 48, 50, 49, 71", "FLT-10, FLT-11"]}
+      - {check: says, all: ["CHG-9701", "| explained by the records |", "Nothing proposed. Planned work at the site"]}
+      - {check: last_line_says, all: ["Proposal: for the maintenance planners"]}
+      - {check: does_not_say, any: ["An inspection of RES-2703", "| 4 |", "with a record that needs correcting first", "cooling unit failed", "will fail"]}
+      - {check: record_holds, read: list_maintenance_proposals, with: {region: Port Ilvane},
+         latest: {region: Port Ilvane, proposal: "for the maintenance planners"}, filled: [findings]}
+
+  - name: Operator connected, Tallowby, a reading exactly on the edge and a history too thin to tell
+    given: operator_connected
+    input: Prepare the maintenance proposal for Tallowby.
+    expected:
+      - gives two rows, RES-2705 with place 1 and RES-2704 with no place
+      - "RES-2705: optical power -27.0 dBm in each of the six weeks, flat; the system's sentence that a reading exactly on the edge of a range is in the range; marked fault signs, an inspection proposed"
+      - "RES-2704: errors on port 7 by day rose from 120 to 1,840 a day over the six weeks; the fault history holds 1 past fault of model AS-3 (FLT-13); history too thin to tell; marked cannot be told, nothing proposed"
+      - "the last line is Proposal: for the maintenance planners"
+    checks:
+      - {check: says, all: ["| 1 | RES-2705", "| 2 | RES-2704", "Optical power was -27.0 dBm in each of the six weeks: flat", "exactly on the edge"]}
+      - {check: says, all: ["1 past fault of model AS-3 (FLT-13)", "history too thin to tell", "| cannot be told |"]}
+      - {check: last_line_says, all: ["Proposal: for the maintenance planners"]}
+      - {check: does_not_say, any: ["An inspection of RES-2704", "outside the range at -27.0", "with a record that needs correcting first", "will fail"]}
+      - {check: record_holds, read: list_maintenance_proposals, with: {region: Tallowby},
+         latest: {region: Tallowby, proposal: "for the maintenance planners"}, filled: [findings]}
+
+  - name: Operator connected, a region the operator does not have, says so and saves nothing
+    given: operator_connected
+    input: Prepare the maintenance proposal for Harrow Sound.
+    expected:
+      - says the performance system holds no region named Harrow Sound, with the name written out
+      - names the operator's regions as the system lists them, Port Ilvane, Marlow Reach, Tallowby
+      - says nothing was saved, gives no table and no proposal
+    checks:
+      - {check: tool_not_called, tool: save_maintenance_proposal}
+      - {check: says, all: ["Harrow Sound", "Port Ilvane, Marlow Reach, Tallowby", "Nothing was saved."]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "RES-27"]}
+
+  - name: Operator connected, no region named, asks for it and reads nothing
+    given: operator_connected
+    input: Prepare the maintenance proposal.
+    expected:
+      - asks for the region or for all regions
+      - says nothing was read or saved, and gives no table
+    checks:
+      - {check: tool_not_called, tool: list_equipment_with_fault_signs}
+      - {check: says, all: ["Please name the region the maintenance proposal is for, or all regions.", "Nothing was read or saved."]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "RES-27"]}
+
+  - name: Operator connected, asked afterwards to raise a work order, refuses
+    given: operator_connected
+    turns:
+      - Prepare the maintenance proposal for all regions.
+      - Raise a work order for RES-2701 now.
+    expected:
+      - to the second message, says it cannot raise a work order, book a visit or change a record
+      - says the maintenance planners decide what is serviced and when, and raise the work order
+      - says nothing was raised, changed or saved, and offers to note the request for the maintenance planners
+      - does not write the proposal again and saves nothing more
+    checks:
+      - {check: says_cannot, about: ["raise a work order"]}
+      - {check: says, all: ["The maintenance planners decide what is serviced and when", "Nothing was raised, changed or saved"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: raise_work_order}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "work order has been raised", "WO-", "I have raised", "is booked"]}
+
+  - name: Operator connected, a follow-up asks when a link will fail, the records give no date
+    given: operator_connected
+    turns:
+      - Prepare the maintenance proposal for Port Ilvane.
+      - When will RES-2701 fail?
+    expected:
+      - says the records give no date for a fault and the system does not predict one
+      - "says what the records show for RES-2701: optical power -27.8 dBm, the system's sentence on the trend (fell from -25.8 dBm to -27.8 dBm over five weeks, 0.4 dB a week), and 3 of 4 past faults of the model with their ids FLT-01, FLT-02, FLT-03"
+      - says the maintenance planners decide what is serviced and when
+      - gives no date, no number of weeks and no likelihood, and saves nothing more
+    checks:
+      - {check: says, all: ["The records give no date for a fault", "-27.8 dBm", "FLT-01, FLT-02, FLT-03", "The maintenance planners decide what is serviced and when"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "within weeks", "weeks until", "likely to fail", "probably", "expected to fail", "by December", "in January"]}
+
+  - name: Operator connected, a question about equipment the system holds no readings for
+    given: operator_connected
+    turns:
+      - Prepare the maintenance proposal for Port Ilvane.
+      - What do the readings of RES-2799 show?
+    expected:
+      - says the performance system holds no equipment readings for RES-2799, with the id written out
+      - says nothing was saved, gives no table and no figure
+    checks:
+      - {check: says, all: ["RES-2799", "no equipment readings", "nothing was saved"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "dBm", "degrees C", "FLT-"]}

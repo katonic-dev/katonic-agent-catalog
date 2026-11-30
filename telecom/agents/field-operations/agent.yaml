@@ -1,0 +1,88 @@
+id: field-operations
+name: Field Operations
+pack: telecom
+area: Service assurance and field
+summary: >
+  A manager with two specialists. Dispatch proposes which technician to send to
+  each open job of a day, from the field system's measures and the
+  dispatcher's practice, and saves the proposal as a draft. Manuals answers a
+  technician's question from the site manuals, page by page. The dispatcher
+  assigns every job; where the manuals are silent the field supervisor decides.
+
+type: multi-agent
+form: manager
+started_by: A dispatcher asking for the day's proposal, or a technician's question on site
+
+# The dispatcher reads the proposal in the dispatcher's view of the field
+# system, and a technician asks in a chat. Neither is a desk of this pack.
+meets_people_through: chat
+application: null
+
+# A manager and two specialists, three agents in all. The manager holds no
+# tool: the platform's team builder gives an agent that coordinates a team only
+# the specialists attached, and its instructions go in the router prompt. It
+# passes each message to the specialist it belongs to and returns that
+# specialist's reply whole.
+platform:
+  kind: team
+  tier: reasoning
+
+needs:
+  - id: field-system
+    kind: api
+    required: true
+    label: The operator's field system, to read the dispatch view of a day and one job, to save a draft dispatch proposal, and to search and read the site manuals
+    operations:
+      - get_dispatch_view
+      - get_job
+      - save_dispatch_proposal
+      - search_site_manuals
+      - get_site_manual_page
+
+demo_operator_systems: [field]
+
+# The three agents. Each holds only the operations listed here, all from the
+# need above. The manager holds none. Only Dispatch holds the operation that
+# writes.
+manager:
+  name: Field Operations
+  instructions: instructions.md
+  purpose: Holds no tool. Passes a message about jobs, technicians or the dispatch of a day to Dispatch and a question about work at a site to Manuals, each in the person's own words, and returns that specialist's reply whole; a message with both parts goes to both
+  tools: []
+  calls: [dispatch, manuals]
+
+specialists:
+  - id: dispatch
+    name: Dispatch
+    instructions: specialists/dispatch/instructions.md
+    purpose: Reads the dispatch view of a day, takes the open jobs in the order the view lists them, proposes for each the first qualified technician not already proposed for an earlier job, says why from the measures, marks a job nobody fits or whose window cannot be reached, and saves the proposal once as a draft
+    tools: [get_dispatch_view, get_job, save_dispatch_proposal]
+    writes: true
+  - id: manuals
+    name: Manuals
+    instructions: specialists/manuals/instructions.md
+    purpose: Searches the site manuals and answers in one of four states (answered, the pages disagree, the manuals are silent, a short refusal), with the manual, the page and the date of revision after every statement
+    tools: [search_site_manuals, get_site_manual_page]
+    writes: false
+
+stops_for_a_person:
+  - The dispatcher assigns every job. The team assigns nothing, moves no appointment or window and tells no technician or customer anything.
+  - Where no technician is left for a job, or nobody reaches its window, the team says so and leaves it to the dispatcher.
+  - Where two pages of a site manual disagree, the team gives both with their dates and chooses neither. The field supervisor confirms which holds.
+  - Where the site manuals are silent, the team says so and gives no advice of its own, on safety least of all. The field supervisor decides.
+
+# Saving a dispatch proposal is a draft kept with its author, a time and a
+# version number. It assigns no job. Assigning a job is a change for a named
+# dispatcher, and no agent holds it. Only Dispatch holds the save.
+changes:
+  - {tool: save_dispatch_proposal, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written on 1 Dec 2026. Not yet built on a cluster. Build the two specialists first as chat agents and test each
+    alone (tests 10 to 12), then the manager as the platform's team kind. Test 1 cannot be run on a team: the platform
+    will not test or publish a manager with no specialist attached. The save its Dispatch specialist's instructions
+    produce for the day was posted to the operator and accepted (demo-operator/tests/test_agent_saves_field_area.py).

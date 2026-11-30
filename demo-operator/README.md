@@ -8,15 +8,15 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Eleven of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders and wholesale. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents and its two wholesale and partners agents. The other three systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Twelve of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders, field and wholesale. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents, its three service assurance and field agents and its two wholesale and partners agents. The other two systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| inventory | `/inventory` | Fourteen sites in three regions, the equipment at each site, the links between the equipment, twenty-six services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines. Also 22 ports, a report taken from the network for each region, and the reconciliation of the inventory with that report | 13 |
-| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them | 20 |
-| performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations | 8 |
+| inventory | `/inventory` | Twenty-one sites in three regions, the equipment at each site, the links between the equipment, thirty-three services, and what depends on what: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business customers by id and name, and the count of home and mobile lines. Also 22 ports, a report taken from the network for each region, and the reconciliation of the inventory with that report. Seven of the sites, with their equipment and seven home broadband lines, are those the service assurance and field area adds | 13 |
+| assurance | `/assurance` | Trouble tickets, alarms marked by where they sit against the equipment asked about, outages, incidents with their bridge notes and an ordered timeline, the alarm reference and the review format. Also five security alerts with the log lines around each, and six past security incidents as the security team closed them. Also seven customers' fault reports on home broadband lines, the service tests of each line, the diagnosis procedure DG-1 to DG-7, and requests for a line test or a visit that wait for a support engineer | 28 |
+| performance | `/performance` | Five runbooks and three equipment manuals as numbered sections, the traffic readings of fifteen links by hour and by day with every measure worked out, a capacity record for each link, and saved capacity recommendations. Also the readings of seven pieces of equipment over six weeks with the trend and the comparison with the fault history FLT-01 to FLT-13 worked out, saved maintenance proposals, and work orders for a named planner | 14 |
 | change | `/change` | Change requests with their method of procedure and rollback plan as text, the change rules CR-1 to CR-9, the maintenance window of each region, one freeze, planned work with who is to be told, the notice term of each contract and three notice templates | 13 |
 | customer | `/customer` | Customers, their accounts with notes and changes, their lines with the plan, the SIM and the record of how each was opened, and the contacts each has had with the operator; seven transcripts of calls and chats with their cases; the six measures behind a subscriber leaving, measured on nine lines | 15 |
 | fraud | `/fraud` | The fraud patterns FP-1 to FP-7 and the eight accounts the night's screening put up, each measured; eight SIM swap requests with the identity procedure ID-1 to ID-7 and the network's record of the last SIM change; thirty-eight scam reports with the categories SC-1 to SC-7 and the blocking procedure BP-1 to BP-7 | 19 |
@@ -24,6 +24,7 @@ Licence: Apache-2.0.
 | care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
 | billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
 | orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
+| field | `/field` | Jobs for technicians, six technicians with their skills and the zone where each starts the day, the travel minutes between the zones, the dispatch view of a day with every measure worked out, saved dispatch proposals, and three site manuals as numbered pages | 7 |
 | wholesale | `/wholesale` | Six invented partner operators, six agreements as numbered clauses with their schedules, the standard terms STD-1 to STD-3, the review checklist RC-1 to RC-9, six settlement statements, and the operator's own records of the same traffic by route and by day, with the measure of a statement against them | 15 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -157,6 +158,34 @@ Orders:
 - An open porting request holds its number: the number assignment step of an order that names the number cannot be retried until the request is decided.
 - The two drafts are refused with 409 when a mark says the opposite of the clock, the comparison or the count.
 - The three changes (`retry_order_step`, `cancel_order`, `decide_porting_request`) need a named person and are given to no agent. A retry assigns no port, a cancellation takes nothing off the network, and a decision moves no number and retries nothing. A rejection needs a rule of PR-1 to PR-8.
+
+Inventory, what the service assurance and field area adds:
+
+- Seven sites (SIT-170 to SIT-176), ten pieces of equipment and nine links (RES-2701 to RES-2719), and seven home broadband lines on the Old Town cabinet (SVC-3701 to SVC-3707). The aggregation router RES-2706 has one link to each core router and everything else added reaches the network through it, so no older figure moves.
+
+Assurance, service tests and the diagnosis procedure:
+
+- `get_service_fault_view` gives a line's whole case in one call: the line and its path, the customer from the ticket's fault report, the open tickets, the open outages, the last test of each kind, whether the last line test is in time, the fault report and the requests that wait.
+- Every `hours_since` runs from the test to the time the ticket was handed to the support engineer, a time in the record, to one decimal. A line test exactly 24.0 hours old is in time. A speed test passes at 80 percent of the plan's speed or more both ways; exactly 80 passes.
+- For each test the system says whether it was taken within the hours the customer names. It does not read what the customer said against a test and does not choose the step of the procedure.
+- `run_intrusive_line_test` and `request_field_visit` are the only changes this pack gives to an agent (Fault Diagnosis). Each creates a request that waits for approval and does nothing else. Each is refused with 409 while an outage is open on the line, while a request of the same kind waits, and, for the line test, when the customer's agreement is not recorded as yes.
+- `approve_line_test` and `approve_field_visit` are for a named support engineer and are given to no agent. An approved test carries the operator date and no time of day. An approved visit becomes an open job in the field system. Putting assurance back also puts back a job an approval created.
+- `save_fault_diagnosis` is refused when its proposal says a request waits and none does, or that an outage is open and none is.
+
+Performance, equipment readings and the fault history:
+
+- A reading is compared with the past faults of the same model, only where the model has at least 3 (exactly 3 is enough). The range is taken from the faults of the failure most often recorded for the model, and a reading exactly on its edge is in it. Readings absent on more than 7 of the last 14 days are "cannot be told"; exactly 7 can be told.
+- `list_equipment_with_fault_signs` gives the system's order: the share of past faults matched, highest first, then a trend toward the fault side before a flat one. Equipment that cannot be told or has too thin a history comes last with no place.
+- The system does not read the site notes and does not set the planned work at the site against the readings. It names no date for a fault.
+- `raise_work_order` is a change for a named maintenance planner, given to no agent.
+
+Field:
+
+- `get_dispatch_view` measures each open job on its own against what is already assigned: the skill in date (up to and on its expiry day), the travel minutes and earliest arrival for the earliest gap the job fits, whether it fits the day and the window (an arrival exactly on the window's end reaches it), and the hours assigned. The day runs from 08:00 to 17:00.
+- The open jobs come in the order of the dispatcher's practice, and each job lists the technicians who qualify in order. The rule that a technician is proposed for one job only is the reader's: the system does not measure one open job against another.
+- `save_dispatch_proposal` is refused when it proposes one technician for two jobs, or a technician the measures do not allow. `assign_job` is a change for a named dispatcher, given to no agent.
+- The site manuals SM-11 to SM-13 are silent on purpose on a few ordinary things, and two pages of SM-11 disagree on purpose. They and the diagnosis procedure and the fault history are written as documents into [telecom/library/site-manuals](../telecom/library/site-manuals/README.md) and [telecom/library/service-assurance](../telecom/library/service-assurance/README.md) by `tools/make_site_manual_documents.py`.
+- The customers named on the fault reports and the jobs (CUS-1080 to CUS-1088) are not held by the customer system.
 
 Wholesale:
 

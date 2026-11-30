@@ -481,7 +481,8 @@ def _requests(today: date) -> dict:
 
 
 def build_change(today: date) -> dict:
-    return {"ch_requests": _requests(today), "ch_rules": _rules(), "ch_windows": _windows(), "ch_freezes": _freezes(today),
+    from .seed_change_field import requests as field_requests   # CHG-9701, added by the service assurance and field area
+    return {"ch_requests": {**_requests(today), **field_requests(today)}, "ch_rules": _rules(), "ch_windows": _windows(), "ch_freezes": _freezes(today),
             "ch_notice_terms": _notice_terms(), "ch_notice_templates": _notice_templates()}
 
 

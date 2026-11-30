@@ -328,14 +328,14 @@ def test_the_existing_sites_keep_their_equipment_and_tallowby_gains_no_second_pa
 def test_every_added_piece_of_equipment_is_joined_by_links_of_its_own_and_cut_off_by_nothing():
     d = build_all(TODAY_D)
     res = d["inv_resources"]
-    assert [r for r in res if r >= "RES-2500"] == sorted(ADDED_EQUIPMENT + ADDED_LINKS)
+    assert [r for r in res if "RES-2500" <= r < "RES-2700"] == sorted(ADDED_EQUIPMENT + ADDED_LINKS)   # RES-27xx: the field area
     for rid in ADDED_EQUIPMENT:
         own = [l for l in ADDED_LINKS if rid in res[l]["ends"]]
         assert len(own) == 2 and res[rid]["attached_to"] is None, rid
     for link in ADDED_LINKS:   # an added link ends at added equipment, or at a core router, and at nothing else
         assert all(e in ADDED_EQUIPMENT or e in ("RES-2001", "RES-2003") for e in res[link]["ends"]), link
     for rid in res:            # whatever fails, older or added, no added equipment and no added link loses its way to the core
-        assert not [x for x in cut_off_by(d, rid) if x >= "RES-2500"], rid
+        assert not [x for x in cut_off_by(d, rid) if "RES-2500" <= x < "RES-2700"], rid
         assert not [s for s in dependents(d, rid)["downstream_sites"] if s in ("SIT-152", "SIT-153")], rid
     assert {region_of(d, r) for r in ("RES-2511", "RES-2512", "RES-2530", "RES-2531", "RES-2532", "RES-2540", "RES-2543", "RES-2545")} == {"Marlow Reach"}
     assert region_of(d, "RES-2520") == region_of(d, "RES-2546") == region_of(d, "RES-2547") == "Tallowby"

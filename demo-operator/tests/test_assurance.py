@@ -21,6 +21,8 @@ CASE_IDS = ["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "T
             "INC-8001", "INC-8002", "INC-8003", "INC-8004"]
 
 
+FIELD_AREA_TICKETS = [f"TT-{n}" for n in range(6701, 6708)]   # the fault reports of the service assurance and field area, in progress
+
 def agreed_changes(today: date) -> dict:
     def row(cid, summary, status, resource, start_days, start, end, planned_end, done=True):
         return {"id": cid, "summary": summary, "status": status, "resources": [resource],
@@ -104,14 +106,16 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
 def test_the_record_sets_and_the_id_ranges_left_free():
     data = build_all(TODAY_D)
     assert len(data["as_alarms"]) == 38 and list(data["as_alarms"])[0] == "ALM-5001" and list(data["as_alarms"])[-1] == "ALM-5038"
-    assert list(data["as_tickets"]) == [f"TT-{n}" for n in range(6001, 6015)] and "TT-6999" not in data["as_tickets"]
-    assert list(data["as_outages"]) == [f"OUT-{n}" for n in range(7001, 7007)]
+    # the first group's tickets and outages, then those the service assurance and field area adds (TT-6701 to TT-6707, OUT-7705)
+    assert list(data["as_tickets"]) == [f"TT-{n}" for n in range(6001, 6015)] + [f"TT-{n}" for n in range(6701, 6708)]
+    assert "TT-6999" not in data["as_tickets"]
+    assert list(data["as_outages"]) == [f"OUT-{n}" for n in range(7001, 7007)] + ["OUT-7705"]
     assert list(data["as_incidents"]) == [f"INC-{n}" for n in range(8001, 8005)]
     assert list(data["as_review_format"]) == [f"RV-{n}" for n in range(1, 8)]
     for name in ("as_alarms", "as_tickets", "as_outages", "as_incidents", "as_review_format"):
         for key, record in data[name].items():
             assert record["id"] == key
-            assert not key.startswith(("ALM-57", "TT-67", "OUT-77")), key
+            assert not key.startswith("ALM-57"), key
     for a in data["as_alarms"].values():
         assert a["alarmedObject"]["id"] in data["inv_resources"] or a["alarmedObject"]["id"] in data["inv_sites"]
 
@@ -290,10 +294,11 @@ def test_the_figures_do_not_move_with_the_operator_date():
 # ---------------------------------------------------------------- lists
 def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(client):
     everything = get(client, f"{A}/tickets")
-    assert everything["count"] == 14 and all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
+    # fourteen of the first group and seven fault reports of the service assurance and field area
+    assert everything["count"] == 21 and all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
     assert sorted(t["id"] for t in get(client, f"{A}/tickets?open_only=true")["items"]) == [
-        "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"]
-    assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006"]
+        "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"] + FIELD_AREA_TICKETS
+    assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006"] + FIELD_AREA_TICKETS
     assert [t["id"] for t in get(client, f"{A}/tickets?entity_id=res-2051")["items"]] == ["TT-6004", "TT-6007"]
     assert [t["id"] for t in get(client, f"{A}/tickets?text=Quayside zebra")["items"]] == ["TT-6005"]
     none = get(client, f"{A}/tickets?text=zebra")
@@ -687,12 +692,17 @@ def test_a_new_trouble_ticket_arrives_on_a_real_service_and_reads_whole(client, 
     assert done["hours_before_first_alarm"] == "cannot be told" and isinstance(done["hours_before_the_ticket_was_created"], int)
     assert "TT-6002" in [o["id"] for o in on_the_router["other_open_tickets"]["items"]]
     post(client, "/admin/reset/assurance")
-    assert len(store.data["as_tickets"]) == 14 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
+    assert len(store.data["as_tickets"]) == 21 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
+
+
+FIELD_AREA_OPERATIONS = {"get_service_fault_view", "get_diagnosis_procedure", "list_fault_diagnoses", "save_fault_diagnosis",
+                         "run_intrusive_line_test", "request_field_visit", "approve_line_test", "approve_field_visit"}
 
 
 def test_the_operations_of_the_document(client):
     doc = client.get(f"{A}/openapi.json").json()
-    ops = {op["operationId"]: (method, op) for item in doc["paths"].values() for method, op in item.items()}
+    ops = {op["operationId"]: (method, op) for item in doc["paths"].values() for method, op in item.items()
+           if op["operationId"] not in FIELD_AREA_OPERATIONS}   # the service tests part is held by test_assurance_tests.py
     assert sorted(ops) == sorted([
         "get_alarm_reference", "list_alarms_for_resource", "list_trouble_tickets", "get_trouble_ticket", "list_ticket_enrichments",
         "save_ticket_enrichment", "add_trouble_ticket_note", "update_trouble_ticket_status", "list_outages", "get_outage",
