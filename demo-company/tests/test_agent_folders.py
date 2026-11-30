@@ -16,7 +16,7 @@ from company_demo.app import create_app
 from conftest import ALL_SYSTEMS, H, make_env
 
 REPO = Path(__file__).resolve().parents[2]
-PACKS = [REPO / "finance", REPO / "hr"]  # the two department packs share this one service
+PACKS = [REPO / "finance", REPO / "hr", REPO / "procurement"]  # the three department packs share this one service
 if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml")) for p in PACKS):
     pytest.skip("the agent folders are not next to this copy of the company", allow_module_level=True)
 
