@@ -40,26 +40,9 @@ Each week, for one region, reads the traffic readings and the capacity record of
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_capacity_recommendation` in Studio, Tool approval policies.
-4. The reply keeps one shape: a "Summary" heading whose last line starts "Saved:", the heading "Draft capacity recommendations. For the capacity planning team. Not issued.", a six-column table (the sixth column is called Mark), and the last line "Proposal: for the capacity planning team".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been built or run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Network Optimization (automation)".
-- **The form.** One field, "Region", a choice of the operator's three regions: Port Ilvane, Marlow Reach, Tallowby.
-- **What a run does.** One work step hands the agent the message "Prepare the capacity recommendations for the" with that region and the word "region." It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **The clock.** The workflow is started every Monday at 06:00 (cron `0 6 * * 1`), once for each region: three schedules, each carrying its region as the form's value. Not yet set up, and no run has been started by a clock.
-- **Where the result goes.** To the capacity planning team. The agent is not behind a desk, so the run's result is what the team reads. How it reaches the team is set when the workflow is built: not yet set up.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each of the three regions, the draft the operator holds after each, one real start by the clock, and that the schedules are paused afterwards and stay paused after a publish.
+The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
 
 ## Try it
 

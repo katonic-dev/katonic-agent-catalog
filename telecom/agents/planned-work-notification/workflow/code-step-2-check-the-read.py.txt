@@ -1,0 +1,135 @@
+# Planned Work Notification, Code step 2: check the planned work that was read, or stop with the short reply. The same text as check_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+NOTHING = "Nothing was drafted or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+INSIDE, MISSED, NO_NEED, NOT_STATED = "inside the term", "term missed", "no notice needed", "not stated"
+MARKS = (INSIDE, MISSED, NO_NEED, NOT_STATED)
+WITH_NOTICE = (INSIDE, MISSED)
+BUSINESS, REGION = "business customer", "home and mobile customers of a region"
+TEMPLATE_FOR = {(BUSINESS, "planned outage"): "TPL-N1", (REGION, "planned outage"): "TPL-N2", (BUSINESS, "reduced resilience"): "TPL-N3"}
+STATUS_WORDS = {"waitForApproval": "waiting for the decision of the change board", "acknowledged": "acknowledged and not yet put to the change board",
+                "requestForAuthorization": "waiting to be put to the change board", "approved": "approved", "scheduled": "scheduled",
+                "inProgress": "in progress", "completed": "completed", "rejected": "rejected", "cancelled": "cancelled", "failed": "failed"}
+WAITING = ("acknowledged", "requestForAuthorization", "waitForApproval")
+PATH_TAKEN = {"loses a second path only": "the second path of the service",
+              "loses its first path and keeps a second": "the first path of the service"}
+READ_KEYS = ("id", "summary", "status", "impact", "resources", "plannedStartTime", "plannedEndTime", "notices_sent", "added_by_the_operator")
+TIME_KEYS = ("date_of_the_work", "start_time", "end_time")
+MISSED_WORDS = r"The term is missed by (\d+) days?\."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def day(iso):
+    """2026-12-05 as 5 Dec 2026. A last day the system gives in figures is written this way."""
+    found = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (found.day, MONTHS[found.month - 1], found.year)
+
+
+def _not_due(work):
+    """The short reply when the system says no notice is due: the change is not approved, or its work is over, or nobody is
+    told. It is the sentence the run stops with."""
+    worked, status = work["added_by_the_operator"], work["status"]
+    if status in WAITING:
+        return ("%s is not approved: it is %s. No notice is due before approval, and a notice follows the approval of the change board. %s"
+                % (work["id"], STATUS_WORDS[status], NOTHING))
+    said = _sentence(worked.get("sentence", ""))
+    for code, words in STATUS_WORDS.items():
+        said = re.sub(r"\b%s\b" % code, words, said)
+    return "%s %s" % (said, NOTHING)
+
+
+def _party_faults(party, n):
+    """What in one party of the read cannot be written as a row or a notice. The system's own fields must agree."""
+    worked, faults = party.get("worked_out") or {}, []
+    who = "party %d (%s)" % (n, _plain(party.get("party")) or "no name")
+    mark, kind, template = worked.get("mark"), party.get("kind"), worked.get("template_id")
+    if kind not in (BUSINESS, REGION):
+        faults.append("%s is of the kind %s, which is not a business customer or the home and mobile customers of a region" % (who, kind))
+    if mark not in MARKS:
+        return faults + ['%s has the mark "%s", which is not one of: %s' % (who, mark, ", ".join(MARKS))]
+    if (mark in WITH_NOTICE) != (worked.get("notice_needed") is True):
+        faults.append("%s is marked %s and the system says a notice is %sneeded" % (who, mark, "" if worked.get("notice_needed") else "not "))
+    if mark in WITH_NOTICE:
+        if template != TEMPLATE_FOR.get((kind, worked.get("notice_kind"))):
+            faults.append("%s is a %s with a notice of %s, and the system names the template %s" % (who, kind, worked.get("notice_kind"), template))
+        term = party.get("notice_term") or {}
+        if not term.get("id") or not term.get("means") or not isinstance(term.get("days_ahead"), int):
+            faults.append("%s has no notice term with its id, its days and its means" % who)
+        if not all(worked.get(k) for k in TIME_KEYS):
+            faults.append("%s has no date and times of the work written out" % who)
+        try:
+            day(worked.get("last_day_to_send"))
+        except (TypeError, ValueError):
+            faults.append("%s has no last day to send that is a date" % who)
+        if (mark == MISSED) != (worked.get("last_day_passed") is True):
+            faults.append("%s is marked %s and the system says its last day has %spassed" % (who, mark, "" if worked.get("last_day_passed") else "not "))
+        missed = re.search(MISSED_WORDS, worked.get("sentence") or "")
+        if mark == MISSED and (not missed or int(missed.group(1)) != worked.get("days_short_of_the_term")):
+            faults.append("%s is marked term missed and the system's sentence does not give the days it is short" % who)
+        if template == "TPL-N3" and worked.get("standing") not in PATH_TAKEN:
+            faults.append("%s gets a notice of reduced resilience and its service %s" % (who, worked.get("standing")))
+    elif template:
+        faults.append("%s is marked %s and the system still names the template %s" % (who, mark, template))
+    if kind == BUSINESS and mark != NOT_STATED and not (party.get("customer_id") and party.get("service_id") and party.get("contract_id")):
+        faults.append("%s has no customer, service and contract by id" % who)
+    if kind == REGION:
+        area, region = _plain(party.get("area_served")), _plain(party.get("region"))
+        if not area or not region or area == region or not area.endswith(" in %s" % region):
+            faults.append("%s has no area served in words within its region" % who)
+        if party.get("home_lines", 0) + party.get("mobile_lines", 0) != party.get("lines"):
+            faults.append("%s gives %s lines together, and %s home and %s mobile lines" % (
+                who, party.get("lines"), party.get("home_lines"), party.get("mobile_lines")))
+        if not party.get("services") or len(party.get("services")) != len(party.get("service_names") or []):
+            faults.append("%s does not give each service by id with its name" % who)
+    return faults
+
+
+def checked_read(work, asked_for=""):
+    """The read of the planned work as a Python value, or a stop: it must be the change asked for, hold every part the reply
+    is written from, owe a notice to somebody, and give for each party fields that agree with each other."""
+    work = _loaded(work)
+    if not isinstance(work, dict) or not work.get("id"):
+        raise SystemExit("The planned work of the change was not read. %s" % NOTHING)
+    if asked_for and work["id"] != asked_for:
+        raise SystemExit("The message names %s and the change that was read is %s. %s" % (asked_for, work["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in work]
+    worked = work.get("added_by_the_operator") or {}
+    missing += ["added_by_the_operator.%s" % k for k in ("approved", "parties_to_tell", "sentence") if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the notices cannot be written from it. %s" % (work["id"], ", ".join(missing), NOTHING))
+    if worked["approved"] is not True or not worked["parties_to_tell"]:
+        raise SystemExit(_not_due(work))
+    if not all(worked.get(k) for k in TIME_KEYS):
+        raise SystemExit("The read of %s does not give the date and times of the work written out. %s" % (work["id"], NOTHING))
+    faults = [f for n, party in enumerate(worked["parties_to_tell"], start=1) for f in _party_faults(party, n)]
+    if faults:
+        raise SystemExit("The read of %s was not used: %s. %s" % (work["id"], "; ".join(faults), NOTHING))
+    return work
+
+
+def check_read(work, asked_for):
+    """Code step 2: the read is the change asked for and notices are owed. It hands on the change's id."""
+    return checked_read(work, asked_for)["id"]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+work = {{n_get_planned_work}}
+print(check_read(work, "$n_find_the_change.result"), end="")

@@ -1,0 +1,30 @@
+# Network Optimization, Code step 1: the one region the message names. The same text as find_region in step.py.
+import re
+
+REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
+ALL_REGIONS = "all regions"
+NOTHING_READ = "Nothing was read or saved."
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def find_region(message):
+    """The one region the message names, in the words "for the <name> region". No name stops the run with the two
+    sentences the instructions set, and two different names stop it too. The system says whether it holds the name."""
+    found = []
+    for name in re.findall(REGION_NAMED, message or "", re.I):
+        name = " ".join(name.split())
+        if _words(name) not in [_words(x) for x in found]:
+            found.append(name)
+    if not found:
+        raise SystemExit("Please name the region the capacity recommendations are for. %s" % NOTHING_READ)
+    if len(found) > 1 or _words(found[0]) in (ALL_REGIONS, "all", "every region", "any"):
+        raise SystemExit("The message must name one region, and it names %s. %s" % (" and ".join(found), NOTHING_READ))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_region(message), end="")

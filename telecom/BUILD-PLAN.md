@@ -14,7 +14,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | Agent folders written (`telecom/agents/`) | 20 | 32 |
 | Desks built and tested against a stand-in agent (`telecom/desks/`) | 5 | 8 |
 | Agents that are not workflow agents, built on a cluster and passing every test five runs in a row | 0 | 7 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 1 | 25 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 5 | 25 |
 | Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 25 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
