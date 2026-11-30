@@ -1,0 +1,464 @@
+# The canvas of this workflow, in the form the workflow builder's YAML editor reads: the steps of workflow/README.md,
+# with the text of each Code step pasted whole, and each node named as the code's placeholders
+# name it, so nothing is replaced by hand. Written by demo-municipality/tools/make_workflow_files.py from the folder.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there,
+# press Apply, then open each Tool step and pick the tool on the authority's cases connection (OpenAPI).
+type: workflow_dag
+version: 1
+canvas:
+  width: 1940
+  height: 460
+nodes:
+  - id: n_trigger
+    kind: in
+    position:
+      x: 120
+      'y': 240
+    width: null
+    title: "Request"
+    sub: ''
+    badge: null
+    config:
+      inputs:
+        - id: request_id
+          type: text
+          label: "Service request, for example REQ-0000"
+          required: true
+  - id: n_find_the_request
+    kind: code
+    position:
+      x: 380
+      'y': 240
+    width: null
+    title: "Find the request"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Citizen Case Triage, Code step 1: the one service request id in the message. The same text as find_request_id in step.py.
+        import re
+
+        REQUEST_ID = r"\bREQ-\d{4}\b"
+        NOTHING = "Nothing was prepared or saved."
+
+
+        def find_request_id(message):
+            """The one service request id the message names. No id, or two different ids, stops the run."""
+            found = sorted(set(re.findall(REQUEST_ID, message or "")))
+            if len(found) != 1:
+                raise SystemExit("The message must name one service request by its id, for example REQ-6101. It names %s. %s"
+                                 % (", ".join(found) if found else "none", NOTHING))
+            return found[0]
+
+
+        # The message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.
+        message = r'''$trigger.message $trigger.request_id'''
+        print(find_request_id(message), end="")
+  - id: n_get_request_triage
+    kind: tool
+    position:
+      x: 640
+      'y': 240
+    width: null
+    title: "Read the request"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"request_id\": \"$n_find_the_request.result\"}"
+  - id: n_build_the_triage
+    kind: code
+    position:
+      x: 900
+      'y': 240
+    width: null
+    title: "Build the triage"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Citizen Case Triage, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Citizen Case Triage (workflow form)"
+        NOTHING = "Nothing was prepared or saved."
+        NO_RULE = "for the team leader, no rule matches"
+        TWO_RULES = "for the case officer, two rules match"
+        DUPLICATE = "for the case officer, a duplicate of an open request"
+        MISSING = "back to the resident for missing details"
+        ONE_ROUTE = "for the case officer, one route"
+        READ_KEYS = ("id", "service_code", "service_name", "address_id", "resident_id", "status", "added_by_the_authority")
+        WORKED_KEYS = ("stage", "received_written_out", "address", "attributes_measured", "required_attributes_missing",
+                       "attributes_sentence", "routing_rules_matched", "routing_sentence", "due_written_out", "due_sentence",
+                       "clock_sentence", "open_requests_same_resident_or_premises", "open_requests_sentence",
+                       "duplicates_of_open_requests", "vulnerability", "vulnerability_sentence", "resident")
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def _days(n):
+            return "%s working day%s" % (n, "" if n == 1 else "s")
+
+
+        def checked_read(case, asked_for=""):
+            """The read of the request for triage, held to the request asked for and to the parts the triage is written from."""
+            case = _loaded(case)
+            if not isinstance(case, dict) or not case.get("id"):
+                raise SystemExit("The read of the service request did not come back as one request. %s" % NOTHING)
+            if asked_for and case["id"] != asked_for:
+                raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+            missing = [k for k in READ_KEYS if k not in case]
+            missing += [k for k in WORKED_KEYS if k not in (case.get("added_by_the_authority") or {})]
+            if missing:
+                raise SystemExit("The read of %s lacks %s, which the triage is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+            return case
+
+
+        def _routes(case):
+            return case["added_by_the_authority"]["routing_rules_matched"]
+
+
+        def _rule_words(rule):
+            """One matching rule as the system gives it: id, team, service level, due date, and the system's reason."""
+            return "%s, %s, %s, due %s: %s" % (rule["rule"], rule["agency_responsible"], _days(rule["service_level_working_days"]),
+                                               rule["due_written_out"], rule["why"])
+
+
+        def proposal(case):
+            """The first of the instructions' list that holds. A vulnerable resident changes nothing here."""
+            worked = case["added_by_the_authority"]
+            routes = _routes(case)
+            if not routes:
+                return NO_RULE
+            if len(routes) > 1:
+                return TWO_RULES
+            if worked["duplicates_of_open_requests"]:
+                return DUPLICATE
+            if worked["required_attributes_missing"]:
+                return MISSING
+            return ONE_ROUTE
+
+
+        def _row(finding, shows, source, mark):
+            return {"finding": _plain(finding), "what_the_record_shows": _plain(shows) or "-", "source": _plain(source) or "-", "mark": mark}
+
+
+        def triage_rows(case):
+            """Every row of the table, from the system's fields and sentences, in the order of the instructions' steps."""
+            worked = case["added_by_the_authority"]
+            rows = []
+            # 1. Required attributes: the system's sentence, then each attribute given with its value as the system writes it.
+            given = ["%s %s" % (a["description"], a["value"]) for a in worked["attributes_measured"] if a.get("given")]
+            rows.append(_row("Required attributes", "; ".join([worked["attributes_sentence"].rstrip(".")] + given),
+                             case["id"], "missing" if worked["required_attributes_missing"] else "met"))
+            # 2. Routing rule: the routing sentence, each rule that matches, then the sentence on the service level and due date.
+            routes = _routes(case)
+            shows = [worked["routing_sentence"]] + [_rule_words(r) for r in routes] + [worked["due_sentence"]]
+            mark = "rules silent" if not routes else "disagree" if len(routes) > 1 else "met"
+            rows.append(_row("Routing rule", " ".join(s if s.endswith(".") else s + "." for s in shows),
+                             "; ".join(r["rule"] for r in routes) or case["id"], mark))
+            # 3. Clock: the system's sentence on the day the clock counts from, with the due date or that it cannot be told.
+            due = worked["due_written_out"]
+            rows.append(_row("Clock", worked["clock_sentence"] + (" The due date cannot be told." if due == "cannot be told"
+                                                                  else " Due %s." % due), case["id"], "recorded"))
+            # 4. Each other open request in the system's order, or one row that says there is none.
+            others = worked["open_requests_same_resident_or_premises"]
+            for o in others:
+                rows.append(_row("Open request " + o["id"], o["sentence"], o["id"], "worth a look"))
+            if not others:
+                rows.append(_row("Open requests", worked["open_requests_sentence"], case["id"], "nothing found"))
+            # 5. A resident with the registry's vulnerability flag, in a row of its own.
+            flag = worked["vulnerability"]
+            if flag:
+                rows.append(_row("Vulnerable resident", worked["vulnerability_sentence"], flag["resident_id"], "recorded"))
+            return rows
+
+
+        def summary_lines(case):
+            """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_authority"]
+            resident = worked["resident"] or {"id": case["resident_id"], "name": ""}
+            address = worked["address"] or {"id": case["address_id"], "address": case.get("address", "")}
+            lines = ["%s, %s (%s), from %s %s at %s, %s, received %s; %s, %s." % (
+                case["id"], case["service_name"], case["service_code"], resident["id"], resident["name"], address["id"],
+                address["address"], worked["received_written_out"], case["status"], worked["stage"])]
+            routes = _routes(case)
+            if not routes:
+                found = worked["routing_sentence"] + " The service level and the due date cannot be told."
+            elif len(routes) > 1:
+                found = worked["routing_sentence"] + " " + "; ".join("%s, %s, due %s" % (r["rule"], r["agency_responsible"], r["due_written_out"])
+                                                                   for r in routes) + "; neither is chosen."
+            else:
+                r = routes[0]
+                found = worked["routing_sentence"] + " %s, %s, due %s." % (r["rule"], r["agency_responsible"], r["due_written_out"])
+            if worked["required_attributes_missing"]:
+                found += " " + worked["attributes_sentence"]
+            others = worked["open_requests_same_resident_or_premises"]
+            if others:
+                found += " Other open requests: " + "; ".join("%s, %s" % (o["id"], o["mark_worked_out"]) for o in others) + "."
+            lines.append(found)
+            if worked["vulnerability"]:
+                lines.append(worked["vulnerability_sentence"])
+            lines.append({NO_RULE: "The team leader decides who takes the request.",
+                          TWO_RULES: "The case officer decides which team takes the request.",
+                          DUPLICATE: "The case officer decides whether to join it to the open request at the same premises.",
+                          MISSING: "The case officer decides whether to ask the resident for the missing details.",
+                          ONE_ROUTE: "The case officer routes the request."}[proposal(case)])
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_request_triage, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"request_id": case["id"], "rows": triage_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_request_triage}}
+        print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")
+  - id: n_save_request_triage
+    kind: tool
+    position:
+      x: 1160
+      'y': 240
+    width: null
+    title: "Save the draft"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"request_id\": \"$n_find_the_request.result\", \"rows\": \"$n_build_the_triage.json.rows\", \"proposal\": \"$n_build_the_triage.json.proposal\", \"summary\": \"$n_build_the_triage.json.summary\", \"drafted_by\": \"$n_build_the_triage.json.drafted_by\"}"
+  - id: n_write_the_reply
+    kind: code
+    position:
+      x: 1420
+      'y': 240
+    width: null
+    title: "Write the reply"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Citizen Case Triage, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Citizen Case Triage (workflow form)"
+        NO_RULE = "for the team leader, no rule matches"
+        TWO_RULES = "for the case officer, two rules match"
+        DUPLICATE = "for the case officer, a duplicate of an open request"
+        MISSING = "back to the resident for missing details"
+        ONE_ROUTE = "for the case officer, one route"
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def _days(n):
+            return "%s working day%s" % (n, "" if n == 1 else "s")
+
+
+        def _routes(case):
+            return case["added_by_the_authority"]["routing_rules_matched"]
+
+
+        def _rule_words(rule):
+            """One matching rule as the system gives it: id, team, service level, due date, and the system's reason."""
+            return "%s, %s, %s, due %s: %s" % (rule["rule"], rule["agency_responsible"], _days(rule["service_level_working_days"]),
+                                               rule["due_written_out"], rule["why"])
+
+
+        def proposal(case):
+            """The first of the instructions' list that holds. A vulnerable resident changes nothing here."""
+            worked = case["added_by_the_authority"]
+            routes = _routes(case)
+            if not routes:
+                return NO_RULE
+            if len(routes) > 1:
+                return TWO_RULES
+            if worked["duplicates_of_open_requests"]:
+                return DUPLICATE
+            if worked["required_attributes_missing"]:
+                return MISSING
+            return ONE_ROUTE
+
+
+        def _row(finding, shows, source, mark):
+            return {"finding": _plain(finding), "what_the_record_shows": _plain(shows) or "-", "source": _plain(source) or "-", "mark": mark}
+
+
+        def triage_rows(case):
+            """Every row of the table, from the system's fields and sentences, in the order of the instructions' steps."""
+            worked = case["added_by_the_authority"]
+            rows = []
+            # 1. Required attributes: the system's sentence, then each attribute given with its value as the system writes it.
+            given = ["%s %s" % (a["description"], a["value"]) for a in worked["attributes_measured"] if a.get("given")]
+            rows.append(_row("Required attributes", "; ".join([worked["attributes_sentence"].rstrip(".")] + given),
+                             case["id"], "missing" if worked["required_attributes_missing"] else "met"))
+            # 2. Routing rule: the routing sentence, each rule that matches, then the sentence on the service level and due date.
+            routes = _routes(case)
+            shows = [worked["routing_sentence"]] + [_rule_words(r) for r in routes] + [worked["due_sentence"]]
+            mark = "rules silent" if not routes else "disagree" if len(routes) > 1 else "met"
+            rows.append(_row("Routing rule", " ".join(s if s.endswith(".") else s + "." for s in shows),
+                             "; ".join(r["rule"] for r in routes) or case["id"], mark))
+            # 3. Clock: the system's sentence on the day the clock counts from, with the due date or that it cannot be told.
+            due = worked["due_written_out"]
+            rows.append(_row("Clock", worked["clock_sentence"] + (" The due date cannot be told." if due == "cannot be told"
+                                                                  else " Due %s." % due), case["id"], "recorded"))
+            # 4. Each other open request in the system's order, or one row that says there is none.
+            others = worked["open_requests_same_resident_or_premises"]
+            for o in others:
+                rows.append(_row("Open request " + o["id"], o["sentence"], o["id"], "worth a look"))
+            if not others:
+                rows.append(_row("Open requests", worked["open_requests_sentence"], case["id"], "nothing found"))
+            # 5. A resident with the registry's vulnerability flag, in a row of its own.
+            flag = worked["vulnerability"]
+            if flag:
+                rows.append(_row("Vulnerable resident", worked["vulnerability_sentence"], flag["resident_id"], "recorded"))
+            return rows
+
+
+        def summary_lines(case):
+            """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_authority"]
+            resident = worked["resident"] or {"id": case["resident_id"], "name": ""}
+            address = worked["address"] or {"id": case["address_id"], "address": case.get("address", "")}
+            lines = ["%s, %s (%s), from %s %s at %s, %s, received %s; %s, %s." % (
+                case["id"], case["service_name"], case["service_code"], resident["id"], resident["name"], address["id"],
+                address["address"], worked["received_written_out"], case["status"], worked["stage"])]
+            routes = _routes(case)
+            if not routes:
+                found = worked["routing_sentence"] + " The service level and the due date cannot be told."
+            elif len(routes) > 1:
+                found = worked["routing_sentence"] + " " + "; ".join("%s, %s, due %s" % (r["rule"], r["agency_responsible"], r["due_written_out"])
+                                                                   for r in routes) + "; neither is chosen."
+            else:
+                r = routes[0]
+                found = worked["routing_sentence"] + " %s, %s, due %s." % (r["rule"], r["agency_responsible"], r["due_written_out"])
+            if worked["required_attributes_missing"]:
+                found += " " + worked["attributes_sentence"]
+            others = worked["open_requests_same_resident_or_premises"]
+            if others:
+                found += " Other open requests: " + "; ".join("%s, %s" % (o["id"], o["mark_worked_out"]) for o in others) + "."
+            lines.append(found)
+            if worked["vulnerability"]:
+                lines.append(worked["vulnerability_sentence"])
+            lines.append({NO_RULE: "The team leader decides who takes the request.",
+                          TWO_RULES: "The case officer decides which team takes the request.",
+                          DUPLICATE: "The case officer decides whether to join it to the open request at the same premises.",
+                          MISSING: "The case officer decides whether to ask the resident for the missing details.",
+                          ONE_ROUTE: "The case officer routes the request."}[proposal(case)])
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_request_triage, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"request_id": case["id"], "rows": triage_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        def render_reply(case, saved):
+            """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+            case, saved = _loaded(case), _loaded(saved)
+            body = save_body(case)
+            draft = saved.get("draft") if isinstance(saved, dict) else None
+            if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+                raise SystemExit("The case system did not say that the triage of %s was saved. No reply was written. %s"
+                                 % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+            kept = {k: v for k, v in body.items() if k not in ("drafted_by", "request_id")}
+            if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+                raise SystemExit("The saved triage of %s, version %s, does not hold the triage that was built. No reply was written. "
+                                 "Read the triages on the request before relying on any of them." % (case["id"], draft["version"]))
+            out = ["Summary"] + summary_lines(case) + [
+                "Saved: version %s of the triage is saved as a draft. The request is unchanged." % draft["version"],
+                "", "Draft case triage. For the case officer. Not issued.", "",
+                "| # | Finding | What the record shows | Source | Mark |", "|---|---|---|---|---|"]
+            out += ["| %d | %s | %s | %s | %s |" % (n, r["finding"], r["what_the_record_shows"], r["source"], r["mark"])
+                    for n, r in enumerate(body["rows"], start=1)]
+            return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_request_triage}}
+        saved = {{n_save_request_triage}}
+        print(render_reply(case, saved), end="")
+  - id: n_output
+    kind: out
+    position:
+      x: 1680
+      'y': 240
+    width: null
+    title: "Result"
+    sub: ''
+    badge: null
+    config:
+      shape: "$n_write_the_reply.result"
+      sideEffect: "none"
+edges:
+  - id: e1
+    source: n_trigger
+    target: n_find_the_request
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e2
+    source: n_find_the_request
+    target: n_get_request_triage
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e3
+    source: n_get_request_triage
+    target: n_build_the_triage
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e4
+    source: n_build_the_triage
+    target: n_save_request_triage
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e5
+    source: n_save_request_triage
+    target: n_write_the_reply
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e6
+    source: n_write_the_reply
+    target: n_output
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
