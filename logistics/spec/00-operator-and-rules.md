@@ -42,13 +42,13 @@ The register is fixed in `demo-port/port_demo/seed_registry.py`, built with grou
 | Demurrage and detention case, charge rule | DND-5301 to DND-5399; DD-1 to DD-9 | terminal |
 | Berth and yard plan, plan rule | PLAN-<date> (a date with no plan is not held); PL-1 to PL-9 | terminal |
 | Import declaration, customs rule | DEC-6101 to DEC-6199; CU-1 to CU-9 | customs |
-| Document set (invoice, packing list, transport document) | DOC-6201 to DOC-6299 | customs |
-| Free zone stock movement, stock rule | FZM-6301 to FZM-6399; FZ-1 to FZ-9 | customs |
+| Document set (invoice, packing list, transport document), document rule | DOC-6201 to DOC-6299; DR-1 to DR-9 | customs |
+| Free zone stock movement, stock rule, stock line | FZM-6301 to FZM-6399; FZ-1 to FZ-9; L01 to L99 (lines of the warehouse) | customs |
 | Guide section | CG-1 to CG-40 | customs |
 | Shipment, exception rule | SHP-7101 to SHP-7199; EX-1 to EX-9 | freight |
 | Carrier invoice, audit rule | CIN-7201 to CIN-7299; AU-1 to AU-9 | freight |
-| Proof of delivery dispute | POD-7301 to POD-7399 | freight |
-| Driver duty record, fleet rule | DTY-7401 to DTY-7499; FL-1 to FL-9 | freight |
+| Proof of delivery dispute, delivery rule | POD-7301 to POD-7399; PD-1 to PD-9 | freight |
+| Driver duty record, fleet rule | DTY-7401 to DTY-7499; FL-1 to FL-9 (a day of the fleet plan is read by its date; a date with no duty records is not held) | freight |
 
 The id ending in 99 of each record kind is the id that is not held (VC-5199, DGD-5299, DND-5399, DEC-6199, FZM-6399, SHP-7199, CIN-7299, POD-7399, DTY-7499, PTY-1199). Each group adds plain records in its own part of a range, given in its area file. Record set names start with the system's two letters: `rg_`, `tm_`, `cu_`, `fr_`. A system reads another system's records with `.get(..., {})`, so each works while another is a stub.
 
