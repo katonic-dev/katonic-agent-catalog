@@ -78,6 +78,7 @@ def pasted(text: str, message: str, values: dict, as_json: bool = False) -> str:
         return json.dumps(given) if as_json else repr(given)
 
     out = PLACEHOLDER.sub(value, text.replace("$trigger.message", message))
+    out = re.sub(r"\$trigger\.([a-z_]+)", lambda found: str(values.get("trigger." + found.group(1), "")), out)  # a form field
     assert "$n_" not in out and "{{n_" not in out and "$trigger" not in out
     return out
 
@@ -215,7 +216,7 @@ def tte_run(client, ticket_id: str, answer=None):
     question = s.prepare(ticket, asked)
     judged = s.check_answer(ticket, answer if answer is not None else tte_right_answer(question))
     body = s.save_body(ticket, judged)
-    saved = client.post("/assurance/tickets/%s/enrichments" % asked, json=body, headers=H)
+    saved = client.post("/assurance/tickets/%s/enrichments" % asked, json={k: v for k, v in body.items() if k != "ticket_id"}, headers=H)
     assert saved.status_code == 200, saved.text
     return ticket, judged, body, saved.json(), s.render_reply(ticket, judged, saved.json())
 
@@ -330,6 +331,6 @@ def test_tte_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json):
     answer = json.dumps(tte_right_answer(question))
     body = json.loads(run(pasted(files["3"], message, {"get_trouble_ticket": ticket, "read_the_notes": answer}, as_json)))
     assert body == s.save_body(ticket, s.check_answer(ticket, answer))
-    saved = client.post("/assurance/tickets/TT-6002/enrichments", json=body, headers=H).json()
+    saved = client.post("/assurance/tickets/TT-6002/enrichments", json={k: v for k, v in body.items() if k != "ticket_id"}, headers=H).json()
     reply = run(pasted(files["4"], message, {"get_trouble_ticket": ticket, "read_the_notes": answer, "save_ticket_enrichment": saved}, as_json))
     assert reply == s.render_reply(ticket, s.check_answer(ticket, answer), saved)

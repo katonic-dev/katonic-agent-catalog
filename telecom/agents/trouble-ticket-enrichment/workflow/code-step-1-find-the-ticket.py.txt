@@ -14,5 +14,6 @@ def find_ticket_id(message):
     return found[0]
 
 
-message = r'''$trigger.message'''
+# The note a person types reaches the step as $trigger.message, the form's field as $trigger.ticket_id: read both.
+message = r'''$trigger.message $trigger.ticket_id'''
 print(find_ticket_id(message), end="")

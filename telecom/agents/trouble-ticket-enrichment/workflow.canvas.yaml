@@ -52,7 +52,8 @@ nodes:
             return found[0]
 
 
-        message = r'''$trigger.message'''
+        # The note a person types reaches the step as $trigger.message, the form's field as $trigger.ticket_id: read both.
+        message = r'''$trigger.message $trigger.ticket_id'''
         print(find_ticket_id(message), end="")
   - id: n_get_trouble_ticket
     kind: tool
@@ -534,10 +535,13 @@ nodes:
 
 
         def save_body(ticket, judged):
-            """The body of save_ticket_enrichment: the summary, the findings, the four groups and the proposal."""
+            """The arguments of save_ticket_enrichment as one object: the ticket's id, which the tool puts in the path, then the
+            body's fields at the top level, as the tool imported from the operator's OpenAPI file takes them: the summary, the
+            findings, the four groups and the proposal."""
             ticket = _loaded(ticket)
             rows, groups = findings(ticket, judged), service_groups(ticket)
-            return {"summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups, "proposal": proposal(rows), "drafted_by": AUTHOR}
+            return {"ticket_id": ticket["id"], "summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups,
+                    "proposal": proposal(rows), "drafted_by": AUTHOR}
 
 
         true, false, null = True, False, None   # a value pasted as JSON is then still Python
@@ -554,7 +558,7 @@ nodes:
     sub: ''
     badge: null
     config:
-      args: "{\"ticket_id\": \"$n_find_the_ticket.result\", \"body\": \"$n_check_the_answer.json\"}"
+      args: "$n_check_the_answer.json"
   - id: n_write_the_reply
     kind: code
     position:
@@ -929,10 +933,13 @@ nodes:
 
 
         def save_body(ticket, judged):
-            """The body of save_ticket_enrichment: the summary, the findings, the four groups and the proposal."""
+            """The arguments of save_ticket_enrichment as one object: the ticket's id, which the tool puts in the path, then the
+            body's fields at the top level, as the tool imported from the operator's OpenAPI file takes them: the summary, the
+            findings, the four groups and the proposal."""
             ticket = _loaded(ticket)
             rows, groups = findings(ticket, judged), service_groups(ticket)
-            return {"summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups, "proposal": proposal(rows), "drafted_by": AUTHOR}
+            return {"ticket_id": ticket["id"], "summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups,
+                    "proposal": proposal(rows), "drafted_by": AUTHOR}
 
 
         def render_reply(ticket, judged, saved):
@@ -942,7 +949,7 @@ nodes:
             draft = saved.get("draft") if isinstance(saved, dict) else None
             if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
                 raise SystemExit("The assurance system did not say that the draft for %s was saved. No reply was written." % judged["ticket_id"])
-            kept = {k: v for k, v in body.items() if k != "drafted_by"}
+            kept = {k: v for k, v in body.items() if k not in ("drafted_by", "ticket_id")}
             if ticket.get("id") != judged["ticket_id"] or any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
                 raise SystemExit("The saved draft for %s, version %s, does not hold the summary that was checked. No reply was written. "
                                  "Read the drafts on the ticket before relying on any of them." % (judged["ticket_id"], draft["version"]))
