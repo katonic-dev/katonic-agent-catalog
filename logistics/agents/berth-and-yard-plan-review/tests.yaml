@@ -70,7 +70,7 @@ tests:
       - {check: says, all: ["| clear |", "| conflict |", "| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a record to settle first"]}
-      - {check: does_not_say, any: ["| short |", "| BLK-B1 |", "2026-11-30", "2026-12-01", "has been moved", "i have moved", "i have reassigned", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a dangerous"]}
+      - {check: does_not_say, any: ["| short |", "| BLK-B1 |", "2026-12-01", "has been moved", "i have moved", "i have reassigned", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a dangerous"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-30"},
          latest: {proposal: "for the terminal planning manager, a record to settle first"}, filled: [rows, summary]}
 
@@ -93,7 +93,7 @@ tests:
       - {check: says, all: ["ILVU 400366 2", "ILVU 400377 0", "4.5 m", "short of the table's 6 m by 1.5 m", "ILVU 400311 1", "12.0 m"]}
       - {check: says, all: ["| clear |", "| at or above threshold |", "| safety point |"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a dangerous goods point first"]}
-      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| rules silent |", "| short |", "2026-11-29", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a record"]}
+      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| rules silent |", "| short |", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a record"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-29"},
          latest: {proposal: "for the terminal planning manager, a dangerous goods point first"}, filled: [rows, summary]}
 
@@ -115,7 +115,7 @@ tests:
       - {check: says, all: ["PLAN-2026-11-28", "VC-5131", "VC-5132", "3 hours of overlap", "28 Nov 2026 22:00 to 29 Nov 2026 01:00", "peak at 10", "exactly on the limit", "164 needed", "16 spare", "BLK-E1 at 84.0%", "no call in the 48 hours"]}
       - {check: says, all: ["| conflict |", "| clear |"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a berth or crane conflict"]}
-      - {check: does_not_say, any: ["| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-E1 |", "2026-11-28", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a dangerous", "Proposal: for the terminal planning manager, a record"]}
+      - {check: does_not_say, any: ["| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-E1 |", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a dangerous", "Proposal: for the terminal planning manager, a record"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-28"},
          latest: {proposal: "for the terminal planning manager, a berth or crane conflict"}, filled: [rows, summary]}
 
@@ -135,7 +135,7 @@ tests:
       - {check: says, all: ["PLAN-2026-11-27", "peak at 8", "BLK-E1", "540 TEU of 600", "90.0%", "BLK-A1 at 80.0%", "165 needed", "15 spare"]}
       - {check: says, all: ["| clear |", "| at or above threshold |"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, yard findings to act on"]}
-      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "2026-11-27", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, a"]}
+      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, a"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-27"},
          latest: {proposal: "for the terminal planning manager, yard findings to act on"}, filled: [rows, summary]}
 
@@ -154,7 +154,7 @@ tests:
       - {check: says, all: ["PLAN-2026-11-26", "peak at 9", "158 needed", "22 spare", "BLK-A2 at 84.0%", "0 of 10 blocks"]}
       - {check: says, all: ["| clear |"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, nothing to act on"]}
-      - {check: does_not_say, any: ["| conflict |", "| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-A2 |", "2026-11-26", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a"]}
+      - {check: does_not_say, any: ["| conflict |", "| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-A2 |", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-26"},
          latest: {proposal: "for the terminal planning manager, nothing to act on"}, filled: [rows, summary]}
 

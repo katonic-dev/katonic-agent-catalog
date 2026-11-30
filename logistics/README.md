@@ -43,7 +43,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Port and terminal desk | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Specified. Not yet built |
+| [Port and terminal desk](desks/port-terminal/) | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Customs and trade desk | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation | The customs broker supervisor; the documentation officer; the free zone compliance officer | Specified. Not yet built |
 | Freight and fleet desk | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Specified. Not yet built |
 
