@@ -104,8 +104,10 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
 def test_the_record_sets_and_the_id_ranges_left_free():
     data = build_all(TODAY_D)
     assert len(data["as_alarms"]) == 38 and list(data["as_alarms"])[0] == "ALM-5001" and list(data["as_alarms"])[-1] == "ALM-5038"
-    assert list(data["as_tickets"]) == [f"TT-{n}" for n in range(6001, 6015)] and "TT-6999" not in data["as_tickets"]
-    assert list(data["as_outages"]) == [f"OUT-{n}" for n in range(7001, 7007)]
+    # the business customers area adds TT-6801 to TT-6808 and OUT-7801 to OUT-7807, for its service level cases
+    assert list(data["as_tickets"]) == [f"TT-{n}" for n in range(6001, 6015)] + [f"TT-{n}" for n in range(6801, 6809)]
+    assert "TT-6999" not in data["as_tickets"]
+    assert list(data["as_outages"]) == [f"OUT-{n}" for n in range(7001, 7007)] + [f"OUT-{n}" for n in range(7801, 7808)]
     assert list(data["as_incidents"]) == [f"INC-{n}" for n in range(8001, 8005)]
     assert list(data["as_review_format"]) == [f"RV-{n}" for n in range(1, 8)]
     for name in ("as_alarms", "as_tickets", "as_outages", "as_incidents", "as_review_format"):
@@ -124,7 +126,7 @@ def test_the_outages_other_systems_rely_on(client):
         False, ["RES-2108"], at(TODAY_D, 3, "20:05"), at(TODAY_D, 3, "20:52"), 47, None)
     assert five["services_affected"] == [] and five["services_on_a_second_path"] == ["SVC-3007", "SVC-3009", "SVC-3010"]
     assert (six["planned"], six["resources"], six["change_id"], six["minutes"]) == (True, ["RES-2117"], "CHG-9022", 38)
-    assert [o["id"] for o in get(client, f"{A}/outages?planned=yes")["items"]] == ["OUT-7006"]
+    assert [o["id"] for o in get(client, f"{A}/outages?planned=yes")["items"]] == ["OUT-7006", "OUT-7803", "OUT-7804"]
     assert [o["id"] for o in get(client, f"{A}/outages?entity_id=res-2108")["items"]] == ["OUT-7005"]
     none = get(client, f"{A}/outages?entity_id=RES-2001")
     assert none["count"] == 0 and "RES-2001" in none["sentence"]
@@ -290,7 +292,7 @@ def test_the_figures_do_not_move_with_the_operator_date():
 # ---------------------------------------------------------------- lists
 def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(client):
     everything = get(client, f"{A}/tickets")
-    assert everything["count"] == 14 and all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
+    assert everything["count"] == 22 and all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
     assert sorted(t["id"] for t in get(client, f"{A}/tickets?open_only=true")["items"]) == [
         "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"]
     assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006"]
@@ -299,7 +301,7 @@ def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(clien
     none = get(client, f"{A}/tickets?text=zebra")
     assert none["count"] == 0 and none["items"] == [] and "zebra" in none["sentence"]
     closed = {t["id"]: t for t in get(client, f"{A}/tickets?status=closed")["items"]}
-    assert sorted(closed) == ["TT-6009", "TT-6010", "TT-6012", "TT-6013", "TT-6014"]
+    assert sorted(closed) == ["TT-6009", "TT-6010", "TT-6012", "TT-6013", "TT-6014"] + [f"TT-{n}" for n in range(6801, 6809)]
     assert closed["TT-6013"]["closure"]["recorded_cause"] is None
 
 
@@ -687,7 +689,7 @@ def test_a_new_trouble_ticket_arrives_on_a_real_service_and_reads_whole(client, 
     assert done["hours_before_first_alarm"] == "cannot be told" and isinstance(done["hours_before_the_ticket_was_created"], int)
     assert "TT-6002" in [o["id"] for o in on_the_router["other_open_tickets"]["items"]]
     post(client, "/admin/reset/assurance")
-    assert len(store.data["as_tickets"]) == 14 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
+    assert len(store.data["as_tickets"]) == 22 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
 
 
 def test_the_operations_of_the_document(client):

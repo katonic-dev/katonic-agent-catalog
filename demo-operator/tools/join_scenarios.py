@@ -12,10 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["inventory", "assurance", "performance", "change", "customer", "fraud", "catalogue", "care", "billing", "orders"]
+ORDER = ["inventory", "assurance", "performance", "change", "customer", "fraud", "catalogue", "care", "billing", "orders", "business"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES = {"inventory": ["inventory", "inventory-network"],
-              "assurance": ["assurance", "assurance-security"],
+PART_FILES = {"inventory": ["inventory", "inventory-network", "inventory-serviceability"],
+              "assurance": ["assurance", "assurance-security", "assurance-contracts"],
               "customer": ["customer", "customer-contacts", "customer-leaving"],
               "fraud": ["fraud-patterns", "fraud-swaps", "fraud-scams"]}
 
