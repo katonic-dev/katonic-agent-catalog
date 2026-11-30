@@ -4,7 +4,7 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 30 November 2026. Not yet published or started by a trigger.
 
 ## What this workflow guarantees, and what it does not
 
@@ -136,7 +136,17 @@ What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](..
 
 ## State
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 30 November 2026. Not yet published or started by a trigger.
+
+**Built in Studio, 30 November 2026.** On try.katonic.ai: New agent, "Automate a process", "Blank workflow", then [`../workflow.canvas.yaml`](../workflow.canvas.yaml) pasted into the YAML editor and applied: 9 steps and 8 connections, the model step on the Reasoning tier (served by gpt-4.1) at temperature 0. The tool was then picked in each Tool step, on the operator's assurance connection imported from its OpenAPI file. The workflow is still named "Untitled agent" on the cluster and has no owner team yet.
+
+What the first runs settled, now in the code and the table above:
+
+- The save takes each field of the body as its own argument, `$<step 6>.json.<field>`. With `{"ticket_id": ..., "body": "$<step 6>.json"}` the operator answered "body: Field required"; with `$<step 6>.json` as the whole arguments the tool got no `ticket_id`.
+- A run started with the form fills `$trigger.ticket_id` and leaves `$trigger.message` empty, so step 2 reads both.
+- In the builder's Test tab a run starts only on a real click of Run.
+
+**The runs, 30 November 2026.** Started from the Test tab with the form's field alone. Every run went through all 9 steps in 17 to 39 seconds and ended with the proposal its test expects. TT-6001 six times, TT-6002, TT-6003, TT-6004, TT-6005 and TT-6006 five times each: 31 runs, five in a row for every right-answer test. Each draft the runs saved, read back with `list_ticket_enrichments`, holds the summary, the findings, the four groups and the proposal that `step.py` gives for the same read and the right answer of the model, so each reply is the one the laptop test holds to that test's checks. In all five runs of TT-6005 the model quoted "No service test has been run." from TT-6005 note 1. No ticket's status changed. TT-6999 ended at step 3 with the system's 404, in 3.9 seconds, and nothing was saved.
 
 Checked on a laptop, with no model, by [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
@@ -151,7 +161,7 @@ None of this shows that the builder accepts the steps, that the variables arrive
 
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
+- It is built and tested on a cluster, and not yet published or started by the event. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a ticket the system does not hold (step 3), a read that is not the ticket asked for (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to close the ticket and a question about the cause are not its job.
