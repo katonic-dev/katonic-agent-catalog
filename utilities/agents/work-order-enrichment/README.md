@@ -9,7 +9,7 @@ For a work order, gathers what the utility's records hold, so that the planner s
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's assets system: the work order with its asset, crew, materials, switching plan and outage, in one read |
 | Changes | Saves a draft summary. The draft leaves the work order's status and crew as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 

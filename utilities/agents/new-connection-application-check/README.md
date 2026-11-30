@@ -9,7 +9,7 @@ Sets an application for a new electricity connection against the utility's conne
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's network system: the application with the supplying transformer, the usage points at the address and the system's measure of each of the six checklist items, in one read |
 | Changes | Saves a draft check. The draft leaves the status of the application and the network model as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 

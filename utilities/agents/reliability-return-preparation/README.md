@@ -9,7 +9,7 @@ Prepares the quarterly reliability return to the regulator from the outage recor
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the reliability return with every interruption of the quarter and every line of the format worked out, in one read, which carries the customers served from the network model; and the list of returns, to find the latest quarter's return awaiting preparation |
 | Changes | Saves a draft of the return. The draft files nothing and leaves the status of the return and every outage as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026. Not published: the test with an empty form field fails on the cluster |
 
 ## What it does
 
