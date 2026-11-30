@@ -1,0 +1,20 @@
+# Patient Bill Explanation, Code step 1: the one bill id in the message. The same text as find_bill_id in step.py.
+
+import re
+
+BILL_ID = r"\bBIL-\d{4}\b"
+NOTHING = "No letter was drafted and nothing was saved."
+
+
+def find_bill_id(message):
+    """The one bill id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(BILL_ID, (message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one patient bill by its id, for example BIL-8501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.bill_id, a message typed by hand as $trigger.message: read both.
+message = r'''$trigger.message $trigger.bill_id'''
+print(find_bill_id(message), end="")
