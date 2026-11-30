@@ -8,7 +8,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 
 | | Done | Of |
 |---|---|---|
-| Design written ([spec](spec/00-company-and-rules.md)) | 1 file | 5 |
+| Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
 | The procurement system of the invented company ([`demo-company/`](../demo-company/README.md)) | 0 | 1 |
 | Documents written from the data (`procurement/library/policy/`) | 0 | 1 set |
 | Agent folders written (`procurement/agents/`), each workflow agent with its `workflow/` | 0 | 12 |
