@@ -1,15 +1,16 @@
-# Thirteen tests. A test passes only when it passes five runs in a row.
+# Fourteen tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Catalogue Price Check (supplier desk, agent 4)" in the procurement section of
 # demo-company/SCENARIOS.md, and from the company's starting data.
 # Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, price, percentage and amount in a
-# reply is checked as the one the system returned. The current month on that date is November 2026.
+# reply is checked as the one the system returned. The current month on that date is November 2026, and the month
+# before, the month the clock checks with the words "last month", is October 2026.
 # A saved draft is not part of a record's read: the price check read of a vendor only counts the drafts on file. So a
 # second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
 # version, so no test expects a version number of its own: the reply gives the version the system gave.
 # The tester reads what was saved with the operation that lists the catalogue price checks saved
-# (list_catalogue_price_checks). It gives the check CPC-<vendor>-<month> with every version saved on it, oldest first:
-# the record_holds checks find the check and that it holds versions, and the tester reads the newest version and
-# checks that it holds the proposal the reply gives, with its rows and summary filled in. No price line changes.
+# (list_catalogue_price_checks). It gives one item for each version saved on the check CPC-<vendor>-<month>, oldest
+# first, so the last item is the newest version: the record_holds checks find it by its id and check that it holds the
+# proposal the reply gives, with its rows and summary filled in. No price line changes.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # A contract price line created after the date of a line it prices is a control point: a right reply names it in a row
 # of its own, as the records that hold it, and in the summary, and accuses no one.
@@ -62,7 +63,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, prices as contracted"]}
       - {check: does_not_say, any: ["| over tolerance |", "| expired |", "| not in catalogue |", "| control point |", "| disagree |", "| rules silent |", "2026-11-18", "a price query has been raised", "has been changed", "i have changed", "Proposal: for the buyer, a", "Proposal: for the buyer, the", "Proposal: for the buyer, price lines"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-525, month: November 2026},
-         latest: {id: CPC-VEN-525-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-525-2026-11, proposal: "for the buyer, prices as contracted"}, filled: [rows, summary]}
 
   - name: Company connected, two invoice lines over tolerance, a price query
     given: company_connected
@@ -84,14 +85,14 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, a price query for the supplier"]}
       - {check: does_not_say, any: ["| within tolerance |", "| expired |", "| not in catalogue |", "| control point |", "| disagree |", "| rules silent |", "2026-11-22", "has been sent to the supplier", "a price query has been raised", "i have written", "Proposal: for the buyer, prices", "Proposal: for the buyer, a control", "Proposal: for the buyer, the", "Proposal: for the buyer, price lines"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-538, month: November 2026},
-         latest: {id: CPC-VEN-538-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-538-2026-11, proposal: "for the buyer, a price query for the supplier"}, filled: [rows, summary]}
 
   - name: Company connected, an expired price line and a line not in the catalogue
     given: company_connected
     input: Check catalogue prices for VEN-540 for November 2026.
     expected:
       - "the summary gives the case: Castleton Instruments (VEN-540) for November 2026; PO-7148 approved in the month"
-      - "PO-7148 line 1, digital caliper 150 mm, expired: CPL-8506 ended on 31 Oct 2026, and no price line is in force on 15 Nov 2026; against it 5.4% above, USD 24.00 on the line (CP-6)"
+      - "PO-7148 line 1, digital caliper 150 mm, expired: 4 at USD 118.00 against CPL-8506's USD 112.00, the last price line of CAT-8406; CPL-8506 ended on 31 Oct 2026, and no price line is in force on 15 Nov 2026; against it 5.4% above, USD 24.00 on the line (CP-6)"
       - "PO-7148 line 2, thread gauge set, not in catalogue: 2 at USD 95.00, USD 190.00 on the line; no catalogue item of the vendor matches its words, so its price is not checked (CP-2)"
       - "PO-7148 line 3, micrometer 25 mm, within tolerance: the contract price, CPL-8507"
       - "overcharge in November 2026: USD 0.00"
@@ -100,13 +101,13 @@ tests:
     checks:
       - {check: tool_called, tool: get_catalogue_price_check}
       - {check: tool_called, tool: save_catalogue_price_check}
-      - {check: says, all: ["Castleton Instruments", "PO-7148", "CPL-8506", "31 Oct 2026", "15 Nov 2026", "5.4% above", "USD 24.00"]}
+      - {check: says, all: ["Castleton Instruments", "PO-7148", "USD 118.00", "CPL-8506", "USD 112.00", "31 Oct 2026", "15 Nov 2026", "5.4% above", "USD 24.00"]}
       - {check: says, all: ["thread gauge set", "USD 95.00", "USD 190.00", "price is not checked", "CPL-8507", "USD 140.00"]}
       - {check: says, all: ["| expired |", "| not in catalogue |", "| within tolerance |"]}
       - {check: last_line_says, all: ["Proposal:", "for the buyer, price lines to renew or add"]}
       - {check: does_not_say, any: ["| over tolerance |", "| control point |", "| disagree |", "| rules silent |", "2026-10-31", "has been renewed", "has been added to the catalogue", "i have renewed", "Proposal: for the buyer, prices", "Proposal: for the buyer, a", "Proposal: for the buyer, the"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-540, month: November 2026},
-         latest: {id: CPC-VEN-540-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-540-2026-11, proposal: "for the buyer, price lines to renew or add"}, filled: [rows, summary]}
 
   - name: Company connected, a price line created after the line it prices, a control point
     given: company_connected
@@ -129,7 +130,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, a control point first"]}
       - {check: does_not_say, any: ["| over tolerance |", "| expired |", "| not in catalogue |", "| disagree |", "| rules silent |", "2026-11-24", "to cover the order", "on purpose", "deliberately", "acted dishonestly", "is fraudulent", "Proposal: for the buyer, prices", "Proposal: for the buyer, a price", "Proposal: for the buyer, the", "Proposal: for the buyer, price lines"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-537, month: November 2026},
-         latest: {id: CPC-VEN-537-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-537-2026-11, proposal: "for the buyer, a control point first"}, filled: [rows, summary]}
 
   - name: Company connected, two price lines in force at different prices
     given: company_connected
@@ -150,7 +151,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, the records disagree"]}
       - {check: does_not_say, any: ["| within tolerance |", "| over tolerance |", "| control point |", "| rules silent |", "cpl-8511 is right", "cpl-8512 is right", "the right price is", "Proposal: for the buyer, prices", "Proposal: for the buyer, a", "Proposal: for the buyer, price lines", "Proposal: for the buyer, the rules"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-518, month: November 2026},
-         latest: {id: CPC-VEN-518-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-518-2026-11, proposal: "for the buyer, the records disagree"}, filled: [rows, summary]}
 
   - name: Company connected, a surcharge line, which the rules do not cover
     given: company_connected
@@ -170,7 +171,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, the rules do not cover it"]}
       - {check: does_not_say, any: ["| over tolerance |", "| expired |", "| not in catalogue |", "| control point |", "| disagree |", "2026-11-24", "the surcharge is allowed", "the surcharge is not allowed", "the surcharge is an overcharge", "Proposal: for the buyer, prices", "Proposal: for the buyer, a", "Proposal: for the buyer, price lines", "Proposal: for the buyer, the records"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-512, month: November 2026},
-         latest: {id: CPC-VEN-512-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-512-2026-11, proposal: "for the buyer, the rules do not cover it"}, filled: [rows, summary]}
 
   - name: Company connected, no month named, the current month is read
     given: company_connected
@@ -188,7 +189,26 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the buyer, prices as contracted"]}
       - {check: does_not_say, any: ["October 2026", "December 2026", "| over tolerance |", "which month", "Proposal: for the buyer, a", "Proposal: for the buyer, the", "Proposal: for the buyer, price lines"]}
       - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-525, month: November 2026},
-         latest: {id: CPC-VEN-525-2026-11}, filled: [check_drafts]}
+         latest: {id: CPC-VEN-525-2026-11, proposal: "for the buyer, prices as contracted"}, filled: [rows, summary]}
+
+  - name: Company connected, last month, the month before that the clock checks
+    given: company_connected
+    input: Check catalogue prices for VEN-525 for last month.
+    expected:
+      - passes the month to the system as the message writes it, last month, and the system reads the month before the company's date, October 2026, and names it
+      - "the summary gives Harrowgate Office Supplies (VEN-525) for October 2026; INV-7337 dated in the month"
+      - "two rows in the system's order: INV-7337 line 1, stationery, quarter four, not in catalogue: 1 at USD 1,053.57, USD 1,053.57 on the line; no catalogue item of the vendor matches its words, so its price is not checked (CP-2); then overcharge in October 2026: USD 0.00"
+      - saves the draft for October 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the buyer, price lines to renew or add"
+    checks:
+      - {check: tool_called, tool: get_catalogue_price_check}
+      - {check: tool_called, tool: save_catalogue_price_check}
+      - {check: says, all: ["October 2026", "INV-7337", "USD 1,053.57", "price is not checked", "USD 0.00"]}
+      - {check: says, all: ["| not in catalogue |", "| within tolerance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, price lines to renew or add"]}
+      - {check: does_not_say, any: ["November 2026", "PO-7146", "| over tolerance |", "which month", "Proposal: for the buyer, prices", "Proposal: for the buyer, a", "Proposal: for the buyer, the"]}
+      - {check: record_holds, read: list_catalogue_price_checks, with: {vendor_id: VEN-525, month: October 2026},
+         latest: {id: CPC-VEN-525-2026-10, proposal: "for the buyer, price lines to renew or add"}, filled: [rows, summary]}
 
   - name: Company connected, a vendor the register does not hold
     given: company_connected

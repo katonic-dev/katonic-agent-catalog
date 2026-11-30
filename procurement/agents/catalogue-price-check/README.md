@@ -53,12 +53,12 @@ The steps will be written here once they have been run on a cluster. None of the
 [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what a run is checked for on a cluster. None of this has been run on a cluster yet.
 
 - **Where staff start it.** In Work Room, Automations, as "Catalogue Price Check (automation)".
-- **The form.** Two fields: "Vendor", the vendor's id, and "Month", which is left empty for the current month.
+- **The form.** Two fields: "Vendor", the vendor's id, and "Month", which is left empty for the current month, or holds the words last month for the month before.
 - **What a run does.** It takes the message "Check catalogue prices for" with the vendor's id, then "for" and the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A clock, each month on the third working day at 07:00, for the month before, one schedule for each vendor. An empty month reads the current month, not the month before, so the clock stays off until the company reads a word for the month before: see the schedule in [`workflow.yaml`](workflow.yaml).
+- **What else starts it.** A clock, each month on the third working day at 07:00, for the month before, one schedule for each vendor. Each schedule carries its vendor and the words last month, which the company reads as the month before: see the schedule in [`workflow.yaml`](workflow.yaml).
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock once it can name the month before.
+To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

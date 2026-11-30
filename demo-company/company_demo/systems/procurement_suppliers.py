@@ -216,7 +216,8 @@ class PriceRow(ForgivingModel):
 
 class PriceCheck(ForgivingModel):
     month: str = Field("", description=(
-        "The month checked, for example November 2026 or 2026-11. Empty, today or a hyphen is the current month."))
+        "The month checked, for example November 2026 or 2026-11. Empty, today or a hyphen is the current month; "
+        "last month is the month before."))
     rows: list[PriceRow] = Field(..., min_length=1, description=(
         "One row for each line checked, a row of its own for each control point, and the month's overcharge last."))
     proposal: CPC_PROPOSAL = Field(..., description=(
@@ -692,8 +693,10 @@ def scorecard_rows(d: dict, vendor_id: str, q: dict, s: dict) -> tuple[list, str
                             matched=base["invoices_matched_first_time"], invoices=base["invoices"]))
     # score
     if base["score"] is None:
-        rows.append(measure("Weighted score", "SP-5, SP-6", "nothing found",
-                            "The score cannot be told: a rate it needs cannot be told.", "the rates above"))
+        rows.append(measure("Weighted score", "SP-5, SP-6", "rules silent",
+                            "The score cannot be told: a rate it needs cannot be told. The rules give a band for a "
+                            "score only and hold nothing on a scorecard without one, so no band is given.",
+                            "the rates above"))
     else:
         def score_text(w):
             p = w["score_parts"]
@@ -740,7 +743,7 @@ def scorecard_rows(d: dict, vendor_id: str, q: dict, s: dict) -> tuple[list, str
     band = base["band"]
     proposal = proposal_of(rows, [(("rules silent",), SCO_SILENT), (("disagree",), SCO_DISAGREE),
                                   (("control point",), SCO_CONTROL)],
-                           BANDS[band][1] if band else SCO_REVIEW)
+                           BANDS[band][1] if band else SCO_SILENT)
     return rows, proposal
 
 
@@ -957,6 +960,9 @@ def risk_review(d: dict, vendor_id: str, today: str) -> dict:
 
 # ================================================================== agent 4: catalogue price check
 MONTH_RE = re.compile(r"^(\d{4})-(\d{1,2})$")
+# The words a clock's schedule sends for the month before the company's date: a schedule carries fixed values and
+# cannot carry a month's name, and an empty month is the current month.
+MONTH_BEFORE_WORDS = ("last month", "the month before", "month before", "previous month", "the previous month")
 
 
 def read_month(value, today: date) -> tuple[str, str]:
@@ -964,6 +970,10 @@ def read_month(value, today: date) -> tuple[str, str]:
     if text.lower() in ("", "today", "-"):
         ym = f"{today.year:04d}-{today.month:02d}"
         return ym, f"Read the current month, {MONTH_NAMES[today.month - 1]} {today.year}, from {text or 'an empty value'!r}."
+    if " ".join(text.lower().split()) in MONTH_BEFORE_WORDS:
+        y, mo = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+        return (f"{y:04d}-{mo:02d}", f"Read the month before the company's date, {MONTH_NAMES[mo - 1]} {y}, from "
+                                     f"{text!r}.")
     m = MONTH_RE.match(text)
     if m:
         y, mo = int(m.group(1)), int(m.group(2))
@@ -973,8 +983,8 @@ def read_month(value, today: date) -> tuple[str, str]:
             mo = [n[:3].lower() for n in MONTH_NAMES].index(parts[0][:3].lower()) + 1
             y = int(parts[1])
         except (ValueError, IndexError):
-            raise HTTPException(422, f"{text!r} cannot be read as a month. Send November 2026, 2026-11, today, a hyphen or "
-                                     "nothing. Nothing was saved.")
+            raise HTTPException(422, f"{text!r} cannot be read as a month. Send November 2026, 2026-11, last month, today, a "
+                                     "hyphen or nothing. Nothing was saved.")
     if not 1 <= mo <= 12:
         raise HTTPException(422, f"{text!r} cannot be read as a month. Nothing was saved.")
     return f"{y:04d}-{mo:02d}", f"Read {MONTH_NAMES[mo - 1]} {y} from {text!r}."
@@ -1104,14 +1114,17 @@ def price_check(d: dict, vendor_id: str, ym: str) -> dict:
                 pct = cmp["difference_percent"] or 0.0
                 res.update({"standing": "expired", "against_the_last_price_line": cmp})
                 rows.append(measure(label, "CP-6", "expired",
-                                    f"{item['id']}: {last['id']} ended on {long_date(last['valid_to'])}, and no price "
-                                    f"line is in force on {long_date(x['date'])}; against it {abs(pct):.1f}% "
-                                    f"{'above' if pct >= 0 else 'below'}, {money(abs(cmp['difference_on_the_line']))} on "
-                                    "the line.", "the catalogue", against=cmp))
+                                    f"{qty:,} at {money(price)} against {last['id']}'s {money(last['price'])}, the last "
+                                    f"price line of {item['id']}: {last['id']} ended on {long_date(last['valid_to'])}, "
+                                    f"and no price line is in force on {long_date(x['date'])}; against it "
+                                    f"{abs(pct):.1f}% {'above' if pct >= 0 else 'below'}, "
+                                    f"{money(abs(cmp['difference_on_the_line']))} on the line.", "the catalogue",
+                                    against=cmp))
             else:
                 res.update({"standing": "expired"})
                 rows.append(measure(label, "CP-6", "expired",
-                                    f"{item['id']} holds no price line in force on {long_date(x['date'])}.", "the catalogue"))
+                                    f"{qty:,} at {money(price)}: {item['id']} holds no price line in force on "
+                                    f"{long_date(x['date'])}.", "the catalogue"))
             out_lines.append(res)
             continue
         if len({c(p["price"]) for p in now}) > 1:
@@ -1399,16 +1412,20 @@ def register(app, ctx: Ctx) -> None:
                             "writes to no supplier. The category manager decides the scorecard's action."}}
 
     @reg(app, "get", "/supplier-scorecards", "list_supplier_scorecards", "List the supplier scorecards saved",
-         "List the supplier scorecards saved as drafts (SCO-<vendor>-<quarter>), each with its vendor, its quarter and "
-         "every version saved, oldest first, with who wrote it and when, its rows, its proposal and its summary. Filters, "
+         "List the supplier scorecards saved as drafts (SCO-<vendor>-<quarter>): one item for each version saved, "
+         "scorecard by scorecard and oldest first, each with its scorecard id, vendor, quarter, version number, who wrote "
+         "it and when, its rows, its proposal and its summary, so the last item of a scorecard is its newest. Filters, "
          "both optional: a vendor (VEN-504) and a quarter (2026-Q3; today or a hyphen is the last complete quarter). With "
          "none saved the list is empty and a sentence says so. It reads only.")
     def list_supplier_scorecards(
             vendor_id: str | None = Query(None, description="Only this vendor's scorecards, for example VEN-504."),
             quarter: str | None = Query(None, description="Only this quarter, for example 2026-Q3.")):
         qq = read_quarter(quarter, st.settings.company_today)["quarter"] if quarter is not None and str(quarter).strip() != "" else None
-        items = [x for x in d().get("pc_scorecards", {}).values()
-                 if (not vendor_id or x["vendor_id"] == upper(vendor_id)) and (not qq or x["quarter"] == qq)]
+        held = sorted((x for x in d().get("pc_scorecards", {}).values()
+                       if (not vendor_id or x["vendor_id"] == upper(vendor_id)) and (not qq or x["quarter"] == qq)),
+                      key=lambda x: x["id"])
+        items = [{"id": x["id"], "vendor_id": x["vendor_id"], "quarter": x["quarter"], **ver}
+                 for x in held for ver in x.get("score_drafts", [])]
         return found(items, looked_for(None, vendor=vendor_id, quarter=qq), "supplier scorecard")
 
     @reg(app, "post", "/supplier-scorecards/{vendor_id}", "save_supplier_scorecard",
@@ -1530,7 +1547,7 @@ def register(app, ctx: Ctx) -> None:
 
     # ---------------------------------------------------------------- agent 4
     month_q = Query("", description="The month, for example November 2026 or 2026-11. Empty, today or a hyphen is the "
-                                    "current month.")
+                                    "current month; last month is the month before, the month a clock run checks.")
 
     @reg(app, "get", "/catalogue-items", "list_catalogue_items", "List a vendor's catalogue items with their price lines",
          "List the catalogue items (CAT-) as held, each with its vendor, its item words, its unit and every contract price "
@@ -1591,23 +1608,28 @@ def register(app, ctx: Ctx) -> None:
                             "and writes to no supplier. The buyer decides."}}
 
     @reg(app, "get", "/catalogue-price-checks", "list_catalogue_price_checks", "List the catalogue price checks saved",
-         "List the catalogue price checks saved as drafts (CPC-<vendor>-<month>), each with its vendor, its month and every "
-         "version saved, oldest first, with who wrote it and when, its rows, its proposal and its summary. Filters, both "
-         "optional: a vendor and a month (November 2026 or 2026-11; today or a hyphen is the current month). With none "
+         "List the catalogue price checks saved as drafts (CPC-<vendor>-<month>): one item for each version saved, check "
+         "by check and oldest first, each with its check id, vendor, month, version number, who wrote it and when, its "
+         "rows, its proposal and its summary, so the last item of a check is its newest. Filters, both "
+         "optional: a vendor and a month (November 2026 or 2026-11; today or a hyphen is the current month, last month "
+         "the month before). With none "
          "saved the list is empty and a sentence says so. It reads only.")
     def list_catalogue_price_checks(
             vendor_id: str | None = Query(None, description="Only this vendor's checks, for example VEN-525."),
             month: str | None = Query(None, description="Only this month, for example November 2026.")):
         ym = read_month(month, st.settings.company_today)[0] if month is not None and str(month).strip() != "" else None
-        items = [x for x in d().get("pc_price_checks", {}).values()
-                 if (not vendor_id or x["vendor_id"] == upper(vendor_id)) and (not ym or x["month"] == ym)]
+        held = sorted((x for x in d().get("pc_price_checks", {}).values()
+                       if (not vendor_id or x["vendor_id"] == upper(vendor_id)) and (not ym or x["month"] == ym)),
+                      key=lambda x: x["id"])
+        items = [{"id": x["id"], "vendor_id": x["vendor_id"], "month": x["month"], **ver}
+                 for x in held for ver in x.get("check_drafts", [])]
         return found(items, looked_for(None, vendor=vendor_id, month=month_words(ym) if ym else None),
                      "catalogue price check")
 
     @reg(app, "post", "/catalogue-price-checks/{vendor_id}", "save_catalogue_price_check",
          "Save a catalogue price check for the buyer (draft)",
          "Save the price check of one vendor for one month as CPC-<vendor>-<month>: the month (empty, today or a hyphen is "
-         "the current month), one row for each line checked, a row of its own for each control point and the month's "
+         "the current month; last month is the month before), one row for each line checked, a row of its own for each control point and the month's "
          "overcharge last, each with what the records show, the rule and a mark (within tolerance, over tolerance, "
          "expired, not in catalogue, control point, disagree, rules silent), then the proposal (for the buyer, prices as "
          "contracted; a price query for the supplier; price lines to renew or add; a control point first; the records "
