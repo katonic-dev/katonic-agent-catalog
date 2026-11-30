@@ -33,31 +33,15 @@ For an inspection round that has closed, sets out for each asset what the inspec
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The utility's assets system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The round's read already gives each asset's failures, open work orders and rule, so the agent reads neither the outage system, the work orders nor the condition rules apart.
 - The Assets and compliance desk, which sends the round's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_condition_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft condition review. For the asset manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each asset and a row of its own for each life-support or priority customer, and a last line that starts "Proposal:".
-5. The eight tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Asset Condition Review (automation)".
-- **The form.** One field, "Inspection round": the round's id.
-- **What a run does.** One work step hands the agent the message "Review the condition of inspection round" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. The asset team closes a round each month, and the closing starts the run: the arrival `inspection-round-closed` calls the workflow's webhook with the round's id. On the invented utility, `POST /admin/simulate/inspection-round-closed` closes one, numbered from `INS-351`. Such a round holds one asset inspected on the utility date, which comes out monitor.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
+The workflow has no model step: the utility's read gives every finding, figure and sentence the reply needs, and code writes the reply. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 

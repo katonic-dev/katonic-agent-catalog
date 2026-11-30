@@ -32,34 +32,15 @@ For an outage, lists who must be told under the notice rules, with how each is t
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The utility's outage system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold `send_outage_notices`.
 - The Outage and field desk, which sends the outage's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_outage_notices` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft customer notices. For the duty manager. Not issued.", a six-column table (the sixth column is called Mark), the heading "The notices" with each notice on a line that starts "Notice 1", "Notice 2", and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). This is the pack's one workflow that shows a hold: the agent drafts, and nothing is recorded as sent until the duty manager approves. None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Customer Outage Notification (automation)".
-- **The form.** One field, "Outage": the outage's id.
-- **The work step.** It hands the agent the message "Prepare the customer notices for outage" with that id. It is the same message the tests send, so what was tested is what runs. The agent drafts the notices and saves them, and its summary ends with the line "Saved: version" and the version the utility gave.
-- **The approval step.** It follows the work step. The duty manager may approve. The page shows the work step's text: the table of who is told and each notice. If the duty manager declines, nothing is sent and the draft stays on file.
-- **The send step.** It runs only after an approval. It is the utility's change `send_outage_notices`, which the agent itself never holds. What it needs from the work step is the saved draft's version, the number after "Saved: version". It also takes the outage's id from the form and, as `sent_by`, the name of the duty manager who approved. The invented utility sends nothing real: it records which version was sent, by whom and to which parties.
-- **When there is nothing to approve.** An outage the system does not hold, a restored outage, an outage whose customers cannot be told yet, or a draft with no notice (a fault at one premises) ends the run at the work step.
-- **The result.** The workflow's result stays the work step's text, after an approval and after a decline. It is never the approval record.
-- **What else starts it.** A webhook. When the control room opens an outage at the utility, the arrival `outage` calls the workflow's webhook with the outage's id. On the invented utility, `POST /admin/simulate/outage` makes one arrive. Such an outage is a fault at one premises, so the run drafts no notice. The utility has no arrival for an outage that changes, such as an estimate that moves: the duty manager starts the workflow by hand for that.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is recorded as sent before a person decides; one run a person approves and one a person declines, with what the utility holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Whether the platform's steps can end a run early and read the version from the work step's text is not yet known.
+The workflow has no model step: the utility's read gives every finding, figure and sentence the reply needs, and code writes the reply. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
