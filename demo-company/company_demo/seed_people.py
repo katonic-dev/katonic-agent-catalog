@@ -1,6 +1,7 @@
 """Seed of the people system, joined from its parts: requisitions, budgets, candidates and offers (seed_people_hiring);
 onboarding cases (seed_people_onboarding); grievances, probation reviews, training, leavers and the leave records they read
-(seed_people_relations); the employee handbook (seed_people_handbook); the rules and the grade table (seed_people_rules).
+(seed_people_relations); the employee handbook (seed_people_handbook); the leave requests, teams, block lists, rosters, time
+sheets and the records behind a pay change (seed_people_time, HR group 2); the rules and the grade table (seed_people_rules).
 
 Two parts may add to the same record set (each adds its own ids, for example the facts beside the register or the leave
 records); the join puts them together, and refuses an id two parts both hold. Group 2 of the HR pack adds its parts to
@@ -16,9 +17,11 @@ from . import seed_people_handbook as handbook
 from . import seed_people_hiring as hiring
 from . import seed_people_onboarding as onboarding
 from . import seed_people_relations as relations
+from . import seed_people_time as time_part
 from .seed_people_rules import grade_table, rules_built, TEMPLATES
 
-PARTS = [hiring.build_hiring, onboarding.build_onboarding, relations.build_relations, handbook.build_handbook]
+PARTS = [hiring.build_hiring, onboarding.build_onboarding, relations.build_relations, handbook.build_handbook,
+         time_part.build_time]
 
 
 def build_people(today: date) -> dict:
@@ -42,4 +45,4 @@ def counts(d: dict) -> dict:
             "leavers": len(d.get("pp_leavers", {}))}
 
 
-EVENTS = {**hiring.EVENTS, **relations.EVENTS}
+EVENTS = {**hiring.EVENTS, **relations.EVENTS, **time_part.EVENTS}

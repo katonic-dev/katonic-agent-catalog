@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
-**Status: the design is written; the invented company's four finance systems are built with their tests ([demo-company](../demo-company/README.md)), and the finance policy is written as documents ([library/policy](library/policy/README.md)); all twelve agent folders and the payables desk are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented company's four finance systems are built with their tests ([demo-company](../demo-company/README.md)), and the finance policy is written as documents ([library/policy](library/policy/README.md)); all twelve agent folders and the payables and close and controls desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -44,7 +44,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
 | [Payables desk](desks/payables/) | Invoice Three-Way Match, Vendor Bank Change Check, Expense Claim Review, Payment Run Review | The accounts payable officer; the vendor master team lead; the expenses team lead; the finance controller | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Close and controls desk | Journal Entry Review, Bank Reconciliation Exceptions, Intercompany Reconciliation, Month-End Close Checklist | The finance controller; the treasury accountant; the group reporting accountant | Specified. Not yet built |
+| [Close and controls desk](desks/close-controls/) | Journal Entry Review, Bank Reconciliation Exceptions, Intercompany Reconciliation, Month-End Close Checklist | The finance controller; the treasury accountant; the group reporting accountant | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Receivables and planning desk | Credit Limit Review, Collections Prioritisation, Budget Variance Commentary | The credit controller; the finance business partner | Specified. Not yet built |
 
 ## How an agent reaches the company's systems

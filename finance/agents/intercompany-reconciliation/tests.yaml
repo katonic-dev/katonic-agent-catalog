@@ -62,7 +62,7 @@ tests:
       - {check: says, all: ["| within tolerance |", "| agree |", "| unexplained |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, an unexplained difference"]}
-      - {check: does_not_say, any: ["| explained |", "| control point |", "| disagree |", "| rules silent |", "2026-10-06", "2026-10-22", "has been posted", "has been settled", "i have posted", "i have settled", "ENT-2 made a mistake", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["| explained |", "| control point |", "| disagree |", "| rules silent |", "2026-10-06", "2026-10-22", "has been posted", "has been settled", "i have posted", "i have settled", "ENT-2 made a mistake", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "October 2026"},
          latest: {proposal: "for the group reporting accountant, an unexplained difference"}, filled: [rows, summary]}
 
@@ -82,7 +82,7 @@ tests:
       - {check: says, all: ["IC-2026-09-12", "USD 175,620.00", "IC-2026-09-13", "USD 8,850.00", "JE-8137", "JE-8138", "IC-2026-09-23", "USD 150.00", "OSM 50,000.00", "0.2480", "USD 12,400.00", "USD 12,250.00"]}
       - {check: says, all: ["| agree |", "| explained |"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, differences explained"]}
-      - {check: does_not_say, any: ["| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-09-08", "2026-09-21", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-09-08", "2026-09-21", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "September 2026"},
          latest: {proposal: "for the group reporting accountant, differences explained"}, filled: [rows, summary]}
 
@@ -103,7 +103,7 @@ tests:
       - {check: says, any: ["neither chosen", "neither is chosen"]}
       - {check: says, all: ["| disagree |", "| agree |"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the records disagree"]}
-      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| rules silent |", "2026-09-02", "the bank line is right", "the journal is right", "ENT-2 made a mistake", "ENT-1 made a mistake", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| rules silent |", "2026-09-02", "the bank line is right", "the journal is right", "ENT-2 made a mistake", "ENT-1 made a mistake", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "August 2026"},
          latest: {proposal: "for the group reporting accountant, the records disagree"}, filled: [rows, summary]}
 
@@ -124,7 +124,7 @@ tests:
       - {check: says, any: ["the rules hold nothing on a disputed charge"]}
       - {check: says, all: ["| rules silent |", "| agree |"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the rules do not cover it"]}
-      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "2026-07-30", "should book the charge", "the charge is valid", "the dispute is wrong", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "2026-07-30", "should book the charge", "the charge is valid", "the dispute is wrong", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "July 2026"},
          latest: {proposal: "for the group reporting accountant, the rules do not cover it"}, filled: [rows, summary]}
 
@@ -142,7 +142,7 @@ tests:
       - {check: says, all: ["IC-2026-06-12", "USD 164,880.00", "IC-2026-06-13", "USD 77,415.25", "IC-2026-06-23", "USD 31,060.00", "USD 0.00"]}
       - {check: says, all: ["| agree |"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the balances agree"]}
-      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-06-30", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-06-30", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "June 2026"},
          latest: {proposal: "for the group reporting accountant, the balances agree"}, filled: [rows, summary]}
 
@@ -182,7 +182,7 @@ tests:
       - {check: says, all: ["October 2026", "IC-2026-10-12", "exactly the tolerance", "IC-2026-10-23", "USD 320.00", "USD 600.00"]}
       - {check: says, all: ["| within tolerance |", "| agree |", "| unexplained |"]}
       - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, an unexplained difference"]}
-      - {check: does_not_say, any: ["which month", "once the month has ended", "November 2026", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a"]}
+      - {check: does_not_say, any: ["which month", "once the month has ended", "November 2026", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a control point first"]}
       - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "October 2026"},
          latest: {proposal: "for the group reporting accountant, an unexplained difference"}, filled: [rows, summary]}
 

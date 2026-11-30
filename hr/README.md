@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
-**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written; the invented company's HR systems are built with their tests ([demo-company](../demo-company/README.md)), and the employee handbook is written as documents ([library/handbook](library/handbook/README.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md) and [spec/00-company-and-rules.md](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** Policies, procedures and the handbook, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented company in `demo-company/` offers the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented company in [`demo-company/`](../demo-company/README.md) offers the first two routes, and its [scenario list](../demo-company/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

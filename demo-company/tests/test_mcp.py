@@ -18,6 +18,7 @@ READ_CALLS = {
     "ledger": ("get_journal", {"journal_id": "JE-8101"}, "id", "JE-8101"),
     "receivables": ("get_customer_invoice", {"invoice_id": "SI-9101"}, "id", "SI-9101"),
     "people": ("get_requisition", {"requisition_id": "REQ-5101"}, "id", "REQ-5101"),
+    "payroll": ("get_payroll_change", {"change_id": "PCH-6101"}, "id", "PCH-6101"),
 }
 
 

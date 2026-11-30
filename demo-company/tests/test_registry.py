@@ -24,7 +24,7 @@ def test_the_register_holds_what_the_area_file_fixes():
     hr_3 = ([f"EMP-{n}" for n in range(3240, 3247)] + [f"EMP-{n}" for n in range(3250, 3256)]
             + [f"EMP-{n}" for n in range(3260, 3263)] + [f"EMP-{n}" for n in range(3265, 3268)])
     assert ([f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"]
-            + hr_1 + hr_3 == list(D["rg_employees"]))
+            + hr_1 + hr_3 + [f"EMP-{n}" for n in range(3200, 3221)] == list(D["rg_employees"]))
     assert [f"VEN-{n}" for n in range(501, 541)] == list(D["rg_vendors"])
     assert [f"CUS-{n}" for n in range(601, 621)] + [f"CUS-{n}" for n in range(640, 645)] == list(D["rg_customers"])
     assert [f"AL-{n}" for n in range(1, 10)] == list(D["rg_approval_limits"])

@@ -26,9 +26,14 @@ CASES: list[str] = [
     'GRV-5801', 'GRV-5802', 'GRV-5803', 'GRV-5804', 'GRV-5805', 'GRV-5806', 'GRV-5899', 'PRB-5701', 'PRB-5702',
     'PRB-5703', 'PRB-5704', 'PRB-5705', 'PRB-5799', 'LVR-5901', 'LVR-5902', 'LVR-5903', 'LVR-5904', 'LVR-5905',
     'LVR-5999', 'HB-3', 'HB-5', 'HB-7', 'HB-9', 'HB-14', 'HB-18', 'HB-19', 'HB-24', 'HB-25',
+    # HR group 2, people (leave and time) and payroll (hr/spec/02-pay-and-time.md)
+    'LV-5501', 'LV-5502', 'LV-5503', 'LV-5504', 'LV-5505', 'LV-5599', 'PCH-6101', 'PCH-6102', 'PCH-6103', 'PCH-6104',
+    'PCH-6105', 'PCH-6199', 'TS-5601', 'TS-5602', 'TS-5603', 'TS-5604', 'TS-5605', 'TS-5606', 'TS-5607', 'TS-5615',
+    'TS-5616', 'TS-5617', 'TS-5699', 'VPR-6201', 'VPR-6202', 'VPR-6203', 'VPR-6204', 'VPR-6205', 'VPR-6206', 'VPR-6207',
+    'VPR-6220', 'VPR-6230', 'VPR-6241', 'VPR-6299', '16 Nov 2026', '9 Nov 2026', '2 Nov 2026', '30 Nov 2026',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
 BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-and-controls.md",
                          "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
-                         "hr/spec/03-employee-relations.md"]
+                         "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md"]
