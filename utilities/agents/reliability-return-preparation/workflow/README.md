@@ -4,7 +4,7 @@ This is how the agent is built: a workflow of fixed steps. A Tool step lists the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and are the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) uses in this pack.
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
 
 ## What this workflow guarantees, and what it does not
 
@@ -88,7 +88,9 @@ What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../
 
 ## State
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
+
+**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: REL-301 and REL-302 each passed five runs in a row through all eight steps, each saving its draft, and REL-309 stopped five times at the read and saved nothing. The test of the clock's message, which names no return, fails: with the form's field left empty the platform gives the run no $trigger.return_id at all, and the step that chooses the return, which names that variable, fails before it runs ("references $trigger.return_id, which could not be resolved"). Not published. 
 
 Checked on a laptop, with no model, by [`test_workflow_steps_reliability_return_preparation.py`](../../../../demo-utility/tests/test_workflow_steps_reliability_return_preparation.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
 

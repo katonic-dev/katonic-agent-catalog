@@ -50,7 +50,8 @@ changes:
   - {tool: save_work_order_summary, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
-  tests_passed: false
+  built_on_a_cluster: true
+  tests_passed: true
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: WO-9001 to WO-9005 each passed five runs in a row through all seven steps, each saving its draft; WO-9099 stopped five times at the read and saved nothing. Published to Work Room for the team. Not yet started from Work Room, Automations, nor by its trigger. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

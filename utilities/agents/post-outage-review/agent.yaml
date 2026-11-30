@@ -48,7 +48,8 @@ changes:
   - {tool: save_post_outage_review, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
-  tests_passed: false
+  built_on_a_cluster: true
+  tests_passed: true
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: OUT-7004 and OUT-7007 each passed five runs in a row through all seven steps, each saving its draft; OUT-7001, not restored, stopped five times at the build step with the system's sentence, and OUT-7099 five times at the read; nothing was saved in those. Published to Work Room for the team. Not yet started from Work Room, Automations, nor by its trigger. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

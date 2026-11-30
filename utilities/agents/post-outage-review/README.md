@@ -9,7 +9,7 @@ For a restored outage, sets out the timeline from the utility's records, lists t
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole timeline of an outage with the review format, in one read |
 | Changes | Saves a draft review. The draft leaves the outage as it was and records no cause |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 
