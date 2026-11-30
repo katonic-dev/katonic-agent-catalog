@@ -12,11 +12,11 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 |---|---|---|
 | Agent folders written | 12 | 12 |
 | Desks built and tested against a stand-in agent | 3 | 3 |
-| The company running on a cluster | 0 | 1 |
-| Tool connections | 0 | 2 |
-| Agents built on a cluster (each agent's `state` says how far its tests went) | 0 | 12 |
+| The company running on a cluster | 1 | 1 |
+| Tool connections | 2 | 2 |
+| Agents built on a cluster (each agent's `state` says how far its tests went) | 12 | 12 |
 | Agents built and passing every test five runs in a row | 0 | 12 |
-| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | 0 | 11 |
+| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | 11 | 11 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
@@ -112,7 +112,7 @@ After Handbook Q&A passes with the sections read as numbered records, run the sa
 
 ## Step 5: the 11 workflows
 
-Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|

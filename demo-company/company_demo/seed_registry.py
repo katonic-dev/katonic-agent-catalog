@@ -571,3 +571,31 @@ def _written(iso: str | None) -> str:
         return ""
     day = date.fromisoformat(iso[:10])
     return f"{day.day} {list(MONTH_NO)[day.month - 1]} {day.year}"
+
+
+# ------------------------------------------------------------------ procurement group 1
+# Procurement group 1 (procurement/spec/01-requisitions-and-sourcing.md): EMP-3300 to EMP-3302 and VEN-560 to VEN-571.
+# EMP-3303 to EMP-3324 stay free for group 1; groups 2 and 3 take theirs from EMP-3325 and VEN-572.
+PROCUREMENT_1_ROWS = [
+    ("EMP-3300", "Imelda Garrow", "category manager, direct materials", "ENT-1", "DEP-14", "CC-107", "G5", "EMP-3020",
+     "14 Apr 2019"),
+    ("EMP-3301", "Fenella Wyke", "category manager, indirect goods and services", "ENT-1", "DEP-14", "CC-107", "G5",
+     "EMP-3020", "2 Sep 2021"),
+    ("EMP-3302", "Tobias Rennard", "buyer", "ENT-1", "DEP-14", "CC-107", "G3", "EMP-3301", "6 Jan 2025"),
+]
+PROCUREMENT_1_VENDORS = [
+    ("VEN-560", "Kirkstone Steel Stockholders", "steel bar and sheet", "Meridia", "kirkstone-steel.example", "net 30"),
+    ("VEN-561", "Lowmoor Metals", "steel bar and sheet", "Meridia", "lowmoor-metals.example", "net 30"),
+    ("VEN-562", "Brindle Materials Handling", "forklift hire", "Meridia", "brindle-handling.example", "net 30"),
+    ("VEN-563", "Coldharbour Lift Trucks", "forklift hire", "Meridia", "coldharbour-lift.example", "net 30"),
+    ("VEN-564", "Ashby Corrugated", "cartons", "Meridia", "ashby-corrugated.example", "net 30"),
+    ("VEN-565", "Penhallow Box Company", "cartons", "Meridia", "penhallow-box.example", "net 30"),
+    ("VEN-566", "Treleven Packaging", "cartons", "Meridia", "treleven-packaging.example", "net 30"),
+    ("VEN-567", "Garrick Workwear", "protective clothing", "Meridia", "garrick-workwear.example", "net 30"),
+    ("VEN-568", "Hollins Safety Supply", "protective clothing", "Meridia", "hollins-safety.example", "net 30"),
+    ("VEN-569", "Dunstall Forge", "forged brackets and blanks", "Calvaro", "dunstall-forge.example", "net 45"),
+    ("VEN-570", "Marbury Drop Forgings", "forged brackets and blanks", "Meridia", "marbury-forgings.example", "net 45"),
+    ("VEN-571", "Pellow Valve Company", "valves", "Meridia", "pellow-valve.example", "net 30"),
+]
+EMPLOYEE_PARTS.append(PROCUREMENT_1_ROWS)
+VENDOR_PARTS.append(PROCUREMENT_1_VENDORS)

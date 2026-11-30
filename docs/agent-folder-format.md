@@ -149,7 +149,7 @@ checks_on_a_cluster:
 
 ## workflow/
 
-The fixed steps of a workflow agent, used where code can do or check part of the job. In the telecom pack every workflow agent is built this way. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents. The telecom pack writes one for each of its 25 workflow agents, and builds only that.
+The form a workflow agent is built in since 30 November 2026, in every pack: [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md), in the section "A workflow agent is built once", says why. Before that date it was a second way to give a workflow agent its steps, used where code can do or check part of the job, and the folders written earlier still hold the plain form alone. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents.
 
 ```
 workflow/

@@ -113,7 +113,7 @@ After Tariff and Service Q&A passes with the sections read as numbered records, 
 
 ## Step 5: the 11 workflows
 
-Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|

@@ -23,7 +23,7 @@ P = {
         empty_field="Payment Run Review's date and Collections Prioritisation's date may be left empty: the agent then reads the run or the list of the company date.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice",
-        company_running=1, connections_made=3, workflows_done=10),
+        company_running=1, connections_made=3, workflows_done=11),
     "hr": dict(
         title="HR", order={"Hiring and onboarding": 0, "Pay and time": 1, "Employee relations": 2},
         approver="the HR business partner", send="send_offer_letter", chat="Handbook Q&A", library="library/handbook",
@@ -31,7 +31,7 @@ P = {
         empty_field="A date or period field of a clock workflow may be left empty where the area file allows it: the agent then reads the company date or the current period.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition",
-        company_running=0, connections_made=0, workflows_done=0),
+        company_running=1, connections_made=2, workflows_done=11),
 }[PACK_NAME]
 sys.path.insert(0, str(ROOT))
 
@@ -200,7 +200,7 @@ After {chat} passes with the sections read as numbered records, run the same tes
 
 ## Step 5: the {n_flows} workflows
 
-Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|
