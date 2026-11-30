@@ -67,7 +67,7 @@ def test_quotes_for_usd_18000_and_for_exactly_usd_25000_are_three(client):
 def test_the_purchasing_card_limit_two_sections_disagree(client):
     assert "Each transaction is at most USD 2,500.00" in section(client, "PP-16")["text"]
     assert "Do not split a purchase across days or transactions" in section(client, "PP-16")["text"]
-    assert ("The most for one purchase on a purchasing card is USD 3,000.00, and a purchase up to that amount may be made on the card with no purchase order"
+    assert ("The purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order"
             in section(client, "PP-17")["text"])
     assert section(client, "PP-16")["restates"] == [] and section(client, "PP-17")["restates"] == []
 
@@ -141,7 +141,7 @@ def test_every_section_is_in_its_document_word_for_word_as_the_procurement_syste
 
 def test_what_is_kept_on_purpose_is_in_the_documents_as_the_data_has_it():
     assert "Each transaction is at most USD 2,500.00." in text_of("PP-16")
-    assert "The most for one purchase on a purchasing card is USD 3,000.00" in text_of("PP-17")
+    assert "The purchasing card's limit for one purchase is USD 3,000.00" in text_of("PP-17")
     for sid in IDS:
         assert "deposit" not in text_of(sid).lower(), sid
 
