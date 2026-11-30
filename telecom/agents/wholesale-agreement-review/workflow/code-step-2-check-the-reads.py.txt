@@ -1,0 +1,92 @@
+# Wholesale Agreement Review, Code step 2: check the agreement, the checklist and the standard terms that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was reviewed or saved."
+AGREEMENT_KEYS = ("id", "partner_name", "kind", "status", "clauses", "schedules_on_file", "schedules_not_on_file",
+                  "standard_terms_for_its_kind", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _items(value):
+    value = _loaded(value)
+    return value.get("items") if isinstance(value, dict) and "items" in value else value
+
+
+def checked_reads(agreement, checklist, terms, asked_for=""):
+    """The three reads as Python values, or a stop: the agreement must be the one asked for and hold every part the review is
+    written from, the checklist a list of points each given once with the clause of the standard that covers it, and the
+    standard terms must hold the standard of the agreement's kind. Returns the agreement, the points and that standard."""
+    agreement, points, standards = _loaded(agreement), _items(checklist), _items(terms)
+    if not isinstance(agreement, dict) or not agreement.get("id"):
+        raise SystemExit("The agreement was not read. %s" % NOTHING)
+    if asked_for and agreement["id"] != asked_for:
+        raise SystemExit("The message names %s and the agreement that was read is %s. %s" % (asked_for, agreement["id"], NOTHING))
+    missing = [key for key in AGREEMENT_KEYS if key not in agreement]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the review cannot be written from it. %s"
+                         % (agreement["id"], ", ".join(missing), NOTHING))
+    if not isinstance(points, list) or not points or not all(isinstance(p, dict) and p.get("id") and p.get("point")
+                                                                  and isinstance(p.get("standard_clause"), int) for p in points):
+        raise SystemExit("The review checklist was not read, or a point names no clause of the standard terms. %s" % NOTHING)
+    ids = [p["id"] for p in points]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("The review checklist gives a point more than once. %s" % NOTHING)
+    wanted = agreement["standard_terms_for_its_kind"]
+    standard = next((s for s in standards or [] if isinstance(s, dict) and s.get("id") == wanted), None)
+    if standard is None or not isinstance(standard.get("clauses"), list):
+        raise SystemExit("The standard terms that were read do not hold %s, the standard of %s. %s" % (wanted, agreement["id"], NOTHING))
+    return agreement, points, standard
+
+
+def agreement_parts(agreement):
+    """Every part of the agreement a row may rest on, in order: each clause, then each paragraph of each schedule on file.
+    A clause that refers to a schedule that is not on file names it."""
+    absent = {s["schedule"]: s for s in agreement["schedules_not_on_file"]}
+    out = []
+    for c in agreement["clauses"]:
+        out.append({"ref": c["ref"], "title": c["title"], "text": _plain(c["text"]), "figures": c.get("figures") or [],
+                    "not_on_file": [absent[name] for name in c.get("refers_to_schedules") or [] if name in absent]})
+    for s in agreement["schedules_on_file"]:
+        for p in s["paragraphs"]:
+            out.append({"ref": p["ref"], "title": s["title"], "text": _plain(p["text"]), "figures": p.get("figures") or [],
+                        "not_on_file": []})
+    return out
+
+
+def standard_clause(standard, point):
+    """The clause of the standard that covers a point, or None where the standard has no such clause."""
+    return next((c for c in standard["clauses"] if c["number"] == point["standard_clause"]), None)
+
+
+def prepare(agreement, checklist, terms, asked_for=""):
+    """Check the reads, then build what the model is given: the points with the standard's clause on each, and every part of
+    the agreement with the schedule it refers to that is not on file. Nothing else: every cell is written by code."""
+    agreement, points, standard = checked_reads(agreement, checklist, terms, asked_for)
+    out_points = []
+    for p in points:
+        c = standard_clause(standard, p)
+        out_points.append({"point": p["id"], "point_in_words": p["point"], "text": p["text"],
+                           "standard_clause": ({"ref": "%s %s" % (standard["id"], c["ref"]), "title": c["title"], "text": _plain(c["text"])}
+                                               if c else None)})
+    parts = [{"ref": x["ref"], "title": x["title"], "text": x["text"],
+              "refers_to_a_schedule_not_on_file": x["not_on_file"][0]["schedule"] if x["not_on_file"] else None}
+             for x in agreement_parts(agreement)]
+    return {"agreement_id": agreement["id"], "kind": agreement["kind"], "standard_terms": standard["id"], "points": out_points,
+            "agreement_parts": parts}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+agreement = {{n_get_agreement}}
+checklist = {{n_get_review_checklist}}
+terms = {{n_get_standard_terms}}
+print(json.dumps(prepare(agreement, checklist, terms, "$n_find_the_agreement.result")), end="")
