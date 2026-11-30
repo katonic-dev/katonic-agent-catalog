@@ -114,7 +114,7 @@ def test_ids_never_collide_across_record_sets():
     data = build_all(TODAY_D)
     seen: dict = {}
     for name, records in data.items():
-        if not isinstance(records, dict):
+        if not isinstance(records, dict) or name == "ch_notice_terms":   # keyed by the contract's id: each term's own id is NT-..
             continue
         for key in records:
             if re.fullmatch(r"[A-Z]{2,4}-[0-9A-Z-]+", str(key)):

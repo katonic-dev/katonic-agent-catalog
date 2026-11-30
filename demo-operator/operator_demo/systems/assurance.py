@@ -775,7 +775,8 @@ def build(ctx: Ctx):
                 "sentence": (
                     f"{o['id']} ran from {long_time(o['start'])} "
                     + (f"to {long_time(o['end'])}: {_n(o['minutes'], 'minute')}. " if o["end"] else "and has not ended: its length cannot be told. ")
-                    + ("It was planned, under " + str(o["change_id"]) + ". " if o["planned"] else "It was not planned. ")
+                    + (("It was planned, under " + str(o["change_id"]) + ". " if o["change_id"] else "It was planned. ")
+                       if o["planned"] else "It was not planned. ")
                     + f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
                     f"Mobile lines: {mobile:,}. Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
             },

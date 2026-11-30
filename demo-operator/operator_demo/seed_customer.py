@@ -61,11 +61,11 @@ def contact(cid: str, account_id: str, *, date: str, channel: str, note: str, li
 
 
 def _contributors():
-    from . import (seed_billing, seed_care, seed_customer_contacts, seed_customer_leaving, seed_fraud_patterns, seed_fraud_scams,
-                   seed_fraud_swaps, seed_orders)
+    from . import (seed_billing, seed_business, seed_care, seed_customer_contacts, seed_customer_leaving, seed_fraud_patterns,
+                   seed_fraud_scams, seed_fraud_swaps, seed_orders)
     return [seed_fraud_patterns.customer_records, seed_fraud_swaps.customer_records, seed_fraud_scams.customer_records,
             seed_care.customer_records, seed_customer_contacts.customer_records, seed_customer_leaving.customer_records,
-            seed_billing.customer_records, seed_orders.customer_records]
+            seed_billing.customer_records, seed_orders.customer_records, seed_business.customer_records]
 
 
 def _own(today: date) -> dict:

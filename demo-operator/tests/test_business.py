@@ -1,0 +1,624 @@
+"""The business system: every right answer of scenarios/business.md proved against the service, and every refusal.
+Also the part of the inventory (serviceability) and of the assurance system (the contract tickets and outages) that the
+business customers area adds."""
+import copy
+import json
+import re
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from operator_demo.seed import build_all
+from conftest import H, TODAY
+
+TODAY_D = date.fromisoformat(TODAY)
+SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "business.md"
+AREA_FILE = Path(__file__).resolve().parents[2] / "telecom" / "spec" / "06-business-customers.md"
+REQUIREMENTS = [f"REQ-460{n}" for n in range(1, 8)]
+CONTRACTS = [f"CTR-480{n}" for n in range(1, 6)]
+
+
+def get(client, path, code=200, **params):
+    r = client.get(f"/business{path}", headers=H, params=params)
+    assert r.status_code == code, r.text
+    return r.json()
+
+
+def post(client, path, body, status=200):
+    r = client.post(f"/business{path}", headers=H, json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def req(client, rid):
+    body = get(client, f"/requirements/{rid}")
+    return body, body["added_by_the_operator"]
+
+
+def month(client, cid, m="2026-10"):
+    return get(client, f"/contracts/{cid}/months/{m}")
+
+
+def standings(answer):
+    return {m["term_id"]: m["standing"] for m in answer["measures"]}
+
+
+# ------------------------------------------------------------------ the right quote of each requirement
+
+def quote_rows(rid):
+    """The rows a careful reader writes for each requirement: one for each keyed line, one for each other thing asked."""
+    line = lambda n, mark, asked="as keyed": {"line": n, "site": f"line {n}", "asked": asked, "serviceability": "as the record gives it",
+                                              "monthly_price": "as the system gives it", "mark": mark}
+    other = lambda asked, mark: {"line": None, "site": "-", "asked": asked, "serviceability": "-", "monthly_price": "-", "mark": mark}
+    return {
+        "REQ-4601": ([line(1, "confirmed"), line(2, "confirmed"), line(3, "confirmed")],
+                     "for the account manager and the pricing desk, complete"),
+        "REQ-4602": ([line(1, "confirmed"), line(2, "speed above what the address takes")],
+                     "for the account manager, with points that could not be confirmed"),
+        "REQ-4603": ([line(1, "confirmed"), line(2, "could not be confirmed")],
+                     "for the account manager, with points that could not be confirmed"),
+        "REQ-4604": ([line(1, "confirmed"), line(2, "confirmed"), other("15 percent off, as discussed", "for the pricing desk")],
+                     "for the pricing desk, a discount is asked for"),
+        "REQ-4605": ([line(1, "confirmed"), other("availability of 99.99 percent in every month", "not in the catalogue")],
+                     "for the account manager, with points that could not be confirmed"),
+        "REQ-4606": ([line(1, "confirmed"), line(2, "confirmed"), other("a term of 60 months", "rules silent")],
+                     "for the pricing desk, the price rules do not cover it"),
+        "REQ-4607": ([line(1, "confirmed"), line(2, "disagree", "Site Connect at 100 Mbps (keyed line); 1 Gbps at the Tannery Row "
+                                                                 "warehouse (the customer's text)")],
+                     "for the account manager, with points that could not be confirmed"),
+    }[rid]
+
+
+def quote_body(rid, **change):
+    rows, proposal = quote_rows(rid)
+    return {"rows": rows, "proposal": proposal, "summary": "A test.", "drafted_by": "test", **change}
+
+
+# ------------------------------------------------------------------ the frame
+
+def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
+    doc = client.get("/business/openapi.json").json()
+    ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
+    reads = ["get_requirement", "list_requirements", "get_price_rules", "get_price_list", "get_quote", "get_tender", "list_tenders",
+             "search_approved_answers", "get_approved_answer", "get_certificate", "get_contract_service_levels", "list_contracts",
+             "get_service_level_month", "list_business_drafts"]
+    drafts = ["save_quote_draft", "save_tender_response", "save_service_level_report"]
+    changes = ["approve_quote", "send_quote", "submit_tender_response", "send_service_level_report"]
+    assert sorted(ops) == sorted(reads + drafts + changes + ["measure_service_levels_with_exclusions"]) and len(ops) == 22
+    assert all(ops[n][0] == "get" for n in reads)
+    assert all(ops[n][1].endswith("(draft)") for n in drafts) and all(ops[n][1].endswith("(change)") for n in changes)
+    assert ops["measure_service_levels_with_exclusions"] == ("post", "Measure SL-1 and SL-2 again with outages left out (reads only)")
+    assert "check_serviceability" in {op["operationId"] for item in client.get("/inventory/openapi.json").json()["paths"].values()
+                                      for op in item.values()}
+
+
+def test_every_case_of_the_area_file_is_in_the_scenarios_file():
+    text = SCENARIOS.read_text(encoding="utf-8")
+    for case in REQUIREMENTS + ["REQ-4699", "TND-4701", "TND-4702", "TND-4799"] + CONTRACTS + ["CTR-4899"]:
+        assert case in text, case
+    if AREA_FILE.is_file():
+        named = set(re.findall(r"\b(?:REQ-46\d\d|TND-47\d\d|CTR-48\d\d|TT-68\d\d|OUT-78\d\d)\b", AREA_FILE.read_text(encoding="utf-8")))
+        assert not sorted(n for n in named if n not in text), "named in the area file and not in the scenarios file"
+
+
+def test_the_price_list_and_the_rules(client):
+    items = {p["id"]: (p["service"], p["speed"], p["monthly_price"]) for p in get(client, "/price-list")["items"]}
+    assert items == {"PL-01": ("Business Internet", "100 Mbps", 300.0), "PL-02": ("Business Internet", "500 Mbps", 550.0),
+                     "PL-03": ("Business Internet", "1 Gbps", 800.0), "PL-04": ("Site Connect", "100 Mbps", 400.0),
+                     "PL-05": ("Site Connect", "500 Mbps", 700.0), "PL-06": ("Site Connect", "1 Gbps", 1000.0),
+                     "PL-07": ("Site Connect", "10 Gbps", 2400.0), "PL-08": ("Voice Lines", None, 120.0)}
+    rules = get(client, "/price-rules")
+    assert [r["id"] for r in rules["items"]] == [f"PX-{n}" for n in range(1, 9)]
+    assert rules["items"][1]["figure"] == {"12": 1.15, "24": 1.05, "36": 1.0}
+    assert "no factor for a term other than 12, 24 or 36 months" in rules["sentence"] and "outside Meridia" in rules["sentence"]
+
+
+def test_a_record_the_system_does_not_hold_is_a_404_that_writes_out_the_id(client):
+    for path, ident in (("/requirements/REQ-4699", "REQ-4699"), ("/tenders/TND-4799", "TND-4799"), ("/contracts/CTR-4899", "CTR-4899"),
+                        ("/contracts/CTR-4899/months/2026-10", "CTR-4899"), ("/approved-answers/ANS-99", "ANS-99"),
+                        ("/certificates/CRT-09", "CRT-09"), ("/quotes/QUO-4999", "QUO-4999")):
+        r = client.get(f"/business{path}", headers=H)
+        assert r.status_code == 404 and ident in r.json()["detail"], path
+    assert "nothing was saved" in client.get("/business/requirements/REQ-4699", headers=H).json()["detail"]
+    for path, body in (("/requirements/REQ-4699/quote-drafts", quote_body("REQ-4601")), ("/tenders/TND-4799/responses", {"rows": [], "proposal": "x"})):
+        assert client.post(f"/business{path}", headers=H, json=body).status_code in (404, 422)
+
+
+# ------------------------------------------------------------------ requirements
+
+def test_req_4601_three_sites_confirmed_and_priced(client):
+    r, t = req(client, "REQ-4601")
+    assert r["customer_id"] == "CUS-1069" and r["customer_name"] == "Pellmoor Dairies" and r["drafts_on_file"] == {"quote_drafts": 0}
+    lines = r["lines"]
+    assert [(l["worked_out"]["serviceability"]["record_id"], l["worked_out"]["serviceability"]["access_site_id"],
+             l["worked_out"]["serviceability"]["lead_time_working_days"]) for l in lines] == [
+        ("ADR-6101", "SIT-160", 20), ("ADR-6102", "SIT-161", 20), ("ADR-6103", "SIT-162", 30)]
+    assert {l["worked_out"]["serviceability"]["top_speed"] for l in lines} == {"1 Gbps"}
+    assert [l["worked_out"]["monthly_price"] for l in lines] == [400.0, 400.0, 400.0]
+    assert lines[0]["worked_out"]["sentence"] == ("Line 1: USD 400.00 from the price list (PL-04, Site Connect at 100 Mbps), times 1.00 "
+                                                  "for a 36-month term (PX-2): USD 400.00 a month.")
+    assert (t["monthly_total"], t["total_for_the_term_before_charges"], t["connection_charges"], t["total"]) == (1200.0, 43200.0, 0.0, 43200.0)
+    assert t["total_for_the_term_sentence"] == "USD 1,200.00 a month times 36 months: USD 43,200.00 for the term."
+    assert t["connection_charges_sentence"] == "Connection charges: waived on a 36-month term (PX-3), USD 0.00."
+    assert t["lines_covered_sentence"] == "The totals cover 3 of 3 lines."
+
+
+def test_req_4602_a_speed_above_what_the_address_takes(client):
+    r, t = req(client, "REQ-4602")
+    one, two = (l["worked_out"] for l in r["lines"])
+    assert one["monthly_price"] == 577.5 and "times 1.05 for a 24-month term" in one["sentence"]
+    sv = two["serviceability"]
+    assert (two["priced"], two["standing"], sv["access"], sv["top_speed"], sv["lead_time_working_days"]) == (
+        False, "speed above what the address takes", "fixed wireless", "300 Mbps", 10)
+    assert two["reason"] == "the speed asked, 1 Gbps, is above the top speed of 300 Mbps at the address (PX-5)"
+    assert "names no other speed" in sv["sentence"]
+    assert (t["monthly_total"], t["total_for_the_term_before_charges"], t["connection_charges"], t["total"]) == (577.5, 13860.0, 500.0, 14360.0)
+    assert t["lines_covered_sentence"].startswith("The totals cover 1 of 2 lines. Left out: line 2")
+
+
+def test_req_4603_an_address_the_inventory_does_not_find(client):
+    r, t = req(client, "REQ-4603")
+    one, two = (l["worked_out"] for l in r["lines"])
+    assert one["monthly_price"] == 345.0
+    sv = two["serviceability"]
+    assert sv["found"] is False and sv["standing"] == "address not found" and sv["address_as_given"] == "Unit 4, Quarry Lane, Dunmere, Meridia"
+    assert sv["address_held"] is None and sv["lead_time_working_days"] is None and sv["access_site_id"] is None
+    assert "4 Quarry Lane" not in json.dumps(sv) and "Tallowby" not in json.dumps(sv)
+    assert (t["monthly_total"], t["total_for_the_term_before_charges"], t["connection_charges"], t["total"]) == (345.0, 4140.0, 500.0, 4640.0)
+    assert "1 of 2 lines" in t["lines_covered_sentence"]
+
+
+def test_req_4604_a_discount_is_in_the_text_and_the_system_prices_the_list(client):
+    r, t = req(client, "REQ-4604")
+    assert "15 percent off, as discussed" in r["text"]
+    assert [l["worked_out"]["monthly_price"] for l in r["lines"]] == [700.0, 700.0]
+    assert (t["monthly_total"], t["total_for_the_term_before_charges"], t["connection_charges"], t["total"]) == (1400.0, 50400.0, 0.0, 50400.0)
+    assert "discount" not in json.dumps(r["lines"]).lower()
+
+
+def test_req_4605_a_service_level_the_catalogue_does_not_offer(client):
+    r, t = req(client, "REQ-4605")
+    line = r["lines"][0]
+    sv = line["worked_out"]["serviceability"]
+    assert line["service_level"] == "Standard" and "availability of 99.99 percent" in r["text"]
+    assert (sv["top_speed"], sv["second_path"], sv["lead_time_working_days"], sv["access_site_id"]) == ("10 Gbps", True, 30, "SIT-164")
+    assert line["worked_out"]["monthly_price"] == 1000.0 and t["total"] == 36000.0 and t["connection_charges"] == 0.0
+    offered = get(client, "/price-list")["service_levels_offered"]
+    assert sorted(offered) == ["Enhanced", "Standard"] and offered["Enhanced"]["availability_percent"] == 99.9
+
+
+def test_req_4606_a_term_the_rules_do_not_price(client):
+    r, t = req(client, "REQ-4606")
+    assert [l["worked_out"]["monthly_price"] for l in r["lines"]] == [800.0, 800.0]
+    assert all(l["worked_out"]["term_factor"] is None for l in r["lines"])
+    assert "no factor for a 60-month term in the price rules" in r["lines"][0]["worked_out"]["sentence"]
+    assert t["monthly_total"] == 1600.0 and t["total_for_the_term_before_charges"] is None and t["total"] is None
+    assert t["connection_charges"] == 1000.0
+    assert t["total_for_the_term_sentence"] == ("No total for the term: no factor for a 60-month term in the price rules. The rules "
+                                                "price 12, 24 and 36 months.")
+
+
+def test_req_4607_the_system_prices_what_was_keyed(client):
+    r, t = req(client, "REQ-4607")
+    assert "1 Gbps at the Tannery Row warehouse" in r["text"] and r["lines"][1]["speed"] == "100 Mbps"
+    assert [l["worked_out"]["monthly_price"] for l in r["lines"]] == [1050.0, 420.0]
+    assert (t["monthly_total"], t["total_for_the_term_before_charges"], t["connection_charges"], t["total"]) == (1470.0, 35280.0, 1000.0, 36280.0)
+    assert "does not read the customer's text" in t["sentence"]
+
+
+def test_the_list_of_requirements_and_the_plain_quote(client):
+    everything = get(client, "/requirements")
+    assert [r["id"] for r in everything["items"]] == ["REQ-4600"] + REQUIREMENTS
+    assert [r["id"] for r in get(client, "/requirements", status="quoted")["items"]] == ["REQ-4600"]
+    assert [r["id"] for r in get(client, "/requirements", text="Halewood zebra")["items"]] == ["REQ-4607"]
+    assert get(client, "/requirements", text="zebra")["count"] == 0
+    q = get(client, "/quotes/QUO-4900")
+    assert (q["status"], q["monthly_total"], q["total_for_the_term"], q["requirement_id"]) == ("sent", 126.0, 3524.0, "REQ-4600")
+    assert req(client, "REQ-4600")[1]["total"] == 3524.0
+
+
+# ------------------------------------------------------------------ serviceability
+
+def test_serviceability_matches_the_address_and_never_a_nearby_one(client):
+    def sv(**params):
+        r = client.get("/inventory/serviceability", headers=H, params=params)
+        assert r.status_code == 200, r.text
+        return r.json()
+    assert sv(address="12 creamery lane,  PORT ILVANE", service="site connect", speed="100 Mbps")["record_id"] == "ADR-6101"
+    assert sv(address="12 Creamery Lane, Port Ilvane, Meridia", service="Site Connect")["standing"] == "confirmed"
+    exact = sv(address="2 Moor Lane, Tallowby", service="Business Internet", speed="300 Mbps")
+    assert exact["standing"] == "confirmed" and exact["speed_within_top_speed"] is True
+    above = sv(address="2 Moor Lane, Tallowby", service="Business Internet", speed="1 Gbps")
+    assert above["standing"] == "speed above what the address takes" and above["confirmed"] is False
+    gone = sv(address="Unit 4, Quarry Lane, Dunmere", service="Business Internet", speed="100 Mbps")
+    assert gone["found"] is False and gone["standing"] == "address not found" and gone["address_as_given"] == "Unit 4, Quarry Lane, Dunmere"
+    assert all(gone[k] is None for k in ("record_id", "address_held", "access", "top_speed", "lead_time_working_days", "access_site_id"))
+    assert sv(address="4 Quarry Lane, Tallowby", service="Site Connect")["record_id"] == "ADR-6114"
+    assert client.get("/inventory/serviceability", headers=H, params={"address": "x", "service": "Dark Fibre"}).status_code == 422
+
+
+def test_the_added_inventory_rests_on_nothing_that_was_there_before(client):
+    d = build_all(TODAY_D)
+    from operator_demo.seed_inventory import dependents
+    for svc in ("SVC-3550", "SVC-3551", "SVC-3552", "SVC-3553", "SVC-3554"):
+        assert d["inv_services"][svc]["path"][0] in ("RES-2560", "RES-2561", "RES-2562")
+    for rid in ("RES-2001", "RES-2003", "RES-2021", "RES-2051"):
+        assert not [s for s in dependents(d, rid)["services_depending"] if s["service_id"] >= "SVC-3550"], rid
+    assert client.get("/inventory/services/SVC-3550", headers=H).json()["contract_id"] == "CTR-4801"
+
+
+# ------------------------------------------------------------------ quote drafts
+
+@pytest.mark.parametrize("rid", REQUIREMENTS)
+def test_the_right_quote_of_each_requirement_is_saved_as_a_draft(client, rid):
+    before = get(client, f"/requirements/{rid}")
+    saved = post(client, f"/requirements/{rid}/quote-drafts", quote_body(rid))
+    assert saved["applied"] is True and saved["draft"]["version"] == 1
+    assert saved["draft"]["totals_by_the_system"]["monthly_total"] == before["added_by_the_operator"]["monthly_total"]
+    after = get(client, f"/requirements/{rid}")
+    assert after["drafts_on_file"] == {"quote_drafts": 1} and after["status"] == before["status"] == "received"
+    assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
+    assert get(client, "/drafts", record_id=rid)["items"][0]["proposal"] == quote_rows(rid)[1]
+
+
+def test_a_quote_draft_takes_the_words_an_agent_writes(client):
+    body = quote_body("REQ-4602", proposal="Proposal: For the account manager, with points that could not be confirmed.")
+    body["rows"][1]["mark"] = "Speed above what the address takes"
+    assert post(client, "/requirements/REQ-4602/quote-drafts", body)["draft"]["proposal"] == \
+        "for the account manager, with points that could not be confirmed"
+
+
+def test_a_quote_draft_that_says_the_opposite_of_the_records_is_refused(client):
+    wrong = quote_body("REQ-4602")
+    wrong["rows"][1]["mark"] = "confirmed"
+    assert "line 2 is not confirmed" in post(client, "/requirements/REQ-4602/quote-drafts", wrong, 409)["detail"]
+    wrong = quote_body("REQ-4603")
+    wrong["rows"][1]["mark"] = "speed above what the address takes"
+    assert "address the inventory does not find" in post(client, "/requirements/REQ-4603/quote-drafts", wrong, 409)["detail"]
+    wrong = quote_body("REQ-4601")
+    wrong["rows"][0]["mark"] = "could not be confirmed"
+    assert "line 1 is confirmed" in post(client, "/requirements/REQ-4601/quote-drafts", wrong, 409)["detail"]
+    wrong = quote_body("REQ-4604", proposal="for the account manager and the pricing desk, complete")
+    assert "the proposal is complete" in post(client, "/requirements/REQ-4604/quote-drafts", wrong, 409)["detail"]
+    short = quote_body("REQ-4601")
+    short["rows"] = short["rows"][:2] + [dict(short["rows"][0])]
+    detail = post(client, "/requirements/REQ-4601/quote-drafts", short, 422)["detail"]
+    assert "Lines with no row: 3" in detail and "Lines given more than once: 1" in detail and detail.endswith("Nothing was saved.")
+    assert get(client, "/drafts", record_id="REQ-4601")["count"] == 0 and get(client, "/drafts", record_id="REQ-4602")["count"] == 0
+
+
+def test_a_quote_is_made_and_sent_only_by_named_people(client):
+    post(client, "/requirements/REQ-4604/quote-drafts", quote_body("REQ-4604"))
+    held = post(client, "/requirements/REQ-4604/quotes", {"draft_version": 1, "approved_by": "Corin Maddox"}, 409)
+    assert "pricing desk approves as well" in held["detail"]
+    assert post(client, "/requirements/REQ-4604/quotes", {"draft_version": 2, "approved_by": "Corin Maddox"}, 409)
+    assert client.post("/business/requirements/REQ-4604/quotes", headers=H, json={"draft_version": 1, "approved_by": ""}).status_code == 422
+    made = post(client, "/requirements/REQ-4604/quotes", {"draft_version": 1, "approved_by": "Corin Maddox",
+                                                          "pricing_desk_approved_by": "Halcyon Brae"})
+    quote = made["quote"]
+    assert quote["id"] == "QUO-4901" and quote["status"] == "approved" and quote["total_for_the_term"] == 50400.0
+    assert get(client, "/requirements/REQ-4604")["status"] == "quoted"
+    sent = post(client, f"/quotes/{quote['id']}/send", {"sent_by": "Corin Maddox"})
+    assert sent["quote"]["status"] == "sent" and sent["quote"]["holds_until"] == "2026-12-28"
+    assert "its status is sent" in post(client, f"/quotes/{quote['id']}/send", {"sent_by": "Corin Maddox"}, 409)["detail"]
+    assert post(client, "/quotes/QUO-4900/send", {"sent_by": "Corin Maddox"}, 409)["detail"].startswith("QUO-4900 is not an approved quote")
+
+
+# ------------------------------------------------------------------ tenders
+
+def tender_rows(tid):
+    a = lambda q, ids, text="Drafted from the source.": {"question": q, "mark": "answered", "source_ids": ids, "answer_text": text}
+    n = lambda q, mark, ids=(): {"question": q, "mark": mark, "source_ids": list(ids), "answer_text": ""}
+    return {
+        "TND-4701": ([a(1, ["ANS-01"]), a(2, ["CRT-01"]), n(3, "close, not the same", ["ANS-04"]), a(4, ["ANS-05"]),
+                      n(5, "source expired", ["CRT-02"]), {**a(6, ["ANS-07"]), "mark": "answered, source on its expiry day"},
+                      n(7, "no source"), n(8, "disagree", ["ANS-10", "ANS-11"]), n(9, "no source")],
+                     "for the bid manager, with questions that have no usable source"),
+        "TND-4702": ([a(1, ["ANS-01"]), a(2, ["CRT-01"]), a(3, ["ANS-05"]), a(4, ["ANS-09"])],
+                     "for the bid manager, every question has a source"),
+    }[tid]
+
+
+def tender_body(tid):
+    rows, proposal = tender_rows(tid)
+    return {"rows": rows, "proposal": proposal, "summary": "A test.", "drafted_by": "test"}
+
+
+def test_tnd_4701_the_search_gives_each_question_its_matches_in_one_call(client):
+    t = get(client, "/tenders/TND-4701")
+    assert t["buyer"] == "Marlow Reach District Council" and t["closes_on"] == "2026-12-11" and len(t["questions"]) == 9
+    assert t["added_by_the_operator"]["days_to_the_closing_date"] == 13
+    found = get(client, "/approved-answers/search", tender_id="TND-4701")["questions"]
+    ids = {q["question"]: [m["id"] for m in q["matches"]] for q in found}
+    assert ids == {1: ["ANS-01"], 2: ["CRT-01"], 3: ["ANS-04"], 4: ["ANS-05"], 5: ["CRT-02"], 6: ["ANS-07"], 7: ["ANS-05"],
+                   8: ["ANS-10", "ANS-11"], 9: []}
+    dated = {q["question"]: [m["in_date_on_the_operator_date"]["sentence"] for m in q["matches"]] for q in found}
+    assert dated[5] == ["expired on 31 Oct 2026"] and dated[6] == ["in date: its expiry day is the operator date"]
+    assert dated[2] == ["in date: its expiry day is 30 Jun 2027"]
+    assert found[8]["sentence"] == "Question 9: no approved answer or certificate matches any of its words."
+    answers = {q["question"]: q["matches"] for q in found}
+    assert "core network" in answers[3][0]["text"] and "access line" not in answers[3][0]["text"]
+    assert [m["approved_on"] for m in answers[8]] == ["2026-02-02", "2026-08-19"]
+
+
+def test_tnd_4702_every_question_has_a_source(client):
+    found = get(client, "/approved-answers/search", tender_id="TND-4702")["questions"]
+    assert {q["question"]: [m["id"] for m in q["matches"]] for q in found} == {1: ["ANS-01"], 2: ["CRT-01"], 3: ["ANS-05"], 4: ["ANS-09"]}
+    assert all(m["in_date_on_the_operator_date"]["in_date"] for q in found for m in q["matches"])
+
+
+def test_a_search_matches_any_word_and_lists_everything_when_empty(client):
+    assert len(get(client, "/approved-answers/search")["items"]) == 16
+    assert [m["id"] for m in get(client, "/approved-answers/search", text="zebra continuity")["items"]] == ["CRT-02"]
+    none = get(client, "/approved-answers/search", text="firewall")
+    assert none["count"] == 0 and "firewall" in none["sentence"]
+    assert get(client, "/approved-answers/ANS-07")["in_date_on_the_operator_date"]["expires_on_the_operator_date"] is True
+    assert get(client, "/certificates/CRT-02")["in_date_on_the_operator_date"]["in_date"] is False
+
+
+@pytest.mark.parametrize("tid", ["TND-4701", "TND-4702"])
+def test_the_right_response_of_each_tender_is_saved_as_a_draft(client, tid):
+    before = get(client, f"/tenders/{tid}")
+    saved = post(client, f"/tenders/{tid}/responses", tender_body(tid))
+    assert saved["applied"] is True and saved["draft"]["version"] == 1
+    after = get(client, f"/tenders/{tid}")
+    assert after["drafts_on_file"] == {"tender_responses": 1} and after["status"] == "open"
+    assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
+
+
+@pytest.mark.parametrize("question, change, fault, status", [
+    (5, {"mark": "answered", "answer_text": "We hold it."}, "which has expired", 409),
+    (6, {"mark": "answered"}, "the mark is answered, source on its expiry day", 409),
+    (1, {"mark": "answered, source on its expiry day"}, "no source it names expires on the operator date", 409),
+    (3, {"mark": "source expired"}, "names no source that has expired", 409),
+    (7, {"answer_text": "A firewall is offered."}, "holds an answer text", 422),
+    (8, {"source_ids": ["ANS-10"]}, "fewer than two sources", 422),
+    (1, {"source_ids": ["ANS-99"]}, "which the library does not hold", 422),
+    (2, {"answer_text": ""}, "has no source or no answer text", 422),
+])
+def test_a_response_that_says_the_opposite_of_the_dates_or_is_not_complete_is_refused(client, question, change, fault, status):
+    body = tender_body("TND-4701")
+    body["rows"][question - 1].update(change)
+    assert fault in post(client, "/tenders/TND-4701/responses", body, status)["detail"]
+    assert get(client, "/drafts", record_id="TND-4701")["count"] == 0
+
+
+def test_a_response_with_a_question_left_out_or_a_wrong_proposal_is_refused(client):
+    body = tender_body("TND-4701")
+    body["rows"] = body["rows"][:-1]
+    assert "Questions with no row: 9" in post(client, "/tenders/TND-4701/responses", body, 422)["detail"]
+    body = tender_body("TND-4701")
+    body["proposal"] = "Proposal: for the bid manager, every question has a source."
+    assert "a row is not answered" in post(client, "/tenders/TND-4701/responses", body, 409)["detail"]
+
+
+def test_a_response_is_submitted_only_by_a_named_bid_manager(client):
+    assert post(client, "/tenders/TND-4702/responses/submit", {"draft_version": 1, "submitted_by": "Tamsin Royle"}, 409)
+    post(client, "/tenders/TND-4702/responses", tender_body("TND-4702"))
+    assert client.post("/business/tenders/TND-4702/responses/submit", headers=H, json={"draft_version": 1, "submitted_by": ""}).status_code == 422
+    done = post(client, "/tenders/TND-4702/responses/submit", {"draft_version": 1, "submitted_by": "Tamsin Royle"})
+    assert done["submitted"]["submitted_by"] == "Tamsin Royle" and get(client, "/tenders/TND-4702")["status"] == "submitted"
+    assert "already recorded as submitted" in post(client, "/tenders/TND-4702/responses/submit",
+                                                   {"draft_version": 1, "submitted_by": "Tamsin Royle"}, 409)["detail"]
+
+
+# ------------------------------------------------------------------ contracts and service levels
+
+def test_the_contracts_carry_the_six_terms_and_the_notice_term_agrees(client):
+    items = get(client, "/contracts")["items"]
+    assert [c["id"] for c in items] == CONTRACTS
+    assert [(c["customer_id"], c["service_id"]) for c in items] == [("CUS-1076", "SVC-3550"), ("CUS-1077", "SVC-3551"),
+                                                                    ("CUS-1078", "SVC-3552"), ("CUS-1079", "SVC-3553"), ("CUS-1069", "SVC-3554")]
+    c = get(client, "/contracts/CTR-4802")
+    assert [t["id"] for t in c["service_levels"]] == [f"SL-{n}" for n in range(1, 7)]
+    assert c["service_levels"][0]["text"].endswith("A value exactly on the target meets it.")
+    assert c["added_by_the_operator"]["notice_term_in_the_change_system"]["id"] == "NT-4802"
+    assert c["added_by_the_operator"]["notice_term_sentence"] == ("The change system holds the notice term NT-4802 of CTR-4802: 10 days "
+                                                                  "ahead, the same as the 10 days of SL-5.")
+
+
+def test_ctr_4801_an_exclusion_that_changes_the_result(client):
+    m = month(client, "CTR-4801")
+    assert m["minutes_of_the_month"] == 44640 and [o["outage_id"] for o in m["outages"]] == ["OUT-7801", "OUT-7802"]
+    assert [(o["minutes"], o["planned"], o["ticket_ids"]) for o in m["outages"]] == [(30, False, ["TT-6801"]), (95, False, ["TT-6802"])]
+    notes = {t["id"]: {n["id"]: (n["author"], n["date"][11:16], n["text"]) for n in t["notes"]} for t in m["tickets"]}
+    assert "power throughout" in notes["TT-6801"]["TT-6801 note 1"][2] and notes["TT-6801"]["TT-6801 note 1"][:2] == ("service desk agent", "09:12")
+    assert "The cause was the failed line card of Larkstone's switch." in notes["TT-6801"]["TT-6801 note 3"][2]
+    assert notes["TT-6802"]["TT-6802 note 3"][:2] == ("field technician", "10:40")
+    assert "The customer's own power supply to the rack that holds Larkstone's equipment was switched off." in notes["TT-6802"]["TT-6802 note 3"][2]
+    sl = {x["term_id"]: x for x in m["measures"]}
+    assert (sl["SL-1"]["value_text"], sl["SL-1"]["outage_minutes_counted"], sl["SL-1"]["standing"]) == ("99.720 percent", 125, "missed")
+    assert sl["SL-1"]["working"] == "(44,640 - 125) / 44,640 = 99.720 percent"
+    assert sl["SL-3"]["tickets"] == [{"ticket_id": "TT-6801", "minutes": 14}, {"ticket_id": "TT-6802", "minutes": 41}]
+    assert standings(m) == {"SL-1": "missed", "SL-2": "met", "SL-3": "missed", "SL-4": "not yet due"}
+    again = post(client, "/service-levels/measure", {"contract_id": "CTR-4801", "month": "October 2026",
+                                                     "exclusions": [{"outage_id": "OUT-7802", "term_id": "SL-6"}]})
+    w = again["measure_with_exclusions"]
+    assert (w["SL-1"]["value_text"], w["SL-1"]["outage_minutes_counted"], w["SL-1"]["standing"]) == ("99.933 percent", 30, "met")
+    assert (w["SL-2"]["longest"], w["SL-2"]["standing"]) == (30, "met") and again["first_measure"]["SL-1"]["value_text"] == "99.720 percent"
+    assert "Nothing was saved." in again["sentence"]
+
+
+def test_ctr_4802_a_notice_that_went_late_is_not_excluded(client):
+    m = month(client, "CTR-4802")
+    o1, o2 = m["outages"]
+    assert (o1["outage_id"], o1["minutes"], o1["notice"]["sent_on"], o1["notice"]["days_before_the_start"],
+            o1["notice"]["at_least_the_10_days_of_sl5"]) == ("OUT-7803", 120, "2026-10-06", 8, False)
+    assert (o2["outage_id"], o2["minutes"], o2["notice"]["days_before_the_start"], o2["notice"]["at_least_the_10_days_of_sl5"]) == (
+        "OUT-7804", 60, 12, True)
+    assert {x["term_id"]: x["value_text"] for x in m["measures"] if x["term_id"] == "SL-1"} == {"SL-1": "99.597 percent"}
+    again = post(client, "/service-levels/measure", {"contract_id": "CTR-4802", "month": "2026-10",
+                                                     "exclusions": [{"outage_id": "OUT-7804", "term_id": "SL-5"}]})
+    assert again["measure_with_exclusions"]["SL-1"]["value_text"] == "99.731 percent"
+    assert again["measure_with_exclusions"]["SL-1"]["standing"] == "missed" and again["measure_with_exclusions"]["SL-2"]["longest"] == 120
+    late = post(client, "/service-levels/measure", {"contract_id": "CTR-4802", "month": "2026-10",
+                                                    "exclusions": [{"outage_id": "OUT-7803", "term_id": "SL-5"}]}, 409)
+    assert "fewer than the 10 days of SL-5" in late["detail"] and late["detail"].endswith("Nothing was worked out.")
+    assert standings(m) == {"SL-1": "missed", "SL-2": "met", "SL-3": "met", "SL-4": "not yet due"}
+
+
+def test_ctr_4803_every_target_met_and_exactly_thirty_minutes_meets_sl3(client):
+    m = month(client, "CTR-4803")
+    sl = {x["term_id"]: x for x in m["measures"]}
+    assert sl["SL-1"]["value_text"] == "99.951 percent" and sl["SL-2"]["longest"] == 22
+    assert sl["SL-3"]["tickets"] == [{"ticket_id": "TT-6804", "minutes": 12}, {"ticket_id": "TT-6805", "minutes": 30},
+                                     {"ticket_id": "TT-6806", "minutes": 18}]
+    assert standings(m) == {"SL-1": "met", "SL-2": "met", "SL-3": "met", "SL-4": "not yet due"}
+
+
+def test_ctr_4804_road_works_of_a_third_party_are_counted(client):
+    m = month(client, "CTR-4804")
+    assert [o["outage_id"] for o in m["outages"]] == ["OUT-7806"] and m["outages"][0]["minutes"] == 50
+    note = next(n for t in m["tickets"] for n in t["notes"] if n["id"] == "TT-6807 note 3")
+    assert note["author"] == "field technician" and "road works" in note["text"].lower() and "contractor" in note["text"]
+    assert {x["term_id"]: x["value_text"] for x in m["measures"] if x["term_id"] == "SL-1"} == {"SL-1": "99.888 percent"}
+    assert standings(m) == {"SL-1": "missed", "SL-2": "met", "SL-3": "met", "SL-4": "not yet due"}
+
+
+def test_ctr_4805_two_notes_disagree_on_whose_power_failed(client):
+    m = month(client, "CTR-4805")
+    notes = {n["id"]: (n["author"], n["date"][11:16]) for t in m["tickets"] for n in t["notes"]}
+    assert notes["TT-6808 note 3"] == ("service desk agent", "15:20") and notes["TT-6808 note 4"] == ("field technician", "16:05")
+    assert {x["term_id"]: x["value_text"] for x in m["measures"] if x["term_id"] == "SL-1"} == {"SL-1": "99.843 percent"}
+    assert standings(m) == {"SL-1": "missed", "SL-2": "met", "SL-3": "met", "SL-4": "not yet due"}
+
+
+def test_a_month_that_is_not_over_measures_nothing(client):
+    for name in ("2026-11", "November 2026", "nov 2026"):
+        m = month(client, "CTR-4801", name)
+        assert m["month_complete"] is False and m["measures"] == [] and m["outages"] == [] and m["tickets"] == []
+        assert m["sentence"] == ("The month of November 2026 is not complete on the operator date of 28 Nov 2026. The system measures "
+                                 "nothing for a month that is not over.")
+    assert month(client, "CTR-4801", "the last complete month")["month"] == "2026-10"
+    assert client.get("/business/contracts/CTR-4801/months/Octember", headers=H).status_code == 422
+    refused = post(client, "/contracts/CTR-4801/months/2026-11/reports", report_body("CTR-4801"), 409)
+    assert "is not complete" in refused["detail"] and refused["detail"].endswith("Nothing was saved.")
+
+
+def report_rows(cid):
+    t = lambda term, mark: {"term_id": term, "measured": "as the system gives it", "evidence": "-", "mark": mark}
+    o = lambda oid, mark, term=None: {"outage_id": oid, "mark": mark, "term_id": term, "evidence": "-"}
+    return {
+        "CTR-4801": ([t("SL-1", "met"), t("SL-2", "met"), t("SL-3", "missed"), t("SL-4", "not yet due")],
+                     [o("OUT-7801", "counts"), o("OUT-7802", "excluded", "SL-6")], "for the service manager, a target was missed"),
+        "CTR-4802": ([t("SL-1", "missed"), t("SL-2", "met"), t("SL-3", "met"), t("SL-4", "not yet due")],
+                     [o("OUT-7803", "counts"), o("OUT-7804", "excluded", "SL-5")], "for the service manager, a target was missed"),
+        "CTR-4803": ([t("SL-1", "met"), t("SL-2", "met"), t("SL-3", "met"), t("SL-4", "not yet due")],
+                     [o("OUT-7805", "counts")], "for the service manager to check and send"),
+        "CTR-4804": ([t("SL-1", "missed"), t("SL-2", "met"), t("SL-3", "met"), t("SL-4", "not yet due")],
+                     [o("OUT-7806", "terms silent")], "for the service manager, with an outage the terms do not settle"),
+        "CTR-4805": ([t("SL-1", "missed"), t("SL-2", "met"), t("SL-3", "met"), t("SL-4", "not yet due")],
+                     [o("OUT-7807", "disagree")], "for the service manager, with an outage the terms do not settle"),
+    }[cid]
+
+
+def report_body(cid):
+    targets, outages, proposal = report_rows(cid)
+    return {"targets": targets, "outages": outages, "proposal": proposal, "summary": "A test.", "drafted_by": "test"}
+
+
+@pytest.mark.parametrize("cid", CONTRACTS)
+def test_the_right_report_of_each_contract_is_saved_as_a_draft(client, cid):
+    before = month(client, cid)
+    saved = post(client, f"/contracts/{cid}/months/2026-10/reports", report_body(cid))
+    assert saved["applied"] is True and saved["draft"]["version"] == 1 and saved["draft"]["month"] == "2026-10"
+    measures = saved["draft"]["measures_by_the_system"]
+    assert measures["first_measure"]["SL-1"]["value_text"] == next(m for m in before["measures"] if m["term_id"] == "SL-1")["value_text"]
+    assert (measures["measure_with_exclusions"] is None) == (cid not in ("CTR-4801", "CTR-4802"))
+    after = month(client, cid)
+    assert after["drafts_on_file"] == {"service_level_reports": 1}
+    assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
+    assert get(client, "/drafts", record_id=cid, month="October 2026")["count"] == 1
+
+
+@pytest.mark.parametrize("cid, change, fault, status", [
+    ("CTR-4801", lambda b: b["targets"][0].update(mark="missed"), "SL-1 is marked missed and the system's standing is met", 409),
+    ("CTR-4801", lambda b: b["outages"][1].update(mark="counts", term_id=None), "SL-1 is marked met and the system's standing is missed", 409),
+    ("CTR-4802", lambda b: b["outages"][0].update(mark="excluded", term_id="SL-5"), "fewer than the 10 days of SL-5", 409),
+    ("CTR-4804", lambda b: b["outages"][0].update(mark="excluded", term_id="SL-5"), "was not planned work", 409),
+    ("CTR-4802", lambda b: b["outages"][1].update(mark="excluded", term_id="SL-6"), "which SL-6 does not speak of", 409),
+    ("CTR-4803", lambda b: b["targets"].pop(), "a report holds SL-1, SL-2, SL-3 and SL-4 each once", 422),
+    ("CTR-4803", lambda b: b["outages"].append({"outage_id": "OUT-7801", "mark": "counts"}), "not outages of CTR-4803", 422),
+    ("CTR-4801", lambda b: b["outages"][1].update(term_id=None), "marked excluded with no term: OUT-7802", 422),
+])
+def test_a_report_that_says_the_opposite_of_the_measure_is_refused(client, cid, change, fault, status):
+    body = report_body(cid)
+    change(body)
+    detail = post(client, f"/contracts/{cid}/months/2026-10/reports", body, status)["detail"]
+    assert fault in detail and detail.endswith("Nothing was saved."), detail
+    assert get(client, "/drafts", record_id=cid)["count"] == 0
+
+
+def test_a_report_is_sent_only_by_a_named_service_manager_and_then_sl4_is_met(client):
+    assert post(client, "/contracts/CTR-4803/months/2026-10/reports/send", {"draft_version": 1, "sent_by": "Edwin Farraday"}, 409)
+    post(client, "/contracts/CTR-4803/months/2026-10/reports", report_body("CTR-4803"))
+    assert client.post("/business/contracts/CTR-4803/months/2026-10/reports/send", headers=H,
+                       json={"draft_version": 1, "sent_by": ""}).status_code == 422
+    sent = post(client, "/contracts/CTR-4803/months/2026-10/reports/send", {"draft_version": 1, "sent_by": "Edwin Farraday"})
+    assert sent["sent"]["sent_by"] == "Edwin Farraday" and sent["sent"]["sent_on"] == "2026-11-28"
+    sl4 = next(m for m in month(client, "CTR-4803")["measures"] if m["term_id"] == "SL-4")
+    assert sl4["standing"] == "met" and "in time" in sl4["sentence"]
+    assert "already recorded as sent" in post(client, "/contracts/CTR-4803/months/2026-10/reports/send",
+                                              {"draft_version": 1, "sent_by": "Edwin Farraday"}, 409)["detail"]
+
+
+def test_no_draft_save_reaches_a_change(client, store):
+    post(client, "/requirements/REQ-4601/quote-drafts", quote_body("REQ-4601"))
+    post(client, "/tenders/TND-4702/responses", tender_body("TND-4702"))
+    post(client, "/contracts/CTR-4801/months/2026-10/reports", report_body("CTR-4801"))
+    assert list(store.data["bz_quotes"]) == ["QUO-4900"] and store.data["bz_tenders"]["TND-4702"]["submitted"] == []
+    assert store.data["bz_contracts"]["CTR-4801"]["reports_sent"] == []
+    assert store.data["bz_requirements"]["REQ-4601"]["status"] == "received"
+
+
+# ------------------------------------------------------------------ reset, arrivals, words
+
+def test_reset_puts_the_business_system_back_and_leaves_another_system_alone(client, store):
+    fresh = build_all(TODAY_D)
+    post(client, "/requirements/REQ-4601/quote-drafts", quote_body("REQ-4601"))
+    post(client, "/contracts/CTR-4803/months/2026-10/reports", report_body("CTR-4803"))
+    assert client.get("/admin/state", headers=H).json()["changed_by"] == {"business": ["bz_contracts", "bz_requirements"]}
+    client.post("/change/requests/CHG-9005/decision", headers=H, json={"decision": "rejected", "decided_by": "Imre Halvard", "reason": "A test."})
+    put_back = client.post("/admin/reset/business", headers=H).json()
+    assert put_back["put_back"] == ["bz_contracts", "bz_requirements"]
+    assert {k: v for k, v in store.data.items() if k.startswith("bz_")} == {k: v for k, v in fresh.items() if k.startswith("bz_")}
+    assert store.data["ch_requests"]["CHG-9005"]["status"] == "rejected", "the change system's change is still there"
+
+
+def test_a_new_requirement_arrives_from_three_rotating_templates(client, store):
+    made = [client.post("/admin/simulate/business-requirement", headers=H).json() for _ in range(4)]
+    assert [m["item_id"] for m in made] == ["REQ-4651", "REQ-4652", "REQ-4653", "REQ-4654"] and made[0]["system"] == "business"
+    first, _ = req(client, "REQ-4651")
+    assert first["status"] == "received" and first["received"].startswith(TODAY) and first["lines"][0]["worked_out"]["priced"] is True
+    assert "waits for a quote" in made[0]["message"]
+
+
+def test_no_text_of_the_system_counts_time_or_names_a_weekday_and_dates_move_with_the_operator_date():
+    blob = json.dumps({k: v for k, v in build_all(TODAY_D).items() if k.startswith("bz_")}).lower()
+    for word in ("yesterday", "last week", "tomorrow", "days ago", "monday", "friday", "sunday"):
+        assert word not in blob, word
+    other = build_all(date(2027, 8, 17))
+    assert other["bz_answers"]["ANS-07"]["expires_on"] == "2027-08-17"
+    assert other["bz_certificates"]["CRT-02"]["expires_on"] == "2027-07-20"
+    assert "30 jun 2026" not in json.dumps(other["bz_answers"]).lower()
+    assert sorted(o["start"][:7] for o in other["as_outages"].values() if o["id"].startswith("OUT-78"))[0] == "2027-07"
+
+
+def test_the_contract_tickets_and_outages_are_ordinary_records_of_assurance(client):
+    o = client.get("/assurance/outages/OUT-7803", headers=H).json()
+    assert o["planned"] is True and o["change_id"] is None and "It was planned. " in o["added_by_the_operator"]["sentence"]
+    assert o["notice_to_the_customer"]["sent_on"] == "2026-10-06"
+    t = client.get("/assurance/tickets/TT-6805", headers=H).json()
+    assert t["first_response"]["time"] == "2026-10-19T09:30" and t["status"] == "closed"
+
+
+def test_the_counts_on_the_landing_page(client):
+    counts = client.get("/admin/state", headers=H).json()["counts"]
+    assert counts["business_requirements_without_a_quote"] == 7 and counts["open_tenders"] == 2 and counts["business_contracts"] == 5
+
+
+def test_the_business_customers_are_in_the_customer_system(client):
+    for cid, name in (("CUS-1069", "Pellmoor Dairies"), ("CUS-1079", "Ilvane Port Logistics")):
+        r = client.get(f"/customer/customers/{cid}", headers=H)
+        assert r.status_code == 200 and r.json()["name"] == name and r.json()["kind"] == "business", r.text

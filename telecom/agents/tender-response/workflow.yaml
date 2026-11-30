@@ -1,0 +1,30 @@
+# The workflow of this agent, so that a call that registers a tender can start it and the bid manager can start it from
+# Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
+# tender and search the approved answers once for every question, one model step says of each question whether a source
+# the search gave answers it, is only close, or is at odds with another, Code steps check that answer, decide by the
+# system's dates which sources may be used, write every row and every answer from the sources' own words, and save the
+# draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Tender Response
+agent: tender-response
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run drafts the response to one tender from the approved answers and certificates, saves it as a draft and returns it for the bid manager at the business desk.
+trigger:
+  kind: call
+  also_by_hand: true         # the bid manager starts it from Work Room, Automations with the form
+  called_by: The system that registers a tender, with the tender's id. No such system is part of the invented operator, so on a cluster the call is made by hand against the workflow's API address
+  event: null
+  schedule: null
+form:
+  - {id: tender_id, label: Tender, kind: text, required: true, example: TND-0000}
+message: "Prepare the response to tender {{tender_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person in this workflow: the only save is a draft. Submitting is a change for the bid manager, outside it
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TND-4701, TND-4702). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts on a record, with one row for each question, and the tender is still open.
+  - Started once with TND-4799. The run ends at the step that reads the tender, with the system's own words, and nothing is saved.
+  - The search is called once per run, with the tender's id, and not once per question.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by a call. Call the published workflow's API address with the form's field filled, as a registering system would, and record what started, when, and the run it made.

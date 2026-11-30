@@ -1,0 +1,82 @@
+# Service Level Report, Code step 3: check the contract and the month that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import datetime
+
+TARGETS = ("SL-1", "SL-2", "SL-3", "SL-4")
+NOTHING = "Nothing was saved or sent."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTH_KEYS = ("contract_id", "month", "month_written_out", "month_complete", "tickets", "outages", "measures", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def when(iso):
+    """2026-10-07T09:10 as 7 Oct 2026 at 09:10."""
+    moment = datetime.fromisoformat(str(iso)[:16])
+    return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
+
+
+def checked_reads(contract, month, asked_for=""):
+    """The two reads as Python values, or a stop: the contract must be the one asked for, the month must be of that
+    contract and complete, and every part the report is written from must be there."""
+    contract, month = _loaded(contract), _loaded(month)
+    if not isinstance(contract, dict) or not contract.get("id"):
+        raise SystemExit("The contract was not read. %s" % NOTHING)
+    if asked_for and contract["id"] != asked_for:
+        raise SystemExit("The message names %s and the contract that was read is %s. %s" % (asked_for, contract["id"], NOTHING))
+    if not isinstance(month, dict) or month.get("contract_id") != contract["id"]:
+        raise SystemExit("The month that was read is not of %s. %s" % (contract["id"], NOTHING))
+    if month.get("month_complete") is False:
+        raise SystemExit("%s %s" % (_plain(month.get("sentence")), NOTHING))
+    missing = [k for k in MONTH_KEYS if k not in month]
+    if missing:
+        raise SystemExit("The read of %s for %s lacks what the report is written from: %s. %s" % (
+            contract["id"], month.get("month"), ", ".join(missing), NOTHING))
+    terms = {t.get("id") for t in contract.get("service_levels") or []}
+    measured = [m.get("term_id") for m in month["measures"]]
+    if not set(TARGETS + ("SL-5", "SL-6")) <= terms or measured != list(TARGETS):
+        raise SystemExit("The read of %s does not give the terms SL-1 to SL-6 and the measure of SL-1 to SL-4 in order. %s"
+                         % (contract["id"], NOTHING))
+    return contract, month
+
+
+def _notes_of(month, outage):
+    tickets = {t["id"]: t for t in month["tickets"]}
+    out = []
+    for tid in outage.get("ticket_ids") or []:
+        for n in tickets.get(tid, {}).get("notes") or []:
+            out.append({"note_id": n["id"], "ticket_id": tid, "author": n["author"], "time": str(n["date"])[11:16],
+                        "date": n["date"], "text": n["text"]})
+    return out
+
+
+def unplanned(month):
+    return [o for o in month["outages"] if not o["planned"]]
+
+
+def prepare(contract, month, asked_for=""):
+    """The question for the model: each unplanned outage with the notes of its tickets, and the two exclusions. Planned
+    outages are not put to the model: the system's count of the notice's days settles them."""
+    contract, month = checked_reads(contract, month, asked_for)
+    terms = {t["id"]: t["text"] for t in contract["service_levels"]}
+    return {"contract_id": contract["id"], "month": month["month_written_out"],
+            "exclusions": {"SL-5": terms["SL-5"], "SL-6": terms["SL-6"]},
+            "outages": [{"outage_id": o["outage_id"], "number_in_the_month": o["number_in_the_month"], "start": when(o["start"]),
+                         "minutes": o["minutes_in_the_month"], "description": o["description"],
+                         "notes": [{k: n[k] for k in ("note_id", "author", "time", "text")} for n in _notes_of(month, o)]}
+                        for o in unplanned(month)]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+contract = {{n_get_contract_service_levels}}
+month = {{n_get_service_level_month}}
+print(json.dumps(prepare(contract, month, "$n_find_the_contract.result")), end="")
