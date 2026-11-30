@@ -14,6 +14,9 @@ P = "/performance"
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "performance.md"
 OPERATIONS = {"search_runbooks", "get_runbook", "get_manual_section", "get_link_utilisation", "get_capacity_record",
               "list_links_by_headroom", "list_capacity_recommendations", "save_capacity_recommendation"}
+# The equipment readings part, which the service assurance and field area adds, is held by test_performance_equipment.py.
+EQUIPMENT_OPERATIONS = {"list_equipment_with_fault_signs", "get_equipment_readings", "list_past_faults",
+                        "list_maintenance_proposals", "save_maintenance_proposal", "raise_work_order"}
 
 
 def get(client, path, status=200):
@@ -47,7 +50,8 @@ def save(client, **body):
 # ---------------------------------------------------------------- the system as a whole
 def test_the_system_has_these_operations_and_none_that_changes_anything(client):
     doc = client.get(f"{P}/openapi.json").json()
-    ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
+    ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()
+           if op["operationId"] not in EQUIPMENT_OPERATIONS}
     assert set(ops) == OPERATIONS
     posts = {name: summary for name, (method, summary) in ops.items() if method == "post"}
     assert list(posts) == ["save_capacity_recommendation"] and posts["save_capacity_recommendation"].endswith("(draft)")

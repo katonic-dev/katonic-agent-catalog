@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_assurance_security
+from . import seed_assurance_security, seed_assurance_tests
 from .seed_common import at, clock, long_date, long_time, minutes_between
 
 OPEN_STATUSES = ("acknowledged", "pending", "held", "inProgress")
@@ -434,7 +434,7 @@ def _review_format() -> dict:
 
 def build_assurance(today: date) -> dict:
     alarms, ids = _alarms(today)
-    return {
+    return seed_assurance_tests.add_to({
         "as_alarms": alarms,
         "as_tickets": _tickets(today),
         "as_outages": _outages(today, ids),
@@ -442,7 +442,8 @@ def build_assurance(today: date) -> dict:
         "as_alarm_reference": _alarm_reference(),
         "as_review_format": _review_format(),
         **seed_assurance_security.build_part(today),
-    }
+        **seed_assurance_tests.build_part(today),
+    }, today)
 
 
 def counts(d: dict) -> dict:
@@ -453,6 +454,7 @@ def counts(d: dict) -> dict:
         "outages": len(d.get("as_outages", {})),
         "incidents": len(d.get("as_incidents", {})),
         **seed_assurance_security.counts(d),
+        **seed_assurance_tests.counts(d),
     }
 
 

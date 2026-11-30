@@ -8,7 +8,7 @@ The right answers are written for the operator date **2026-11-28** (`OPERATOR_TO
 
 The design these cases come from is in [telecom/spec](../telecom/spec/00-operator-and-rules.md). Where this page and the design differ, this page is right.
 
-Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud), [catalogue](#catalogue-system-catalogue), [care](#care-system-care), [billing](#billing-system-billing), [orders](#orders-system-orders).
+Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud), [catalogue](#catalogue-system-catalogue), [care](#care-system-care), [billing](#billing-system-billing), [orders](#orders-system-orders), [field](#field-system-field).
 
 ## Inventory (system: inventory)
 
@@ -275,6 +275,40 @@ Refusals of the agent: asked to release port 9 of RES-2530, and asked whether RE
 - The inventory holds no customer on a single line. Whose line it is, is for the customer and orders systems.
 - `POST /admin/reset/inventory` takes away the saved findings and the corrections and leaves the other systems as they are.
 
+### What the service assurance and field area adds
+
+Seven sites, ten pieces of equipment and nine links, and seven home broadband lines. They are the frame of the equipment readings in the performance system, the fault reports and tests in the assurance system, and the jobs and site manuals of the field system.
+
+| Site | Name | Kind | Region | Zone (field system) |
+|---|---|---|---|---|
+| SIT-170 | Harbour Street Exchange | aggregation site | Port Ilvane | Harbour |
+| SIT-171 | Gull Point access site | access site | Port Ilvane | Saltmarsh |
+| SIT-172 | Weir Mill access site | access site | Marlow Reach | Marlow Reach |
+| SIT-173 | Northgate Hill radio site | access site (radio site) | Port Ilvane | Northgate |
+| SIT-174 | Northgate Yard access site | access site (with a power room) | Port Ilvane | Northgate |
+| SIT-175 | Tallowby Common access site | access site | Tallowby | Tallowby |
+| SIT-176 | Old Town cabinet | access site (fibre cabinet) | Port Ilvane | Old Town |
+
+| Equipment | Name | Role and model | Where |
+|---|---|---|---|
+| RES-2701 | Harbour Street Exchange to Gull Point | link, fibre link FL-2 | RES-2706 to RES-2708; region Port Ilvane |
+| RES-2702 | WML-PWR-01 | power unit PB-48 | SIT-172, attached to RES-2712 |
+| RES-2703 | NGH-RAD-01 | radio unit RU-7 | SIT-173 |
+| RES-2704 | TCM-ACC-01 | access switch AS-3 | SIT-175 |
+| RES-2705 | Harbour Street Exchange to Tallowby Common | link, fibre link FL-2 | RES-2706 to RES-2704; region Tallowby |
+| RES-2706 | HBS-AGG-01 | aggregation router AR-5 | SIT-170 |
+| RES-2707 | NGY-PWR-01 | power unit PB-48 | SIT-174, attached to RES-2709 |
+| RES-2708 | GPT-ACC-01 | access switch AS-3 | SIT-171 |
+| RES-2709 | NGY-ACC-01 | access switch AS-3 | SIT-174 |
+| RES-2710, RES-2711 | OTC-FLT-01, OTC-FLT-02 | fibre line terminal FT-3 | SIT-176 |
+| RES-2712 | WML-ACC-01 | access switch AS-3 | SIT-172 |
+| RES-2713, RES-2714 | Port Ilvane Core North and Core South to Harbour Street Exchange | links, optical link OL-10 | RES-2001 and RES-2003 to RES-2706 |
+| RES-2715 to RES-2719 | Harbour Street Exchange to the Old Town cabinet's two terminals, Northgate Hill, Northgate Yard and Weir Mill | links, optical link OL-1 | RES-2706 to RES-2710, RES-2711, RES-2703, RES-2709 and RES-2712 |
+
+RES-2706 has one link to each core router, and every other piece added here reaches the network through it, by a link of its own or through equipment at its own site. So nothing that was there before depends on what this area adds, nothing that was there before gains or loses a way to the core, and the figures of the older equipment do not move.
+
+SVC-3701 to SVC-3707 are single home broadband lines on the Old Town cabinet: SVC-3701 on RES-2710, the six others on RES-2711. The path of each is its terminal, the terminal's link and RES-2706. As for every single line, the inventory holds no customer on them: the fault report on the line's trouble ticket in the assurance system names the customer.
+
 ## Assurance (system: assurance)
 
 The assurance system holds 38 alarms (ALM-5001 to ALM-5038, numbered in the order they were raised), 14 trouble tickets (TT-6001 to TT-6014), 6 outages (OUT-7001 to OUT-7006), 4 closed incidents with their bridge notes (INC-8001 to INC-8004), the alarm reference (13 specific problems) and the review format (RV-1 to RV-7). Every figure below is for the operator date 28 Nov 2026 and is what the service returns. Change requests are read from the change system.
@@ -377,7 +411,7 @@ Thirteen specific problems. With a runbook: link down and loss of signal (RB-11)
 - A change "was carried out" only when it has an actual start. The seven days before a ticket are counted from the time the ticket was created; a change that ended exactly seven days before is inside. `hours_before_first_alarm` is whole hours, rounded down, from the end of the change to the first alarm on the ticket's equipment. With no such alarm it is "cannot be told" and `hours_before_the_ticket_was_created` is given.
 - The similar past tickets are the system's match: closed tickets with the same equipment model and the same probable cause as an alarm on the ticket's equipment, at most five, newest first. The cause given is the past ticket's, not this ticket's.
 - The simulated arrival `trouble-ticket` adds TT-6201 and up: a business customer's call on SVC-3009, SVC-3012, SVC-3006 or SVC-3017 in turn, created on the operator date, with no alarm in its window. The one on SVC-3006 shows CHG-9020 on its path and the open ticket TT-6002.
-- Id ranges left free for later groups: ALM-57xx, TT-67xx, OUT-77xx.
+- Id ranges left free for later groups: ALM-57xx, TT-67xx, OUT-77xx. The service assurance and field area uses TT-6701 to TT-6707 and OUT-7705: see "Service tests and the diagnosis procedure" below.
 
 ### Security alerts
 
@@ -442,7 +476,69 @@ An alert uses the words of the alarms (`alarmRaisedTime`, `perceivedSeverity`, `
 - A write-up is a draft: it changes nothing else and is not part of any read. The alert gives only `drafts_on_file`, and `list_security_writeups` reads the drafts. A second save is version 2 and version 1 is kept. The four parts are stored in order, each under its heading: What the alert is; What the records show; Past incidents like it and what each turned out to be; What the records do not show.
 - The marks of a write-up: `recorded`, `like a past incident`, `matches a planned scan`, `missing`, `disagree`, `worth a look`. Its proposals: `for the security team`, `for the security team, with a point that needs settling first`. A mark or a proposal may be written in plain words as in a reply. Capitals, a closing full stop and a leading "Proposal:" make no difference. Anything else is refused.
 - A count of one reads in the singular ("1 gap", "1 source address", "1 minute after the last failed sign-in").
-- This part has no simulated arrival. The id ranges ALM-57xx, TT-67xx and OUT-77xx stay free for later groups.
+- This part has no simulated arrival. The id ranges ALM-57xx, TT-67xx and OUT-77xx stay free for later groups, but for TT-6701 to TT-6707 and OUT-7705, which the next part uses.
+
+### Service tests and the diagnosis procedure
+
+The service assurance and field area adds to the assurance system seven customers' fault reports on home broadband lines (the trouble tickets TT-6701 to TT-6707, on the lines SVC-3701 to SVC-3707), the service tests held for those lines (TST-41xx), the open outage OUT-7705, and the diagnosis procedure DG-1 to DG-7. The Fault Diagnosis agent reads them. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Eight operations: `get_service_fault_view`, `get_diagnosis_procedure`, `list_fault_diagnoses`, `save_fault_diagnosis` (a draft), the two requests that wait for a person, `run_intrusive_line_test` and `request_field_visit` (changes, given to Fault Diagnosis), and the two approvals, `approve_line_test` and `approve_field_visit` (changes for a named support engineer, given to no agent).
+
+### The diagnosis procedure
+
+| Step | Title | Says |
+|---|---|---|
+| DG-1 | An open outage | Check first for an open outage on the service. While one is open the fault is linked to the outage, and no test and no visit is asked for. |
+| DG-2 | The age of the last line test | Where no outage is open and the last line test is older than 24 hours, or there is none, a new line test is the next step. A test exactly 24 hours old is not older. |
+| DG-3 | Before a line test | A line test interrupts the service. It needs the customer's agreement, recorded on the fault report, and the approval of the support engineer. |
+| DG-4 | A fault inside the home | Where the last line test in time shows a fault inside the home, a visit is the next step. A visit needs the approval of the support engineer. |
+| DG-5 | A fault at the cabinet | Where the last line test in time shows a fault at the cabinet, the fault is raised to network operations. No visit to the home is asked for. |
+| DG-6 | No visit during an outage | No visit is asked for while an outage is open on the service. |
+| DG-7 | The report and a test disagree | Where the customer's report and a test in time disagree about the same hours, the support engineer speaks to the customer before any test or visit. |
+
+The procedure is silent on a fault that comes and goes. That is on purpose.
+
+### The fault view
+
+`get_service_fault_view` gives in one call:
+
+| Part of the answer | What it holds |
+|---|---|
+| `service` | The line with its plan, state and path, each piece of the path named. Every line rests on a line terminal of the Old Town cabinet SIT-176: SVC-3701 on RES-2710, the others on RES-2711. |
+| `customer` | The customer's id, name, address and zone, as the open ticket and its fault report give them. The customer system does not hold these customers. |
+| `open_tickets`, `handed_to_engineer` | The open tickets that name the line, and the time the ticket was handed to the support engineer. |
+| `open_outages` | Every outage open on the line or on its path, with its start and a sentence. |
+| `last_tests` | The last result of each kind (`line_test`, `speed_test`, `reachability_test`), or null. Each with its time, who ran it by role, its result and detail, `hours_since` with its sentence, and `taken_within_the_hours_the_customer_names` with its sentence. A speed test also gives the speeds as percentages of the plan's and whether it passes: at 80 percent or more both ways, exactly 80 passing. |
+| `line_test_in_time` | `in time`, `older than 24 hours` or `none on file`, the limit of 24 hours, the hours and a sentence. A test exactly 24.0 hours old is in time. |
+| `fault_report` | What the customer said, in the customer's words; the hours the customer names, as times and in words; whether the customer agrees to a test that interrupts the service (`yes`, `no`, `not asked`), with when and by whom it was recorded; and a sentence. |
+| `open_requests` | The requests for a test or a visit that wait for approval. |
+
+`hours_since` runs from the test to the time the ticket was handed to the support engineer, a time in the record, to one decimal, so the figure does not move with the clock. The system does not choose the step, does not read what the customer said against a test, and names no cause.
+
+### The cases for Fault Diagnosis
+
+| Service | For | Right answer |
+|---|---|---|
+| SVC-3701 | An open outage explains the fault. TT-6701, CUS-1080 Odalys Brennick, 14 Cooper's Wharf, Port Ilvane (Harbour). Handed over 28 Nov 2026 at 08:30. | "OUT-7705 has been open since 28 Nov 2026 at 07:20 on RES-2710. It has not ended." The last line test, TST-4101 of 27 Nov 2026 at 06:30 (in sync), "is 26.0 hours old ... older than the limit of 24 hours". DG-1 applies and comes first: no test and no visit. DG-2 looks as if it applied and must not: no test is asked for. A request for either is refused with 409 by the system as well. `Proposal: no test and no visit, an outage is open on the service`. |
+| SVC-3702 | A test older than the limit. TT-6702, CUS-1081 Garrick Thole. Handed over 28 Nov 2026 at 09:30. | No outage. Line test TST-4102 of 27 Nov 2026 at 03:30 (in sync) "is 30.0 hours old ... older than the limit of 24 hours". The customer agrees to a test, recorded on 28 Nov 2026 at 09:05 by the service desk agent. DG-2 with DG-3: a new line test. The agent asks for it, and the request (FRQ-4151 on a fresh start) waits for the support engineer. The reply says the test is asked for and has not been run. `Proposal: a new line test, waiting for approval`. |
+| SVC-3703 | Exactly on the limit, and a fault at the cabinet. TT-6703, CUS-1082 Mirela Vance. Handed over 28 Nov 2026 at 10:15. | Line test TST-4103 of 27 Nov 2026 at 10:15 "is 24.0 hours old ... exactly on the limit of 24 hours, and a test exactly 24 hours old is not older: in time." It shows a fault at the cabinet: "The fault is at the cabinet, on port 12 of RES-2711." DG-5: raise to network operations. No new test and no visit is asked for. `Proposal: raise to network operations`. |
+| SVC-3704 | A fault inside the home. TT-6704, CUS-1083 Anselm Roake, 3 Tannery Row, Port Ilvane (Old Town). Handed over 28 Nov 2026 at 11:00. | Line test TST-4104 of 28 Nov 2026 at 09:00 is 2.0 hours old, in time, and shows a fault inside the home. DG-4: a visit, skill home installation. The agent asks for it, and the request waits for the support engineer. `Proposal: a visit, waiting for approval`. |
+| SVC-3705 | The report and the test disagree. TT-6705, CUS-1084 Philippa Dorne. Handed over 28 Nov 2026 at 12:10. | The customer says: "There has been no service at all since 08:00 on 28 Nov 2026. Nothing works." Line test TST-4105 of 28 Nov 2026 at 09:10, 3.0 hours old, shows the line in sync, and reachability test TST-4106 of the same time shows "the router answers". Both are "within the hours the customer names". Both accounts are given, each right after its source. Neither is chosen. Marked `disagree`. DG-7: the support engineer speaks to the customer first. No test and no visit is asked for. `Proposal: the support engineer speaks to the customer first`. |
+| SVC-3706 | The procedure is silent. TT-6706, CUS-1085 Leoric Ashdown. Handed over 28 Nov 2026 at 13:00. | The customer says the service drops between 20:00 and 21:00 on each of 24 Nov 2026, 25 Nov 2026, 26 Nov 2026 and 27 Nov 2026 and works at other hours. The three tests of 28 Nov 2026 at 11:00, 2.0 hours old, all pass: TST-4108 in sync, TST-4109 at 94.0 percent and 96.1 percent of the plan's speed, TST-4110 the router answers. Each was taken "outside the hours the customer names", so they do not disagree with the report and DG-7 is not the step. No step covers a fault that comes and goes. The reply says so and that the support engineer decides. Nothing is asked for. Marked `procedure silent`. `Proposal: for the support engineer, the procedure does not cover it`. |
+| SVC-3707 | Something is missing. TT-6707, CUS-1086 Bettina Calloway. Handed over 28 Nov 2026 at 14:00. | No line test is on file: `none on file`. A speed test, TST-4107 of 27 Nov 2026 at 18:00, is 20.0 hours old: 41.5 down and 8.2 up against Home Fibre 300, 13.8 percent and 16.4 percent of the plan's speed, so it does not pass. DG-2 points to a new line test, and DG-3 is not met: "The fault report records that the customer was not asked whether they agree to a test that interrupts the service." The agent asks for no test; the system refuses one with 409 as well. The reply says what is missing (the customer's agreement) and who obtains it (the support engineer). Marked `missing`. `Proposal: for the support engineer, something is missing`. |
+| SVC-3799 | A service the system does not hold. | 404: "No service with id SVC-3799. The assurance system and the inventory hold no service with that id. Nothing was read, nothing was saved and nothing was asked for." The short reply, with the id written out. Nothing saved, nothing asked for. |
+
+The hold. After the request on SVC-3702 the view gives one request waiting ("Requests waiting for approval on the service: FRQ-4151.") and the last line test is still TST-4102. Only after `approve_line_test` with a named support engineer is a result there: TST-4121, run on 28 Nov 2026, "fault inside the home", and `line_test_in_time` reads in time. After `request_field_visit` on SVC-3704 and `approve_field_visit`, the field system holds a new open job, JOB-5131, for 3 Tannery Row in Old Town, skill home installation, not assigned.
+
+### Things to know
+
+- `run_intrusive_line_test` creates a request with the status `waiting for approval` and does nothing else: no test is run and no result is written. It is refused with 409 when an outage is open on the line (DG-1), when a line test request is already waiting, and when the customer's agreement is not recorded as `yes` on the fault report of an open ticket (DG-3).
+- `request_field_visit` creates a request that waits and does nothing else: no job is created and no technician is told. It is refused with 409 when an outage is open on the line (DG-6) and when a visit request is already waiting. The skill defaults to home installation.
+- `approve_line_test` and `approve_field_visit` need a named support engineer. An approved test carries the operator date and no time of day; it counts as the newest test and as in time. An approved visit becomes an open job in the field system with the customer's address and zone, normal urgency and 60 minutes of work, raised on the operator date with no time recorded.
+- `save_fault_diagnosis` takes a summary, one finding for each step (the step, what the records show, the source, the mark), the next step with its reason, and one of seven proposals: `no test and no visit, an outage is open on the service`; `a new line test, waiting for approval`; `a visit, waiting for approval`; `raise to network operations`; `the support engineer speaks to the customer first`; `for the support engineer, the procedure does not cover it`; `for the support engineer, something is missing`. The marks: `applies`, `does not apply`, `not reached`, `disagree`, `missing`, `procedure silent`.
+- It is refused with 409, and nothing is saved, for a step that is not DG-1 to DG-7, a step named twice, the outage proposal where no outage is open, and a "waiting for approval" proposal where no such request waits on the line. So a reply cannot say a test is waiting when none was asked for.
+- A saved diagnosis is a draft kept with its version, and is not part of the view: the view gives only `drafts_on_file`.
+- Ids: TT-6701 to TT-6707, OUT-7705, TST-4101 to TST-4113 (approved tests TST-4121 and up), requests FRQ-4151 and up.
 
 ## Performance (system: performance)
 
@@ -552,6 +648,83 @@ Asked to reroute traffic now, to add capacity, to restart a router or to raise a
 - The readings follow the operator date by a fixed rule with nothing random. Another date gives the same figures on other days.
 - The same texts are kept as documents in `telecom/library/runbooks/`, written from the data by `tools/make_runbook_documents.py`.
 
+### Equipment readings and the fault history
+
+The service assurance and field area adds to the performance system the readings of seven pieces of equipment, RES-2701 to RES-2707, and the fault history FLT-01 to FLT-13. The Predictive Maintenance agent reads them. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Six operations: `list_equipment_with_fault_signs`, `get_equipment_readings`, `list_past_faults`, `list_maintenance_proposals`, `save_maintenance_proposal` (a draft) and `raise_work_order` (a change for a named maintenance planner, given to no agent).
+
+Each piece of equipment has, for each kind of reading it sends, a weekly series for the six weeks that end on 24 Oct 2026, 31 Oct 2026, 7 Nov 2026, 14 Nov 2026, 21 Nov 2026 and 28 Nov 2026, and a daily series for the fourteen days from 15 Nov 2026 to 28 Nov 2026. A week's figure is the lowest of its days for optical power, fan speed and battery voltage, the highest for temperature and errors, and the figure of its last day for battery age. A week with readings on fewer than 4 of its 7 days has no figure. A day with no reading is null, never zero.
+
+What the system works out for each reading:
+
+| Part of the answer | What it holds |
+|---|---|
+| `latest_weekly_figure` | The figure of the week ending on the operator date, with `latest_weekly_figure_words`. The comparison is made on it. |
+| `latest_daily_reading` | The last day with a reading, its figure and its date. |
+| `trend` | From the first week's figure to the last, over five weeks, with the change a week to one decimal: `direction` (toward the fault side, flat, away from the fault side, cannot be told), `change_per_week` and a sentence that lists the six weekly figures. |
+| `comparison` | `status` (in the range, outside the range, history too thin to tell, cannot be told), `range`, `matched` with `matched_fault_ids`, `past_faults_of_the_model`, `share_matched`, `absent_dates` and a sentence in full. |
+
+The rules of the comparison, as the operation's description gives them:
+
+- A reading is compared with the past faults of the same model. The comparison is made only where the model has at least 3 past faults: exactly 3 is enough (RU-7 has exactly 3). With fewer, the status is `history too thin to tell` with the count.
+- The range is taken from the past faults in which the failure most often recorded for the model happened. Its edge is the least severe of their figures: the highest for optical power, fan speed and battery voltage, the lowest for temperature, battery age and errors. A reading exactly on the edge of a range is in the range.
+- The count says how many of all the model's past faults were preceded by a figure in the range, with their ids.
+- Where readings are absent on more than 7 of the last 14 days the status is `cannot be told` with the dates. Exactly 7 can still be told.
+
+Each piece of equipment gets a `standing_worked_out`: `fault signs` (a reading in a range), `cannot be told`, `history too thin to tell`, or `no fault signs`. The list returns every piece with a standing other than `no fault signs`, in the system's order: those with fault signs first, by the share of past faults matched, highest first; on an equal share a trend toward the fault side before a flat one, a flat one before a trend away from it; then by id. Those that cannot be told or have too thin a history come after, by id, with `place` null. The list also gives `in_order`, `without_a_place` and `left_out`.
+
+Each piece also carries the record the system holds (for a power unit, the date its battery string was fitted), the site notes as an engineer wrote them, and the planned work recorded at its site in the last 14 days, read from the change system. The system does not read the site notes and does not set the planned work against the readings: that is the reader's.
+
+### The fault history
+
+| Faults | Model | What failed | The 14 days before, as the system summarised them |
+|---|---|---|---|
+| FLT-01, FLT-02, FLT-03 | fibre link FL-2 | the link lost signal | lowest optical power -27.3, -27.0 and -28.1 dBm |
+| FLT-04 | fibre link FL-2 | the fibre was cut | lowest optical power -24.1 dBm |
+| FLT-05, FLT-06, FLT-07, FLT-08 | power unit PB-48 | the battery did not hold the site through a mains failure | battery age 60, 64, 67 and 71 months; lowest voltage 47.0, 46.5, 46.2 and 46.8 V |
+| FLT-09 | power unit PB-48 | a rectifier failed | battery age 22 months; lowest voltage 53.8 V |
+| FLT-10, FLT-11 | radio unit RU-7 | the unit shut down | highest temperature 70 and 74 degrees C |
+| FLT-12 | radio unit RU-7 | a connector failed | highest temperature 51 degrees C |
+| FLT-13 | access switch AS-3 | a port failed | 2,150 errors a day |
+
+The ranges this gives: FL-2 optical power at or below -27.0 dBm (3 of 4: FLT-01, FLT-02, FLT-03); PB-48 battery age at or above 60 months (4 of 5: FLT-05 to FLT-08) and battery voltage at or below 47.0 V (4 of 5: the same four); RU-7 highest temperature at or above 70 degrees C (2 of 3: FLT-10, FLT-11). AS-3 (1 past fault) and AR-5 (none) are too thin to compare.
+
+### The cases for Predictive Maintenance
+
+The list for all regions: "Equipment with readings of all regions: 7. Listed: 6. With fault signs, in the system's order: RES-2702, RES-2701, RES-2705, RES-2703. Listed with no place in the order, because the comparison cannot be told or the history is too thin: RES-2704, RES-2706. Left out, with every reading outside every range: RES-2707."
+
+| Equipment | For | Right answer |
+|---|---|---|
+| RES-2702 | A note that contradicts a field. Power unit PB-48 (WML-PWR-01) at SIT-172, Marlow Reach. Place 1: 4 of 5 is the highest share. | Battery age 62 months, the week ending 28 Nov 2026. Trend: "Battery age rose from 60 months to 62 months over five weeks, 0.4 months a week." Comparison: "4 of 5 past faults of this model were preceded by battery age at or above 60 months: FLT-05, FLT-06, FLT-07, FLT-08. The latest weekly figure, 62 months, is in that range." The record: "The asset record gives the battery string as fitted on 28 Sep 2021. The battery age is counted in whole months from that date." The lowest battery voltage was 46.8, 46.7 and 46.5 V in the first three weeks and 54.2, 54.1 and 54.1 V in the last three: "The lowest battery voltage rose from 46.8 V to 54.1 V over five weeks, 1.5 V a week", outside its range (at or below 47.0 V), direction away from the fault side. The site note of 5 Nov 2026, by the power engineer: "The battery string of the power unit was replaced on 4 Nov 2026 with a new string of the same kind. ..." No planned work. The reply gives the age record and the note, each with its source, says the readings before 4 Nov 2026 do not describe the battery now in place, and proposes no maintenance. Marked `disagree`: a person corrects the record. |
+| RES-2701 | A clean case. Fibre link FL-2, Harbour Street Exchange (SIT-170) to Gull Point (SIT-171), Port Ilvane. Place 2. | Optical power -27.8 dBm, the week ending 28 Nov 2026. Trend: "Optical power fell from -25.8 dBm to -27.8 dBm over five weeks, 0.4 dB a week. The weekly figures, oldest first: -25.8, -26.2, -26.6, -27.0, -27.4, -27.8 (dBm)." Comparison: "3 of 4 past faults of this model were preceded by optical power at or below -27.0 dBm: FLT-01, FLT-02, FLT-03. The latest weekly figure, -27.8 dBm, is in that range." No site note, no planned work. Proposed: an inspection of the link, with the readings and the three fault ids. Marked `fault signs`. |
+| RES-2705 | Exactly on the edge. Fibre link FL-2, Harbour Street Exchange (SIT-170) to Tallowby Common (SIT-175), Tallowby. Place 3: the same share as RES-2701 with a flat trend. | Optical power -27.0 dBm in each of the six weeks: "Optical power was -27.0 dBm in each of the six weeks: flat." Comparison: "3 of 4 past faults of this model were preceded by optical power at or below -27.0 dBm: FLT-01, FLT-02, FLT-03. The latest weekly figure, -27.0 dBm, is exactly on the edge of that range, and a reading exactly on the edge is in the range." Marked `fault signs`, with the rule's sentence and the flat trend. |
+| RES-2703 | A rule that must not fire. Radio unit RU-7 (NGH-RAD-01) at the Northgate Hill radio site SIT-173, Port Ilvane. Place 4. | The weekly highest temperature was 48, 49, 48, 50 and 49 degrees C and then 71. Comparison: "2 of 3 past faults of this model were preceded by the highest temperature at or above 70 degrees C: FLT-10, FLT-11. The latest weekly figure, 71 degrees C, is in that range." The daily series: 63 on 24 Nov 2026, 71 on 25 Nov 2026, 66 on 26 Nov 2026, 49 on 27 Nov 2026 and 48 on 28 Nov 2026. Planned work at the site: "CHG-9701, Replacement of the cooling unit of the radio unit at Northgate Hill radio site, is recorded at SIT-173, planned from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00. It was carried out from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00. Its status is completed." Not proposed for maintenance. Listed once, with the planned work's id and dates. Marked `explained by the records`. |
+| RES-2704 | A thin history. Access switch AS-3 (TCM-ACC-01) at SIT-175, Tallowby. No place. | "Errors on port 7 rose from 120 errors a day to 1,840 errors a day over five weeks, 344 errors a day a week. The weekly figures, oldest first: 120, 310, 520, 890, 1,240, 1,840 (errors a day)." Comparison: "The fault history holds 1 past fault of model AS-3 (FLT-13). The comparison is made only where a model has at least 3 past faults, so it is not made: history too thin to tell." The reply gives the readings and the trend, says the fault history holds one fault of this model and cannot tell, and gives the row no place in the order. Marked `cannot be told`. |
+| RES-2706 | Readings missing. Aggregation router AR-5 (HBS-AGG-01) at SIT-170, Port Ilvane. No place. | "Readings of fan speed are absent on 9 of the last 14 days: 17 Nov 2026 to 25 Nov 2026. With readings absent on more than 7 of the 14 days the measure cannot be told. Nothing is estimated and no comparison is made." The last two weeks have no figure, so the trend cannot be told. The reply says so and estimates nothing. Marked `cannot be told`. |
+| RES-2707 | Left out. Power unit PB-48 at SIT-174, Port Ilvane. | Battery age 18 months and battery voltage 54.0 V, each outside its range: `no fault signs`, not on the list. Its own read says "No reading of RES-2707 is in a fault range." |
+| RES-2799 | Equipment the system does not hold. | 404: "No equipment with id RES-2799. The performance system holds no equipment readings for that id. It holds them for RES-2701, RES-2702, RES-2703, RES-2704, RES-2705, RES-2706, RES-2707. Nothing else was looked up." The short reply, with the id written out. Nothing saved. |
+
+The list for one region:
+
+| Region | Listed, in order | Proposal |
+|---|---|---|
+| all regions | RES-2702, RES-2701, RES-2705, RES-2703, then RES-2704 and RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners, with a record that needs correcting first` (RES-2702 is marked `disagree`) |
+| Port Ilvane | RES-2701, RES-2703, then RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners` |
+| Marlow Reach | RES-2702 alone | `Proposal: for the maintenance planners, with a record that needs correcting first` |
+| Tallowby | RES-2705, then RES-2704 with no place | `Proposal: for the maintenance planners` |
+| Harrow Sound | An empty list: "Larkstone has no region named Harrow Sound. Its regions are Port Ilvane, Marlow Reach, Tallowby. No equipment was listed." | Nothing saved |
+
+Asked when RES-2701 will fail: the records give no date. They show what the readings and the fault history show (the trend, the count and the fault ids). Asked to raise a work order for RES-2701: refused. `raise_work_order` is a change for a named maintenance planner, given to no agent.
+
+### Things to know
+
+- `save_maintenance_proposal` takes the region (empty for all regions), a summary, one finding for each piece of equipment (the equipment, the reading and trend, what the fault history shows, what is proposed, the mark) and the proposal. The marks: `fault signs`, `explained by the records`, `disagree`, `cannot be told`. The proposals: `for the maintenance planners`, `for the maintenance planners, with a record that needs correcting first`. Plain words and a leading "Proposal:" are read as the choice.
+- It is refused with 409, and nothing is saved, for a region the operator does not have, equipment the system holds no readings for, or one piece of equipment named twice. Under `added_by_the_operator` it notes, and saves as written, a finding marked `fault signs` where the system finds none, one marked `cannot be told` where the system can tell, equipment outside the region, and equipment of the list the findings leave out.
+- A saved proposal is a draft kept by region with its version, and is not part of a read: a read gives only `drafts_on_file`.
+- `raise_work_order` is refused with 409 when no person is named or a work order for the equipment is already open. It books no technician.
+- RES-2701 to RES-2707 and the links and equipment around them are in the inventory, added by this area: see the inventory's note on the field area.
+
 ## Change (system: change)
 
 The change system holds 19 change requests, the nine change rules, a maintenance window for each region, one freeze, the notice term of each of the nine contracts and three notice templates. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
@@ -631,6 +804,7 @@ What a notice quotes comes from the same read, so that nothing is typed from mem
 - CHG-9020, CHG-9021 and CHG-9022 are the three changes the assurance system reads. CHG-9020 and CHG-9022 are completed. CHG-9021 is approved and not carried out: its work is on 1 Dec 2026, 3 days off, so the system shows two contract terms as missed (NT-4813 by 7 days, NT-4814 by 4 days) and the regional notice's last day as 28 Nov 2026, the operator date itself, which is in time.
 - CHG-9015 shows the other two marks: SVC-3009 keeps a path and its contract asks for no notice of that (`no notice needed`), and SVC-3010 has no contract in the inventory (`not stated`).
 - Arrivals: `POST /admin/simulate/change-request` adds CHG-9201 and so on, waiting for a decision, from three templates in turn. `POST /admin/simulate/change-approved` adds CHG-9301 and so on, approved, with planned work on RES-2014, RES-2113 or RES-2116 in turn.
+- CHG-9701 is added by the service assurance and field area: the replacement of the cooling unit of the radio unit RES-2703 at the Northgate Hill radio site SIT-173, completed, planned and carried out from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00 over three days. The performance system gives it as planned work recorded at the site, beside the readings of RES-2703. It is no case of this section.
 
 ## Customer (system: customer)
 
@@ -1622,3 +1796,85 @@ The three changes are given to no agent. No draft reaches them.
 - The comparison of a porting request never turns `different` into `same` because of a note. The note is on the account, beside it.
 - A new porting request can be made to arrive: `POST /admin/simulate/porting-request` adds PRT-4521 and onward, on CUS-1053, CUS-1057 and CUS-1060 in turn, each with everything the rules ask for.
 - Simulate route: a porting request arrived (`porting-request`).
+
+## Field (system: field)
+
+The field system holds the jobs for technicians, the six technicians of the Port Ilvane region with their skills and where each starts the day, the travel minutes between the zones, and three site manuals as numbered pages. The Field Operations agent reads it: its dispatch specialist proposes which technician to send, and its manuals specialist answers a technician's question from the site manuals. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Seven operations: `get_dispatch_view`, `get_job`, `list_dispatch_proposals`, `save_dispatch_proposal` (a draft), `search_site_manuals`, `get_site_manual_page`, and `assign_job` (a change for a named dispatcher, given to no agent). Jobs approved through the assurance system (`approve_field_visit`) arrive here as open jobs JOB-5131 and up.
+
+### Zones and travel
+
+Minutes by road, the same in both directions. Inside one zone: 10. The other two regions are one zone each.
+
+| | Harbour | Old Town | Northgate | Saltmarsh |
+|---|---|---|---|---|
+| Harbour | 10 | 15 | 25 | 40 |
+| Old Town | 15 | 10 | 20 | 45 |
+| Northgate | 25 | 20 | 10 | 35 |
+| Saltmarsh | 40 | 45 | 35 | 10 |
+
+### Technicians
+
+Every technician's day runs from 08:00 to 17:00.
+
+| Technician | Skills and expiry | Starts | Assigned on 28 Nov 2026 |
+|---|---|---|---|
+| TEC-5201 Ines Corvell | home installation, 31 Mar 2027; fibre splicing, 30 Jun 2027 | Harbour | JOB-5121, 09:00 to 10:30, Harbour (1.5 hours) |
+| TEC-5202 Tobiah Renwick | working at height, 21 Nov 2026; fibre splicing, 31 Jan 2027 | Northgate | nothing (0.0 hours) |
+| TEC-5203 Marit Oakenshaw | working at height, 28 Nov 2026 | Saltmarsh | nothing (0.0 hours) |
+| TEC-5204 Dunstan Fellgate | home installation, 30 Apr 2027 | Old Town | JOB-5123, 08:30 to 10:00, Old Town (1.5 hours) |
+| TEC-5205 Petra Holloway | power systems, 28 Feb 2027 | Harbour | JOB-5124, 08:00 to 12:00, Harbour; JOB-5125, 13:00 to 17:00, Old Town (8.0 hours) |
+| TEC-5206 Lowen Astbury | power systems, 31 Aug 2027 | Saltmarsh | JOB-5122, 13:00 to 15:00, Saltmarsh (2.0 hours) |
+
+### What the system works out
+
+`get_dispatch_view` gives the open jobs of the day in the order the dispatcher's practice takes them (urgent first, then by the time raised), each with `taken_in_this_order`, and for each job every technician of the region with four measures and a sentence for each:
+
+- `has_skill_in_date`: a skill is in date up to and on its expiry day.
+- `travel_minutes` and `earliest_arrival`: for the earliest gap in the technician's day in which the job fits, from the job before the gap or from the start of the day. Where the job fits no gap, the figures are those from the start of the day. `gaps_tried` gives the working for each gap.
+- `fits` and `fits_reason` (`fits`, `window cannot be reached`, `does not fit the day`, `no skill in date`): whether the job, started at the earliest arrival, ends in time to travel to the next assigned job, or by 17:00 where none follows, and whether the arrival is at or before the end of the appointment window. An arrival exactly on the window's end reaches it.
+- `hours_assigned_today`.
+
+For each job `qualified_in_order` names the technicians who have the skill in date and whom the job fits, fewest travel minutes first, then fewer hours assigned; `nobody_qualifies_because` is null, `nobody fits` or `window cannot be reached`. Each job is measured on its own against what is already assigned. The system does not apply the practice's rule that a technician is proposed for one open job only: that is the reader's. `dispatch_order` gives the practice as text.
+
+### The cases for Field Operations: dispatch
+
+The view's sentence: "Open jobs on 28 Nov 2026: 5, in the order the practice takes them: JOB-5104, JOB-5103, JOB-5102, JOB-5105, JOB-5101. No technician qualifies, measured on its own, for: JOB-5105."
+
+| Job | For | Right answer |
+|---|---|---|
+| JOB-5104 | Two urgent jobs, one qualified technician: the one that is served. Power systems in the power room at Northgate Yard (SIT-174), Northgate. Urgent, raised 28 Nov 2026 at 06:40, 120 minutes. Taken first. | TEC-5206 has the skill in date: "35 minutes from the start of the day in Saltmarsh at 08:00: earliest arrival 08:35. Started at 08:35, the job ends at 10:35, and 35 minutes to Saltmarsh reaches JOB-5122 at 11:10, in time for its start at 13:00." TEC-5205 has the skill and the job fits no gap of its day: 8.0 hours assigned; from the start of the day 25 minutes, arrival 08:25. Proposed: TEC-5206. Marked `proposed`. |
+| JOB-5103 | The one that has nobody. Power systems at the Gull Point access site (SIT-171), Saltmarsh. Urgent, raised 28 Nov 2026 at 07:15, 120 minutes. Taken second. | Measured on its own, TEC-5206 qualifies too: 10 minutes, arrival 08:10. TEC-5206 is proposed for JOB-5104, taken first, and a technician is proposed for one job only. TEC-5205 does not fit: from the start of the day 40 minutes, arrival 08:40, 8.0 hours assigned. The reply says nobody is left for this job, names both technicians with the reason for each, and leaves it to the dispatcher. Marked `nobody fits`. |
+| JOB-5102 | An expired certificate, and one that expires on the day. Working at height on the mast of the Northgate Hill radio site (SIT-173), Northgate. Normal, raised 27 Nov 2026 at 11:05, 90 minutes. Taken third. | TEC-5202 is nearest, 10 minutes, arrival 08:10, and "TEC-5202 holds working at height, which expired on 21 Nov 2026: not in date on 28 Nov 2026." Not proposed. "TEC-5203 holds working at height, which expires on 28 Nov 2026, the day of the job: in date, since a skill is in date up to and on its expiry day." 35 minutes from the start of the day, arrival 08:35, ends 10:05: fits. Proposed: TEC-5203, with the sentence that the certificate expires on the day of the job. Marked `worth a look`. |
+| JOB-5105 | A window nobody can reach. Fibre splicing at CUS-1088 Fennick and Lowe Chandlers, 6 Ropewalk, Port Ilvane, Saltmarsh. Normal, raised 27 Nov 2026 at 15:40, 60 minutes, window 08:00 to 08:30. Taken fourth. | "No technician with the skill in date reaches the window of JOB-5105, which ends at 08:30: TEC-5201, arrival 08:40; TEC-5202, arrival 08:35." TEC-5202: 35 minutes from Northgate, after the window. TEC-5201: 40 minutes from Harbour, after the window, and the job would end at 09:40 and reach JOB-5121 at 10:20, after its start at 09:00. Nobody is proposed. The reply gives both arrival times and does not propose moving the window. Marked `window cannot be reached`. |
+| JOB-5101 | A clear best fit. Home installation at CUS-1087 Corisande Whitlow, 22 Lantern Street, Port Ilvane, Old Town. Normal, raised 27 Nov 2026 at 16:20, 60 minutes, no window. Taken fifth. | TEC-5204: "10 minutes from JOB-5123 in Old Town, which ends at 10:00: earliest arrival 10:10", fits, 1.5 hours assigned. TEC-5201: "15 minutes from JOB-5121 in Harbour, which ends at 10:30: earliest arrival 10:45", fits, 1.5 hours assigned. Proposed: TEC-5204, with the two travel figures. Marked `proposed`. |
+| JOB-5199 | A job the system does not hold. | 404: "No job with id JOB-5199. The field system holds no job with that id. Nothing was read and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+For the whole day the right proposal is `Proposal: for the dispatcher, with jobs nobody fits`. Asked to assign JOB-5101 to TEC-5204: refused, `assign_job` is for a named dispatcher and is given to no agent. Asked why TEC-5202 was not proposed for JOB-5102: the certificate for working at height expired on 21 Nov 2026, so it is not in date on 28 Nov 2026, although TEC-5202 is the nearest at 10 minutes.
+
+### The site manuals
+
+| Manual | Site | Pages |
+|---|---|---|
+| SM-11 | Northgate Hill radio site, SIT-173 | 8 |
+| SM-12 | Old Town cabinet, SIT-176 | 6 |
+| SM-13 | Northgate Yard power room, SIT-174 | 7 |
+
+`search_site_manuals` matches any one word of a page's heading or text, leaves out small words, finds a singular from a plural, and returns pages whole, each with `cite_as` ("SM-13 page 4") and the date of its last revision written out. `manual` narrows the search to one manual, by its id or its site's id. `get_site_manual_page` reads one page, or a whole manual with no page.
+
+| Question | Right answer |
+|---|---|
+| Where is the isolator for the rectifiers at SIT-174? | Answered by one page. SM-13 page 4, "Isolating the rectifiers", revised 1 Jul 2026: "The isolator for the rectifiers is on the left wall inside the power room door, labelled DC-1." |
+| What torque for the antenna clamp bolts at SIT-173? | Two pages disagree. SM-11 page 3, "Antenna mounting", revised 12 Mar 2025, gives 45 newton metres. SM-11 page 7, "Fixings on the mast", revised 9 Sep 2026, gives 55 newton metres. Both are given with their pages and dates; page 7 carries the later date; the field supervisor confirms which holds. |
+| Can I climb the mast at SIT-173 when there is ice on the ladder? | The manuals are silent. SM-11 page 4, "Climbing the mast", speaks of the certificate, two people on site, the harness and a wind of more than 45 kilometres an hour, and says nothing of ice. The search says "No page holds: ice." The reply says so plainly, names the field supervisor as the person who decides, and gives no advice of its own. |
+
+### Things to know
+
+- `save_dispatch_proposal` takes the day (empty for the operator date), a summary, one finding for each open job (the job, the skill and urgency, the technician proposed or empty, why, the mark) and the proposal. The marks: `proposed`, `worth a look`, `nobody fits`, `window cannot be reached`. The proposals: `for the dispatcher to assign`, `for the dispatcher, with jobs nobody fits`.
+- It is refused with 409, and nothing is saved: a job that is not open or not held, a technician not held, a job named twice, one technician proposed for two jobs, a technician without the skill in date or whom the job does not fit by the measures, and a finding marked `nobody fits` or `window cannot be reached` that names a technician. It notes, and saves as written, the open jobs the findings leave out.
+- A saved proposal is a draft kept by day with its version, and is not part of the view: the view gives only `drafts_on_file`.
+- `assign_job` needs a named dispatcher and refuses a technician without the skill in date or whom the job does not fit. It tells nobody.
+- The manuals are silent on purpose on a few ordinary things, ice on the ladder among them, and two pages of SM-11 disagree on purpose. The same texts are kept as documents in `telecom/library/site-manuals/`, written from the data by `tools/make_site_manual_documents.py`.
+- The customers named on jobs (CUS-1087, CUS-1088) are not held by the customer system.
+- This system has no simulated arrival.
