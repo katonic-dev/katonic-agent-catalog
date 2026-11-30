@@ -1,0 +1,44 @@
+# Trouble Ticket Enrichment, Code step 2: check the ticket that was read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+READ_KEYS = ("id", "name", "status", "creationDate", "note", "relatedEntity", "alarms_in_window", "alarm_figures_worked_out",
+             "site_check_worked_out", "changes_carried_out_in_the_seven_days_before", "changes_approved_and_not_carried_out",
+             "services_depending_worked_out", "other_open_tickets", "similar_past_tickets", "window")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(ticket, asked_for=""):
+    """The read of the ticket as a Python value, or a stop: it must be the ticket asked for and hold every part the
+    reply is written from."""
+    ticket = _loaded(ticket)
+    if not isinstance(ticket, dict) or not ticket.get("id"):
+        raise SystemExit("The trouble ticket was not read. %s" % NOTHING)
+    if asked_for and ticket["id"] != asked_for:
+        raise SystemExit("The message names %s and the ticket that was read is %s. %s" % (asked_for, ticket["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in ticket]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the summary cannot be written from it. %s"
+                         % (ticket["id"], ", ".join(missing), NOTHING))
+    ids = [note.get("id") for note in ticket.get("note") or []]
+    if len(ids) != len(set(ids)) or not all(ids):
+        raise SystemExit("The notes of %s cannot be told apart by their ids. %s" % (ticket["id"], NOTHING))
+    return ticket
+
+
+def prepare(ticket, asked_for=""):
+    """Check the read, then build what the model is given: the ticket's notes, each with its id, its author and its text.
+    It is given nothing else: every other row is written by code from the system's fields."""
+    ticket = checked_read(ticket, asked_for)
+    return {"ticket_id": ticket["id"],
+            "notes": [{"note_id": note["id"], "author": note.get("author", ""), "text": note.get("text", "")} for note in ticket["note"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+ticket = {{n_get_trouble_ticket}}
+print(json.dumps(prepare(ticket, "$n_find_the_ticket.result")), end="")

@@ -61,3 +61,6 @@ state:
     has two messages and the Test tab sends no history: not run. Every saved review read back from the
     operator held what the reply said, and no request's status changed. Not published; the workflow is not
     built.
+    Under the build plan of 30 Nov 2026 this agent is built as the fixed steps of its workflow/ folder, which is
+    written and passes on a laptop (demo-operator/tests/test_workflow_steps_change_request_review.py) and is not
+    yet built on a cluster.
