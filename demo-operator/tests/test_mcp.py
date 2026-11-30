@@ -23,6 +23,7 @@ READ_CALLS = {
     "care": ("get_complaint", {"complaint_id": "CMP-1501"}, "id", "CMP-1501"),
     "billing": ("get_tariff", {"tariff_id": "TF-11"}, "id", "TF-11"),
     "orders": ("get_order", {"order_id": "ORD-4401"}, "id", "ORD-4401"),
+    "field": ("get_job", {"job_id": "JOB-5101"}, "id", "JOB-5101"),
 }
 
 

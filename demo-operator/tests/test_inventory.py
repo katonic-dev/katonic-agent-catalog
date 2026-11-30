@@ -26,14 +26,15 @@ def standing(resource: dict) -> dict:
 
 def test_the_network_is_the_size_the_design_gives(client):
     sites = get(client, "/sites")
-    assert sites["count"] == 14   # twelve of the first group, and the two the orders area adds: SIT-152 and SIT-153
+    # twelve of the first group, the two the orders area adds (SIT-152 and SIT-153) and the seven of the field area (SIT-170 to SIT-176)
+    assert sites["count"] == 21
     assert sorted({s["region"] for s in sites["items"]}) == ["Marlow Reach", "Port Ilvane", "Tallowby"]
     kinds = [s["kind"] for s in sites["items"]]
-    assert kinds.count("core site") == 2 and kinds.count("aggregation site") == 5
-    assert sum(1 for k in kinds if k.startswith("access site")) == 7
+    assert kinds.count("core site") == 2 and kinds.count("aggregation site") == 6
+    assert sum(1 for k in kinds if k.startswith("access site")) == 13
     everything = get(client, "/resources")
-    assert everything["count"] == 48 and sum(1 for r in everything["items"] if r["is_link"]) == 25
-    assert get(client, "/services")["count"] == 26
+    assert everything["count"] == 67 and sum(1 for r in everything["items"] if r["is_link"]) == 34   # 19 of them from the field area
+    assert get(client, "/services")["count"] == 33
     old = [r for r in everything["items"] if r["id"] < "RES-2500"]
     assert len(old) == 34 and sum(1 for r in old if r["is_link"]) == 17   # the network of the first group, as it was
     assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 18
@@ -50,7 +51,9 @@ def test_the_four_pieces_of_equipment_other_areas_name_are_where_the_design_puts
 def test_equipment_is_named_by_role_and_an_invented_model(client):
     models = {r["model"] for r in get(client, "/resources")["items"]}
     assert models == {"core router LR-9", "aggregation router AR-4", "access switch AS-2", "radio unit RU-7",
-                      "fibre line terminal FT-3", "log collection server LS-2", "optical link OL-10", "optical link OL-1"}
+                      "fibre line terminal FT-3", "log collection server LS-2", "optical link OL-10", "optical link OL-1",
+                      # added by the service assurance and field area
+                      "aggregation router AR-5", "access switch AS-3", "power unit PB-48", "fibre link FL-2"}
 
 
 # ------------------------------------------------------------------ what depends on what, as figures
@@ -171,11 +174,11 @@ def test_a_search_matches_any_word_and_lists_everything_when_empty(client):
     assert [r["id"] for r in get(client, "/resources", text="RES-2021 nonsenseword")["items"]] == ["RES-2021"]
     both = [r["id"] for r in get(client, "/resources", text="RU-7 FT-3")["items"]]
     assert both == ["RES-2013", "RES-2014", "RES-2042", "RES-2044", "RES-2062", "RES-2063",
-                    "RES-2511", "RES-2512", "RES-2530", "RES-2531", "RES-2532"]
-    assert get(client, "/resources")["count"] == 48
+                    "RES-2511", "RES-2512", "RES-2530", "RES-2531", "RES-2532", "RES-2703", "RES-2710", "RES-2711"]
+    assert get(client, "/resources")["count"] == 67
     assert [s["id"] for s in get(client, "/services", text="CUS-1135")["items"]] == ["SVC-3015"]
     assert {s["id"] for s in get(client, "/services", text="RES-2114")["items"]} == {"SVC-3001", "SVC-3002", "SVC-3003", "SVC-3004"}
-    assert [s["id"] for s in get(client, "/sites", region="tallowby")["items"]] == ["SIT-105", "SIT-109", "SIT-110", "SIT-153"]
+    assert [s["id"] for s in get(client, "/sites", region="tallowby")["items"]] == ["SIT-105", "SIT-109", "SIT-110", "SIT-153", "SIT-175"]
 
 
 def test_a_search_that_finds_nothing_is_an_answer(client):
