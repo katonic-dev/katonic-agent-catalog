@@ -558,7 +558,7 @@ nodes:
     sub: ''
     badge: null
     config:
-      args: "$n_check_the_answer.json"
+      args: "{\"ticket_id\": \"$n_find_the_ticket.result\", \"summary\": \"$n_check_the_answer.json.summary\", \"findings\": \"$n_check_the_answer.json.findings\", \"affected\": \"$n_check_the_answer.json.affected\", \"checked_nothing_found\": \"$n_check_the_answer.json.checked_nothing_found\", \"changed_for_another_reason\": \"$n_check_the_answer.json.changed_for_another_reason\", \"not_checked\": \"$n_check_the_answer.json.not_checked\", \"proposal\": \"$n_check_the_answer.json.proposal\", \"drafted_by\": \"$n_check_the_answer.json.drafted_by\"}"
   - id: n_write_the_reply
     kind: code
     position:
