@@ -1,0 +1,38 @@
+# Meter Read Exception Review, Code step 1: the batch the message names, or the newest batch awaiting review. The same text as choose_batch in step.py.
+import json
+import re
+
+BATCH_ID = r"\bRXB-\d+\b"
+NOTHING = "Nothing was prepared or saved."
+NONE_WAITING = "No read exception batch is awaiting review, and nothing was reviewed or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def choose_batch(message, batches):
+    """The one batch the message names. A message that names none asks for the newest batch awaiting review, by when the
+    validation run made it. Two different ids, or no id and no batch awaiting review, stops the run."""
+    found = sorted(set(re.findall(BATCH_ID, message or "")))
+    if len(found) > 1:
+        raise SystemExit("The message must name one read exception batch by its id, for example RXB-611, or none. It names %s. %s"
+                         % (", ".join(found), NOTHING))
+    if found:
+        return found[0]
+    listed = _loaded(batches)
+    items = listed.get("items") if isinstance(listed, dict) else None
+    if not isinstance(items, list):
+        raise SystemExit("The list of read exception batches did not come back as a list. %s" % NOTHING)
+    waiting = [b for b in items if isinstance(b, dict) and b.get("status") == "awaiting review" and b.get("id") and b.get("created_at")]
+    if not waiting:
+        raise SystemExit(NONE_WAITING)
+    return max(waiting, key=lambda b: (b["created_at"], b["id"]))["id"]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+# The message reaches the step as $trigger.message, the form's field as $trigger.batch_id: read both.
+message = r'''$trigger.message $trigger.batch_id'''
+batches = {{n_list_read_exception_batches}}
+print(choose_batch(message, batches), end="")
