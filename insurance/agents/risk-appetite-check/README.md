@@ -9,7 +9,7 @@ Says in a sentence where a described risk stands against the insurer's appetite 
 | How people meet it | Chat |
 | Reads from | The insurer's underwriting system: the appetite statement, whole or for one class of business, and a search of its rules by words |
 | Changes | Nothing. It saves nothing: the underwriting system has no operation that saves an appetite answer |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eleven of eleven met every machine check. Not passed |
+| State | Built and published on a cluster on 30 November 2026 with the insurer's imported OpenAPI tools: each test run once in the Studio Test tab, eleven of eleven met every machine check. In the Work Room the answer on a risk the statement is silent on was right, but the search the instructions ask for was not made. Not passed |
 
 ## Where the appetite statement comes from
 
@@ -44,7 +44,7 @@ An insurer would keep its appetite statement as a document in a knowledge source
 
 ## Build it
 
-Written, not yet built on a cluster. The steps will be written here once they have been run on one. Until then:
+Built on a cluster as below (see the state notes in [`agent.yaml`](agent.yaml)):
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
