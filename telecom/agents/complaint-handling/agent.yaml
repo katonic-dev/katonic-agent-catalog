@@ -56,7 +56,15 @@ changes:
   - {tool: save_complaint_response, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished chat draft from a blank chat agent (Reasoning tier,
+    served by gpt-4.1, slug complaint-handling-telecom) with get_complaint, get_complaints_code and
+    save_complaint_response from the care system, imported from its OpenAPI file. It was built under the first
+    plan, the same day the build plan changed so that a workflow agent is built once as a workflow of fixed
+    steps; the runs were stopped when the change was seen. Run in Studio's Test tab before the stop: tests 1, 2
+    and 3 passed five runs in a row and test 4 passed three of three. Tests 5 to 9 were not run on the draft,
+    and tests 10 to 13 need a conversation. The draft stays on the cluster and is not tested further: this
+    agent is to be built as the workflow of its workflow/ folder, which is not written yet.
