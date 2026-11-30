@@ -1,9 +1,13 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it on the first working day of each month,
-# once for each audit sample marked ready for checking, and the clinical audit lead can start it from Work Room,
-# Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and
-# it has not been built on a cluster yet.
-name: Clinical Audit Sample Check (automation)
-wraps: clinical-audit-sample-check
+# The workflow of this agent, so that a clock starts it on the first working day of each month, once for each audit
+# sample marked ready for checking, and the clinical audit lead can start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the sample with every standard
+# worked out, Code steps write every row from the system's results and save the draft. There is no model step and no
+# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not
+# a canvas export: workflow.canvas.yaml beside it is the same steps for the builder's YAML editor. It has not been
+# built on a cluster yet.
+name: Clinical Audit Sample Check
+agent: clinical-audit-sample-check
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one audit sample against the audit standards AS-1 to AS-9, saves the check as a draft and returns it for the clinical audit lead at the quality and compliance desk.
 trigger:
   kind: clock
@@ -14,22 +18,16 @@ trigger:
     cron: "0 7 1-3 * *"      # 07:00 on days 1 to 3; the list read says which of them is the first working day
 form:
   - {id: sample_id, label: Audit sample, kind: text, required: true, example: AUD-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: clinical-audit-sample-check
-    tier: reasoning
-    message: "Check audit sample {{sample_id}}."
-  # No approval step and no tool step. Nothing in a run passes or fails a ward, a sample or a standard, or closes a
-  # sample: the clinical audit lead does each, and no operation of the organisation does it.
-result: work                 # the workflow's result is the work step's text
+message: "Check audit sample {{sample_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Nothing in a run passes or fails
+                             # a ward, a sample or a standard, or closes a sample: the clinical audit lead does each, and
+                             # no operation of the organisation does it.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (AUD-9201 to AUD-9205). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (AUD-9201 to AUD-9205). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the checks saved on an audit sample, and the sample's state is what it was. The drafts of AUD-9203 and AUD-9205 each hold the row of its own that names PAT-1186 or PAT-1190, marked recorded.
-  - Started once with AUD-9299. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with AUD-9299. The run ends at the step that reads the sample, with the system's own words, and nothing is saved.
+  - The workflow has no model step. Its result is the last Code step's text, word for word.
   - Record how the clock reads the list of samples ready for checking and starts one run for each. If the platform's schedule can carry only fixed values and cannot start one run for each listed sample, say so and stop for a decision. Record whether the schedule can hold the first working day itself, or needs the list's answer on each of the first three days.
   - One real start by the clock, on a first working day, or with the organisation started on one (HEALTH_TODAY=2026-12-01). Record when it started and the runs it made, and that AUD-9212 was not among them. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
