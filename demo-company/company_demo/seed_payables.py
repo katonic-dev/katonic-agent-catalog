@@ -11,12 +11,15 @@ from datetime import date
 from . import seed_payables_bank as bank
 from . import seed_payables_expenses as expenses
 from . import seed_payables_invoices as invoices
+from . import seed_payables_procurement as procurement_orders
 from . import seed_payables_runs as runs
 
 
 def build_payables(today: date) -> dict:
     data = {**invoices.build_invoices(today), **bank.build_bank(today), **expenses.build_expenses(today),
             **runs.build_runs(today)}
+    for name, records in procurement_orders.build_orders(today).items():  # procurement's orders, receipts, invoices
+        data.setdefault(name, {}).update(records)
     return json.loads(json.dumps(data))  # no record shares an object with another
 
 
