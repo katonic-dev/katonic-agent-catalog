@@ -171,6 +171,34 @@ EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's
 | EMP-3266 | Mabyn Treloweth | HR operations officer | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 1 Jul 2021 | AL-1 |
 | EMP-3267 | Kerra Jewell | equality case specialist | ENT-1 | DEP-12, CC-103 | G4 | EMP-3265 | 15 Jan 2020 | AL-2 |
 
+#### HR group 2 (hr/spec/02-pay-and-time.md)
+
+EMP-32nn holds POS-22nn and the position takes the employee's title. The people system holds beside the register: EMP-3207 works three days a week, the first, second and third days of the week (her work week); EMP-3214 leaves on 8 Jan 2027 (resigned; held by HR group 3's part); EMP-3216 held the position account manager until 15 May 2026 and has held POS-2216 sales operations analyst since 16 May 2026; EMP-3217 was on leave from 1 Aug to 31 Aug 2026, the category only, "long-term leave". EMP-3221 to EMP-3229 and POS-2221 to POS-2229 are not held.
+
+| Employee | Name | Title | Entity | Department, cost centre | Grade | Manager | Start date | Limits |
+|---|---|---|---|---|---|---|---|---|
+| EMP-3200 | Ilsa Carrow | installation engineer | ENT-3 | DEP-22, CC-123 | G3 | EMP-3046 | 5 Apr 2021 | AL-1 |
+| EMP-3201 | Fenwick Daunt | installation engineer | ENT-3 | DEP-22, CC-123 | G2 | EMP-3046 | 12 Sep 2023 | - |
+| EMP-3202 | Oriel Pascoe | warehouse operative | ENT-2 | DEP-18, CC-116 | G1 | EMP-3034 | 3 Feb 2022 | - |
+| EMP-3203 | Tegen Rowse | warehouse operative | ENT-2 | DEP-18, CC-116 | G1 | EMP-3034 | 19 Jul 2023 | - |
+| EMP-3204 | Jago Menhenick | warehouse operative | ENT-2 | DEP-18, CC-116 | G1 | EMP-3034 | 8 Jan 2025 | - |
+| EMP-3205 | Demelza Hocking | service planner | ENT-3 | DEP-24, CC-127 | G3 | EMP-3054 | 22 Mar 2022 | AL-1 |
+| EMP-3206 | Piran Tonkin | service planner | ENT-3 | DEP-24, CC-127 | G2 | EMP-3054 | 10 Oct 2024 | - |
+| EMP-3207 | Morwen Jory | customer service adviser, part time | ENT-2 | DEP-21, CC-122 | G1 | EMP-3043 | 6 May 2024 | - |
+| EMP-3208 | Cador Nance | customer service adviser | ENT-2 | DEP-21, CC-122 | G1 | EMP-3043 | 14 Feb 2023 | - |
+| EMP-3209 | Elowen Trewin | customer service adviser | ENT-2 | DEP-21, CC-122 | G1 | EMP-3043 | 2 Sep 2025 | - |
+| EMP-3210 | Locryn Bray | customer service adviser | ENT-2 | DEP-21, CC-122 | G2 | EMP-3043 | 17 Jun 2021 | - |
+| EMP-3211 | Hesper Quiller | payroll officer | ENT-1 | DEP-12, CC-104 | G3 | EMP-3017 | 11 Mar 2021 | AL-1 |
+| EMP-3212 | Anwen Treharne | reward manager | ENT-1 | DEP-12, CC-104 | G5 | EMP-3014 | 1 Sep 2019 | AL-3 |
+| EMP-3213 | Rosen Kessell | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 16 Aug 2026 | AL-2 |
+| EMP-3214 | Tristan Bolitho | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 4 Nov 2019 | AL-2 |
+| EMP-3215 | Wenna Polglaze | account manager | ENT-2 | DEP-20, CC-120 | G4 | EMP-3039 | 21 Jan 2021 | AL-2 |
+| EMP-3216 | Gorran Vosper | sales operations analyst | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 7 Jun 2018 | AL-2 |
+| EMP-3217 | Kerensa Lanyon | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 15 Mar 2020 | AL-2 |
+| EMP-3218 | Austell Pender | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 2 Oct 2023 | AL-2 |
+| EMP-3219 | Sennen Carthew | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 9 Jan 2024 | AL-2 |
+| EMP-3220 | Ruan Dunstan | service sales executive | ENT-3 | DEP-24, CC-128 | G3 | EMP-3056 | 30 Apr 2022 | AL-1 |
+
 ### Vendors
 
 Terms "2% 10, net 30" mean 2% of the invoice's gross off when paid within 10 calendar days of the invoice date, otherwise due 30 calendar days after it. "Non-PO list" is yes where the vendor's supplies are on the list an invoice with no purchase order may come from (electricity and water, rent, insurance, local business charges). Bank details are the payables system's.

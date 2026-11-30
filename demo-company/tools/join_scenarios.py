@@ -18,7 +18,7 @@ ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll"]
 PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses", "payables-runs"],
                     "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy"],
                     "receivables": ["receivables", "receivables-collections", "receivables-budgets"],
-                    "people": ["people", "people-onboarding", "people-relations", "people-handbook"]}
+                    "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 

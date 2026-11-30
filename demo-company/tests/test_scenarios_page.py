@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AREA_FILES = [ROOT.parent / name for name in BUILT_AREAS]  # each entry is a path from the repository root, for example finance/spec/01-payables.md
 CASE_ID = re.compile(r"\b(?:INV-73\d{2}|BCR-74\d{2}|EXP-75\d{2}|PR-\d{4}-\d{2}-\d{2}|JE-81\d{2}|BSL-82\d{2}|"
                      r"IC-\d{4}-\d{2}-\d{2}|SI-91\d{2}|DUN-92\d{2}|BUD-CC-\d{3}-\d{4}-\d{2}|FP-\d{1,2}|"
-                     r"REQ-51\d{2}|CAN-52\d{2}|OFR-53\d{2}|ONB-54\d{2}|PRB-57\d{2}|GRV-58\d{2}|LVR-59\d{2}|HB-\d{1,2})\b")
+                     r"REQ-51\d{2}|CAN-52\d{2}|OFR-53\d{2}|ONB-54\d{2}|PRB-57\d{2}|GRV-58\d{2}|LVR-59\d{2}|HB-\d{1,2}|LV-55\d{2}|TS-56\d{2}|PCH-61\d{2}|VPR-62\d{2})\b")
 
 
 def joiner():

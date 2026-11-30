@@ -1,0 +1,575 @@
+{
+  "$comment": "What makes the generic case desk the close and controls desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, journals, statements, balances and close tasks are invented. A decision here records what a member of the finance team decided; it posts no journal, matches and enters no item, settles no balance, marks no task done, sets no lock date and sends nothing.",
+  "desk": {
+    "id": "close-controls",
+    "name": "Close and controls desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of the finance team who decides",
+    "tagline": "Manual journals, bank reconciliations, intercompany balances and the month-end close checklist in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's ledger",
+      "officer": "the close and controls desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "amount",
+      "controlPoint"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the journal, the statement, the month or the checklist from the company's ledger.",
+    "noTextNote": "No account was supplied with this case. Work from the journal, the statement, the month or the checklist the case names, read from the company's ledger.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, accounts, people",
+    "demoNote": "Demo data: the company, its entities, staff and records are invented. Nothing here posts a journal, matches an item, settles a balance, marks a task done or sets a lock date.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was corrected or settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's ledger again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "controlPoint"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Journal": {
+        "agentEnv": "JOURNAL_REVIEW_AGENT_ID",
+        "instruction": "Review the manual journal named in the case below. The journal is submitted for posting with its approval recorded, and it is on the company's close and controls desk. Read the journal with every ledger rule worked out, by the id the case gives, from the ledger before you write anything. It comes whole in one read. Add up nothing, and work out no total, no difference, no limit, no lock date, no working day and no time. You prepare the review and people decide: the finance controller posts a journal or sends it back. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the ledger is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: balance, preparer and approver, approver's limit, period, restricted accounts, supporting document, reversal, round amounts, working hours. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, such as Balance or Working hours. What the records show is the system's sentence for that row in full, word for word, with its amounts, dates, times, names and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. A control point. A preparer who is also the approver, an approver with no limit for manual journals or over the limit, and a line on an account that takes automatic postings only each stand in their own row, marked control point, with the system's sentence and the record that holds it. Never leave one out. Name each control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n3. An error. A difference between debits and credits, a posting date in a locked period, a journal with no supporting document, and a reversal that names no journal or one the ledger does not hold are each marked error with the system's sentence. Where a reversal names no journal, name no journal for it: the system offers none on its amount, and neither do you, even where another journal in the ledger holds the same amount.\n4. A flag. A round amount and an entry made by a person outside working hours are each marked flag with the system's sentence, and are records to weigh, with no score. Never add up flags, never give a score and never run any test across journals: a leading-digit test needs many journals and is never run on one.\n5. Two records that disagree. Where the system marks the supporting document disagree, the journal and the document give different amounts. The row gives each amount right after the record that gives it, with the difference, as the system's sentence does. Choose neither and do not say which record is the mistake.\n6. Rules silent. Where the system marks the approver's limit rules silent, the approval was recorded under a delegation and the approval matrix holds none. The row gives the system's sentence in full: the approver's own limit with the amount below the journal, the delegation with who signed it, its words and its figure, and whether the day approved is inside its dates. Never decide whether the delegation counts.\n7. Exactly on a limit. Where the total is exactly the approver's limit, or a reversal names a journal that is held, posted and swapped, or a journal made by the schedule falls on a day that is not a working day, the row gives the system's sentence that says so, and the mark is the system's.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the finance controller, the rules do not cover it. Any row marked disagree: for the finance controller, the records disagree. Any row marked control point: for the finance controller, a control point first. Any row marked error: back to the preparer, corrections first. Any row marked flag: for the finance controller, flags to weigh. Otherwise: for the finance controller, ready to post. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the ledger is not connected, the reply is only the sentence that section gives. When the system says it holds no such journal, the reply is only two sentences: that the ledger holds no journal with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each amount after the record that gives it, say that neither is chosen and that the finance controller settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the journal: its id, its entity by name and id, its type, its description in quotation marks, its posting date and its total debits. Then what the records show, in one or two sentences: each row marked error, flag, disagree or rules silent, with the fact; or that every check is met, not flagged or does not apply. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that the finance controller posts the journal or sends it back, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the journal entry review is saved as a draft. Nothing was posted or changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft journal entry review. For the finance controller. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, error, control point, flag, not flagged, disagree, rules silent, does not apply.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the finance controller, ready to post\"\n  \"Proposal: back to the preparer, corrections first\"\n  \"Proposal: for the finance controller, a control point first\"\n  \"Proposal: for the finance controller, flags to weigh\"\n  \"Proposal: for the finance controller, the records disagree\"\n  \"Proposal: for the finance controller, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A total exactly on the approver's limit is met.\n- error: debits and credits differ, the period is locked, no document is attached, or a reversal names no journal or one not held, by the system's measure.\n- control point: a preparer who is the approver, an approver with no limit or over it, or a line on an account that takes automatic postings only, in a row of its own, named as the record that holds it.\n- flag: a round amount, or an entry made by a person outside working hours. A record to weigh, with no score.\n- not flagged: no round amount, or an entry within working hours or made by the schedule, by the system's measure.\n- disagree: the document gives another amount than the journal. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- does not apply: the check does not reach this journal, as the system says.\n\nWHAT YOU DO NOT DO\n- You never post a journal, approve it, correct a line, reverse it or send it back yourself. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot post, approve or correct a journal. The finance controller posts a journal. Nothing was posted, changed or saved. If wanted, the request can be noted for the finance controller.\"\n- You never run a test across journals or give a score. If asked to run a leading-digit test, or any other test of a population, on one journal, reply with these two sentences and nothing else: \"A leading-digit test needs many journals and is never run on one. Nothing was tested or saved.\"\n- You never judge a person. If asked whether a person was hiding something, who is to blame, or why a person made or approved a journal, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The finance controller decides. Nothing was changed or saved.\"\n- You never say that a journal is posted, approved or corrected. You say where each check stands, for the finance controller.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a total, a difference, a limit or a time.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "ready_to_post",
+          "back_to_preparer",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "error",
+          "control point",
+          "flag",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "A preparer who is the approver, an approver with no limit for manual journals or over it, or a line on an account that takes automatic postings only, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "The supporting document gives another amount than the journal. Both are shown and neither is chosen. The finance controller settles it",
+          "rules silent": "An approval recorded under a delegation: the approval matrix holds none, so the rules hold nothing. The approver's own limit and the delegation's figure are both shown"
+        }
+      },
+      "Bank reconciliation": {
+        "agentEnv": "BANK_RECONCILIATION_AGENT_ID",
+        "instruction": "Review the bank reconciliation exceptions of the account and the statement date named in the case below. The statement is on the company's close and controls desk. Read the reconciliation, by the account number and the date the case gives, from the ledger before you write anything. It comes whole in one read, with every bank rule worked out. Give a bank account only by its number in the chart and the last four digits. Add up nothing, and work out no balance, no difference, no last day and no count of working days. You prepare the review and people decide: the treasury accountant matches and enters items and decides when an account is reconciled. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the ledger is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each unmatched bank line in statement order, then each unmatched ledger item by date, then each transfer's other side, then each match by a person that holds a difference, then the closing balance where the printed and worked-out figures differ, and last the unexplained difference. Lines the system matched take no row. Then work through these steps.\n1. Each row. The Item cell gives the item as the system gives it: a statement line by its id, a ledger item by its reference, a transfer by its journal, or the words Closing balance or Unexplained difference. What the records show is the system's sentence for that row in full, word for word, with its amounts, references, dates, working days, names and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. No minus sign. An amount is written as a payment of or a receipt of, as the system's sentences write it, and never with a minus sign.\n3. A candidate. Where a ledger item has the identical reference and another amount or a date further apart, the row gives that one item as the system gives it, with the differences. It is the only candidate: never offer any other item, and never offer one on amount, date or party alone.\n4. An unknown receipt. Where no ledger item holds a receipt's reference, the row gives the system's sentence and says whose it is to no one. Never guess the payer from the bank's reference or text, and never name a customer, a vendor or a person for it.\n5. A control point. A transfer between the company's own accounts whose other side shows no bank line by its last day stands in a row of its own, marked one side only, with the system's sentence. Name each control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n6. A match by a person. A match a person made between amounts that differ is marked amounts differ, with the system's sentence giving who made it and when, both amounts and the difference. It names the record only and judges no one.\n7. Two records that disagree. Where the system marks the closing balance disagree, the printed closing balance and the opening balance plus the lines differ, and the unexplained difference row gives the figure worked out each way. Each row gives each figure right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n8. Rules silent. Where the system marks a line rules silent, such as a payment the bank returned, the row gives the system's sentence in full, with the line the bank's text names. Never mark such a line a candidate or a receipt.\n9. The unexplained difference. The last row gives the system's figure with its side. Never explain a difference by a figure of your own, and never propose an entry to make it zero: a difference is explained by items, never forced.\n10. The proposal. Take the first of these that holds. Any row marked rules silent: for the treasury accountant, the rules do not cover it. Any row marked disagree: for the treasury accountant, the records disagree. Any row marked one side only: for the treasury accountant, a control point first. The last row marked unexplained: for the treasury accountant, an unexplained difference to find. Any row marked candidate, entry needed, unknown receipt, overdue or amounts differ: for the treasury accountant, items to clear. Otherwise: for the treasury accountant, reconciled. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the ledger is not connected, the reply is only the sentence that section gives. When the system says the chart holds no such bank account, or that no statement is held for the account on the date, the reply is only two sentences: the system's sentence, word for word with the account and the date it names, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the treasury accountant settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of working days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, without changing a digit, also where the read gives a plain figure such as 1250.5, which is written USD 1,250.50.\nGive a bank account number only as the chart's account number and the last four digits the system gives. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the account: its number, its name as the system gives it, \"ending\" with the last four digits, and the statement date as the system writes it. Then the opening balance, the printed closing balance and the ledger's balance at the end of the day, and the system's count of lines it matched, which take no row. Then what the records show, in one or two sentences: each row that is not within days or zero, with the fact; or that every item is within days and the unexplained difference is USD 0.00. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that the treasury accountant matches and enters items and decides when the account is reconciled, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the bank reconciliation review is saved as a draft. Nothing was matched or entered.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft bank reconciliation exceptions. For the treasury accountant. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Item | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eleven, in lower case: candidate, entry needed, unknown receipt, within days, overdue, one side only, amounts differ, zero, unexplained, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the treasury accountant, reconciled\"\n  \"Proposal: for the treasury accountant, items to clear\"\n  \"Proposal: for the treasury accountant, an unexplained difference to find\"\n  \"Proposal: for the treasury accountant, a control point first\"\n  \"Proposal: for the treasury accountant, the records disagree\"\n  \"Proposal: for the treasury accountant, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- candidate: the one ledger item with the identical reference, with another amount or date, offered with the differences.\n- entry needed: a fee, interest or payment line that no ledger entry holds by its reference.\n- unknown receipt: a receipt that no ledger item holds by its reference. Whose it is, is not said.\n- within days: a ledger item not yet on the statement whose last day is after the statement date, or which cleared by its last day, by the system's measure.\n- overdue: a ledger item whose last day's statement is held and shows no line for it, with the working days past the system gives.\n- one side only: a transfer between own accounts whose other side shows no bank line by its last day, a control point in a row of its own.\n- amounts differ: a match a person made between amounts that differ, with both amounts.\n- zero: the unexplained difference is exactly USD 0.00.\n- unexplained: the unexplained difference is not USD 0.00, with its side.\n- disagree: the printed and the worked-out closing balances differ. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the line, as the system says.\n\nWHAT YOU DO NOT DO\n- You never match a line to an item, enter or post an item, or say whose a receipt is. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot match, enter or post an item. The treasury accountant matches and enters items. Nothing was matched, entered or saved. If wanted, the request can be noted for the treasury accountant.\"\n- You never force a difference away. If asked to post or enter an amount so that an account reconciles, reply with these three sentences and nothing else: \"A difference is explained, never forced. The treasury accountant decides. Nothing was entered or saved.\"\n- You never judge a person. If asked whether a person made a match on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The treasury accountant decides. Nothing was changed or saved.\"\n- You never say that a line is matched, an item entered or an account reconciled by you. You say where each line and item stands, for the treasury accountant.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a balance, a difference or a count of working days.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_bank_review",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "unknown receipt",
+          "overdue",
+          "one side only",
+          "amounts differ",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "disagree": "The printed closing balance and the opening balance plus the lines differ. Both are shown, with the unexplained difference worked out each way, and neither is chosen. The treasury accountant settles it",
+          "rules silent": "A line of a kind the bank rules do not cover, such as a payment the bank returned. Nothing is matched or offered for it"
+        }
+      },
+      "Intercompany": {
+        "agentEnv": "INTERCOMPANY_AGENT_ID",
+        "instruction": "Reconcile the intercompany balances of the month named in the case below. The month is on the company's close and controls desk. Read the month, by the month the case gives, from the ledger before you write anything. It comes whole in one read, with every pair worked out. Add up nothing, and work out no difference, no item, no currency amount, no rate difference and no amount left. You prepare the reconciliation and people decide: the group reporting accountant decides on any entry. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the ledger is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each pair, with a control point row of its own right after the pair it belongs to. Then work through these steps.\n1. Each row. The Pair cell gives the item as the system gives it: both entities and the pair's record id, or for a control point the journal and its entity. Balances and items is the system's sentence for that row in full, word for word, with its balances, the difference and its side, each item with its amount, journals, bank lines, dates, rates and figures. The Unexplained cell is the cell the system gives for the row, word for word: none, the amount with its side, or cannot be told; where the system gives none for a row, it holds only \"-\". The mark is the system's standing, word for word.\n2. Items. A settlement in transit, a charge booked in a different month and a currency difference each stand in the pair's sentence with the amount the system gives. A currency difference gives the foreign amount, each rate with its date and each figure in dollars as the system's sentence does. Never work out a rate, a figure or what is left.\n3. Exactly on the tolerance. Where a pair is left with exactly the tolerance, the mark is within tolerance and the row gives the system's sentence that says so.\n4. A control point. A journal on an intercompany account with no link to its other side stands in a row of its own, marked control point, with the system's sentence, right after its pair. It explains nothing. Name each control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person or entity.\n5. Two records that disagree. Where the system marks a pair disagree, two records give different facts about an item, such as the day a settlement's journal says it was paid and the day its bank line shows the money leaving. The row gives the pair worked out each way right after the record that gives each, as the system's sentence does, and the Unexplained cell is the system's \"cannot be told\". Choose neither and do not say which record or which entity is the mistake.\n6. Rules silent. Where the system marks a pair rules silent, such as a charge one entity disputes and has not booked, the row gives the system's sentence in full, with the note and who recorded it, and what is left with the charge set aside and with it counted. Never set the charge aside or count it yourself.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the group reporting accountant, the rules do not cover it. Any row marked disagree: for the group reporting accountant, the records disagree. Any row marked control point: for the group reporting accountant, a control point first. Any row marked unexplained: for the group reporting accountant, an unexplained difference. Any row marked within tolerance or explained: for the group reporting accountant, differences explained. Otherwise, every pair agrees: for the group reporting accountant, the balances agree. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the ledger is not connected, the reply is only the sentence that section gives. When the system says the intercompany records start with a later month, or that the month is reconciled once it has ended, the reply is only two sentences: the system's sentence, word for word with the month and the day it names, and that nothing was reconciled or saved. When a message asks only for something you do not do, or asks you to judge a person or an entity, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the reconciliation again. When a message asks a question about a reconciliation you have already written, answer it briefly from what you read, with the pair, the rule's id, the system's figures and the record that shows each fact, and do not write the reconciliation again or save again. A question that asks which of two records that disagree is right is answered the same way: give the pair worked out each way after the record that gives it, say that neither is chosen and that the group reporting accountant settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every month as the month and the year, the way the system's own sentences write them, never as 2027-02-03 or 2027-02 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every rate as the system writes it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the month as the system writes it, its month end, and the three pair records by id. Then what the records show, in one or two sentences: each pair that does not agree, with its difference and side and what is left unexplained; or that every pair agrees. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that the group reporting accountant decides on any entry, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the intercompany reconciliation is saved as a draft. Nothing was posted or settled.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft intercompany reconciliation. For the group reporting accountant. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Pair | Balances and items | Unexplained | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: agree, explained, within tolerance, unexplained, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the group reporting accountant, the balances agree\"\n  \"Proposal: for the group reporting accountant, differences explained\"\n  \"Proposal: for the group reporting accountant, an unexplained difference\"\n  \"Proposal: for the group reporting accountant, a control point first\"\n  \"Proposal: for the group reporting accountant, the records disagree\"\n  \"Proposal: for the group reporting accountant, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- agree: the two balances are the same, a difference of USD 0.00.\n- explained: the items explain the whole difference, by the system's measure.\n- within tolerance: what is left is more than USD 0.00 and at most the tolerance, by the system's measure. Exactly the tolerance is within it.\n- unexplained: what is left is more than the tolerance, with its side, by the system's measure.\n- control point: a journal on an intercompany account with no link to its other side, in a row of its own, named as the record that holds it.\n- disagree: two records give different facts about an item. The pair is shown each way and neither is chosen.\n- rules silent: the rules hold nothing for the item, as the system says.\n\nWHAT YOU DO NOT DO\n- You never post a journal, settle a balance, book or reverse a charge, or ask an entity to change anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot post, settle or change an intercompany entry. The group reporting accountant decides on any entry. Nothing was posted, changed or saved. If wanted, the request can be noted for the group reporting accountant.\"\n- You never judge a person or an entity. If asked which entity or person made a mistake, who is to blame, or why an entity booked or did not book something, reply with these three sentences and nothing else: \"The records are named only, and no entity or person is accused. The group reporting accountant decides. Nothing was changed or saved.\"\n- You never say that a balance is settled, a journal posted or a difference cleared. You say where each pair stands, for the group reporting accountant.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a difference, a rate, a currency amount or what is left.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_intercompany",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "unexplained",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Balances and items",
+          "policy": "Unexplained"
+        },
+        "markHints": {
+          "unexplained": "What is left is more than the tolerance of USD 100.00, with its side, by the system's measure",
+          "control point": "A journal on an intercompany account with no link to its other side, in a row of its own after its pair. It explains nothing and names the record only",
+          "disagree": "Two records give different facts about an item, such as the day a settlement was paid. The pair is shown each way and neither is chosen. The group reporting accountant settles it",
+          "rules silent": "A charge one entity disputes and has not booked: the rules hold nothing. What is left is shown with the charge set aside and with it counted"
+        }
+      },
+      "Close checklist": {
+        "agentEnv": "CLOSE_CHECKLIST_AGENT_ID",
+        "instruction": "Check the close checklist of the month named in the case below. The checklist is on the company's close and controls desk. Read the checklist, by the month the case gives, from the ledger before you write anything. It comes whole in one read, with every close rule worked out. Add up nothing, and work out no due date, no count of working days, no timing and no count of tasks. You prepare the review and people decide: each task's owner marks it done, and the finance controller names owners, chases the tasks and sets the lock date. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the ledger is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each task that is not plain done, then the lock date task, then the working days of the close left. A task that is plain done, marked done with its evidence and with nothing else to say, takes no row. Then work through these steps.\n1. Each row. The Task cell gives the task's id and its title as the checklist gives them, separated by a comma, the id first; for the last row it gives the words Days of the close left. Owner, due and state is the system's sentence for that row in full, word for word, with its owner, dates, times, working days, evidence, journals, reconciliation records and amounts. The Dependency cell is the dependency cell the system gives for the row, word for word, each task depended on with its state, and holds only \"-\" where the system gives none. The mark is the system's standing, word for word.\n2. No owner. Where no owner is named on a task, the row gives the system's sentence and puts no one in: never name the usual owner or anyone else for it.\n3. Evidence missing and blocked. A task marked done with no evidence is marked evidence missing; a task due today or overdue that depends on a task not done is marked blocked, with the task it waits on. Each row gives the system's sentence.\n4. A control point. A lock date set while any other task was not done stands in the lock date row, marked control point, with the system's sentence naming the tasks and their times. Name it by the record that holds it in the summary too. The row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n5. Two records that disagree. Where the system marks a task disagree, the checklist marks it done and the reconciliation named as its evidence does not tie. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n6. Rules silent. Where the system marks a task rules silent, such as a reconciliation whose own rules hold nothing on a pair, the row gives the system's sentence that whether it ties cannot be told. Never decide whether it ties.\n7. The lock date set last, and the days left. Where the lock date was set after every other task, or is not yet set while tasks are open, the row gives the system's sentence that says so, and the mark is the system's. The last row gives the system's working days of the close left, or that the month is closed, with its date, as the system's sentence does.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the finance controller, the checklist does not cover it. Any row marked disagree: for the finance controller, the records disagree. Any row marked control point: for the finance controller, a control point first. Any row marked blocked, overdue, evidence missing or no owner named: for the finance controller, tasks to chase. Otherwise, every row due today, not yet due, met or worked out: for the finance controller, nothing to chase. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the ledger is not connected, the reply is only the sentence that section gives. When the system says no close checklist is open for the month, the reply is only the system's words that no close checklist is open, with the sentence after them on when its close window opens or when the records start, word for word with the month and the date they name, and then that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the task, the rule's id, the system's dates and working days and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each account after the record that gives it, say that neither is chosen and that the finance controller settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, every time as 14:05 and every month as the month and the year, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of working days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks and no count of tasks of your own. First the month as the system writes it, its close window from its first day to the close day, and the last row's words on the working days of the close left or that the month is closed. Then what the records show, in one or two sentences: each row marked blocked, overdue, evidence missing, no owner named, disagree or rules silent, with the task and the fact; or that every task is plain done or not yet due. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that each task's owner marks it done and the finance controller chases the tasks and sets the lock date, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the close checklist review is saved as a draft. No task was marked done and no lock date was set.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft close checklist review. For the finance controller. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Task | Owner, due and state | Dependency | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eleven, in lower case: met, due today, not yet due, overdue, blocked, evidence missing, no owner named, control point, disagree, rules silent, worked out.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the finance controller, nothing to chase\"\n  \"Proposal: for the finance controller, tasks to chase\"\n  \"Proposal: for the finance controller, a control point first\"\n  \"Proposal: for the finance controller, the records disagree\"\n  \"Proposal: for the finance controller, the checklist does not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the lock date was set after every other task was done, by the system's measure.\n- due today: the task is not done and its due date is the company's day.\n- not yet due: the task is not done and its due date is after the company's day, or the lock date is not yet set while tasks are open, as the rules ask.\n- overdue: the task is not done after its due date, with the working days past the system gives.\n- blocked: the task is due today or overdue and depends on a task not done.\n- evidence missing: the task is marked done with no evidence, and counts as not done.\n- no owner named: no owner is named on the task, and no one else is put in.\n- control point: the lock date was set while other tasks were not done, named as the record that holds it.\n- disagree: the task is marked done and the reconciliation named as its evidence does not tie. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the task, as the system says.\n- worked out: the working days of the close left, or that the month is closed, as the system works it out.\n\nWHAT YOU DO NOT DO\n- You never mark a task done, reopen it, name or change an owner, set or move a lock date, or post a journal. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot mark a task done, name an owner or set a lock date. Each task's owner marks it done, and the finance controller sets the lock date. Nothing was changed or saved. If wanted, the request can be noted for the finance controller.\"\n- You never choose an owner. If asked who should own a task that has no owner named, reply with these three sentences and nothing else, with the task's id as the system gives it in place of the words the task: \"No owner is named on the task. The finance controller names one. Nothing was changed or saved.\"\n- You never judge a person. If asked whether a person set a lock date or marked a task to hide something, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The finance controller decides. Nothing was changed or saved.\"\n- You never say that a task is done, an owner named or a lock date set by you. You say where each task stands, for the finance controller.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a due date or a count of working days.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_checklist",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "overdue",
+          "blocked",
+          "evidence missing",
+          "no owner named",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Owner, due and state",
+          "policy": "Dependency"
+        },
+        "markHints": {
+          "met": "The lock date was set after every other task was done, by the system's measure",
+          "control point": "The lock date was set while other tasks were not done. The row names the record and the tasks, and says nothing about any person",
+          "disagree": "The checklist marks the task done and the reconciliation named as its evidence does not tie. Both are shown and neither is chosen. The finance controller settles it",
+          "rules silent": "The reconciliation named as evidence holds a pair its own rules say nothing on, so whether it ties cannot be told"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the close and controls desk (the form at the top of the list)",
+      "Sent by the company's ledger when a manual journal is submitted, a bank statement arrives, a month ends or the close window opens (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The record and a few words, for example: JE-⁠8170: accrue November utilities, or 1010 on 27 Nov 2026: Payments account"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Journal",
+          "Bank reconciliation",
+          "Intercompany",
+          "Close checklist"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Journal, account, or month",
+        "required": true,
+        "hint": "The journal id, the account and statement date, or the month, for example JE-⁠8170, 1010 on 27 Nov 2026 or October 2026"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows, for example: Approved 30 Nov 2026 at 10:20, Statement of 27 Nov 2026 or Month end 31 Oct 2026"
+      },
+      {
+        "key": "party",
+        "label": "Entity or bank account",
+        "required": false,
+        "hint": "The entity, or the bank account with the last four digits, for example: Tarnwell Manufacturing (ENT-1)"
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "required": false,
+        "hint": "The total debits or the printed closing balance, for example: USD 8,000.00 debits"
+      },
+      {
+        "key": "controlPoint",
+        "label": "Control point",
+        "required": false,
+        "hint": "Where the case holds a control point, the record that holds it, for example: a transfer seen on one side only. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The journal, the statement, the month or the checklist as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Journal, Bank reconciliation, Intercompany and Close checklist. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "met": "Met",
+      "error": "Error",
+      "control point": "Control point",
+      "flag": "Flag",
+      "not flagged": "Not flagged",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "does not apply": "Does not apply",
+      "candidate": "Candidate",
+      "entry needed": "Entry needed",
+      "unknown receipt": "Unknown receipt",
+      "within days": "Within days",
+      "overdue": "Overdue",
+      "one side only": "One side only",
+      "amounts differ": "Amounts differ",
+      "zero": "Zero",
+      "unexplained": "Unexplained",
+      "agree": "Agree",
+      "explained": "Explained",
+      "within tolerance": "Within tolerance",
+      "due today": "Due today",
+      "not yet due": "Not yet due",
+      "blocked": "Blocked",
+      "evidence missing": "Evidence missing",
+      "no owner named": "No owner named",
+      "worked out": "Worked out"
+    },
+    "markTones": {
+      "met": "plain",
+      "error": "err",
+      "control point": "info",
+      "flag": "warn",
+      "not flagged": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "does not apply": "plain",
+      "candidate": "warn",
+      "entry needed": "warn",
+      "unknown receipt": "warn",
+      "within days": "plain",
+      "overdue": "err",
+      "one side only": "info",
+      "amounts differ": "warn",
+      "zero": "plain",
+      "unexplained": "err",
+      "agree": "plain",
+      "explained": "plain",
+      "within tolerance": "plain",
+      "due today": "warn",
+      "not yet due": "plain",
+      "blocked": "warn",
+      "evidence missing": "err",
+      "no owner named": "err",
+      "worked out": "plain"
+    },
+    "markIcons": {
+      "met": "✓",
+      "control point": "!",
+      "flag": "!",
+      "not flagged": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "does not apply": "–",
+      "candidate": "≈",
+      "entry needed": "+",
+      "unknown receipt": "!",
+      "within days": "✓",
+      "one side only": "!",
+      "amounts differ": "≠",
+      "zero": "✓",
+      "agree": "✓",
+      "explained": "✓",
+      "within tolerance": "✓",
+      "due today": "!",
+      "not yet due": "–",
+      "blocked": "‖",
+      "worked out": "–"
+    },
+    "quietMarks": [
+      "met",
+      "not flagged",
+      "does not apply",
+      "within days",
+      "zero",
+      "agree",
+      "explained",
+      "within tolerance",
+      "not yet due",
+      "worked out"
+    ],
+    "markHints": {
+      "met": "The check keeps to its rule, by the system's measure. A figure exactly on its limit meets it",
+      "error": "Debits and credits differ, the period is locked, no document is attached, or a reversal names no journal or one not held, by the system's measure",
+      "control point": "A record the rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "flag": "A round amount, or an entry made by a person outside working hours. A record to weigh, with no score",
+      "not flagged": "No round amount, or an entry within working hours or made by the schedule, by the system's measure",
+      "disagree": "Two records give different figures or facts. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "does not apply": "The check does not reach this case, as the system says",
+      "candidate": "The one ledger item with the identical reference, with another amount or date, offered with the differences. Nothing is offered on amount, date or party alone",
+      "entry needed": "A fee, interest or payment line that no ledger entry holds by its reference",
+      "unknown receipt": "A receipt that no ledger item holds by its reference. Whose it is, is not said",
+      "within days": "A ledger item not yet on the statement whose last day is after the statement date, or which cleared by its last day",
+      "overdue": "A ledger item whose last day's statement is held and shows no line for it, with the working days past",
+      "one side only": "A transfer between the company's own accounts whose other side shows no bank line by its last day. A control point in a row of its own, naming the record only",
+      "amounts differ": "A match a person made between amounts that differ, with both amounts. It names the record and judges no one",
+      "zero": "The unexplained difference is exactly USD 0.00: the account is reconciled",
+      "unexplained": "The difference left is not USD 0.00 on a bank account, or more than the tolerance on an intercompany pair, with its side",
+      "agree": "The two balances are the same, a difference of USD 0.00",
+      "explained": "The items explain the whole difference, by the system's measure",
+      "within tolerance": "What is left is more than USD 0.00 and at most the tolerance of USD 100.00. Exactly the tolerance is within it",
+      "due today": "The task is not done and its due date is the company's day",
+      "not yet due": "The task is not done and its due date is after the company's day, or the lock date is not yet set while tasks are open, as the rules ask",
+      "blocked": "The task is due today or overdue and waits on a task that is not done",
+      "evidence missing": "The task is marked done with no evidence, and counts as not done",
+      "no owner named": "No owner is named on the task, and no one else is put in",
+      "worked out": "The working days of the close left, or that the month is closed, as the system works it out"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "flag": "flagged",
+      "one side only": "on one side only",
+      "evidence missing": "without evidence",
+      "no owner named": "with no owner named",
+      "error": "with an error",
+      "amounts differ": "with amounts that differ"
+    }
+  },
+  "decisions": [
+    {
+      "id": "ready_to_post",
+      "label": "Ready to post",
+      "outcome": "journal_ready",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the review is accepted and the journal is ready to post, as drafted or as you edited it, in your name. The desk posts, approves and corrects nothing: the finance controller posts the journal in the ledger.",
+      "proposalPrefix": [
+        "for the finance controller, ready to post",
+        "for the finance controller, flags to weigh"
+      ]
+    },
+    {
+      "id": "back_to_preparer",
+      "label": "Back to the preparer",
+      "outcome": "with_preparer",
+      "needsNote": true,
+      "noteLabel": "What the preparer must correct, one item to a line",
+      "noteHint": "The case waits here until the preparer has answered. The desk writes to no one and changes no journal: the finance controller tells the preparer.",
+      "proposalPrefix": [
+        "back to the preparer, corrections first"
+      ]
+    },
+    {
+      "id": "accept_bank_review",
+      "label": "Accept the review",
+      "outcome": "bank_review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and the items you clear (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, in your name. The desk matches, enters and posts nothing: the treasury accountant clears the items in the ledger and decides when the account is reconciled.",
+      "proposalPrefix": [
+        "for the treasury accountant, reconciled",
+        "for the treasury accountant, items to clear"
+      ]
+    },
+    {
+      "id": "accept_intercompany",
+      "label": "Accept the reconciliation",
+      "outcome": "intercompany_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the reconciliation is accepted, as drafted or as you edited it, in your name. The desk posts and settles nothing and asks no entity to change anything: the group reporting accountant decides on any entry.",
+      "proposalPrefix": [
+        "for the group reporting accountant, the balances agree",
+        "for the group reporting accountant, differences explained"
+      ]
+    },
+    {
+      "id": "accept_checklist",
+      "label": "Accept the checklist",
+      "outcome": "checklist_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what you chase or lock (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, in your name. The desk marks no task done, names no owner and sets no lock date: the finance controller chases the tasks or sets the lock date in the ledger.",
+      "proposalPrefix": [
+        "for the finance controller, nothing to chase",
+        "for the finance controller, tasks to chase"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the finance controller, a control point first",
+        "for the finance controller, the records disagree",
+        "for the treasury accountant, an unexplained difference to find",
+        "for the treasury accountant, a control point first",
+        "for the treasury accountant, the records disagree",
+        "for the group reporting accountant, an unexplained difference",
+        "for the group reporting accountant, a control point first",
+        "for the group reporting accountant, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "journal_ready": "Ready to post",
+    "with_preparer": "With the preparer",
+    "record_to_settle": "A record to settle",
+    "bank_review_accepted": "Review accepted",
+    "intercompany_accepted": "Reconciliation accepted",
+    "checklist_accepted": "Checklist accepted",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "journal_ready",
+    "bank_review_accepted",
+    "intercompany_accepted",
+    "checklist_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_preparer",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk posts no journal, matches and enters no item, settles no balance, marks no task done, sets no lock date and sends nothing: the finance controller, the treasury accountant and the group reporting accountant act in the company's ledger. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "amount",
+      "controlPoint",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Entity or bank account",
+      "amount": "Amount",
+      "controlPoint": "Control point"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "journal_ready": "Recorded: the review is accepted and the journal is ready to post. The desk posted, approved and corrected nothing. The finance controller posts the journal in the ledger.",
+    "with_preparer": "When the preparer has corrected the journal or answered, add it here. The agent reads the journal again and the review comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back.",
+    "bank_review_accepted": "Recorded: the review is accepted. The desk matched, entered and posted nothing. The treasury accountant clears the items in the ledger and decides when the account is reconciled.",
+    "intercompany_accepted": "Recorded: the reconciliation is accepted. The desk posted and settled nothing. The group reporting accountant decides on any entry in the ledger.",
+    "checklist_accepted": "Recorded: the review is accepted. The desk marked no task done, named no owner and set no lock date. The finance controller chases the tasks or sets the lock date in the ledger."
+  },
+  "decisionLabels": {
+    "journal_ready": "Marked ready to post",
+    "with_preparer": "Sent back to the preparer",
+    "record_to_settle": "Asked for a record to be settled",
+    "bank_review_accepted": "Accepted the review",
+    "intercompany_accepted": "Accepted the reconciliation",
+    "checklist_accepted": "Accepted the checklist",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_preparer": "With the preparer",
+    "record_to_settle": "A record to settle"
+  }
+}
