@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import (seed_assurance, seed_billing, seed_care, seed_catalogue, seed_change, seed_customer, seed_field, seed_fraud,
-               seed_inventory, seed_orders, seed_performance)
+from . import (seed_assurance, seed_billing, seed_business, seed_care, seed_catalogue, seed_change, seed_customer, seed_field,
+               seed_fraud, seed_inventory, seed_orders, seed_performance)
 from . import seed_wholesale
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
@@ -21,6 +21,7 @@ SEEDS = {
     "billing": (seed_billing, seed_billing.build_billing),
     "orders": (seed_orders, seed_orders.build_orders),
     "field": (seed_field, seed_field.build_field),
+    "business": (seed_business, seed_business.build_business),
     "wholesale": (seed_wholesale, seed_wholesale.build_wholesale),
 }
 

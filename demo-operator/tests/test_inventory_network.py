@@ -328,7 +328,7 @@ def test_the_existing_sites_keep_their_equipment_and_tallowby_gains_no_second_pa
 def test_every_added_piece_of_equipment_is_joined_by_links_of_its_own_and_cut_off_by_nothing():
     d = build_all(TODAY_D)
     res = d["inv_resources"]
-    assert [r for r in res if "RES-2500" <= r < "RES-2700"] == sorted(ADDED_EQUIPMENT + ADDED_LINKS)   # RES-27xx: the field area
+    assert [r for r in res if "RES-2500" <= r < "RES-2560"] == sorted(ADDED_EQUIPMENT + ADDED_LINKS)   # RES-2560 and up: the business area; RES-27xx: the field area
     for rid in ADDED_EQUIPMENT:
         own = [l for l in ADDED_LINKS if rid in res[l]["ends"]]
         assert len(own) == 2 and res[rid]["attached_to"] is None, rid
@@ -842,7 +842,7 @@ def test_the_part_has_five_operations_with_the_right_kinds(client):
     for name, method in mine.items():
         assert ops[name][0] == method, name
     assert ops["save_reconciliation_findings"][1].endswith("(draft)") and ops["correct_inventory_record"][1].endswith("(change)")
-    assert len(ops) == 13
+    assert len(ops) == 14   # and check_serviceability, which the business customers area adds
     for name in mine:   # no description tells a model to call another operation by its function name
         text = doc["paths"][ops[name][2]][ops[name][0]]["description"]
         assert not [other for other in ops if other != name and other in text], name
@@ -915,7 +915,8 @@ def test_another_operator_date_moves_every_date_of_the_part():
     first = build_all(TODAY_D)
     assert set(first) >= {"inv_ports", "inv_net_reports", "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections"}
     assert [k for k in first if k.startswith("inv_")] == ["inv_sites", "inv_resources", "inv_services", "inv_ports", "inv_net_reports",
-                                                          "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections"]
+                                                          "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections",
+                                                          "inv_serviceability"]
 
 
 def test_the_order_ids_the_rows_name_are_those_of_the_design_s_table():

@@ -1,0 +1,18 @@
+# Enterprise Quote Preparation, Code step 1: the one requirement id in the message. The same text as find_requirement_id in step.py.
+import re
+
+REQUIREMENT_ID = r"\bREQ-\d{4}\b"
+NOTHING = "Nothing was drafted or saved."
+
+
+def find_requirement_id(message):
+    """The one requirement id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUIREMENT_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one requirement by its id, for example REQ-4601. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_requirement_id(message), end="")

@@ -1,0 +1,69 @@
+id: enterprise-quote-preparation
+name: Enterprise Quote Preparation
+pack: telecom
+area: Business customers
+summary: >
+  When a business customer's requirement arrives, reads the customer's text
+  and the site lines keyed from it, sets each line beside the serviceability
+  record of its address and the system's price, lists what the text asks
+  that the price rules do not offer, and prepares a draft quote for the
+  account manager and the pricing desk. It gives no discount, prices nothing
+  of its own and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A business customer's requirement arriving at the business system. Staff can also start a run from Work Room, Automations, with the requirement's id
+
+meets_people_through: application
+application: Business desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the operator's arrival, sends one message with the requirement's
+# id. One read gives the whole requirement: the customer's text word for word,
+# the site lines keyed from it, each line's serviceability as the inventory
+# gives it, the system's price of each line with its working, and the totals.
+# The price rules say what is offered. The read of serviceability by address is
+# for an address that a later question names: the read of the requirement
+# already holds the serviceability of every keyed line.
+needs:
+  - id: business-system
+    kind: api
+    required: true
+    label: The operator's business system, to read a requirement with its serviceability and the system's prices, to read the price rules, and to save a draft quote
+    operations:
+      - get_requirement
+      - get_price_rules
+      - save_quote_draft
+  - id: inventory-system
+    kind: api
+    required: true
+    label: The operator's inventory, to check serviceability at an address a later question names
+    operations:
+      - check_serviceability
+
+demo_operator_systems: [business, inventory]
+
+stops_for_a_person:
+  - The account manager and the pricing desk approve every quote. The agent makes no quote, approves nothing and sends nothing to the customer.
+  - The pricing desk decides any discount and any term the price rules do not price. The agent works out no discounted figure and applies no factor of its own.
+  - Where an address is not found or does not take the speed asked, the agent says so with the record's own figures and offers no other address, speed or lead time in the customer's place. The account manager asks the customer.
+  - Where the customer asks for a service level the price rules do not offer, the agent names the two that are offered and chooses neither.
+  - Where the customer's text and a keyed line differ, the agent shows both, each after its source, and prices only what was keyed.
+
+# Saving a quote is a draft kept with its author, a time and a version number,
+# with the system's own totals added by the system. It makes no quote. The agent
+# never holds the operations that make a quote (approve_quote) or record that a
+# quote was sent (send_quote): each is for a named person.
+changes:
+  - {tool: save_quote_draft, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written as the fixed steps of workflow/, under the build plan of 30 November 2026. The steps pass on a laptop
+    (demo-operator/tests/test_workflow_steps_enterprise_quote_preparation.py). Not built on a cluster.

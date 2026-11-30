@@ -259,10 +259,12 @@ def _added_services(today: date) -> dict:
 
 def build_inventory(today: date) -> dict:
     from .seed_inventory_network import build_network   # the ports, what the network reports, and the records behind the rows
-    resources = {**_equipment(), **_links(), **_added_equipment(today), **_added_links()}
+    from . import seed_inventory_serviceability as sv     # the business customers area: access sites, contract services, serviceability
+    resources = {**_equipment(), **_links(), **_added_equipment(today), **_added_links(), **sv.added_resources()}
     from .seed_inventory_field import extend   # the sites, equipment and lines the service assurance and field area adds
-    return extend({"inv_sites": _sites(), "inv_resources": dict(sorted(resources.items())),
-                   "inv_services": {**_services(), **_added_services(today)}, **build_network(today)}, today)
+    return extend({"inv_sites": {**_sites(), **sv.added_sites()}, "inv_resources": dict(sorted(resources.items())),
+                   "inv_services": {**_services(), **_added_services(today), **sv.added_services()}, **build_network(today),
+                   **sv.build_serviceability()}, today)
 
 
 def counts(d: dict) -> dict:

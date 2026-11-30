@@ -88,8 +88,13 @@ def _notice_terms() -> dict:
          base + ["which of the two paths is taken away and that the service runs on the other alone during the work"], True),
         ("CTR-4819", "CUS-1136", "Quayside Chambers", 14, "by letter and by email to the office manager", base, False),
     ]
+    # The five contracts of the business customers area. Their notice term is the 10 days of service level SL-5 in the business system.
+    rows += [(ctr, cus, name, 10, "by email to the service contact named in the contract", base, False)
+             for ctr, cus, name in (("CTR-4801", "CUS-1076", "Marlow Reach Cold Chain"), ("CTR-4802", "CUS-1077", "Wexcombe Timber"),
+                                    ("CTR-4803", "CUS-1078", "Tallowby Grain Exchange"), ("CTR-4804", "CUS-1079", "Ilvane Port Logistics"),
+                                    ("CTR-4805", "CUS-1069", "Pellmoor Dairies"))]
     out = {}
-    for ctr, cus, name, days, means, holds, reduced in rows:
+    for ctr, cus, name, days, means, holds, reduced in sorted(rows):
         text = (f"Larkstone tells {name} of planned work that interrupts the service at least {days} days before the work starts, {means}.")
         if reduced:
             text += (" Where planned work takes away one of the two paths of the service and the service stays up on the other, "
