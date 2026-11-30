@@ -16,7 +16,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Tool connections | 2 | 2 |
 | Agents built on a cluster (each agent's `state` says how far its tests went) | 12 | 12 |
 | Agents built and passing every test five runs in a row | 0 | 12 |
-| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | 0 | 11 |
+| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | 11 | 11 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
