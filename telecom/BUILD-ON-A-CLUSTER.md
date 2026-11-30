@@ -133,7 +133,7 @@ The same for Plan and Product Q&A, with the documents of [library/catalogue](lib
 
 ## Step 5: the thirteen workflows
 
-Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [BUILD-PLAN.md](BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says why, and its step 5d gives the method. The table below still holds for how each workflow starts and what its form asks. Its last column is the plain message the earlier wrapper built: read it as the case the run is given. Step 4 of this page, where it builds a workflow agent as a chat agent, is no longer done for those agents.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|
