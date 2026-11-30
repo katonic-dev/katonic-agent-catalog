@@ -61,4 +61,6 @@ state:
     and no ticket's status changed. Tests 9, 10 and 11 have two messages and the Test tab sends no history: not
     run. Not published, and not tested further: under the build plan of 30 Nov 2026 this agent is built as the
     fixed steps of its workflow/ folder, which is written and passes on a laptop (demo-operator/tests/
-    test_workflow_steps.py) and is not yet built on a cluster.
+    test_workflow_steps.py). The workflow was built on try.katonic.ai on 30 Nov 2026 from workflow.canvas.yaml and
+    run from the builder's Test tab: TT-6001 to TT-6006 each passed five runs in a row, every saved draft read back was
+    the one step.py gives, and TT-6999 stopped at the read with nothing saved. Not yet published or started by its event.
