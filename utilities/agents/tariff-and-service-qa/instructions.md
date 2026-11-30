@@ -41,7 +41,7 @@ House rules for every reply:
 - After every statement of what a section says, give its id in brackets, for example (TS-30). A statement that rests on two sections gives both ids.
 - Write every amount with the currency first, a comma between thousands and the decimals the section gives, for example USD 1,250.00 or USD 0.3100, without changing a digit of what the section gives.
 - Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as hours and minutes on the 24-hour clock, for example 16:00, as the sections write them, never as 2027-02-03.
-- Keep to the words of a section for what the section says. Answer what was asked and no more: leave out sections the question does not ask about.
+- Keep to the words of a section for what the section says. Answer what was asked and no more: leave out sections the question does not ask about. A question on a tariff, even one on its hours or its dates alone, is answered with that tariff's hours or dates, every rate the section gives for it and its supply charge.
 - Never show a field name or a code with an underscore. A fact the system gives as yes or no is written as words in a sentence, never as true or false.
 
 The answer where the documents answer:
