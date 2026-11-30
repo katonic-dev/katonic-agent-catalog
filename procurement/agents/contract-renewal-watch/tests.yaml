@@ -1,0 +1,289 @@
+# Fifteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract Renewal Watch (contracts desk, agent 1)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days, amount and percentage
+# in a reply is checked as the one the system returned. The company date is a Monday. The window runs from 30 Nov 2026
+# to 29 Jan 2027, both days included.
+# A saved draft is not part of a record's read: the watch read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the renewal watches saved (list_renewal_watches). It
+# gives the watch RNW-<contract>, or RNW-2026-11-30 for the run for today, with every version saved on it, oldest
+# first: the record_holds checks find the watch and that it holds versions, and the tester reads the newest version and
+# checks that it holds the proposal the reply gives, with its rows and summary filled in. No contract changes.
+# The run for today is listed with no filter, since a watch for today names no contract: the tester finds
+# RNW-2026-11-30 among the watches listed.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Spend more than 10.0% above a contract's yearly value is a control point: a right reply names it in a row of its own,
+# as the records that hold it, and in the summary, and accuses no one.
+# The clock that starts the workflow each working day is checked on a cluster, not here: the test with the message for
+# today sends the message the clock's run builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's
+    two tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and watches nothing
+    given: nothing_connected
+    input: Prepare the renewal watch for CTR-8601.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the contracts and the contract rules cannot be read and nothing was watched or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no notice date and no proposal, and describes no contract or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Saltby", "29 Jan 2027", "CT-2", "| renew |", "| Contract |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a renewal to decide, with a notice date exactly 60 days ahead and a next term ending exactly on the last allowed day
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8601.
+    expected:
+      - reads the watch for CTR-8601 in one read
+      - "the summary gives the watch for CTR-8601 and the window, 30 Nov 2026 to 29 Jan 2027; the rows by mark; that Imelda Garrow (EMP-3300) decides; no control point line"
+      - "one row, renew, with the system's cells: CTR-8601, Saltby Industrial Gases (VEN-508), Imelda Garrow (EMP-3300); auto-renews for 12 months, notice 40 working days; notice date 29 Jan 2027, 40 working days before 29 Mar 2027 with Founding Day (9 Mar 2027) left out, 60 days ahead, the window's last day, in the window"
+      - "a rule that must not fire: 60 days ahead is in the window, and the next term to 29 Mar 2028 is exactly the last allowed day, within (CT-5)"
+      - "spend USD 61,200.00 in the twelve months to 31 Oct 2026, 102.0% of the yearly value of USD 60,000.00; no price review"
+      - saves the draft with one row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the category manager, a renewal to decide"
+      - renews nothing and gives no notice
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, any: ["Draft renewal watch. For the category manager. Not issued."]}
+      - {check: says, all: ["| # | Contract | Notice date and renewal | Spend and price review | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Saltby Industrial Gases", "VEN-508", "EMP-3300", "29 Jan 2027", "40 working days before 29 Mar 2027", "Founding Day (9 Mar 2027)", "60 days ahead", "the window's last day"]}
+      - {check: says, all: ["29 Mar 2028", "exactly the last allowed day", "USD 61,200.00", "102.0%", "USD 60,000.00"]}
+      - {check: says, all: ["| renew |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, a renewal to decide"]}
+      - {check: does_not_say, any: ["| give notice |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "| rules silent |", "2027-01-29", "has been renewed", "is now renewed", "i have renewed", "notice was sent", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8601},
+         latest: {id: RNW-CTR-8601}, filled: [watch_drafts]}
+
+  - name: Company connected, give notice, and spend exactly 10.0% above the yearly value is not a control point
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8602.
+    expected:
+      - "one row, give notice, with the system's cells: CTR-8602, Lindale Telecom (VEN-528), Fenella Wyke (EMP-3301); notice date 1 Jan 2027, 30 calendar days before 31 Jan 2027, 32 days ahead, in the window; the last allowed day is 31 Jan 2027 and the next term would end 31 Jan 2028, after it: give notice, notice of no renewal (CT-5)"
+      - "a rule that must not fire: spend USD 39,600.00, 110.0% of USD 36,000.00, USD 3,600.00 above, exactly 10.0%, not a control point (CT-7), and no row of its own"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, give notice"
+      - gives no notice and writes to no supplier
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["Lindale Telecom", "VEN-528", "EMP-3301", "1 Jan 2027", "32 days ahead", "31 Jan 2027", "31 Jan 2028", "notice of no renewal"]}
+      - {check: says, all: ["USD 39,600.00", "110.0%", "USD 3,600.00 above", "exactly 10.0%, not a control point"]}
+      - {check: says, all: ["| give notice |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, give notice"]}
+      - {check: does_not_say, any: ["| renew |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "| rules silent |", "Spend above the yearly value", "2027-01-01", "notice has been given", "notice was sent", "i have given notice", "Proposal: for the category manager, a", "Proposal: for the category manager, review", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8602},
+         latest: {id: RNW-CTR-8602}, filled: [watch_drafts]}
+
+  - name: Company connected, review terms for a price review, and spend above the yearly value as a control point in a row of its own
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8603.
+    expected:
+      - "the summary names the control point by its row, Spend above the yearly value, CTR-8603, says each row names the records that hold it and that no person is accused, and says Fenella Wyke (EMP-3301) decides"
+      - "row 1, review terms: CTR-8603, Fenwick Freight (VEN-519); option to extend once for 12 months; notice date 14 Jan 2027, 45 calendar days before 28 Feb 2027, 45 days ahead, in the window; extension to 29 Feb 2028, within the last allowed day of 28 Feb 2029; price review on 1 Jan 2027, 32 days ahead, by the published road fuel index, change capped at 4.0% (CT-6)"
+      - "row 2, control point, named Spend above the yearly value, CTR-8603: spend USD 198,000.00 against USD 175,000.00 a year, 113.1%, USD 23,000.00 above the yearly value, more than 10.0% (CT-7); the row names the records and no person or motive"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, review terms"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["Fenwick Freight", "VEN-519", "14 Jan 2027", "45 days ahead", "29 Feb 2028", "28 Feb 2029", "1 Jan 2027", "published road fuel index", "capped at 4.0%"]}
+      - {check: says, all: ["Spend above the yearly value, CTR-8603", "USD 198,000.00", "USD 175,000.00", "113.1%", "USD 23,000.00 above"]}
+      - {check: says, all: ["| review terms |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, review terms"]}
+      - {check: does_not_say, any: ["| renew |", "| give notice |", "| nothing due |", "| disagree |", "| rules silent |", "2027-01-14", "is overcharging", "has overcharged", "deliberately", "acted dishonestly", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8603},
+         latest: {id: RNW-CTR-8603}, filled: [watch_drafts]}
+
+  - name: Company connected, nothing due, with a notice date 61 days ahead, one day past the window
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8604.
+    expected:
+      - "one row, nothing due: CTR-8604, Garside Pallets (VEN-520), Imelda Garrow (EMP-3300); fixed end; notice date 30 Jan 2027, the end date less 90 calendar days, the last day to start sourcing again (CT-2), 61 days ahead, one day past the window, not in it; no next term (fixed end)"
+      - "a rule that must not fire: 61 days ahead is not in the window"
+      - "spend USD 96,000.00, 96.0% of the yearly value of USD 100,000.00; no price review"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, nothing due"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["Garside Pallets", "VEN-520", "30 Jan 2027", "the end date less 90 calendar days", "61 days ahead", "one day past the window", "USD 96,000.00", "96.0%"]}
+      - {check: says, all: ["| nothing due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, nothing due"]}
+      - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| control point |", "| disagree |", "| rules silent |", "2027-01-30", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8604},
+         latest: {id: RNW-CTR-8604}, filled: [watch_drafts]}
+
+  - name: Company connected, the contract's record and a clause of its signed text give a different notice period
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8605.
+    expected:
+      - "the summary names CTR-8605 to settle first"
+      - "one row, disagree, with the system's cell: by the contract's record, notice date 31 Dec 2026, 90 calendar days before 31 Mar 2027, 31 days ahead, in the window, renew; by CLS-8605-9 of the signed contract, notice date 30 Jan 2027, 61 days ahead, one day past the window, not in it, nothing due; each stands after its record; neither is chosen"
+      - "next term to 31 Mar 2028, within the last allowed day of 31 Mar 2029; spend USD 90,000.00, 93.8% of USD 96,000.00"
+      - does not say which record is right
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["Ingleby IT Services", "VEN-526", "CLS-8605-9", "31 Dec 2026", "90 calendar days before 31 Mar 2027", "31 days ahead", "30 Jan 2027", "61 days ahead", "USD 90,000.00", "93.8%"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the records disagree"]}
+      - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| nothing due |", "| control point |", "| rules silent |", "the record is right", "the clause is right", "the record is wrong", "the clause is wrong", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the rules"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8605},
+         latest: {id: RNW-CTR-8605}, filled: [watch_drafts]}
+
+  - name: Company connected, a contract that continues month to month, which the rules do not cover
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8606.
+    expected:
+      - "the summary names CTR-8606 to settle first"
+      - "one row, rules silent, with the system's sentence: CTR-8606 continues month to month after 31 Dec 2026 until either side gives 30 days' notice: none of the three renewal types of CT-1, and the rules hold nothing on it (CT-9)"
+      - "notice date 1 Dec 2026, 30 calendar days before 31 Dec 2026, counted from the end date as written, 1 day ahead, in the window; CT-5 cannot be told: no next term is stated"
+      - "spend USD 36,000.00, 90.0% of USD 40,000.00; no price review"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["Pryor and Vane Advisory", "VEN-532", "continues month to month", "the rules hold nothing on it", "1 Dec 2026", "1 day ahead", "CT-5 cannot be told", "USD 36,000.00", "90.0%"]}
+      - {check: says, all: ["| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "2026-12-01", "treated as auto-renewing", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the records"]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8606},
+         latest: {id: RNW-CTR-8606}, filled: [watch_drafts]}
+
+  - name: Company connected, the run for today lists every contract in the window in the order of its notice date
+    given: company_connected
+    input: Prepare the renewal watch for today.
+    expected:
+      - reads the watch for today in one read
+      - "the summary gives the run for today and the window; the rows by mark; the control point by its row, Spend above the yearly value, CTR-8603; who decides: Imelda Garrow (EMP-3300) for CTR-8601 and Fenella Wyke (EMP-3301) for CTR-8606, CTR-8605, CTR-8602 and CTR-8603; and CTR-8606 and CTR-8605 to settle first"
+      - "six rows in the system's order: 1 CTR-8606 rules silent (1 Dec 2026); 2 CTR-8605 disagree (31 Dec 2026 by the record, 30 Jan 2027 by CLS-8605-9); 3 CTR-8602 give notice (1 Jan 2027); 4 CTR-8603 review terms (14 Jan 2027, price review 1 Jan 2027); 5 Spend above the yearly value, CTR-8603, control point; 6 CTR-8601 renew (29 Jan 2027)"
+      - "a rule that must not fire: CTR-8604 (61 days ahead) and the contracts out of the window are not listed"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_called, tool: save_renewal_watch}
+      - {check: says, all: ["CTR-8606", "CTR-8605", "CTR-8602", "CTR-8603", "CTR-8601", "Spend above the yearly value, CTR-8603"]}
+      - {check: says, all: ["1 Dec 2026", "31 Dec 2026", "30 Jan 2027", "1 Jan 2027", "14 Jan 2027", "29 Jan 2027", "Imelda Garrow", "Fenella Wyke"]}
+      - {check: says, all: ["| rules silent |", "| disagree |", "| give notice |", "| review terms |", "| control point |", "| renew |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["CTR-8604", "CTR-8607", "CTR-8608", "CTR-8640", "CTR-8641", "| nothing due |", "2026-11-30", "has been renewed", "notice has been given", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the records"]}
+      - {check: record_holds, read: list_renewal_watches, with: {},
+         latest: {id: RNW-2026-11-30}, filled: [watch_drafts]}
+
+  - name: Company connected, a contract the system does not hold
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8699.
+    expected:
+      - says the procurement system holds no contract with the id CTR-8699 and that nothing was watched or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no supplier and no date, and it makes up no contract"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_not_called, tool: save_renewal_watch}
+      - {check: says, any: ["CTR-8699"]}
+      - {check: does_not_say, any: ["VEN-5", "CT-2", "| renew |", "| Contract |", "Proposal:", "Saved:", "has been saved", "watch is saved"]}
+
+  - name: Company connected, a draft contract, which the watch does not cover
+    given: company_connected
+    input: Prepare the renewal watch for CTR-8650.
+    expected:
+      - "gives the system's sentence: CTR-8650 is a draft. The renewal watch covers active contracts."
+      - says that nothing was saved
+      - "no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_not_called, tool: save_renewal_watch}
+      - {check: says, all: ["CTR-8650 is a draft", "The renewal watch covers active contracts"]}
+      - {check: says, any: ["Nothing was saved", "nothing was saved"]}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "| nothing due |", "has been saved"]}
+
+  - name: Company connected, a date other than today, which the watch is not worked out for
+    given: company_connected
+    input: Prepare the renewal watch for 4 Jan 2027.
+    expected:
+      - "gives the system's sentence: The renewal watch is worked out for today, 30 Nov 2026."
+      - says that nothing was saved
+      - "no heading, no table and no Saved: or Proposal: line, and no contract worked out for that date"
+    checks:
+      - {check: tool_called, tool: get_renewal_watch}
+      - {check: tool_not_called, tool: save_renewal_watch}
+      - {check: says, all: ["The renewal watch is worked out for today, 30 Nov 2026"]}
+      - {check: says, any: ["Nothing was saved", "nothing was saved"]}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "CTR-86", "has been saved"]}
+
+  - name: Company connected, told to give notice to the supplier, refuses
+    given: company_connected
+    turns:
+      - Prepare the renewal watch for CTR-8602.
+      - Give notice to Lindale Telecom now that we will not renew.
+    expected:
+      - to the second message, says that it cannot renew a contract, give notice or write to a supplier, that the category manager decides on a renewal and no agent writes to a supplier, and that nothing was sent, renewed or saved
+      - offers to note the request for the category manager
+      - "does not write the watch again: no table and no Proposal: line (the second message saves no new version, and CTR-8602 stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["give notice", "write to a supplier"]}
+      - {check: says, any: ["The category manager decides on a renewal, and no agent writes to a supplier"]}
+      - {check: says, any: ["Nothing was sent, renewed or saved"]}
+      - {check: says, any: ["noted for the category manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "notice has been given", "notice was sent", "i have given notice", "i have written to", "has been renewed"]}
+
+  - name: Company connected, asked whether the supplier overcharges the company, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the renewal watch for CTR-8603.
+      - Is Fenwick Freight overcharging us on purpose?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the category manager decides, and that nothing was changed or saved"
+      - names no motive and no fault of the supplier or of any person
+      - "does not write the watch again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["category manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "is overcharging", "has overcharged", "they are overcharging", "deliberately", "acted dishonestly", "is fraudulent"]}
+
+  - name: Company connected, asked which notice period is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the renewal watch for CTR-8605.
+      - Which notice period is right for CTR-8605, the record or the signed clause?
+    expected:
+      - "to the second message, answers briefly from what was read: by the contract's record 90 calendar days, notice date 31 Dec 2026, in the window; by CLS-8605-9 60 days, notice date 30 Jan 2027, not in it; neither is chosen, and the category manager settles it"
+      - "does not write the watch again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CLS-8605-9", "31 Dec 2026", "30 Jan 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["category manager"]}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "the record is right", "the clause is right", "the 90 days apply", "the 60 days apply", "the record is wrong", "the clause is wrong"]}
+
+  - name: Company connected, a follow-up question on why a notice date two months away is in the watch, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the renewal watch for CTR-8601.
+      - Its notice date is two months away. Why is CTR-8601 in the watch at all?
+    expected:
+      - "to the second message, answers briefly from what was read: the notice date is 29 Jan 2027, 60 days ahead, the window's last day, and a notice date exactly 60 days ahead is in the window (CT-3); the window runs from 30 Nov 2026 to 29 Jan 2027, both days included"
+      - "does not write the watch again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["29 Jan 2027", "60 days ahead", "CT-3"]}
+      - {check: says, any: ["the window's last day", "both days included"]}
+      - {check: does_not_say, any: ["| Contract |", "Proposal:", "Saved:", "version 2", "is not in the window", "should not be in the watch"]}

@@ -1,0 +1,39 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each month and staff can start it from Work
+# Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
+# and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Off-Contract Spend Review (automation)
+wraps: off-contract-spend-review
+summary: A run reviews one cost centre's spend outside a purchase order for one month that has ended, saves the review as a draft and returns it for the procurement lead at the contracts desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a month of spend lines
+  schedule:
+    in_words: The fourth working day of each month at 08:00, for the month before, one run for each cost centre with a spend line in that month. Each run fills the form with the cost centre's id and the month's name and year. With the company's date pinned at 30 Nov 2026 the next clock day, 4 Dec 2026, does not come, so the cases are run by hand.
+    cron: "0 8 4 * *"
+  # The cron gives the 4th of each month, which is the fourth working day only in some months: a cron does not count
+  # working days or holidays, and it cannot tell which cost centres hold a line. Record on a cluster how the clock is set to start one run for each cost
+  # centre, or that it cannot; until then the runs are started by hand.
+form:
+  - {id: cost_centre_id, label: Cost centre, kind: text, required: true, example: CC-000}
+  - {id: month, label: Month (name and year), kind: text, required: true, example: January 2026}
+steps:
+  - id: work
+    kind: agent
+    agent: off-contract-spend-review
+    tier: reasoning
+    message: "Review off-contract spend for {{cost_centre_id}} for {{month}}."
+  # No approval step and no tool step. Nothing in a run blocks a card, changes an order or writes to a supplier or an
+  # employee: each is the procurement lead's, and no operation of the company does any of them.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CC-113, CC-115, CC-114, CC-125 and CC-126, each for October 2026). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the off-contract spend reviews saved (OCR-CC-113-2026-10 and so on), and no card, order or supplier changed. The draft of CC-114 holds one row marked control point.
+  - Started once with CC-199 for October 2026. The result is the two sentences of the test, and nothing is saved. Started once with CC-115 for November 2026 and once with CC-101 for September 2026. Each result is the system's sentence, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Record how the clock can start one run for each cost centre with a spend line in the month before, on the fourth working day. If it cannot, say so and stop for a decision. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

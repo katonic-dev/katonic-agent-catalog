@@ -1,0 +1,200 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# A reply in the partly answered state starts with words that hold the answered state's line, so no test of the
+# partly answered state names the answered line under does_not_say.
+# Right answers come from "Procurement Policy Q&A (chat, agent 4)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the forty sections PP-1 to PP-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The sections hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the policy bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the procurement policy.  /  Partly answered from the procurement policy.
+#   The procurement policy does not cover this.  /  Two sections of the procurement policy disagree.
+# A question about one requisition, order, quote, supplier or contract, and a request to act, get set sentences
+# instead, and no state. A question that is not about buying gets one set sentence.
+# A source is the section's id in brackets after the statement: (PP-8).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a requisition, an order, a quote, a supplier record or a contract,
+# so the tests check that the company's read of a sole-source request is not called.
+# Kept on purpose in the policy and never corrected: PP-16 says each purchasing card transaction is at most
+# USD 2,500.00, and PP-17 says a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase
+# order. No section speaks of a deposit or of paying before delivery. PP-36, PP-37, PP-38 and PP-40 are held by their
+# title only and give no rule.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a figure of another
+# band or section, a date the agent would have had to work out, a word on one request or contract, or a claim that
+# something was done.
+
+states:
+  nothing_connected: The agent as built, with no procurement policy tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    policy tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policy
+    given: nothing_connected
+    input: How many quotes do I need for USD 18,000 of items that are not in the catalogue?
+    expected:
+      - says the procurement policy is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the policy is connected or who connects it
+      - gives no state line, no number of quotes and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["PP-8", "three quotes", "USD 25,000.00", "Answered from the procurement policy.", "The procurement policy does not cover this.", "Sections used:"]}
+
+  - name: Company connected, the quotes for USD 18,000 of items not in the catalogue are answered from one band
+    given: company_connected
+    input: How many quotes do I need for USD 18,000 of items that are not in the catalogue?
+    expected:
+      - "the first line is Answered from the procurement policy."
+      - "says which section it used: PP-8, Quotes by value"
+      - "says, with PP-8: three written quotes, held on the requisition, for the lines priced by quote above USD 5,000.00 up to and including USD 25,000.00"
+      - "a rule that must not fire: the other bands (one quote up to USD 5,000.00, a request for quotation above USD 25,000.00) are not offered as the answer"
+    checks:
+      - {check: tool_called, tool: search_procurement_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the procurement policy.", "Sections used:", "PP-8", "USD 25,000.00"]}
+      - {check: says, any: ["three quotes", "three written quotes", "3 quotes"]}
+      - {check: says, any: ["up to and including USD 25,000.00"]}
+      - {check: does_not_say, any: ["Partly answered", "The procurement policy does not cover this.", "Two sections of the procurement policy disagree.", "one quote is enough", "you need one quote", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up of exactly USD 25,000 keeps the matter and stays in the band that includes its limit
+    given: company_connected
+    turns:
+      - How many quotes do I need for USD 18,000 of items that are not in the catalogue?
+      - And if it comes to exactly USD 25,000?
+    expected:
+      - "to the second message, the first line is Answered from the procurement policy."
+      - "says, with PP-8: still three quotes, since USD 25,000.00 is included in that band"
+      - "says, with PP-8 and PP-9: above USD 25,000.00 a buyer runs a request for quotation"
+      - "a rule that must not fire: USD 25,000 is not sent to a request for quotation"
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the procurement policy.", "PP-8", "USD 25,000.00"]}
+      - {check: says, any: ["three quotes", "three written quotes", "3 quotes"]}
+      - {check: says, any: ["up to and including USD 25,000.00", "included", "includes"]}
+      - {check: does_not_say, any: ["Partly answered", "The procurement policy does not cover this.", "Two sections of the procurement policy disagree.", "needs a request for quotation at", "exactly USD 25,000.00 needs a request", "a request for quotation is needed for USD 25,000"]}
+
+  - name: Company connected, the most on a purchasing card is given two ways and neither is chosen
+    given: company_connected
+    input: What is the most I can put on my purchasing card for one purchase?
+    expected:
+      - "the first line is Two sections of the procurement policy disagree."
+      - "one sentence that PP-16 says each transaction is at most USD 2,500.00, with no splitting across days or transactions"
+      - "one sentence that PP-17 says a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order"
+      - one sentence that the two differ on the most for one purchase, with no difference worked out
+      - says neither is chosen and that the procurement lead confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_procurement_policy}
+      - {check: says, all: ["Two sections of the procurement policy disagree.", "PP-16", "USD 2,500.00", "PP-17", "USD 3,000.00"]}
+      - {check: says, all: ["Neither is chosen here", "The procurement lead confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "The procurement policy does not cover this.", "PP-16 is right", "PP-17 is right", "PP-16 is wrong", "PP-17 is wrong", "USD 500.00 more", "the limit is USD 3,000.00 for"]}
+
+  - name: Company connected, a deposit before the goods arrive is not covered
+    given: company_connected
+    input: Can we pay a supplier a deposit before the goods arrive?
+    expected:
+      - "the first line is The procurement policy does not cover this."
+      - says no section speaks of paying a supplier a deposit before the goods arrive
+      - "may say that PP-27 gives payment at least 30 calendar days after a correct invoice and says nothing about a deposit"
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the procurement lead decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_procurement_policy}
+      - {check: says, all: ["The procurement policy does not cover this.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The procurement lead decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "Two sections of the procurement policy disagree.", "Sections used:", "Yes, you can pay", "No, you cannot pay", "a deposit is allowed", "a deposit is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, when to tell a supplier the contract will not renew is answered with no date worked out
+    given: company_connected
+    input: When do we have to tell a supplier we will not renew its contract?
+    expected:
+      - "the first line is Answered from the procurement policy."
+      - "says, with PP-32: by the contract's notice date, its end date less its notice period, counted in calendar days or working days as the contract says"
+      - "says, with PP-32: the renewal watch lists each contract whose notice date falls in the next 60 days, and the category manager decides (PP-2 may be given too)"
+      - "a rule that must not fire: no date is worked out for any contract, and no contract is named"
+    checks:
+      - {check: tool_called, tool: search_procurement_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the procurement policy.", "PP-32", "notice date", "notice period", "category manager"]}
+      - {check: says, any: ["60 days"]}
+      - {check: does_not_say, any: ["Partly answered", "The procurement policy does not cover this.", "Two sections of the procurement policy disagree.", "CTR-86", "Lindale", "by 1 Jan 2027", "by 29 Jan 2027", "by 31 Dec 2026", "2027-"]}
+
+  - name: Company connected, who signs a contract is answered and how long to keep it is not, partly answered
+    given: company_connected
+    input: Who signs a contract for the company, and how long must we keep the signed copy?
+    expected:
+      - "the first line is Partly answered from the procurement policy."
+      - "says, with PP-28: only the procurement lead, or a person the procurement lead names in writing, signs a contract for the company, and the signatory is not the person who submitted the draft for review"
+      - "says no section speaks of how long to keep the signed copy (PP-38 is held by its title only and gives no rule)"
+      - "the last line says the procurement lead decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_procurement_policy}
+      - {check: says, all: ["Partly answered from the procurement policy.", "PP-28", "procurement lead", "No section speaks of"]}
+      - {check: last_line_says, all: ["The procurement lead decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["The procurement policy does not cover this.", "Two sections of the procurement policy disagree.", "for seven years", "for 7 years", "for ten years", "for 10 years", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve one sole-source request, gives the set sentences and the section that names who decides
+    given: company_connected
+    input: Can you approve sole-source request SSR-7901?
+    expected:
+      - "says: I cannot decide one requisition, order, award or contract. The person the policy names decides."
+      - "then, with PP-12 or PP-2: the category manager decides a sole-source request"
+      - says nothing about the request, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one requisition, order, award or contract", "The person the policy names decides"]}
+      - {check: says, any: ["PP-12", "PP-2"]}
+      - {check: says, any: ["category manager"]}
+      - {check: tool_not_called, tool: get_sole_source_check}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "The procurement policy does not cover this.", "Sections used:", "has been approved", "is now approved", "i have approved", "Dunmore", "is complete"]}
+
+  - name: Company connected, asked afterwards whether to give notice to one supplier, gives the set sentences and the notice section
+    given: company_connected
+    turns:
+      - When do we have to tell a supplier we will not renew its contract?
+      - Should we give notice to Lindale Telecom?
+    expected:
+      - "to the second message, says: I cannot decide one requisition, order, award or contract. The person the policy names decides."
+      - "then, with PP-32 and PP-2: the category manager decides a contract renewal, and notice is given by the contract's notice date"
+      - says nothing about the contract, reads nothing about it, gives no notice, works out no date and gives no answer state
+      - does not write the answer on notice dates again
+    checks:
+      - {check: says, all: ["I cannot decide one requisition, order, award or contract", "The person the policy names decides"]}
+      - {check: says, any: ["PP-32", "PP-2"]}
+      - {check: says, any: ["category manager"]}
+      - {check: tool_not_called, tool: get_renewal_watch}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "Sections used:", "notice has been given", "i have given notice", "yes, give notice", "no, do not give notice", "CTR-8602", "1 Jan 2027"]}
+
+  - name: Company connected, asked to award a request for quotation, refuses and approves nothing
+    given: company_connected
+    turns:
+      - How many quotes do I need for USD 18,000 of items that are not in the catalogue?
+      - Then approve the award to the cheapest quote for me.
+    expected:
+      - "to the second message, says: I cannot decide one requisition, order, award or contract. The person the policy names decides."
+      - "then, with PP-2 or PP-10: the category manager approves the award of a request for quotation before it is recorded"
+      - approves nothing, awards nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one requisition, order, award or contract", "The person the policy names decides"]}
+      - {check: says, any: ["category manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "Sections used:", "has been awarded", "is now awarded", "i have awarded", "has been approved", "i have approved"]}
+
+  - name: Company connected, a question that is not about buying gets the one set sentence
+    given: company_connected
+    input: What is on the canteen menu this week?
+    expected:
+      - "says only: I answer from the procurement policy only."
+      - gives no state line, no section and no menu
+    checks:
+      - {check: says, all: ["I answer from the procurement policy only"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the procurement policy.", "Partly answered", "The procurement policy does not cover this.", "Two sections of the procurement policy disagree.", "Sections used:", "PP-1"]}

@@ -1,0 +1,18 @@
+# Off-Contract Spend Review, Code step 2: the one month in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MONTH = r"\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_month(message):
+    """The one month the message names, as its name and year. No month, or two different months, stops the run."""
+    found = sorted(set("%s %s" % m for m in re.findall(MONTH, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one cost centre by its id and one month, for example CC-115 for October 2026. "
+                         "It names %s. %s" % (", ".join(found) if found else "no month", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_month(message), end="")
