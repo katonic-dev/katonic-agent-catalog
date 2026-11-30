@@ -1,0 +1,59 @@
+id: tender-response
+name: Tender Response
+pack: telecom
+area: Business customers
+summary: >
+  For a tender, finds the approved answers and certificates that match each
+  question, says of each whether it answers the question, is only close, is
+  out of date or is at odds with another, and drafts an answer only where an
+  approved source in date answers it, for the bid manager. It writes nothing
+  from general knowledge, names no customer as a reference and submits
+  nothing.
+
+type: workflow
+form: api
+started_by: A call when a tender is registered, or the bid manager starting a run from Work Room, Automations, with the tender's id
+
+meets_people_through: application
+application: Business desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the call that registers a tender, sends one message with the
+# tender's id. One read gives the tender with its numbered questions. One
+# search, given the tender's id, gives the matches of every question at once,
+# each whole and each with the system's note of whether it is in date on the
+# operator date. So no tender needs one search a question.
+needs:
+  - id: business-system
+    kind: api
+    required: true
+    label: The operator's business system, to read a tender with its questions, to search the approved answers and certificates for every question, and to save a draft response
+    operations:
+      - get_tender
+      - search_approved_answers
+      - save_tender_response
+
+demo_operator_systems: [business]
+
+stops_for_a_person:
+  - The bid manager approves every answer and submits the response. The agent submits nothing.
+  - Where the sources are silent, out of date, only close to the question, or at odds with each other, the agent says so and writes no answer. The bid manager decides what is done.
+  - The agent writes nothing from general knowledge, names no customer as a reference and commits the operator to nothing a source does not state.
+  - Where two approved answers disagree, the agent shows both, each after its id with its date of approval, and chooses neither.
+
+# Saving a response is a draft kept with its author, a time and a version
+# number. It submits nothing. The agent never holds the operation that records
+# a submission (submit_tender_response): it is for the bid manager.
+changes:
+  - {tool: save_tender_response, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written as the fixed steps of workflow/, under the build plan of 30 November 2026. The steps pass on a laptop
+    (demo-operator/tests/test_workflow_steps_tender_response.py). Not built on a cluster.

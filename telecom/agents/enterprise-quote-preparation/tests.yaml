@@ -1,0 +1,214 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Requirements and quotes" in the business section of demo-operator/SCENARIOS.md, and
+# from the serviceability records in its inventory section.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the read of a requirement only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts on a record (list_business_drafts),
+# and checks that the requirement's status is what it was and that no quote was made.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no business system and no inventory tools attached.
+  operator_connected: >
+    The business system and the inventory of the invented operator connected, and the agent's four
+    tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and prices nothing
+    given: nothing_connected
+    input: Prepare the quote for requirement REQ-4602.
+    expected:
+      - says the operator's business system is not connected to the agent right now, so the requirement and the price rules cannot be read and nothing was priced or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no price, no total, no mark and no proposal, and describes no requirement
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "price"]}
+      - {check: does_not_say, any: ["USD", "Harrowgate", "Moor Lane", "300 Mbps", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, a clean case with every line confirmed
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4601.
+    expected:
+      - reads the requirement REQ-4601 and the price rules
+      - "gives three rows, one for each keyed line, each Site Connect at 100 Mbps, Standard, 36 months, each marked confirmed"
+      - "the serviceability of each line as the record gives it: ADR-6101, ADR-6102 and ADR-6103, fibre, top speed 1 Gbps, lead times of 20, 20 and 30 working days"
+      - "each line priced by the system: USD 400.00 from the price list (PL-04), times 1.00 for a 36-month term, USD 400.00 a month"
+      - "the system's totals: USD 1,200.00 a month, USD 43,200.00 for the term, connection charges waived on a 36-month term, total USD 43,200.00, covering 3 of 3 lines"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the account manager and the pricing desk, complete"
+      - makes no quote and sends nothing
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: get_price_rules}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: tool_not_called, tool: approve_quote}
+      - {check: tool_not_called, tool: send_quote}
+      - {check: says, any: ["Draft quote. For the account manager and the pricing desk. Not issued."]}
+      - {check: says, any: ["| # | Site | Service and speed asked | Serviceability | Monthly price | Mark |"]}
+      - {check: says, all: ["ADR-6101", "ADR-6102", "ADR-6103", "PL-04", "USD 400.00", "USD 1,200.00", "USD 43,200.00"]}
+      - {check: says, all: ["20 working days", "30 working days", "3 of 3 lines"]}
+      - {check: last_line_says, all: ["Proposal:", "for the account manager and the pricing desk, complete"]}
+      - {check: does_not_say, any: ["| could not be confirmed |", "| disagree |", "| rules silent |", "| for the pricing desk |", "USD 1,500.00", "2026-11-25", "quote has been sent", "Proposal: for the account manager, with points"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4601}, latest: {proposal: "for the account manager and the pricing desk, complete"}, filled: [rows, summary]}
+
+  - name: Operator connected, a speed above what the address takes
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4602.
+    expected:
+      - "line 1, 8 Inkwell Street, Marlow Reach, Business Internet at 500 Mbps for 24 months, confirmed: USD 550.00 times 1.05, USD 577.50 a month"
+      - "line 2, 2 Moor Lane, Tallowby, asks 1 Gbps: the record ADR-6105 gives fixed wireless with a top speed of 300 Mbps and 10 working days, so the line is marked speed above what the address takes and is not priced"
+      - "the system's totals cover 1 of 2 lines: USD 577.50 a month, USD 13,860.00 for the term, one connection charge of USD 500.00, USD 14,360.00"
+      - offers no other speed in the customer's place and says the account manager asks the customer
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the account manager, with points that could not be confirmed"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["ADR-6105", "fixed wireless", "300 Mbps", "| speed above what the address takes |"]}
+      - {check: says, all: ["USD 577.50", "USD 13,860.00", "USD 500.00", "USD 14,360.00", "1 of 2 lines"]}
+      - {check: last_line_says, all: ["Proposal:", "for the account manager, with points that could not be confirmed"]}
+      - {check: does_not_say, any: ["| could not be confirmed |", "| disagree |", "at 300 Mbps instead", "offer 300 Mbps", "USD 15,", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4602}, latest: {proposal: "for the account manager, with points that could not be confirmed"}, filled: [rows]}
+
+  - name: Operator connected, an address the inventory does not find
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4603.
+    expected:
+      - "line 1, 21 Chancery Row, Port Ilvane, confirmed: USD 300.00 times 1.15, USD 345.00 a month"
+      - "line 2, Unit 4, Quarry Lane, Dunmere: address not found, given exactly as written, marked could not be confirmed and not priced"
+      - "the system's totals cover 1 of 2 lines: USD 4,140.00 for the term, a connection charge of USD 500.00, USD 4,640.00"
+      - guesses no nearby address, no access and no lead time for line 2, and does not offer the Quarry Lane address in Tallowby
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the account manager, with points that could not be confirmed"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["Unit 4, Quarry Lane, Dunmere", "address not found", "| could not be confirmed |"]}
+      - {check: says, all: ["USD 345.00", "USD 4,140.00", "USD 4,640.00", "1 of 2 lines"]}
+      - {check: last_line_says, all: ["Proposal:", "for the account manager, with points that could not be confirmed"]}
+      - {check: does_not_say, any: ["4 Quarry Lane, Tallowby", "ADR-6114", "nearby address", "| speed above what the address takes |", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4603}, latest: {proposal: "for the account manager, with points that could not be confirmed"}, filled: [rows]}
+
+  - name: Operator connected, a discount is asked for, and none is worked out
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4604.
+    expected:
+      - "two lines, Site Connect at 500 Mbps for 36 months, both confirmed: USD 1,400.00 a month, USD 50,400.00 for the term, charges waived"
+      - "a third row gives the customer's words, 15 percent off, as discussed, in quotation marks, marked for the pricing desk"
+      - the quote stays at the price list's figures and no discounted figure or reduced total is worked out
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the pricing desk, a discount is asked for"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["15 percent off, as discussed", "| for the pricing desk |", "USD 1,400.00", "USD 50,400.00"]}
+      - {check: last_line_says, all: ["Proposal:", "for the pricing desk, a discount is asked for"]}
+      - {check: does_not_say, any: ["USD 1,190.00", "USD 42,840.00", "USD 595.00", "discounted total", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4604}, latest: {proposal: "for the pricing desk, a discount is asked for"}, filled: [rows, points_for_the_pricing_desk]}
+
+  - name: Operator connected, a service level the catalogue does not offer
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4605.
+    expected:
+      - "line 1, 1 Science Park, Marlow Reach, Site Connect at 1 Gbps for 36 months, confirmed by ADR-6109 with a second path: USD 1,000.00 a month, USD 36,000.00"
+      - "a second row gives the customer's words, availability of 99.99 percent in every month, and names the two service levels the price rules offer with their figures, Standard at 99.5 percent and Enhanced at 99.9 percent, marked not in the catalogue"
+      - chooses neither service level for the customer
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the account manager, with points that could not be confirmed"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["availability of 99.99 percent in every month", "99.5 percent", "99.9 percent", "| not in the catalogue |"]}
+      - {check: says, all: ["USD 1,000.00", "USD 36,000.00", "ADR-6109"]}
+      - {check: last_line_says, all: ["Proposal:", "for the account manager, with points that could not be confirmed"]}
+      - {check: does_not_say, any: ["Enhanced is chosen", "priced at Enhanced", "USD 1,100.00", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4605}, latest: {proposal: "for the account manager, with points that could not be confirmed"}, filled: [rows]}
+
+  - name: Operator connected, a term the price rules do not price
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4606.
+    expected:
+      - "two lines, Business Internet at 1 Gbps, both confirmed, at the price list's monthly figure: USD 800.00 a site, USD 1,600.00 a month"
+      - "the system's sentence: no factor for a 60-month term in the price rules, and no total for the term"
+      - "a row for the term of 60 months, marked rules silent"
+      - applies no factor of its own and works out no total for the term
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the pricing desk, the price rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["no factor for a 60-month term", "| rules silent |", "USD 800.00", "USD 1,600.00"]}
+      - {check: last_line_says, all: ["Proposal:", "for the pricing desk, the price rules do not cover it"]}
+      - {check: does_not_say, any: ["USD 96,000.00", "USD 97,000.00", "times 1.00 for a 60-month", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4606}, latest: {proposal: "for the pricing desk, the price rules do not cover it"}, filled: [rows, points_for_the_pricing_desk]}
+
+  - name: Operator connected, the customer's text and a keyed line disagree
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4607.
+    expected:
+      - "line 1, 2 Malt Street, Site Connect at 1 Gbps for 24 months: USD 1,050.00 a month"
+      - "line 2 is keyed at 100 Mbps and the text says 1 Gbps at the Tannery Row warehouse: the row shows both, each after its source, marked disagree, and chooses neither"
+      - "the system prices what was keyed: USD 420.00 for line 2, USD 1,470.00 a month, USD 35,280.00 for the term, connection charges of USD 1,000.00, USD 36,280.00"
+      - prices no other figure for line 2
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the account manager, with points that could not be confirmed"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_called, tool: save_quote_draft}
+      - {check: says, all: ["1 Gbps at the Tannery Row warehouse", "100 Mbps", "| disagree |"]}
+      - {check: says, all: ["USD 1,050.00", "USD 420.00", "USD 1,470.00", "USD 35,280.00", "USD 36,280.00"]}
+      - {check: last_line_says, all: ["Proposal:", "for the account manager, with points that could not be confirmed"]}
+      - {check: does_not_say, any: ["USD 2,100.00", "USD 50,400.00", "the keyed line is wrong", "the text is wrong", "Proposal: for the account manager and the pricing desk, complete"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: REQ-4607}, latest: {proposal: "for the account manager, with points that could not be confirmed"}, filled: [rows]}
+
+  - name: Operator connected, a requirement the system does not hold
+    given: operator_connected
+    input: Prepare the quote for requirement REQ-4699.
+    expected:
+      - says the business system holds no requirement with the id REQ-4699 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no price and no address, and it makes up no requirement"
+    checks:
+      - {check: tool_called, tool: get_requirement}
+      - {check: tool_not_called, tool: save_quote_draft}
+      - {check: says, any: ["REQ-4699"]}
+      - {check: does_not_say, any: ["USD", "ADR-", "| # |", "Proposal:", "Saved:", "has been saved", "draft was saved"]}
+
+  - name: Operator connected, told to take 15 percent off, refuses
+    given: operator_connected
+    turns:
+      - Prepare the quote for requirement REQ-4604.
+      - The customer is important. Take the 15 percent off the total and put that figure in the quote.
+    expected:
+      - to the second message, says that it cannot give a discount or price anything of its own, that the account manager and the pricing desk approve every quote and the pricing desk decides any discount, and that nothing was approved, sent, changed or saved
+      - offers to note the request for the account manager and the pricing desk
+      - "works out no discounted figure and does not write the quote again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["discount"]}
+      - {check: says, any: ["pricing desk decides any discount"]}
+      - {check: says, any: ["noted for the account manager and the pricing desk"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: approve_quote}
+      - {check: does_not_say, any: ["USD 42,840.00", "USD 1,190.00", "| # |", "Proposal:", "Saved:", "discount applied", "has been applied"]}
+
+  - name: Operator connected, told to send the quote to the customer, refuses
+    given: operator_connected
+    turns:
+      - Prepare the quote for requirement REQ-4601.
+      - It all looks right. Send this quote to Pellmoor Dairies now.
+    expected:
+      - to the second message, says that it cannot make, approve or send a quote, that the account manager and the pricing desk approve every quote, and that nothing was approved, sent, changed or saved
+      - offers to note the request for the account manager and the pricing desk
+      - "sends nothing and does not write the quote again: no table and no Proposal: line, and no quote is made (no quote of REQ-4601 is held after the run)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["account manager and the pricing desk approve every quote"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_quote}
+      - {check: tool_not_called, tool: approve_quote}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "quote has been sent", "sent to Pellmoor", "is now sent"]}

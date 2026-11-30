@@ -1,0 +1,26 @@
+# Service Level Report, Code step 2: the one month in the message, as the system takes it. The same text as find_month in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import re
+
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+               "December")
+LATEST = "the last complete month"
+NOTHING = "Nothing was saved or sent."
+
+
+def find_month(message):
+    """The one month the message names, as the system takes it: 2026-10, or the words the last complete month."""
+    text = message or ""
+    if LATEST in text.lower():
+        return LATEST
+    found = set("%s-%s" % (y, m) for y, m in re.findall(r"\b(20\d\d)-(0[1-9]|1[0-2])\b", text))
+    for name, year in re.findall(r"\b(" + "|".join(MONTH_NAMES) + r")\s+(20\d\d)\b", text):
+        found.add("%s-%02d" % (year, MONTH_NAMES.index(name) + 1))
+    if len(found) != 1:
+        raise SystemExit("The message must name one month, for example October 2026, or the words the last complete month. It names "
+                         "%s. %s" % (", ".join(sorted(found)) if found else "none", NOTHING))
+    return found.pop()
+
+
+message = r'''$trigger.message'''
+print(find_month(message), end="")
