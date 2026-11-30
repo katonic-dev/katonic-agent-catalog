@@ -360,10 +360,13 @@ def _lower_first(text):
 
 
 def save_body(ticket, judged):
-    """The body of save_ticket_enrichment: the summary, the findings, the four groups and the proposal."""
+    """The arguments of save_ticket_enrichment as one object: the ticket's id, which the tool puts in the path, then the
+    body's fields at the top level, as the tool imported from the operator's OpenAPI file takes them: the summary, the
+    findings, the four groups and the proposal."""
     ticket = _loaded(ticket)
     rows, groups = findings(ticket, judged), service_groups(ticket)
-    return {"summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups, "proposal": proposal(rows), "drafted_by": AUTHOR}
+    return {"ticket_id": ticket["id"], "summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups,
+            "proposal": proposal(rows), "drafted_by": AUTHOR}
 
 
 def render_reply(ticket, judged, saved):
@@ -373,7 +376,7 @@ def render_reply(ticket, judged, saved):
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The assurance system did not say that the draft for %s was saved. No reply was written." % judged["ticket_id"])
-    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "ticket_id")}
     if ticket.get("id") != judged["ticket_id"] or any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
         raise SystemExit("The saved draft for %s, version %s, does not hold the summary that was checked. No reply was written. "
                          "Read the drafts on the ticket before relying on any of them." % (judged["ticket_id"], draft["version"]))
