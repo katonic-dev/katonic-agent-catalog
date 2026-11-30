@@ -66,7 +66,9 @@ Notes on the code:
 
 The agent's form is "api": the underwriting system calls it when an underwriter raises a referral. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the referral id, for example `Draft the referral memo for referral REF-6602.` Step 2 takes the id by one pattern, `REF-` and four digits, and nothing else from the message. The caller reads the reply of step 10, or reads the saved draft from the underwriting system with `list_referral_memo_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. Until a real call has started this workflow on a cluster, start it by hand with the message above.
+On Katonic the workflow keeps its manual trigger and is published with the REST API channel on, as well as the Work Room. The caller posts to the workflow's chat address, shown on its Run tab under API, with an API key in the `Authorization: Bearer` header and the message in a JSON body: `{"messages":[{"role":"user","content":"Draft the referral memo for referral REF-6602."}]}`. The call waits for the run and answers with the run's events. Create the key in Developer Hub, API keys, with the narrowest scope that can chat. A person can start the same workflow by hand from its Run tab with the same message.
+
+The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. So on a cluster the call was made by hand: see State.
 
 ## The model's prompt
 
@@ -81,8 +83,9 @@ A precedent is a past decision on another risk, not a rule. For each one, take t
 1. "not alike": the earlier risk is a different kind of premises or use from this one, for example a showroom where this one is a warehouse. Go no further with it.
 2. Otherwise read the precedent's summary and its conditions for the fact its decision rested on, and look for that fact in this referral: in the risk, the terms proposed and the underwriter's note.
 - "differs": the fact is not there in this referral, is the opposite here, or is not stated here. Such a precedent does not support this risk, however alike the two look.
-- "agrees": the fact is there in this referral as well, and the earlier request was approved, with or without conditions.
-- "went against": the fact is there in this referral as well, and the earlier request was declined.
+- "agrees": the precedent's decision is approved, with or without conditions, and the fact is there in this referral as well.
+- "went against": the precedent's decision is declined, and the fact is there in this referral as well. The mark says that the earlier request was declined on that fact; it does not mean that the precedent and this risk differ.
+A precedent whose decision is declined is never "agrees", also where its fact is there in this referral and where its conditions say what was offered in its place.
 
 For every mark but "not alike" give:
 - rests_on: the words of the precedent's summary or conditions that state the fact its decision rested on, copied word for word.
@@ -112,7 +115,7 @@ $<step 5>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
+These steps follow the retail record. This form was built on a cluster by pasting the canvas into the YAML editor, not step by step: see State. To let another system call it, tick the REST API channel when you publish, as [The trigger](#the-trigger) says.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
@@ -132,7 +135,15 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 30 November 2026, published to the Work Room and the REST API and run there by hand. Started by a trigger on 1 December 2026: one call to its REST API, a run that saved the referral memo. Before that, run once through the builder's test run on 29 November 2026: 4 of 8 tests met every check, once each (below).
+
+**Built in Studio, 30 November 2026.** New agent, "Automate a process", "Blank workflow", then the 10 steps of the table, read from this README and the code files as they stood on main, pasted as one canvas into the builder's YAML editor and applied: 10 steps and 9 connections, the Tool steps on the insurer's imported OpenAPI underwriting connection and the model step on the reasoning tier (gpt-4.1, temperature 0). The underwriting system was put back before each run. Each test of [`tests.yaml`](../tests.yaml) was sent once through the builder's test run: 4 of 8 met every check, as on 29 November. Tests 2 to 5 met every check. Tests 7, 8 and 9 ended as below. Test 6 stopped at step 7 again, with the same sentence: the model marked `PRC-6404` agrees.
+
+The model's answer on test 6 quoted the precedent's own words, "Declined: matching another insurer's price is not a reason for a discount above 10 percent", and still marked it agrees: it read the mark as "this precedent's reasoning fits this risk", not as "the earlier request was approved". A sentence added after the marks, that approved or declined is the precedent's decision field and nothing else, did not change it: three runs of test 6, three stops. The marks "agrees" and "went against" were then rewritten as they now stand in the prompt above: each starts from the precedent's decision, "went against" says that it does not mean the precedent and this risk differ, and a declined precedent is never "agrees". With that prompt, test 6 met every check in three runs of three, `PRC-6404` marked went against and `PRC-6405` differs, and tests 2, 3, 4 and 5 met every check once each.
+
+**Published, 30 November 2026.** `save_referral_memo` writes and had no Approve step before it. As step 10 of "Build it by hand" says, an admin set it to auto-approve in Studio's tool approval policies. The form was then published with the new prompt, to the Work Room and with the REST API channel on, for the owning team, with two warnings (staff get one blank box, and no guardrail profile). The workspace's promotion policy was self-service. Started from its Run tab with "Draft the referral memo for referral REF-6605.", the run took 10 of 10 steps and saved version 1: a referral to the senior underwriter, `PRC-6404` went against and `PRC-6405` differs.
+
+**Started by a trigger, 1 December 2026.** A person made an API key in Developer Hub with the "Chat only" scope and called the workflow's REST address once, with the message for `REF-6602`. The call answered HTTP 200. The run history showed the run, completed in 29.4 seconds, and the underwriting system held version 1 of the memo on `REF-6602`, by "Underwriting Referral Memo (workflow form)": a referral to the senior underwriter, forced by RF-1, RF-2, UG-1 and UG-3, `PRC-6403` differs on a material fact and `PRC-6401` and `PRC-6402` not alike, as `SCENARIOS.md` gives. The script that made the call found no reply text among the events it parsed. The memo it was to report was saved and is right.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -160,7 +171,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it. Step 4 rests on one thing more than the first pattern: that a field of a Tool step's output can be put into an argument of the next Tool step. It can: the run did so.
+- It has been built in Studio, published, run by hand and started once by an API call: see State. No test has been run five times, so none passes by the rule of this pack. Step 4 rests on one thing more than the first pattern: that a field of a Tool step's output can be put into an argument of the next Tool step. It can: the run did so.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a referral the system does not hold (step 3 fails with the system's own words), reads that do not fit (step 5), a refused answer of the model (step 7), a draft that does not match (step 9). Nothing is saved in the first three. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. A model that rewords a quote by one word is refused.
 - A workflow does one job on one message. The agent's tests with a request to approve on a precedent, with an instruction afterwards to recommend and send, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to approve the risk gets the memo and no sentence of refusal. A view of a precedent in the message is not read at all.
