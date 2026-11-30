@@ -14,7 +14,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the author
 | Agent folders written (`government/agents/`) | 12 | 12 |
 | Desks built (`government/desks/`) | 3 | 3 |
 | The one chat agent built on a cluster and passing every test five runs in a row | 0 | 1 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 0 | 11 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 1 | 11 |
 | Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 11 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.

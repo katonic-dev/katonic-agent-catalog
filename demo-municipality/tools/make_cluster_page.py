@@ -18,6 +18,12 @@ sys.path.insert(0, str(ROOT))
 
 from municipality_demo.app import SYSTEMS, create_app  # noqa: E402
 
+# Set by hand when the step is done on a cluster and recorded. The authority was deployed and the five connections
+# imported on 1 December 2026; no real start by a clock or an event is done yet.
+AUTHORITY_ON_CLUSTER = 1
+CONNECTIONS_DONE = 5
+STARTS_DONE = 0
+
 TRIGGER_WORDS = {"webhook": "the arrival `{event}`, or by hand", "clock": "a clock ({schedule}), or by hand",
                  "call": "a call, or by hand", "by_hand": "by hand"}
 
@@ -45,7 +51,8 @@ def main() -> str:
     agents.sort(key=lambda fa: (order.get(fa[1].get("area"), 9), fa[1]["name"]))
 
     drafts, posts_that_read, changes = [], [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
-    rows_agents, rows_flows = [], []
+    rows_agents, rows_flows, chat_rows = [], [], []
+    fixed = flows_passing = chats_passing = 0
     for folder, a in agents:
         held = [op for need in a.get("needs") or [] for op in need.get("operations") or []]
         for op in held:
@@ -65,9 +72,14 @@ def main() -> str:
             sched = sched.get("in_words", "") if isinstance(sched, dict) else sched
             starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(sched).rstrip("."))
             fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
-            work = next(s for s in w["steps"] if s["kind"] == "agent")
-            extra = " Then the team leader's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
-            rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
+            message = w.get("message") or next(s for s in w["steps"] if s["kind"] == "agent")["message"]
+            extra = " Then the team leader's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"] or []) else ""
+            rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{message}`{extra} |")
+            fixed += (folder / "workflow" / "step.py").is_file()
+            flows_passing += bool(a["state"]["built_on_a_cluster"] and a["state"]["tests_passed"])
+        else:
+            chat_rows.append(rows_agents[-1])
+            chats_passing += bool(a["state"]["built_on_a_cluster"] and a["state"]["tests_passed"])
 
     n_agents, n_flows = len(agents), len(rows_flows)
     used = sorted({ops[op]["system"] for _, a in agents for need in a.get("needs") or [] for op in need.get("operations") or []},
@@ -78,7 +90,9 @@ def main() -> str:
     written = sum(1 for _ in agents)
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
-        n_agents=n_agents, n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        n_agents=n_agents, n_flows=n_flows, n_chats=len(chat_rows), chat_rows="\n".join(chat_rows), fixed=fixed,
+        flows_passing=flows_passing, chats_passing=chats_passing, starts_done=STARTS_DONE,
+        on_cluster=AUTHORITY_ON_CLUSTER, conn_done=CONNECTIONS_DONE, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -98,10 +112,12 @@ Nothing here is secret. The address of your cluster, your sign-in and the author
 |---|---|---|
 | Agent folders written | {written} | 12 |
 | Desks built and tested against a stand-in agent | {desks} | 3 |
-| The authority running on a cluster | 0 | 1 |
-| Tool connections | 0 | {n_conn} |
-| Agents built and passing every test five runs in a row | 0 | {n_agents} |
-| Workflows that wrap an agent, started from Automations and checked | 0 | {n_flows} |
+| The authority running on a cluster | {on_cluster} | 1 |
+| Tool connections | {conn_done} | {n_conn} |
+| The chat agent built and passing every test five runs in a row | {chats_passing} | {n_chats} |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | {fixed} | {n_flows} |
+| Workflows built on a cluster, published, and passing every test they answer five runs in a row | {flows_passing} | {n_flows} |
+| A real start by a clock, and one by an event | {starts_done} | 2 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -151,13 +167,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
-## Step 4: build and test the chat agents
+## Step 4: build and test the chat agent
 
-For each agent, as [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+As [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-{agent_rows}
+{chat_rows}
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -174,9 +190,17 @@ After Service and Policy Q&A passes with the sections read as numbered records, 
 
 ## Step 5: the {n_flows} workflows
 
-**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below gives how each workflow starts, what its form asks and the message it is given. Step 4 of this page is for the pack's one chat agent only.
 
-| Workflow | Starts by | Form field | Message the work step builds |
+Each workflow is built from its folder's `workflow.canvas.yaml`, which `demo-municipality/tools/make_workflow_files.py` writes from `workflow/step.py` and `demo-municipality/tools/workflows/<agent>.yaml`, so the code on the cluster is the code the laptop test holds. The way the utilities pack built its workflows on a development cluster on 1 December 2026:
+
+1. New agent, "Automate a process", "Blank workflow"; the name, a description and the owner team in Identity.
+2. Open YAML and put the canvas in place of what is there. The editor indents every new line as it is typed, so the text cannot be typed: paste it whole. Apply.
+3. Open each Tool step, "Browse & pick a tool", the authority's connection and the operation the folder's README names. Picking a tool sets the step's arguments to the tool's own parameters: put back the arguments of the README's table. A save given only the record's id is refused with "body: Field required"; one field of the body per argument, `$n_<step>.json.<field>`, is applied.
+4. Run the tests the folder's README says the workflow answers from the builder's Test tab, with the form's field, five runs each. The last Code step writes the reply only when the saved draft is the one it built, so a reply with its "Saved:" line proves what the authority holds.
+5. Publish to Work Room for the team, and start it once from Work Room, Automations with the form.
+
+| Workflow | Starts by | Form field | Message the Request step receives |
 |---|---|---|---|
 {flow_rows}
 
@@ -184,9 +208,10 @@ Service and Policy Q&A is a chat agent and has no workflow.
 
 Things to know:
 
-- **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
-- **Citizen Correspondence Reply holds the pack's one approval.** After the work step comes the team leader's approval, then the step that calls `send_case_reply` with the team leader's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the authority holds after each is recorded.
-- **A run that drafts no reply ends at the work step**: a request the system does not hold (REQ-6199).
+- **If a kind of step the folder needs cannot be made to work** (a Code step, a Tool step with named arguments, an Approve step), do not fall back to a chat agent behind one step. Record exactly what happened and stop for the person's decision.
+- **A record the system does not hold ends the run at its read step**, with the system's own words, and nothing is saved. There is no Branch step, so every stop is a failed run.
+- **Citizen Correspondence Reply holds the pack's one approval.** After the save and the reply come the team leader's Approve step, then the step that calls `send_case_reply` with the version of the draft the save gave and the approver's name. What the Approve step hands the next step, and whether its settings are read from the canvas, are settled on the first run: see the folder's `workflow/README.md`. The tester never approves or declines: the person approves one run and declines one, and what the authority holds after each is recorded.
+- **A run that drafts no reply reaches no approval**: a request the system does not hold (REQ-6199).
 - **A form field that may be empty.** Licence Renewal and Lapse Check's month may be left empty: the agent then reads the month of the authority date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
 - **Two workflows start by a call.** Tender Evaluation Support and Supplier Due Diligence are called by the buying system; the authority's arrivals `evaluation-marks-in` and `before-award` stand in for that call.
 - **One real start by a clock and one by an event.** Inspection Report Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <authority>/admin/subscriptions`) at the workflow's webhook and send `POST <authority>/admin/simulate/service-request`. On a cluster the authority sends events only to a public `https` address, unless the host is listed in `MUNICIPALITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
