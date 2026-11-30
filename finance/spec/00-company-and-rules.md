@@ -1,6 +1,6 @@
 # The company and the rules
 
-The finance pack and the HR pack are two department starter packs: twelve agents and three desks each, built against one invented company. This file serves both. It says who the company is, which systems it runs, the rules every system and every agent keeps, and the reply shape the desks read. The area files give each group's agents with their cases and right answers:
+The finance, HR and procurement packs are three department starter packs: twelve agents and three desks each, built against one invented company. This file serves all three; [procurement/spec/00](../../procurement/spec/00-company-and-rules.md) adds procurement's own system and ids. It says who the company is, which systems it runs, the rules every system and every agent keeps, and the reply shape the desks read. The area files give each group's agents with their cases and right answers:
 
 - Finance: [01-payables.md](01-payables.md), [02-close-and-controls.md](02-close-and-controls.md), [03-receivables-and-planning.md](03-receivables-and-planning.md), [04-desks.md](04-desks.md).
 - HR: [../../hr/spec/01-hiring-and-onboarding.md](../../hr/spec/01-hiring-and-onboarding.md), [02-pay-and-time.md](../../hr/spec/02-pay-and-time.md), [03-employee-relations.md](../../hr/spec/03-employee-relations.md), [04-desks.md](../../hr/spec/04-desks.md).
@@ -27,6 +27,7 @@ Where a public standard has words for the records, the systems use them: the wor
 | receivables | `/receivables` | Customer invoices, payments, credit limits and the credit rules, dunning letters, budgets and actuals by cost centre | Finance 3 |
 | people | `/people` | Requisitions, candidates with their applications and interview scores, offers and letters, onboarding tasks, leave and absences, time sheets, probation reviews, grievances, leavers, the HR rules and the employee handbook as numbered sections | HR 1 to 3 |
 | payroll | `/payroll` | Pay elements, payroll changes, payslips, variable pay plans and results, overtime | HR 2 |
+| procurement | `/procurement` | Purchase requisitions, requests for quotation and quotes, sole-source requests, purchase order changes, prospective suppliers and onboarding checks, supplier scorecards and risk, the catalogue and contract prices, contracts and clauses, the procurement rules and policy | Procurement 1 to 3 |
 
 The register is fixed in `demo-company/company_demo/seed_registry.py`, built with finance group 1: every system reads it and none changes it. Only the systems the twenty-four agents need are built.
 
@@ -55,7 +56,7 @@ The register is fixed in `demo-company/company_demo/seed_registry.py`, built wit
 | Handbook section | HB-1 to HB-40 | people |
 | Payroll change, payslip, variable pay result | PCH-6101 to PCH-6199; PSL-<employee>-<period>; VPR-6201 to VPR-6299 | payroll |
 
-The id ending in 99 of each record kind is the id that is not held. Each group adds plain records in its own part of a range, given in its area file. Record set names start with the system's two letters: `rg_`, `ap_`, `gl_`, `ar_`, `pp_`, `py_`. A system reads another system's records with `.get(..., {})`, so each works while another is a stub.
+The id ending in 99 of each record kind is the id that is not held. Each group adds plain records in its own part of a range, given in its area file. Record set names start with the system's two letters: `rg_`, `ap_`, `gl_`, `ar_`, `pp_`, `py_`, `pc_`. Procurement's ids are in [procurement/spec/00](../../procurement/spec/00-company-and-rules.md). A system reads another system's records with `.get(..., {})`, so each works while another is a stub.
 
 ## Rules every system keeps
 

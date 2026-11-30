@@ -104,7 +104,7 @@ An agent that is built and has not passed is recorded as exactly that: `built_on
 
 ## The workflow forms
 
-Each of the 21 workflow agents has two workflow forms beside its chat form.
+Each of the 21 workflow agents has two workflow forms beside its chat form. **Since 30 November 2026 the fixed steps of the `workflow/` folder are the form a workflow agent is built in, for every pack.** The form that wraps a chat agent is not built any further, and a workflow agent is no longer also built as a chat agent: [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md), in the section "A workflow agent is built once", says why, what a desk needs from such a workflow, and how it is tested (five runs a test, started from Work Room, Automations). What was built and run under the earlier rule stays below as the record of what was run.
 
 **`workflow.yaml`, the wrapper.** It hands the tested chat agent one message, the same message its tests send, so it adds a start and changes nothing else. Build it only after the chat agent passes. The first one, Settlement Calculation, was built on a development cluster on 28 November 2026, and this is how:
 
@@ -139,7 +139,7 @@ Of the 83 tests not met:
 - 6 were stopped by the form's own check of the model's answer;
 - 8 got an answer other than the test's. First Notice of Loss stops with one sentence in two tests that expect the claim file, and registers where a test expects a wait. The others left out a name, an id or a phrase the test asks for, wrote one it forbids, or read the publication from the feed where the test names the operation that reads one publication.
 
-To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. Build the wrapper of an agent before its fixed steps: it is the smaller job and it proves the start. The first build of the fixed steps will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
+To build one: follow "Build it by hand" in its `workflow/README.md`, with the insurer and the connections of steps 1 and 2 above in place. Start with [Settlement Calculation](agents/settlement-calculation/workflow/README.md), whose chat form already passes, so that a difference between the two forms is the workflow's. Do not build the wrapper of an agent first any more: the fixed steps are the one workflow to build. The first build of the fixed steps will settle what the folders could only take from the retail record: how a step's output reaches a Code step, and how a published workflow is started by an event, a clock or a call. Write what you find into that folder's State, and correct the other folders where the same thing holds.
 
 ## The one agent that is built and not passed
 

@@ -31,9 +31,14 @@ CASES: list[str] = [
     'PCH-6105', 'PCH-6199', 'TS-5601', 'TS-5602', 'TS-5603', 'TS-5604', 'TS-5605', 'TS-5606', 'TS-5607', 'TS-5615',
     'TS-5616', 'TS-5617', 'TS-5699', 'VPR-6201', 'VPR-6202', 'VPR-6203', 'VPR-6204', 'VPR-6205', 'VPR-6206', 'VPR-6207',
     'VPR-6220', 'VPR-6230', 'VPR-6241', 'VPR-6299', '16 Nov 2026', '9 Nov 2026', '2 Nov 2026', '30 Nov 2026',
+    # procurement group 1, procurement: requisitions and sourcing (procurement/spec/01-requisitions-and-sourcing.md)
+    'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
+    'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',
+    'SSR-7906', 'SSR-7999', 'POC-8001', 'POC-8002', 'POC-8003', 'POC-8004', 'POC-8005', 'POC-8006', 'POC-8099',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
 BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-and-controls.md",
                          "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
-                         "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md"]
+                         "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md",
+                         "procurement/spec/01-requisitions-and-sourcing.md"]
