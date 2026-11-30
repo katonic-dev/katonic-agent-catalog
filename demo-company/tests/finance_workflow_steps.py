@@ -18,6 +18,8 @@ A KINDS entry:
   stops     {message: words}, a read the system answers and the code must stop before the save, with words of the stop
   not_held  [message], the system answers 404 and the run ends at the read step
   name      the field of a body row that names the row, which holds the system's item
+  skip_tests {test name: reason}, a generic test that cannot hold for this workflow, and why; the group's file then
+            holds the workflow to the same point in a test of its own
 """
 import ast
 import contextlib
@@ -146,6 +148,11 @@ def the_drafts_record(agent, ask):
 def generic_tests(kinds):
     """The tests every finance workflow passes. Put them into the calling module: globals().update(generic_tests(KINDS))."""
     FORMS = forms(kinds)
+
+    def only(test, items):
+        """The agents, or (agent, message) pairs, a generic test is run for: all but those whose KINDS entry skips it."""
+        return [i for i in items if test not in kinds[i if isinstance(i, str) else i[0]].get("skip_tests", {})]
+
     RIGHT = [(agent, ask) for agent in FORMS for ask in kinds[agent]["cases"]]
     STOPS = [(agent, ask) for agent in FORMS for ask in kinds[agent].get("stops", {})]
 
@@ -153,12 +160,12 @@ def generic_tests(kinds):
     def client():
         return TestClient(create_app(make_env()))
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_a_step_file_uses_the_standard_library_only", FORMS))
     def test_a_step_file_uses_the_standard_library_only(agent):
         text = (workflow(agent) / "step.py").read_text(encoding="utf-8")
         assert set(re.findall(r"^\s*(?:import|from) (\w+)", text, re.M)) <= STANDARD_LIBRARY
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_every_code_step_holds_the_functions_of_the_step_file_unchanged", FORMS))
     def test_every_code_step_holds_the_functions_of_the_step_file_unchanged(agent):
         master = definitions((workflow(agent) / "step.py").read_text(encoding="utf-8"))
         files = code_steps(agent)
@@ -177,7 +184,7 @@ def generic_tests(kinds):
         functions = {name for name in master if not name.isupper()}
         assert functions <= seen, "in step.py and in no Code step: %s" % sorted(functions - seen)
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_a_code_step_takes_a_tool_steps_output_whole", FORMS))
     def test_a_code_step_takes_a_tool_steps_output_whole(agent):
         tools = set(TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8")))
         assert set(kinds[agent]["tools"]) <= tools, "the table names the read and the save as Tool steps"
@@ -185,7 +192,7 @@ def generic_tests(kinds):
             bare = set(re.findall(r"\$n_([a-z_]+)\b(?!\.)", path.read_text(encoding="utf-8")))
             assert not bare & tools, "%s: a Tool step written bare: %s" % (path.name, sorted(bare & tools))
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_the_readme_names_every_code_step_and_its_sections", FORMS))
     def test_the_readme_names_every_code_step_and_its_sections(agent):
         readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
         for path in code_steps(agent):
@@ -196,14 +203,14 @@ def generic_tests(kinds):
             assert heading in readme, heading
         assert chr(0x2014) not in readme, "an em dash"
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_the_canvas_holds_each_code_step_word_for_word", FORMS))
     def test_the_canvas_holds_each_code_step_word_for_word(agent):
         canvas = yaml.safe_load((AGENTS / agent / "workflow.canvas.yaml").read_text(encoding="utf-8"))
         codes = [n["config"]["code"] for n in canvas["nodes"] if n["kind"] == "code"]
         assert codes == [p.read_text(encoding="utf-8").rstrip("\n") for p in code_steps(agent)]
         assert [n["kind"] for n in canvas["nodes"]][0] == "in" and canvas["nodes"][-1]["kind"] == "out"
 
-    @pytest.mark.parametrize("agent,ask", RIGHT)
+    @pytest.mark.parametrize("agent,ask", only("test_a_right_read_leads_to_the_draft_and_the_reply_the_tests_expect", RIGHT))
     def test_a_right_read_leads_to_the_draft_and_the_reply_the_tests_expect(client, agent, ask):
         s, k = step(agent), kinds[agent]
         found = getattr(s, k["find"])(ask)
@@ -235,7 +242,7 @@ def generic_tests(kinds):
         assert not re.search(r"(?<![A-Z-])\d{4}-\d{2}-\d{2}", reply), "a date as the system stores it (a record id such as PR-2026-11-24 is not one)"
         meets_the_agents_own_checks(agent, ask, reply)
 
-    @pytest.mark.parametrize("agent,ask", STOPS)
+    @pytest.mark.parametrize("agent,ask", only("test_a_read_the_code_must_stop_saves_nothing", STOPS))
     def test_a_read_the_code_must_stop_saves_nothing(client, agent, ask):
         s, k = step(agent), kinds[agent]
         found = getattr(s, k["find"])(ask)
@@ -243,7 +250,7 @@ def generic_tests(kinds):
         said = stops(s.save_body, got, found)
         assert k["stops"][ask] in said and said.endswith(s.NOTHING), said
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_a_record_the_system_does_not_hold_fails_the_read_and_a_bad_message_stops_first", FORMS))
     def test_a_record_the_system_does_not_hold_fails_the_read_and_a_bad_message_stops_first(client, agent):
         s, k = step(agent), kinds[agent]
         for ask in k["not_held"]:
@@ -253,7 +260,7 @@ def generic_tests(kinds):
             assert "must name" in stops(getattr(s, k["find"]), message), message
         assert "was not read" in stops(s.save_body, {"detail": "No such record."}, getattr(s, k["find"])(next(iter(k["cases"]))))
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_a_read_that_does_not_hang_together_is_refused_and_nothing_is_saved", FORMS))
     def test_a_read_that_does_not_hang_together_is_refused_and_nothing_is_saved(client, agent):
         s, k = step(agent), kinds[agent]
         ask = list(k["cases"])[-1]
@@ -282,7 +289,7 @@ def generic_tests(kinds):
             assert said.endswith(s.NOTHING), name
         assert len(drafts(client, k.get("list", k["save"])(found))) == before
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_no_reply_is_written_when_the_saved_draft_is_not_the_one_checked_and_a_held_save_says_so", FORMS))
     def test_no_reply_is_written_when_the_saved_draft_is_not_the_one_checked_and_a_held_save_says_so(client, agent):
         s, k = step(agent), kinds[agent]
         ask = list(k["cases"])[0]
@@ -299,7 +306,7 @@ def generic_tests(kinds):
         assert "Saved: not yet. The draft waits for an administrator's approval." in reply.splitlines() and "Saved: version" not in reply
 
     @pytest.mark.parametrize("as_json", [False, True])
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_the_code_step_texts_run_end_to_end_and_print_what_the_step_file_gives", FORMS))
     def test_the_code_step_texts_run_end_to_end_and_print_what_the_step_file_gives(client, agent, as_json):
         s, k = step(agent), kinds[agent]
         ask = next(iter(k["cases"]))
@@ -324,7 +331,7 @@ def generic_tests(kinds):
         with pytest.raises(SystemExit):
             run(pasted(texts[0], k.get("bad_messages", ["Do it."])[0], values))
 
-    @pytest.mark.parametrize("agent", FORMS)
+    @pytest.mark.parametrize("agent", only("test_the_workflow_file_names_its_agent_its_folder_and_a_message_the_tests_send", FORMS))
     def test_the_workflow_file_names_its_agent_its_folder_and_a_message_the_tests_send(agent):
         folder = AGENTS / agent
         a, flow = yaml.safe_load((folder / "agent.yaml").read_text(encoding="utf-8")), yaml.safe_load((folder / "workflow.yaml").read_text(encoding="utf-8"))
