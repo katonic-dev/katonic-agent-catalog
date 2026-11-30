@@ -1,0 +1,19 @@
+# Inspection Report Review, Code step 1: the one inspection report id in the message. The same text as find_report_id in step.py.
+import re
+
+REPORT_ID = r"\bINR-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_report_id(message):
+    """The one inspection report id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REPORT_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one inspection report by its id, for example INR-5401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.report_id: read both.
+message = r'''$trigger.message $trigger.report_id'''
+print(find_report_id(message), end="")

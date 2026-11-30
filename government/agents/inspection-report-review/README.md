@@ -38,25 +38,13 @@ For an inspection report of a food or building inspection, sets out each finding
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_inspection_follow_up` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft inspection follow-up. For the environmental health manager. Not issued." for a food report or "Draft inspection follow-up. For the building control officer. Not issued." for a building report, a six-column table (the first column is # and the sixth is called Proposed follow-up) with one row for each finding, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the licensing system's read of an inspection report gives every finding's standard item, severity, earlier findings, repeat, follow-up and sentence, and code writes the reply. A report the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Inspection Report Review (automation)".
-- **The form.** One field, "Inspection report": the report's id.
-- **What a run does.** One work step hands the agent the message "Review inspection report" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **Where staff start it.** In Work Room, Automations, as "Inspection Report Review", with one field, "Inspection report": the report's id.
 - **What else starts it.** A clock, each working day at 07:00. The licensing system's list of reports read with no date gives the reports filed on the working day before, and the clock starts one run for each with the report's id. On the invented authority on 30 Nov 2026 that day is Friday 27 Nov 2026, and the runs are `INR-5401`, `INR-5402` and `INR-5403`. Whether the platform's schedule can start one run for each listed report is to be checked on a cluster.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
+- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. Before the first publish, add an "Auto-approve" row for `save_inspection_follow_up` in Studio, Tool approval policies.
 
 ## Try it
 

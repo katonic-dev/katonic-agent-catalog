@@ -1,0 +1,37 @@
+# Licence Renewal and Lapse Check, Code step 1: the month the run asks for, or nothing for the month of the day of the check. The same text as choose_month in step.py.
+import re
+
+LICENCE_ID = r"\bLIC-\d{4}\b"
+ASKED_IN = r"renewal in\s*(.*?)\s*\.?\s*$"
+THIS_MONTH = ("", "this month", "the month of the day of the check")
+NOTHING = "Nothing was prepared or saved."
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def choose_month(message, field=""):
+    """The month the run asks for, as the person or the clock gave it. The form's field comes first; with the field
+    empty, the words after "renewal in" in the message. "this month", or nothing at all, gives an empty text: the
+    licensing system then reads the month of the day of the check and names it. Any other text is handed to the system
+    as it stands, and a text the system cannot read as a month ends the run at the read with the system's words. A
+    licence id stops the run: one licence is checked in a chat, not by this workflow."""
+    field, message = _plain(field), _plain(message)
+    if re.search(LICENCE_ID, field + " " + message):
+        raise SystemExit("This workflow lists the licences of a month. It names a licence: one licence is checked in a "
+                         "chat with \"Check the renewal of licence\" and its id. %s" % NOTHING)
+    asked = field
+    if not asked:
+        found = re.search(ASKED_IN, message)
+        asked = found.group(1) if found else ""
+    asked = asked.strip().rstrip(".").strip()
+    return "" if asked.lower() in THIS_MONTH else asked
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.month. The field is required, so
+# it is never missing: the clock carries the fixed value "this month", and a person types a month and year.
+message = r'''$trigger.message'''
+field = r'''$trigger.month'''
+print(choose_month(message, field), end="")
