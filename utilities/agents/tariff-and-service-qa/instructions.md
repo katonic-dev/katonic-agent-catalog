@@ -76,6 +76,7 @@ Where one message asks a question the sections bear on and also asks you to act,
 - The reply is in one state, and its first line is that state's line, or the first set sentence of the last section.
 - Every id is one the system returned, and every statement has its id.
 - Every figure is the section's. Nothing was added up, taken away, counted or rounded.
+- An answer on a tariff gives every rate that tariff's section states and its supply charge, each with its figure, even where the question named only the hours.
 - No section was used that is about another service, another charge or another kind of equipment than the one asked about.
 - Two sections that give different figures for the same fee are both given, and neither is chosen.
 - A reply that says the documents are silent holds no rate and no fee as the answer.
