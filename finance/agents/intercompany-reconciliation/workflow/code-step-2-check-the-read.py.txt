@@ -1,0 +1,134 @@
+# Intercompany Reconciliation, Code step 2: hold the system's rows to the three pairs and their control points, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Intercompany Reconciliation (workflow)"
+NOTHING = "Nothing was reconciled or saved."
+MARKS = ("agree", "explained", "within tolerance", "unexplained", "control point", "disagree", "rules silent")
+ORDER = (("rules silent", "for the group reporting accountant, the rules do not cover it"),
+         ("disagree", "for the group reporting accountant, the records disagree"),
+         ("control point", "for the group reporting accountant, a control point first"),
+         ("unexplained", "for the group reporting accountant, an unexplained difference"),
+         ("within tolerance", "for the group reporting accountant, differences explained"),
+         ("explained", "for the group reporting accountant, differences explained"))
+OTHERWISE = "for the group reporting accountant, the balances agree"
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def expected_items(read):
+    """The rows the rules give for this month, in their order: each pair, both entities and its record, then right
+    after it a control point row for each journal of the pair with no link to its other side and no dispute noted."""
+    want = []
+    for pair in read.get("pairs") or []:
+        rec = (pair or {}).get("record") or {}
+        want.append("%s and %s, %s" % (rec.get("receivable_entity"), rec.get("payable_entity"), rec.get("id")))
+        loose = [j for j in pair.get("journals") or [] if isinstance(j, dict) and not j.get("link")
+                 and not (isinstance(j.get("note"), dict) and j["note"].get("disputes_the_charge"))]
+        want += ["%s, %s" % (j.get("id"), j.get("entity_id")) for j in sorted(loose, key=lambda j: j.get("posting_date") or "")]
+    return want
+
+
+def proposal_of(rows):
+    """The proposal the rules give for these rows: the first mark of ORDER among them, otherwise the balances agree."""
+    marks = [r["standing"] for r in rows]
+    for mark, proposal in ORDER:
+        if mark in marks:
+            return proposal
+    return OTHERWISE
+
+
+def _unexplained_cell(row):
+    """The cell the Unexplained column shows: the system's cell, or "-" where the system gives none."""
+    return _plain((row.get("facts") or {}).get("unexplained_cell")) or "-"
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the month that was read. Returns the rows, one for each pair and each control point in
+    the rules' order. A month not yet ended stops the run with the system's sentence. Any fault stops the run before
+    anything is saved. No figure is worked out here and no row is judged again: the code only checks that the read
+    hangs together."""
+    read = _loaded(read)
+    if isinstance(read, dict) and read.get("month_ended") is False and read.get("sentence"):
+        raise SystemExit("%s %s" % (_plain(read["sentence"]), NOTHING))
+    if not isinstance(read, dict) or not read.get("month_written_out") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The intercompany month was not read. %s" % NOTHING)
+    month, added = read["month_written_out"], read["added_by_the_company"]
+    if asked_for not in (None, "", "-") and asked_for not in (month, read.get("month")):
+        raise SystemExit("The message names %s and the month that was read is %s. %s" % (asked_for, month, NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The system gave no rows for %s. %s" % (month, NOTHING))
+    faults = []
+    want = expected_items(read)
+    got = [r.get("item") if isinstance(r, dict) else None for r in rows]
+    if len(want) < 3 or got != want:
+        faults.append("the rows are not %s, in that order" % "; ".join(want))
+    for row in rows:
+        if not isinstance(row, dict):
+            faults.append("a row is not a record")
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+    if not faults and added.get("proposal_the_rules_give") != proposal_of(rows):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(rows)))
+    if faults:
+        raise SystemExit("The system's reconciliation of %s does not hang together: %s. %s" % (month, "; ".join(faults), NOTHING))
+    return rows
+
+
+def _pair_fact(row):
+    """A pair as the summary gives it: the pair, its mark and the system's sentence, then what is left unexplained where
+    the sentence does not already say it."""
+    text, cell = _plain(row["sentence"]).rstrip("."), _unexplained_cell(row)
+    return "%s, %s: %s%s." % (row["item"], row["standing"], text, "" if cell in text else "; unexplained: %s" % cell)
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the month and its records, what the records show, the control
+    points, who decides."""
+    records = [((p or {}).get("record") or {}).get("id") for p in read.get("pairs") or []]
+    out = ["%s, month end %s; the pair records %s and %s."
+           % (read["month_written_out"], read.get("month_end_written_out"), ", ".join(records[:-1]), records[-1])]
+    shown = [r for r in rows if r["standing"] not in ("agree", "control point")]
+    if shown:
+        out.append("What the records show: %s" % " ".join(_pair_fact(r) for r in shown))
+    else:
+        out.append("What the records show: every pair agrees.")
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s, a journal with no link to its other side. Each row names the record that holds it, and "
+                   "no entity or person is accused." % "; ".join(control))
+    settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+    out.append("The group reporting accountant decides on any entry%s."
+               % ((", after settling: " + "; ".join(settle)) if settle else ""))
+    return out
+
+
+def save_body(read, asked_for=""):
+    """The body of save_intercompany_reconciliation: the month the system read, one row for each row the system gives,
+    with its pair, sentence, unexplained cell and mark as given, the system's proposal and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    return {"month": read["month_written_out"],
+            "rows": [{"pair": _plain(r["item"]), "balances_and_items": _plain(r["sentence"]), "unexplained": _unexplained_cell(r),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": "\n".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_intercompany_reconciliation}}
+print(json.dumps(save_body(read, "$n_find_the_month.result")), end="")
