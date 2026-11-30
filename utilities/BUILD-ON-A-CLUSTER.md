@@ -16,7 +16,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 | The utility running on a cluster | 1 | 1 |
 | Tool connections | 5 | 5 |
 | The chat agent built and passing every test five runs in a row | 0 | 1 |
-| Workflows built on a cluster, published, and passing every test they answer five runs in a row | 8 | 11 |
+| Workflows built on a cluster, published, and passing every test they answer five runs in a row | 9 | 11 |
 | A real start by a clock, and one by an event | 0 | 2 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.

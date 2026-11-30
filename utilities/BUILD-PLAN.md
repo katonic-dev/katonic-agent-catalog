@@ -15,7 +15,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the utilit
 | Desks built (`utilities/desks/`) | 3 | 3 |
 | The one chat agent built on a cluster and passing every test five runs in a row | 0 | 1 |
 | Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 11 | 11 |
-| Workflows built on a cluster, published and passing every test they answer five runs in a row (started from Automations: 2) | 8 | 11 |
+| Workflows built on a cluster, published and passing every test they answer five runs in a row (started from Automations: 2) | 9 | 11 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
 
