@@ -1,0 +1,80 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files and workflow.canvas.yaml. The README of each workflow/ folder gives
+# the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+#
+# Citizen Correspondence Reply is the pack's one workflow with an approval: the team leader approves, and only then
+# does the Tool step that records the reply as sent run. On the utilities pack's development cluster on 1 December
+# 2026 the builder kept an Approve step's config as written and read none of it: its own settings (reviewer group,
+# channel, timeout, what happens on timeout) are set by hand on the canvas, as the README says. The step hands on the
+# name of the person who decided as $n_approve.decided_by.
+
+name: Citizen Correspondence Reply
+connection: cases
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_request
+    kind: code
+    title: Find the request
+    file: code-step-1-find-the-request.py.txt
+    does: the one service request id in the message
+    runs: [find_request_id]
+    tail: |
+      # The message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.
+      message = r'''$trigger.message $trigger.request_id'''
+      print(find_request_id(message), end="")
+  - id: n_get_reply_case
+    kind: tool
+    title: Read the case for a reply
+    args: {request_id: $n_find_the_request.result}
+  - id: n_build_the_reply
+    kind: code
+    title: Build the reply
+    file: code-step-2-build-the-reply.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_reply_case}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")
+  - id: n_save_case_reply
+    kind: tool
+    title: Save the draft
+    args: {request_id: $n_find_the_request.result, rows: $n_build_the_reply.json.rows,
+           reply_text: $n_build_the_reply.json.reply_text, reply_format: $n_build_the_reply.json.reply_format,
+           proposal: $n_build_the_reply.json.proposal, summary: $n_build_the_reply.json.summary,
+           drafted_by: $n_build_the_reply.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_reply_case}}
+      saved = {{n_save_case_reply}}
+      print(render_reply(case, saved), end="")
+  - id: n_take_the_version
+    kind: code
+    title: Take the version
+    file: code-step-4-take-the-version.py.txt
+    does: print the version the save gave and its reply id, for the send after approval
+    runs: [version_to_send]
+    tail: |
+      case = {{n_get_reply_case}}
+      saved = {{n_save_case_reply}}
+      print(json.dumps(version_to_send(case, saved)), end="")
+  - id: n_approve
+    kind: approve
+    title: Approve
+    config:
+      set_by_hand: "Reviewer group demo-team (the team of the team leaders); channel Email; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
+      shows: $n_write_the_reply.result
+  - id: n_send_case_reply
+    kind: tool
+    title: Record the reply as sent
+    args: {request_id: $n_find_the_request.result, draft_version: $n_take_the_version.json.draft_version,
+           sent_by: $n_approve.decided_by}

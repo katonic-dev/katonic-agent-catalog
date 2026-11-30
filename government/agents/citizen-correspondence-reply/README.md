@@ -34,34 +34,22 @@ For a resident's case that is ready for a reply, sets out what the reply must ho
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold `send_case_reply`.
-- The Citizen service desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) for the steps before the approval, and `send_case_reply` for the one step after it. No step before the approval holds `send_case_reply`.
+- The Citizen service desk, which sends the request's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and the send, and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_case_reply` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft case reply. For the team leader. Not issued.", a five-column table (the first column is # and the fifth is called Mark), the heading "The reply" with the whole text of the reply, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the case system's read gives every sentence, date and guide section the reply needs, and code writes the table and the reply to the resident. A request the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). This is the pack's one workflow that shows a hold: the agent drafts, and nothing is recorded as sent until the team leader approves. None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Citizen Correspondence Reply (automation)".
-- **The form.** One field, "Service request": the request's id.
-- **The work step.** It hands the agent the message "Draft the reply to service request" with that id. It is the same message the tests send, so what was tested is what runs. The agent drafts the reply and saves it, and its summary ends with the line "Saved: version" and the version the authority gave.
-- **The approval step.** It follows the work step. The team leader may approve. The page shows the work step's text: the table and the whole reply. If the team leader declines, nothing is sent and the draft stays on file.
-- **The send step.** It runs only after an approval. It is the authority's change `send_case_reply`, which the agent itself never holds. What it needs from the work step is the saved draft's version, the number after "Saved: version". It also takes the request's id from the form and, as `sent_by`, the name of the team leader who approved. The invented authority sends nothing real: it records the draft as a sent reply, by whom and when.
-- **When there is nothing to approve.** A request the system does not hold ends the run at the work step.
-- **The result.** The workflow's result stays the work step's text, after an approval and after a decline. It is never the approval record.
+- **Where staff start it.** In Work Room, Automations, as "Citizen Correspondence Reply", with one field, "Service request": the request's id.
+- **The approval step.** It follows the reply. The team leader may approve; whoever started the run cannot. The page shows the reply: the table and the whole reply to the resident. If the team leader declines, nothing is sent and the draft stays on file.
+- **The send step.** It runs only after an approval. It is the authority's change `send_case_reply`. It takes the saved draft's version from the Code step "Take the version", which reads it from the save's own answer, the request's id from the form and, as `sent_by`, the name of the team leader who approved. The invented authority sends nothing real: it records the draft as a sent reply, by whom and when.
+- **The result.** The workflow's result is the reply of the Code step that writes it, after an approval and after a decline. It is never the approval record.
 - **What else starts it.** A webhook. When a team marks a case ready for a reply, the arrival `case-ready-for-reply` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/case-ready-for-reply` makes one arrive, numbered from `REQ-6170`: a closed case with its work done, so the run drafts a reply and waits for the team leader.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is sent before a person decides; one run a person approves and one a person declines, with what the authority holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Whether the platform's steps can end a run early and read the version from the work step's text is not yet known.
+- **Before the first publish**, add an "Auto-approve" row for `save_case_reply` in Studio, Tool approval policies. `send_case_reply` gets no such row: the Approve step holds it.
 
 ## Try it
 

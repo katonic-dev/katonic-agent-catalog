@@ -15,7 +15,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the author
 | The authority running on a cluster | 1 | 1 |
 | Tool connections | 5 | 5 |
 | The chat agent built and passing every test five runs in a row | 0 | 1 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 1 | 11 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 11 | 11 |
 | Workflows built on a cluster, published, and passing every test they answer five runs in a row | 0 | 11 |
 | A real start by a clock, and one by an event | 0 | 2 |
 
@@ -116,17 +116,17 @@ Each workflow is built from its folder's `workflow.canvas.yaml`, which `demo-mun
 
 | Workflow | Starts by | Form field | Message the Request step receives |
 |---|---|---|---|
-| Building Permit Review (automation) | the arrival `building-permit-application`, or by hand | Building permit application | `Review building permit application {{application_id}}.` |
-| Business Licence Application Check (automation) | the arrival `licence-application`, or by hand | Licence application | `Check licence application {{application_id}}.` |
-| Inspection Report Review (automation) | a clock (Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403), or by hand | Inspection report | `Review inspection report {{report_id}}.` |
-| Licence Renewal and Lapse Check (automation) | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check), or by hand | Month (leave empty for the month of the day of the check) (may be empty) | `Check the licences due for renewal in {{month}}.` |
-| Benefit Eligibility Assessment (automation) | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
+| Building Permit Review | the arrival `building-permit-application`, or by hand | Building permit application | `Review building permit application {{application_id}}.` |
+| Business Licence Application Check | the arrival `licence-application`, or by hand | Licence application | `Check licence application {{application_id}}.` |
+| Inspection Report Review | a clock (Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403), or by hand | Inspection report | `Review inspection report {{report_id}}.` |
+| Licence Renewal and Lapse Check | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it carries the fixed value "this month" in the form's field, and each run asks for the list of the month of the day of the check), or by hand | Month: a month and year such as March 2027, or this month | `Check the licences due for renewal in {{month}}.` |
+| Benefit Eligibility Assessment | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
 | Citizen Case Triage | the arrival `service-request`, or by hand | Service request | `Triage service request {{request_id}}.` |
-| Citizen Correspondence Reply (automation) | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` Then the team leader's approval, then the send step. |
-| Grant Application Screening (automation) | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101, GAP-8102, GAP-8103, GAP-8104 and GAP-8105. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
-| Information Request Review (automation) | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
-| Supplier Due Diligence (automation) | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
-| Tender Evaluation Support (automation) | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
+| Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` Then the team leader's approval, then the send step. |
+| Grant Application Screening | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101, GAP-8102, GAP-8103, GAP-8104 and GAP-8105. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
+| Information Request Review | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
+| Supplier Due Diligence | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
+| Tender Evaluation Support | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
 
 Service and Policy Q&A is a chat agent and has no workflow.
 
