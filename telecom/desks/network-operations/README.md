@@ -133,9 +133,8 @@ What the engine cannot do for this desk today:
 - It reads a row whose second cell starts with a dash as the table's rule line and drops it, so the agent writes the words "no time recorded" in the Time cell of a review row that has no time, never "-", and no Finding cell of a security write-up is a dash.
 - It cannot sort the queue by severity, so the demo cases are listed in order by hand.
 - Its register does not keep the agent's proposal, so the register has no proposal column. The proposal stays on the case, which the register row names.
-- It draws a filled button only for the one approving decision of the desk, so "Take the next step" on a fault is an outline button that asks for a note.
 - It has one approving decision for a desk. "Add to the ticket" and "Accept the draft" are two decisions with two outcomes, so a ticket that was taken closes with a grey notice and an accepted review with a green one, and only an accepted review can be downloaded as a document.
-- It draws a filled button only for the one approving decision, and takes every other decision with a note. So a security alert shows two outline buttons, "Open an investigation" asks for a note on what to look at, and no line under the buttons says what the decision does until one is chosen.
+- It draws a filled button only for the one approving decision, and takes every other decision with a note. "Take the next step" on a fault is such a decision: an outline button that asks for a note. So a security alert shows two outline buttons, "Open an investigation" asks for a note on what to look at, and no line under the buttons says what the decision does until one is chosen.
 - Without `draft.rowLabels.citation` it breaks a row's text into columns at every id. The setting is given here for that reason alone: no row has such a line.
 
 ## Run it
