@@ -1,0 +1,37 @@
+# Waiting List Validation, Code step 1: the one service the message names, in words. The same text as find_service in step.py.
+
+import re
+
+ENTRY_ID = r"\bWLE-\d{4}\b"
+SERVICE_IN_A_SENTENCE = r"\bwaiting list (?:for|of) (?:the )?([a-z][a-z ]*?)(?: service)?\s*$"
+SERVICE_ALONE = r"(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: service)?"
+NOTHING = "Nothing was validated or saved."
+
+
+def find_service(message):
+    """The one service the message names, in words, as "the waiting list for the orthopaedics service" names it or as
+    the form's field gives it alone. No service, an entry's id, or two different services stops the run."""
+    text = (message or "").lower()
+    entries = sorted(set(re.findall(ENTRY_ID, text.upper())))
+    if entries:
+        raise SystemExit("The message names the waiting list entry %s and not a service. This workflow validates one "
+                         "service's whole waiting list. %s" % (", ".join(entries), NOTHING))
+    found = set()
+    for piece in re.split(r"[.!?\n]+", text):
+        piece = " ".join(piece.split())
+        sentence = re.search(SERVICE_IN_A_SENTENCE, piece)
+        alone = re.fullmatch(SERVICE_ALONE, piece)
+        if sentence:
+            found.add(sentence.group(1).strip())
+        elif alone:
+            found.add(alone.group(1))
+    found = sorted(found)
+    if len(found) != 1:
+        raise SystemExit("The message must name one service in words, for example: Validate the waiting list for the "
+                         "orthopaedics service. It names %s. %s" % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.service, a message typed by hand as $trigger.message: read both.
+message = r'''$trigger.message $trigger.service'''
+print(find_service(message), end="")
