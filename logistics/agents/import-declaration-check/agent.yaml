@@ -1,0 +1,68 @@
+id: import-declaration-check
+name: Import Declaration Check
+pack: logistics
+area: Customs and trade
+summary: >
+  Checks an import declaration the broker team has drafted against the customs
+  rules CU-1 to CU-9, one row for each check: the data elements, the customs
+  value against the invoice total plus freight and insurance, the tariff
+  heading, the packing list, the issued transport document, the origin and any
+  preference with its certificate, an import permit for restricted goods, and
+  the duty and import tax the system works out. Dangerous goods on a
+  declaration are named in a row of their own, first. It prepares the check for
+  the customs broker supervisor. It never changes, chooses or suggests a tariff
+  heading, and files and amends nothing.
+
+type: workflow
+form: event-triggered
+started_by: The broker team drafting an import declaration, or the declaration handed to the desk
+
+meets_people_through: application
+application: Customs and trade desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# declaration's id and reads the reply. One read gives the whole case: the
+# declaration with every field as printed; and under what the operator worked
+# out the importer and the consignor from the register, the document set with
+# the invoice, the packing list and each transport document with its status,
+# the certificate of origin and the import permit where held, each data element
+# held or blank, the customs value worked out against the declared value, the
+# heading's row in the tariff, the package count, quantity and gross weight
+# against the packing list and the issued transport document, the origin on
+# each document by the country list, the certificate in date or not, whether
+# the heading is restricted and a permit held, the duty and import tax, and one
+# measure for each check with a standing and a sentence. So the agent does not
+# read the tariff, the rules or the register apart.
+needs:
+  - id: customs-system
+    kind: api
+    required: true
+    label: The operator's customs system, to read an import declaration with every customs rule worked out, and to save a draft declaration check
+    operations:
+      - get_declaration_check
+      - save_declaration_check
+
+demo_port_systems: [customs]
+
+stops_for_a_person:
+  - The customs broker supervisor files the declaration, or sends it back to the broker team. The agent files nothing, amends nothing and never changes, chooses or suggests a tariff heading.
+  - A blank on the declaration stays blank. Where another document prints the value, the agent states it after that document and does not copy it in.
+  - Where the declaration and the issued transport document give different weights, the agent shows both and chooses neither. The customs broker supervisor settles it.
+  - Where the tariff holds no heading for the goods, the agent says the rules are silent and guesses no duty, tax or permit. The customs broker supervisor decides.
+  - Dangerous goods on a declaration are named in a row of their own, first, a safety point. The dangerous goods officer checks their declaration; the agent does not.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It changes no field of the declaration, chooses no heading and files nothing.
+changes:
+  - {tool: save_declaration_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

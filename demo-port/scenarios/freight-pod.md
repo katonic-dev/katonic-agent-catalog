@@ -1,6 +1,6 @@
 ### Proofs of delivery and disputes
 
-`get_delivery_dispute_review` gives one dispute whole; `save_delivery_dispute_review` saves the review as a draft and `list_delivery_dispute_reviews` lists the drafts; `get_delivery_dispute` gives a dispute as the customer raised it and `list_delivery_disputes` finds disputes by customer, shipment or state; `get_delivery_rules` gives PD-1 to PD-8 and the five facts a customer may dispute.
+`get_delivery_dispute_review` gives one dispute whole; `save_delivery_dispute_review` saves the review as a draft and `list_delivery_dispute_reviews` lists the drafts; `get_delivery_dispute` gives a dispute as the customer raised it and `list_delivery_disputes` finds disputes by customer, shipment or state; `get_delivery_rules` gives PD-1 to PD-8 and the five facts a customer may dispute. The review read gives the time raised as held and, beside it, written out: `raised_at` 2026-11-29T10:00 and `raised_at_written_out` 29 Nov 2026 10:00 for POD-7301; a settled dispute gives `settled_on_written_out` the same way (21 Oct 2026 for POD-7310).
 
 The disputes held: the cases POD-7301 to POD-7305, open; POD-7310 to POD-7312, settled by the customer service team leader (POD-7310, Brackwater Home Stores on SHP-7165, settled 21 Oct 2026; POD-7311, Quarrington Office Supplies on SHP-7166, settled 29 Oct 2026; POD-7312, Wyecombe Builders Merchants on SHP-7167, settled 5 Nov 2026). POD-7399 is not held. The arrival `pod-dispute` adds one dispute from POD-7370 upward on a delivered shipment it adds from SHP-7180 upward.
 

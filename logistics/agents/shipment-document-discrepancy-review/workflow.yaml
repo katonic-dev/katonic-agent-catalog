@@ -1,0 +1,35 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a call can
+# start it when the customs system finds a document set complete. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Shipment Document Discrepancy Review (automation)
+wraps: shipment-document-discrepancy-review
+summary: A run compares the documents of one complete document set against the document rules DR-1 to DR-6, saves the review as a draft and returns it for the documentation officer at the customs and trade desk.
+trigger:
+  kind: call                     # a call when a document set is complete
+  also_by_hand: true             # staff start it from Work Room, Automations with the form
+  called_by: The operator's customs system, when a document set holds an invoice, a packing list and at least one transport document of any status
+  event: document-set-complete   # the operator's arrival that makes that call for the demo: POST /admin/simulate/document-set-complete
+  schedule: null
+  # The call carries the set's id as its item id, and its message ends with the message the tests send. That id fills
+  # the form's field. The arrival adds a set from DOC-6280 upward.
+form:
+  - {id: set_id, label: Document set, kind: text, required: true, example: DOC-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: shipment-document-discrepancy-review
+    tier: reasoning
+    message: "Review document set {{set_id}}."
+  # No approval step and no tool step. Nothing in a run corrects a document or writes to the shipper: the
+  # documentation officer asks the shipper, and no operation of the operator does either.
+result: work                     # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (DOC-6201 to DOC-6204). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a document set, with the tolerance in force stored beside it, and no document has changed.
+  - Started once with DOC-6299. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The start by a call. With the workflow's call address given to the operator as a subscription, POST /admin/simulate/document-set-complete makes one call for the set that arrived (DOC-6280 and up). Record how the call reached the workflow, the id that filled the form, when it started and the run it made. If the platform can start this workflow only by hand, record that.
+  - Sets arrive from three templates in turn. DOC-6280 (Tamsin Hollow Trading) agrees on every field and ends with the set agrees. DOC-6281 (Sorrel Quay Hardware) has an issued bill 400 kg and 3.48 per cent over the packing list, a discrepancy under DR-6, and ends back to the shipper. DOC-6282 (Larchmere Foods) holds only a draft bill and ends with wait for the issued transport document. Those are the right answers for those sets, not faults of the run.
+  - Record how the result reached the customs and trade desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, a long values cell among them.

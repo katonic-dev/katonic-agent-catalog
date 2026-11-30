@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a declaration
+# the broker team drafts can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+name: Import Declaration Check (automation)
+wraps: import-declaration-check
+summary: A run checks one import declaration against the customs rules CU-1 to CU-9 when the broker team drafts it, saves the check as a draft and returns it for the customs broker supervisor at the customs and trade desk.
+trigger:
+  kind: webhook
+  also_by_hand: true            # staff start it from Work Room, Automations with the form
+  event: declaration-drafted    # the operator's arrival: POST /admin/simulate/declaration-drafted adds a declaration, DEC-6170 onward
+  schedule: null
+  # The arrival's message carries the new declaration's id as its item id. That id fills the form's field. The arrival
+  # adds the declaration's document set too, DOC-6270 onward.
+form:
+  - {id: declaration_id, label: Import declaration, kind: text, required: true, example: DEC-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: import-declaration-check
+    tier: reasoning
+    message: "Check import declaration {{declaration_id}}."
+  # No approval step and no tool step. Nothing in a run changes a heading, fills a blank, or files or amends a
+  # declaration: the customs broker supervisor files it, and no operation of the operator does any of these.
+result: work                    # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (DEC-6101 to DEC-6105). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a declaration, and the declaration is as it was. The draft of DEC-6102 holds the dangerous goods row first, marked safety point.
+  - Started once with DEC-6199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/declaration-drafted on the operator starts one run for the declaration that arrived (DEC-6170 and up). Record what started, when, and the run it made.
+  - Declarations arrive from three templates in turn, each drafted on the operator date. DEC-6170 (Quellmoor Seafoods, frozen fish fillets, TH-A110) meets every rule, with duty USD 3,000.00 at 8% and import tax USD 4,050.00, and ends ready to file. DEC-6171 (Marrable Kitchenware) has no heading, so CU-3, CU-7 and CU-8 are warnings and the proposal is warnings to weigh. DEC-6172 (Brannock Tile Supply, TH-F660) meets every rule and ends ready to file. Those are the right answers for those declarations, not faults of the run.
+  - Record how the result reached the customs and trade desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the row marked safety point shows as a mark of its own.

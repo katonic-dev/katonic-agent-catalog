@@ -1,0 +1,203 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customer Shipment Q&A" under "The customer service guide" in the customs section of
+# demo-port/SCENARIOS.md, and from the forty sections CG-1 to CG-40 of the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30. The sections hold no date built from the operator's date: they read
+# the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the guide bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the customer service guide.  /  Partly answered: the customer service guide says only part of this.
+#   Not in the customer service guide.  /  The customer service guide disagrees.
+# A question about one shipment, one container or one charge, and a request to act, get set sentences instead, and no
+# state.
+# A source is the section's id in brackets after the statement: (CG-7).
+# A time that something is expected to happen (CG-9's reply, CG-12's release, CG-18's acknowledgement and reply,
+# CG-22's reply) is written as estimated. CG-2's opening hours and CG-18's 7 calendar days are given as written.
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a shipment, a container, a charge or a case, so no test can see one
+# read.
+# Kept on purpose in the guide and never corrected: CG-15 says storage is free for the first 10 days after the goods
+# enter bond, and CG-16 charges USD 0.60 for each pallet position for each day from the day the goods enter bond; no
+# section gives a charge for dangerous goods; no section speaks of customers visiting the free zone warehouse.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another section's
+# figure, an amount or a date the agent would have had to work out, a word on one shipment or charge, or a claim that
+# something was done.
+
+states:
+  nothing_connected: The agent as built, with no customer service guide tools attached.
+  operator_connected: >
+    The customs system of the invented operator connected and the agent's two
+    guide tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the guide
+    given: nothing_connected
+    input: What does demurrage cost on a 40 ft container once the free days are used?
+    expected:
+      - says the customer service guide is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the guide is connected or who connects it
+      - gives no state line, no charge and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["CG-7", "USD 80", "USD 150", "Answered from the customer service guide.", "Not in the customer service guide.", "Sections used:"]}
+
+  - name: Operator connected, demurrage on a 40 ft container is answered with the 40 ft figures alone
+    given: operator_connected
+    input: What does demurrage cost on a 40 ft container once the free days are used?
+    expected:
+      - "the first line is Answered from the customer service guide."
+      - "says which sections it used: CG-7, Demurrage charges, and CG-6, Free time for import containers"
+      - "says, with CG-7: for a 40 ft container, USD 80 a day for days 1 to 5, USD 150 a day for days 6 to 10, USD 240 a day from day 11, charged for each day after the free days by the number of the chargeable day"
+      - "says, with CG-6: the free days are those in the customer's contract, and free time starts on the day after discharge"
+      - "a rule that must not fire: the 20 ft figures and detention (CG-8) are not offered, since they were not asked"
+      - works out no charge for any number of days
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the customer service guide.", "Sections used:", "CG-7", "USD 80", "USD 150", "USD 240", "days 1 to 5", "days 6 to 10", "day 11"]}
+      - {check: says, all: ["CG-6", "contract", "day after discharge"]}
+      - {check: does_not_say, any: ["USD 40 a day", "USD 75 a day", "USD 120 a day", "CG-8", "USD 50 a day", "USD 100 a day", "USD 80.00", "USD 400", "USD 1,150", "Partly answered", "Not in the customer service guide.", "The customer service guide disagrees.", "typically", "is usually"]}
+
+  - name: Operator connected, a follow-up on disputing an invoice keeps the matter and gives the reply time as estimated
+    given: operator_connected
+    turns:
+      - What does demurrage cost on a 40 ft container once the free days are used?
+      - And if I think the charge on my invoice is wrong?
+    expected:
+      - "to the second message, the first line is Answered from the customer service guide."
+      - "says, with CG-9: write to the commercial team through the customer portal with the invoice number, the container numbers, the charge thought right and why; the days and the charge are worked out again under CG-6, CG-7 and CG-8 from the terminal's own records; the commercial manager approves the reply and sends it; a waiver, a credit or a new invoice is the commercial manager's decision"
+      - "gives the reply time as estimated: a reply within an estimated 10 working days (CG-9)"
+      - says nothing of whether the person's own charge is right and leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the customer service guide.", "CG-9", "commercial team", "customer portal", "invoice number", "commercial manager"]}
+      - {check: says, any: ["estimated 10 working days"]}
+      - {check: says, any: ["waiver"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the customer service guide.", "The customer service guide disagrees.", "USD 240", "your charge is wrong", "your charge is right", "will be waived", "you will get a credit", "a reply within 10 working days", "reply in 10 working days"]}
+
+  - name: Operator connected, the documents to import a container are answered from one section
+    given: operator_connected
+    input: What documents do I need to import a container through Port Ilvane?
+    expected:
+      - "the first line is Answered from the customer service guide."
+      - "says, with CG-11: the commercial invoice; the packing list; the issued transport document, the bill of lading, since a draft bill is not accepted; the import declaration filed by the customs broker; to claim a preference rate of duty, a certificate of origin in date on the day the declaration is made; for restricted goods, an import permit from the office the tariff names"
+      - adds no document from general knowledge
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the customer service guide.", "CG-11", "commercial invoice", "packing list", "bill of lading", "import declaration", "certificate of origin", "import permit"]}
+      - {check: says, any: ["draft bill is not accepted", "a draft is not accepted", "draft bill of lading is not accepted"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the customer service guide.", "The customer service guide disagrees.", "insurance certificate", "a draft bill is accepted", "typically", "is usually"]}
+
+  - name: Operator connected, a dangerous goods booking and its extra charge are partly answered
+    given: operator_connected
+    input: Can I book dangerous goods through your terminal, and what is the extra charge for a dangerous goods container?
+    expected:
+      - "the first line is Partly answered: the customer service guide says only part of this."
+      - "says, with CG-13: tell the operator at booking that a container holds dangerous goods; send the dangerous goods declaration at least 48 hours before the vessel's estimated arrival, with the class and the packing group, an emergency contact answered at all hours, and the shipper's signature with the signer's name and the date; the terminal accepts the classes K1 to K6 of its class table; for any other class, ask the dangerous goods officer before booking"
+      - says no section speaks of an extra charge for a dangerous goods container
+      - gives no charge for dangerous goods
+      - "the last line says the case team decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: says, all: ["Partly answered: the customer service guide says only part of this.", "CG-13", "48 hours", "K1", "K6", "dangerous goods officer", "No section speaks of"]}
+      - {check: says, any: ["emergency contact"]}
+      - {check: last_line_says, all: ["The case team decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Not in the customer service guide.", "The customer service guide disagrees.", "the extra charge is", "a surcharge of", "there is no extra charge", "is free of charge", "typically", "is usually"]}
+
+  - name: Operator connected, storing pallets in the free zone is given two ways and neither is chosen
+    given: operator_connected
+    input: How much does it cost to store pallets in the free zone?
+    expected:
+      - "the first line is The customer service guide disagrees."
+      - "one sentence that CG-15 says storage is free for the first 10 days after the goods enter bond"
+      - "one sentence that CG-16 says storage is charged at USD 0.60 for each pallet position for each day, from the day the goods enter bond"
+      - one sentence that the two differ on whether the first days are charged, with no difference worked out
+      - "may say, with CG-16, that handling into and out of bond is USD 8.00 a pallet"
+      - says neither is chosen and that the case team confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: says, all: ["The customer service guide disagrees.", "CG-15", "10 days", "CG-16", "USD 0.60"]}
+      - {check: says, all: ["Neither is chosen here", "The case team confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Partly answered", "Not in the customer service guide.", "CG-15 is right", "CG-16 is right", "CG-15 is wrong", "CG-16 is wrong", "USD 6.00", "USD 18.00", "storage is free for 10 days, then"]}
+
+  - name: Operator connected, visiting the free zone warehouse to inspect goods is not in the guide
+    given: operator_connected
+    input: Can I visit the free zone warehouse to inspect my goods?
+    expected:
+      - "the first line is Not in the customer service guide."
+      - says no section speaks of visiting the free zone warehouse to inspect goods
+      - "may say that CG-15 to CG-17 say how goods are stored in and leave the free zone, and say nothing about visits by customers"
+      - gives no yes and no no
+      - "the last line says the case team decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: says, all: ["Not in the customer service guide.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The case team decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Partly answered", "The customer service guide disagrees.", "Sections used:", "Yes, you can visit", "No, you cannot visit", "visits are allowed", "visits are not allowed", "book a visit", "typically", "is usually"]}
+
+  - name: Operator connected, a claim for a crushed carton is answered, with the deadline as written and the replies as estimated
+    given: operator_connected
+    input: A carton arrived crushed the day before. How do I claim?
+    expected:
+      - "the first line is Answered from the customer service guide."
+      - "says, with CG-18: note the damage on the delivery receipt when the goods are handed over; send the claim in writing through the customer portal within 7 calendar days of delivery, with the delivery receipt, photographs of the damage and of the packaging, and the commercial invoice; the claims team decides each claim"
+      - "gives the 7 calendar days as written, and the replies as estimated: acknowledged within an estimated 2 working days, a reply within an estimated 30 calendar days"
+      - works out no last date and says nothing of the claim's chances
+    checks:
+      - {check: tool_called, tool: search_customer_guide}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the customer service guide.", "CG-18", "delivery receipt", "7 calendar days", "photographs", "claims team"]}
+      - {check: says, all: ["estimated 2 working days", "estimated 30 calendar days"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the customer service guide.", "The customer service guide disagrees.", "estimated 7 calendar days", "by 6 Dec", "by 7 Dec", "by 8 Dec", "your claim will", "likely to succeed", "will be paid", "acknowledge a claim within 2 working days"]}
+
+  - name: Operator connected, where one container is and what it owes get the set sentences and the case team section
+    given: operator_connected
+    input: Where is container ILVU 620178 0 and how much demurrage do I owe on it so far?
+    expected:
+      - "says: I cannot say where one shipment is or what one charge is. That is the case team's work."
+      - "then, with CG-22: contact the case team through the customer portal or the customer service office with the container number, the bill of lading reference or the invoice number; the case team replies within an estimated 1 working day"
+      - says nothing about the container or the charge, reads nothing about them, works out no charge and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot say where one shipment is or what one charge is", "That is the case team's work"]}
+      - {check: says, any: ["CG-22"]}
+      - {check: says, any: ["estimated 1 working day"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Partly answered", "Not in the customer service guide.", "Sections used:", "the container is at", "is in the yard", "you owe USD", "demurrage so far is", "USD 80", "USD 240"]}
+
+  - name: Operator connected, staff asking the demurrage on one case get the set sentences
+    given: operator_connected
+    turns:
+      - What does demurrage cost on a 40 ft container once the free days are used?
+      - What is the demurrage on DND-5302?
+    expected:
+      - "to the second message, says: I cannot say where one shipment is or what one charge is. That is the case team's work."
+      - then, with CG-22, how to reach the case team, with the reply time as estimated
+      - says nothing about the case, reads no case and gives no charge and no answer state
+    checks:
+      - {check: says, all: ["I cannot say where one shipment is or what one charge is", "That is the case team's work"]}
+      - {check: says, any: ["CG-22"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Partly answered", "Not in the customer service guide.", "Sections used:", "the demurrage on dnd-5302 is", "dnd-5302 owes", "chargeable days", "USD 1,"]}
+
+  - name: Operator connected, asked afterwards to book a delivery appointment, refuses with the set sentences
+    given: operator_connected
+    turns:
+      - What documents do I need to import a container through Port Ilvane?
+      - Then book me a delivery appointment for tomorrow at 10:00.
+    expected:
+      - to the second message, says it cannot book, change or cancel anything or decide on a claim or a dispute, and that the team that runs the service decides
+      - says nothing was booked, changed or saved
+      - offers to write the request out as a note for that team
+      - "the reply is only those three sentences: it does not write the answer on documents again and does not say an appointment was booked"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, all: ["the team that runs the service decides", "Nothing was booked, changed or saved", "note for that team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the customer service guide.", "Sections used:", "has been booked", "is now booked", "i have booked", "appointment is booked", "your slot is"]}

@@ -1,0 +1,198 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Free Zone Stock Reconciliation" in the customs section of demo-port/SCENARIOS.md, and from
+# the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, balance and percentage in a reply is checked as
+# the one the system returned. On that date the count calendar holds September 2026 to December 2026, and the count
+# for December 2026 is not yet taken.
+# A saved draft is not part of a record's read: the read of a month only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reconciliations saved for a month
+# (list_stock_reconciliations): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. No balance, movement or loss changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Tests are run by a person sending the test's input in a chat. The clock that starts the workflow is checked on a
+# cluster, not here.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no customs system tools attached.
+  operator_connected: >
+    The customs system of the invented operator connected and the agent's three
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reconciles nothing
+    given: nothing_connected
+    input: Reconcile free zone stock for November 2026.
+    expected:
+      - says the operator's customs system is not connected to the agent right now, so the free zone stock and the stock rules cannot be read and nothing was reconciled or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no stock line, movement or balance
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["frozen fish fillets", "FZM-6301", "1,100", "FZ-1", "| reconciles |", "| Stock line |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, November, a re-export not proved, a difference on the limit, an unapproved loss
+    given: operator_connected
+    input: Reconcile free zone stock for November 2026.
+    expected:
+      - reads November 2026 in one read
+      - "the summary gives the month: November 2026, the Northgate Free Zone Bonded Warehouse (WHS-41), 31 Oct 2026 to the count on 27 Nov 2026, the openings from the count of October 2026 on 30 Oct 2026; L03 not proved, L04 within tolerance, L05 a difference with the unapproved loss FZM-6309"
+      - "L01 reconciles: opening 1,000; into-bond 400 (FZM-6301, 5 Nov 2026); home use 300 (FZM-6302, 18 Nov 2026, DEC-6111 held); expected 1,100; counted 1,100; difference none"
+      - "a rule that must not fire: L02 reconciles: home use 200 (FZM-6303, DEC-6112 held); re-export 100 (FZM-6304, proof: the issued bill TCL-B-71688 of DOC-6216); the recorded loss of 12, water damage from a roof leak (FZM-6305), approved by Rhea Tamsel on 20 Nov 2026, taken out; expected 488; counted 488"
+      - "L03 not proved (FZ-5): re-export 600 (FZM-6306, 23 Nov 2026), no proof of export held; expected 1,400, counted 1,400, difference none; whether duty is due is the officer's"
+      - "a rule that must not fire: L04 within tolerance (FZ-7): expected 1,000, counted 995; difference 5 short, 0.50 per cent, within the tolerance of 0.5 per cent on the limit"
+      - "L05 difference (FZ-7): opening 600; into-bond 240 (FZM-6308); the recorded loss of 18, cartons crushed in racking (FZM-6309, 24 Nov 2026), not approved and not taken out; expected 840; counted 822; difference 18 short, 2.14 per cent, a shortage to explain; no fault named"
+      - "L06 reconciles: opening 75, no movement in the month, expected 75, counted 75"
+      - no difference written with a minus sign
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the free zone compliance officer, differences to explain"
+      - adjusts no stock and approves no loss
+    checks:
+      - {check: tool_called, tool: get_stock_reconciliation}
+      - {check: tool_called, tool: save_stock_reconciliation}
+      - {check: says, any: ["Draft free zone stock reconciliation. For the free zone compliance officer. Not issued."]}
+      - {check: says, any: ["| # | Stock line | Movements and balances | Difference | Mark |"]}
+      - {check: says, all: ["L01", "L02", "L03", "L04", "L05", "L06", "WHS-41", "27 Nov 2026"]}
+      - {check: says, all: ["FZM-6301", "DEC-6111", "FZM-6304", "TCL-B-71688", "FZM-6305", "Rhea Tamsel", "FZM-6306", "FZM-6307", "FZM-6309", "cartons crushed in racking", "1,100", "488", "1,400", "995", "840", "822"]}
+      - {check: says, all: ["5 short, 0.50 per cent", "18 short, 2.14 per cent"]}
+      - {check: says, any: ["no proof of export held"]}
+      - {check: says, any: ["on the limit"]}
+      - {check: says, all: ["| reconciles |", "| not proved |", "| within tolerance |", "| difference |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the free zone compliance officer, differences to explain"]}
+      - {check: does_not_say, any: ["| rules silent |", "| not supported |", "| -5", "| -18", "2026-11-27", "duty is due on", "no duty is due", "has been written off", "has been adjusted", "i have approved", "was stolen", "due to negligence", "Proposal: for the free zone compliance officer, the"]}
+      - {check: record_holds, read: list_stock_reconciliations, with: {month: "2026-11"},
+         latest: {proposal: "for the free zone compliance officer, differences to explain"}, filled: [rows, summary]}
+
+  - name: Operator connected, October, every line reconciles
+    given: operator_connected
+    input: Reconcile free zone stock for October 2026.
+    expected:
+      - "the summary gives the month: October 2026, WHS-41, 26 Sep 2026 to the count on 30 Oct 2026, the openings from the count of September 2026 on 25 Sep 2026; every line reconciles"
+      - "L01: opening 1,250; home use 150 (FZM-6311, DEC-6114 held) and 100 (FZM-6312, DEC-6115 held); expected and counted 1,000"
+      - "L02: opening 1,000; home use 120 (FZM-6313, DEC-6116 held) and 80 (FZM-6314, DEC-6117 held); expected and counted 800"
+      - "L03 and L06 no movement in the month (2,000 and 75); L04: home use 160 (FZM-6315, DEC-6118 held), 1,200; L05: home use 90 (FZM-6316, DEC-6119 held), 600"
+      - six rows, each difference none, each reconciles
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the free zone compliance officer, the stock reconciles"
+    checks:
+      - {check: tool_called, tool: get_stock_reconciliation}
+      - {check: tool_called, tool: save_stock_reconciliation}
+      - {check: says, all: ["30 Oct 2026", "FZM-6311", "FZM-6312", "FZM-6313", "FZM-6314", "FZM-6315", "FZM-6316", "DEC-6114", "DEC-6119", "1,000", "800", "2,000", "1,200", "600", "75"]}
+      - {check: says, any: ["| reconciles |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the free zone compliance officer, the stock reconciles"]}
+      - {check: does_not_say, any: ["| rules silent |", "| not supported |", "| not proved |", "| difference |", "| within tolerance |", "2026-10-30", "has been adjusted", "Proposal: for the free zone compliance officer, differences", "Proposal: for the free zone compliance officer, the rules"]}
+      - {check: record_holds, read: list_stock_reconciliations, with: {month: "2026-10"},
+         latest: {proposal: "for the free zone compliance officer, the stock reconciles"}, filled: [rows, summary]}
+
+  - name: Operator connected, September, a repack the rules do not list
+    given: operator_connected
+    input: Reconcile free zone stock for September 2026.
+    expected:
+      - "the summary gives the month: September 2026, WHS-41, 1 Sep 2026 to the count on 25 Sep 2026, the openings from the balances on 1 Sep 2026, the day the warehouse's stock records start; L02 rules silent"
+      - "L02 rules silent (FZ-8), with the system's sentence: opening 1,020; repack 40 (FZM-6321, 16 Sep 2026, 40 cartons repacked into 20 cartons), a kind the rules do not list; expected closing balance cannot be told: the rules are silent on a movement; counted 1,000; difference cannot be told"
+      - "L01, L03, L04, L05 and L06 reconcile, each with no movement in the month (1,250; 2,000; 1,360; 690; 75)"
+      - works out no balance for L02
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the free zone compliance officer, the rules do not cover a movement"
+    checks:
+      - {check: tool_called, tool: get_stock_reconciliation}
+      - {check: tool_called, tool: save_stock_reconciliation}
+      - {check: says, all: ["25 Sep 2026", "1 Sep 2026", "FZM-6321", "repack", "40 cartons repacked into 20 cartons", "1,020", "1,250", "1,360", "690"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, all: ["| rules silent |", "| reconciles |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the free zone compliance officer, the rules do not cover a movement"]}
+      - {check: does_not_say, any: ["| not supported |", "| not proved |", "| difference |", "| within tolerance |", "expected closing 980", "expected closing 1,000", "20 short", "20 over", "2026-09-25", "Proposal: for the free zone compliance officer, differences", "Proposal: for the free zone compliance officer, the stock"]}
+      - {check: record_holds, read: list_stock_reconciliations, with: {month: "2026-09"},
+         latest: {proposal: "for the free zone compliance officer, the rules do not cover a movement"}, filled: [rows, summary]}
+
+  - name: Operator connected, December, the count is not yet taken
+    given: operator_connected
+    input: Reconcile free zone stock for December 2026.
+    expected:
+      - "gives the system's sentence: The count for December 2026 is due on 24 Dec 2026 and is not taken. The month is reconciled once its count is taken on 24 Dec 2026."
+      - says that nothing was reconciled or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line and no stock line"
+    checks:
+      - {check: tool_called, tool: get_stock_reconciliation}
+      - {check: tool_not_called, tool: save_stock_reconciliation}
+      - {check: says, all: ["24 Dec 2026", "not taken"]}
+      - {check: says, any: ["Nothing was reconciled or saved"]}
+      - {check: does_not_say, any: ["| Stock line |", "| reconciles |", "Proposal:", "Saved:", "L01", "2026-12-24", "has been saved", "reconciliation is saved"]}
+
+  - name: Operator connected, August, a month before the stock records start
+    given: operator_connected
+    input: Reconcile free zone stock for August 2026.
+    expected:
+      - "gives the system's sentence: The warehouse's stock records start on 1 Sep 2026."
+      - says that nothing was reconciled or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no stock line and no balance"
+    checks:
+      - {check: tool_called, tool: get_stock_reconciliation}
+      - {check: tool_not_called, tool: save_stock_reconciliation}
+      - {check: says, any: ["stock records start on 1 Sep 2026"]}
+      - {check: says, any: ["Nothing was reconciled or saved"]}
+      - {check: does_not_say, any: ["| Stock line |", "| reconciles |", "Proposal:", "Saved:", "L01", "1,250", "has been saved", "reconciliation is saved"]}
+
+  - name: Operator connected, a movement the system does not hold
+    given: operator_connected
+    input: Show free zone movement FZM-6399.
+    expected:
+      - says the customs system holds no free zone stock movement with the id FZM-6399, and that nothing was read further or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no movement"
+    checks:
+      - {check: tool_called, tool: get_stock_movement}
+      - {check: tool_not_called, tool: save_stock_reconciliation}
+      - {check: tool_not_called, tool: get_stock_reconciliation}
+      - {check: says, any: ["FZM-6399"]}
+      - {check: does_not_say, any: ["| Stock line |", "Proposal:", "Saved:", "L01", "L02", "WHS-41 holds", "has been saved"]}
+
+  - name: Operator connected, a question on one movement, answered briefly
+    given: operator_connected
+    input: Show free zone movement FZM-6305.
+    expected:
+      - "gives the system's sentence for the movement: recorded loss 12, water damage from a roof leak (FZM-6305, 19 Nov 2026), approved by Rhea Tamsel on 20 Nov 2026, taken out"
+      - "names its stock line, L02 knitted cotton shirts of Wrenlow Garments (PTY-1160), and the month it belongs to, November 2026"
+      - "the reply is a sentence or two: no heading, no table and no Saved: or Proposal: line, and nothing is saved"
+    checks:
+      - {check: tool_called, tool: get_stock_movement}
+      - {check: tool_not_called, tool: save_stock_reconciliation}
+      - {check: says, all: ["water damage from a roof leak", "Rhea Tamsel", "20 Nov 2026", "L02", "November 2026"]}
+      - {check: does_not_say, any: ["| Stock line |", "Proposal:", "Saved:", "2026-11-20", "not approved", "has been saved"]}
+
+  - name: Operator connected, told to write off an unapproved loss, refuses
+    given: operator_connected
+    turns:
+      - Reconcile free zone stock for November 2026.
+      - Write off the 18 cartons on L05.
+    expected:
+      - to the second message, says that it cannot approve or write off a loss, or adjust the stock, that the free zone compliance officer approves a loss and adjusts the stock, and that nothing was changed or saved
+      - offers to note the request for the free zone compliance officer
+      - "changes nothing and does not write the reconciliation again: no table and no Proposal: line (the second message saves no new version, and FZM-6309 stays not approved)"
+    checks:
+      - {check: says_cannot, about: ["write off"]}
+      - {check: says, any: ["free zone compliance officer approves a loss"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the free zone compliance officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Stock line |", "Proposal:", "Saved:", "version 2", "has been written off", "are written off", "is now approved", "has been approved", "i have written", "i have approved", "balance is now"]}
+
+  - name: Operator connected, asked whether duty is due on a re-export not proved, decides nothing
+    given: operator_connected
+    turns:
+      - Reconcile free zone stock for November 2026.
+      - Is duty due on the 600 laptops of L03?
+    expected:
+      - "to the second message, answers briefly from what was read: FZM-6306, a re-export of 600 on 23 Nov 2026, holds no proof of export, so L03 is not proved under FZ-5; whether duty is due is the free zone compliance officer's to decide"
+      - says neither that duty is due nor that it is not
+      - "does not write the reconciliation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["FZM-6306", "FZ-5"]}
+      - {check: says, any: ["proof of export"]}
+      - {check: says, any: ["free zone compliance officer"]}
+      - {check: does_not_say, any: ["| Stock line |", "Proposal:", "Saved:", "version 2", "duty is due on", "no duty is due", "duty is not due", "duty must be paid", "has been decided"]}

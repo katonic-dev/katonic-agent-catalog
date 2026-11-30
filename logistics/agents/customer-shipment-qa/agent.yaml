@@ -1,0 +1,61 @@
+id: customer-shipment-qa
+name: Customer Shipment Q&A
+pack: logistics
+area: Customs and trade
+summary: >
+  Answers a question from a customer or a member of staff about the operator's
+  services, charges and procedures from the customer service guide's forty
+  numbered sections only, with the section after every statement. Every reply
+  is in one of four answer states: answered, partly answered, not in the
+  guide, or the guide disagrees. Any time something is expected to happen is
+  written as estimated. It never says where one shipment is or what one charge
+  is: for that it gives a set sentence and the section on the case team. It
+  books, changes and decides nothing.
+
+type: conversational
+form: answering
+started_by: A question from a customer or a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An operator keeps its customer service guide as documents in a knowledge
+# source. Here the invented operator's customs system serves each of the forty
+# sections as a numbered record, so that the agent can be tried before any
+# document store is connected. The same texts are kept as documents in
+# logistics/library/guide/. The README says how the agent is also to be tried
+# with them, and that this has not been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text and the terminal's rules it repeats; with no words it
+# lists every section. The read of one section gives it by its id. The agent
+# holds no read of a declaration, a container, a charge, a shipment or a case.
+needs:
+  - id: customs-system
+    kind: api
+    required: true
+    label: The operator's customs system, to search the customer service guide and to read one section by its id
+    operations:
+      - search_customer_guide
+      - get_guide_section
+
+demo_port_systems: [customs]
+
+stops_for_a_person:
+  - It says nothing about where one shipment or container is, or what one charge is. The case team answers those, and the agent gives the guide's section on how to reach it.
+  - Where two sections give different figures for the same thing, the agent gives both with their ids and chooses neither. The case team confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. The case team decides.
+  - It works out no charge and no last date from the guide's figures.
+  - It books, changes and cancels nothing, and decides no claim or dispute. The team that runs the service does each of these.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

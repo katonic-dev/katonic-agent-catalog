@@ -22,7 +22,7 @@ The duty records held: DTY-7401 to DTY-7407 (30 Nov 2026), DTY-7410 to DTY-7412 
 
 Table heading `Draft driver hours and vehicle check. For the fleet manager. Not issued.`, columns `| # | Driver or vehicle | What the records show | Rule | Mark |`. Marks: `met`, `safety point`, `question`, `recorded`, `disagree`, `rules silent`. For each duty record: a row for the driver saying what is met, a row of its own for each finding about the driver, a row for the vehicle saying what is met (marked `recorded` when nothing is met outright), a row of its own for each finding about the vehicle, and a row for each dangerous goods load. A driver over the hours, a vehicle out of inspection, a defect in a safety category and each dangerous goods load (met or not) are safety points; a gap, a recorded defect, a disagreement and a silence take their own rows too. Proposals, the first that applies: `for the fleet manager, a safety point first` (a safety point whose rule is not met); `for the fleet manager, a record to settle first` (a row is disagree or rules silent); `for the fleet manager, a driver's log to query` (a gap); `for the fleet manager, nothing to act on`. The draft waits in Work Room for the fleet manager.
 
-The day of 30 Nov 2026, as the service numbers its rows:
+The day of 30 Nov 2026, as the service numbers its rows: The driver's own row names the duty record first; a row of its own about the driver names the driver alone. The Rule cell of a row saying what is met names only the rules met; a vehicle with no rule met outright keeps FL-8; FL-9.
 
 | # | Driver or vehicle | What the records show, as the service gives it | Rule | Mark |
 |---|---|---|---|---|

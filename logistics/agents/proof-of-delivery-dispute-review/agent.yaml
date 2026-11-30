@@ -1,0 +1,66 @@
+id: proof-of-delivery-dispute-review
+name: Proof of Delivery Dispute Review
+pack: logistics
+area: Freight and fleet
+summary: >
+  When a customer disputes a delivery, answers each fact the customer
+  disputes (delivered, on time, complete, undamaged, signed by an authorised
+  person) yes, no or unknown from the records under the delivery rules PD-1
+  to PD-8: the delivery event, the vehicle tracker's times inside the
+  customer's geofence, the signature and photo present, the printed name
+  against the customer's authorised receivers, and the driver's and the
+  consignee's notes. It checks that a proof is present and never judges
+  whether a signature is genuine. It prepares the review for the customer
+  service team leader. It settles nothing, credits nothing and writes nothing
+  to the customer.
+
+type: workflow
+form: event-triggered
+started_by: A customer disputing a delivery, or the dispute handed to the desk
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# dispute's id and reads the reply. One read gives the whole case: the dispute
+# with the customer's account and the facts it disputes; the shipment with its
+# count on the transport document, its appointment and its events; the
+# promised time; the delivery event; the vehicle tracker's times inside the
+# geofence; the proof of delivery as received; the customer's list of
+# authorised receivers; and under what the operator worked out the delivery
+# time against the promise by each record and one answer for each disputed
+# fact with a standing and a sentence. So the agent holds neither the list of
+# disputes nor the delivery rules read.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a proof of delivery dispute with every disputed fact answered, and to save a draft review
+    operations:
+      - get_delivery_dispute_review
+      - save_delivery_dispute_review
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The customer service team leader settles a dispute and decides any credit. The agent does neither and writes nothing to the customer.
+  - The agent checks that a signature, a photo, a time and a place are present. It never says whether a signature is genuine; a customer's statement on it is recorded in a row of its own as the customer's account.
+  - Where the delivery event and the vehicle tracker give different answers, the agent shows both and chooses neither. The customer service team leader settles it.
+  - Where the rules hold nothing for the case, such as a customer who holds no list of authorised receivers, the agent says the rules are silent and the customer service team leader decides.
+  - The agent judges no person, neither the driver nor the customer, and names no cause the records do not show.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It settles nothing, credits nothing and writes nothing to the
+# customer.
+changes:
+  - {tool: save_delivery_dispute_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

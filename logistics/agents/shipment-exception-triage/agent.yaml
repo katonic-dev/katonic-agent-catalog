@@ -1,0 +1,64 @@
+id: shipment-exception-triage
+name: Shipment Exception Triage
+pack: logistics
+area: Freight and fleet
+summary: >
+  When an exception is raised on a shipment (late, damaged, held or short),
+  sets it out against the exception rules EX-1 to EX-9, one row for each
+  point: the kind and its evidence, the promised time, the hours late from
+  actual events only, who holds the shipment, the customer's contract promise
+  and claim threshold, any dangerous goods on board in a row of its own, and
+  the earlier exceptions on the lane. It gives the one route the rules give.
+  It prepares the triage for the operations controller. It reroutes nothing,
+  opens no claim and tells the customer nothing.
+
+type: workflow
+form: event-triggered
+started_by: A shipment exception being raised, or the shipment handed to the desk
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# shipment's id and reads the reply. One read gives the whole case: the
+# shipment with its customer, carrier, lane, goods, container and every event
+# with its classifier and record; the exception with its evidence; the
+# customer's contract; any dangerous goods entry and the terminal's
+# declaration for the container; and under what the operator worked out the
+# promised time, the hours late by each record, the estimates not counted, the
+# holder, the dangerous goods class, the earlier exceptions on the lane in the
+# 30 days, the route, and one measure for each point with a standing and a
+# sentence. So the agent holds neither the list of exceptions nor the contract
+# read, and does not read the exception rules apart.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a shipment exception with every exception rule measured, and to save a draft triage
+    operations:
+      - get_shipment_exception_triage
+      - save_exception_triage
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The operations controller decides a reroute, and the claims team opens a claim. The agent does neither, and tells the customer nothing.
+  - Where the carrier's event feed and the driver's handheld give different times for the same event, the agent shows the hours and the route by each and chooses neither. The operations controller settles it.
+  - Where the rules hold nothing for the case, such as a hold by a body the rule does not name, the agent says the rules are silent and the operations controller decides.
+  - Dangerous goods on a shipment are named in a row of their own, a safety point, with the container, the class and the declaration. A damaged or held dangerous goods shipment goes to the operations controller first.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a triage is a draft kept with its author, a time and a version
+# number. It reroutes nothing, opens no claim and tells the customer nothing.
+changes:
+  - {tool: save_exception_triage, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

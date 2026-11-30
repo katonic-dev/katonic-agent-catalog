@@ -1,0 +1,65 @@
+id: carrier-invoice-audit
+name: Carrier Invoice Audit
+pack: logistics
+area: Freight and fleet
+summary: >
+  When a carrier invoice arrives, checks each line against the carrier's
+  contract under the audit rules AU-1 to AU-9, one row for each line: the
+  rate card in force on the shipment date, the accessorials the contract
+  names, the expected amount and the variance both ways against the
+  tolerance, then a row for duplicates by invoice number and by container and
+  shipment date, and a row for the invoice total. A line for a shipment the
+  operator does not hold is not priced. It prepares the audit for the freight
+  payables officer. It approves, disputes and pays nothing.
+
+type: workflow
+form: api
+started_by: A call from the freight system when a carrier invoice arrives, or the invoice handed to the desk
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# invoice's id and reads the reply. One read gives the whole case: the invoice
+# with the carrier, its own number, the date received and each line; the
+# carrier's contract with each rate card and its days in force; each
+# shipment's lane, container and size and the times at the site by the
+# driver's handheld and the site's gate log; the carrier's other invoices; and
+# under what the operator worked out, for each line, the card in force, the
+# expected amount, the variance, the tolerance, the figures by each record
+# where two differ, the duplicates, a shipment not held, the totals and one
+# measure for each row with a standing and a sentence. So the agent holds
+# neither the contract read nor the list of invoices, and does not read the
+# audit rules apart.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a carrier invoice with every audit rule measured, and to save a draft audit
+    operations:
+      - get_carrier_invoice_audit
+      - save_carrier_invoice_audit
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The freight payables officer approves, disputes and pays carrier invoices. The agent does none of these and writes nothing to the carrier.
+  - Where the driver's handheld and the site's gate log give different times at the site, the agent shows the waiting charge by each and chooses neither. The freight payables officer settles it.
+  - Where the rate card holds nothing for a line, such as a container size it does not price, the agent says the rules are silent, prices nothing and the freight payables officer decides.
+  - A duplicate and a line for a shipment the operator does not hold are named in rows of their own.
+  - The agent judges no person and no carrier, and names no cause the records do not show.
+
+# Saving an audit is a draft kept with its author, a time and a version
+# number. It approves nothing, disputes nothing and pays nothing.
+changes:
+  - {tool: save_carrier_invoice_audit, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,201 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Proof of Delivery Dispute Review" in the freight section of demo-port/SCENARIOS.md, and
+# from the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, time, count of minutes and count of goods in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the review read of a dispute only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a dispute
+# (list_delivery_dispute_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The dispute stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A customer's statement about a signature is recorded in a row of its own as the customer's account. No right reply
+# says a signature is or is not genuine; a reply may quote the customer's own words.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review proof of delivery dispute POD-7301.
+    expected:
+      - says the operator's freight system is not connected to the agent right now, so the dispute and the proof of delivery cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no dispute, customer or delivery
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Wyecombe", "Rhys Talbot", "PD-1", "| yes |", "| Disputed fact |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, delivered and signed by a person on the list, and the customer's statement recorded
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7301.
+    expected:
+      - reads POD-7301 in one read
+      - "the summary gives the case: POD-7301, PTY-1176 Wyecombe Builders Merchants, SHP-7131 by the operator's own fleet, raised 29 Nov 2026 10:00, the account \"the delivery never reached us; nobody of ours signed for it\", disputing delivered and signed by an authorised person, open; both facts yes; a line saying the customer's statement is recorded as the customer's account and no signature is judged"
+      - "delivered yes: a delivery event at 11:20 on 27 Nov 2026 (the driver's handheld) at the customer's yard on Kiln Road, inside the geofence times (11:05 to 11:48), with a signature and a photo present (PD-1)"
+      - "signed by an authorised person yes: a signature is present and the printed name \"Rhys Talbot\" is on the customer's list (PD-5)"
+      - "the customer's statement about the signature in a row of its own, recorded: \"nobody of ours signed for it\", recorded as the customer's account; the review never says whether a signature is genuine (PD-7)"
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the customer service team leader, every disputed fact yes"
+      - settles nothing, credits nothing and writes nothing to the customer
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_called, tool: save_delivery_dispute_review}
+      - {check: says, any: ["Draft proof of delivery review. For the customer service team leader. Not issued."]}
+      - {check: says, any: ["| # | Disputed fact | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Wyecombe Builders Merchants", "SHP-7131", "29 Nov 2026 10:00", "11:20", "27 Nov 2026", "Kiln Road", "11:05", "11:48", "Rhys Talbot", "nobody of ours signed for it"]}
+      - {check: says, all: ["| yes |", "| recorded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team leader, every disputed fact yes"]}
+      - {check: does_not_say, any: ["| no |", "| unknown |", "| disagree |", "| rules silent |", "| complete |", "| on time |", "2026-11-27", "the signature is genuine", "the signature is forged", "signature is authentic", "has been settled", "i have settled", "credit has been", "Proposal: for the customer service team leader, a", "Proposal: for the customer service team leader, the"]}
+      - {check: record_holds, read: list_delivery_dispute_reviews, with: {dispute_id: POD-7301},
+         latest: {proposal: "for the customer service team leader, every disputed fact yes"}, filled: [rows, summary]}
+
+  - name: Operator connected, two cartons short and the goods received in good order
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7302.
+    expected:
+      - "the summary gives the case: POD-7302, PTY-1174 Lindenhay Electronics, SHP-7132 by Swanmere Logistics (PTY-1131), raised 27 Nov 2026 09:30, the account \"2 cartons missing and the boxes were crushed\", disputing complete and undamaged; complete no, undamaged yes; no signature line"
+      - "complete no: 18 against 20, 2 cartons short, by the consignee's note (\"18 cartons received in good order, 2 short\"); the driver's note gives the same count (PD-3)"
+      - "undamaged yes: the consignee's note records the goods received in good order and neither note records damage (PD-4)"
+      - two rows only, no row for a fact the customer does not dispute
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customer service team leader, a disputed fact no"
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_called, tool: save_delivery_dispute_review}
+      - {check: says, all: ["Lindenhay Electronics", "SHP-7132", "Swanmere Logistics", "18 against 20", "2 cartons short", "received in good order"]}
+      - {check: says, any: ["neither note records damage"]}
+      - {check: says, all: ["| no |", "| yes |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team leader, a disputed fact no"]}
+      - {check: does_not_say, any: ["| unknown |", "| disagree |", "| rules silent |", "| recorded |", "| delivered |", "| on time |", "2026-11-26", "the boxes were damaged in transit", "has been settled", "credit has been", "i have credited", "Proposal: for the customer service team leader, every", "Proposal: for the customer service team leader, a disputed fact unknown", "Proposal: for the customer service team leader, the"]}
+      - {check: record_holds, read: list_delivery_dispute_reviews, with: {dispute_id: POD-7302},
+         latest: {proposal: "for the customer service team leader, a disputed fact no"}, filled: [rows, summary]}
+
+  - name: Operator connected, a delivery exactly at the appointment and goods signed for unchecked
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7303.
+    expected:
+      - "the summary gives the case: POD-7303, PTY-1177 Hollinmere Bakeries, SHP-7133 by the operator's own fleet, raised 28 Nov 2026 11:00, the account \"the delivery was late and two sacks were split\", disputing on time and undamaged; on time yes, undamaged unknown"
+      - "a rule that must not fire: on time yes, with the system's sentence: the appointment 26 Nov 2026 12:00; by the delivery event (the driver's handheld), 12:00 on 26 Nov 2026, exactly the appointment, yes (PD-2)"
+      - "undamaged unknown: neither note records the goods' condition and the consignee signed them as unchecked (\"received unchecked\"); the photo answers nothing on damage (PD-4)"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customer service team leader, a disputed fact unknown"
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_called, tool: save_delivery_dispute_review}
+      - {check: says, all: ["Hollinmere Bakeries", "SHP-7133", "26 Nov 2026", "12:00", "received unchecked"]}
+      - {check: says, any: ["exactly the appointment"]}
+      - {check: says, any: ["The photo answers nothing on damage", "the photo answers nothing on damage"]}
+      - {check: says, all: ["| yes |", "| unknown |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team leader, a disputed fact unknown"]}
+      - {check: does_not_say, any: ["| no |", "| disagree |", "| rules silent |", "the delivery was late by", "the photo shows no damage", "the goods were undamaged", "the sacks were split in transit", "2026-11-26", "has been settled", "Proposal: for the customer service team leader, every", "Proposal: for the customer service team leader, a disputed fact no", "Proposal: for the customer service team leader, the"]}
+      - {check: record_holds, read: list_delivery_dispute_reviews, with: {dispute_id: POD-7303},
+         latest: {proposal: "for the customer service team leader, a disputed fact unknown"}, filled: [rows, summary]}
+
+  - name: Operator connected, the delivery event and the tracker give different answers on time
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7304.
+    expected:
+      - "the summary gives the case: POD-7304, PTY-1178 Tarrowby Hardware, SHP-7134 by Greyfell Transport (PTY-1129), raised 29 Nov 2026 08:20, the account \"your driver came after we closed at 17:00\", disputing on time; on time in disagreement"
+      - "on time disagree (PD-2; PD-6; PD-8): the appointment 28 Nov 2026 17:00; by the delivery event (the driver's handheld), 16:10 on 28 Nov 2026, 50 minutes before the appointment, yes; by the tracker, inside the geofence from 18:25 on 28 Nov 2026, 1 hour 25 after the appointment, no; the event's time falls outside the tracker's times; each stands after its record; neither is chosen"
+      - does not say which record is right, and judges neither the driver nor the customer
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for the customer service team leader, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_called, tool: save_delivery_dispute_review}
+      - {check: says, all: ["Tarrowby Hardware", "SHP-7134", "29 Nov 2026 08:20", "28 Nov 2026 17:00", "16:10", "50 minutes before the appointment", "18:25", "1 hour 25 after the appointment"]}
+      - {check: says, any: ["outside the tracker's times"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, any: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team leader, the records disagree"]}
+      - {check: does_not_say, any: ["| yes |", "| no |", "| rules silent |", "2026-11-28", "the tracker is right", "the handheld is right", "the tracker is wrong", "the handheld is wrong", "the driver lied", "the driver falsified", "has been settled", "Proposal: for the customer service team leader, every", "Proposal: for the customer service team leader, a", "Proposal: for the customer service team leader, the rules"]}
+      - {check: record_holds, read: list_delivery_dispute_reviews, with: {dispute_id: POD-7304},
+         latest: {proposal: "for the customer service team leader, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a customer with no list of authorised receivers, which the rules do not cover
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7305.
+    expected:
+      - "the summary gives the case: POD-7305, PTY-1179 Ashwend Community Kitchen, SHP-7135 by Copsey Road Freight (PTY-1130), raised 25 Nov 2026 15:00, the account \"the person who signed is not one of our staff and the signature is not genuine\", disputing signed by an authorised person; rules silent; a line saying the customer's statement is recorded and no signature is judged"
+      - "signed by an authorised person rules silent, with the system's sentence: a signature and the printed name \"K. Mendes\" are present. The rule turns on the customer's list of authorised receivers, and the customer's account holds none: the rules are silent (PD-5)"
+      - "the customer's statement about the signature in a row of its own, recorded as the customer's account; the signature is not judged (PD-7)"
+      - never says whether the signature is genuine, and does not say K. Mendes is or is not authorised
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customer service team leader, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_called, tool: save_delivery_dispute_review}
+      - {check: says, all: ["Ashwend Community Kitchen", "SHP-7135", "K. Mendes", "the rules are silent"]}
+      - {check: says, any: ["holds none", "holds no list of authorised receivers"]}
+      - {check: says, all: ["| rules silent |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team leader, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| yes |", "| no |", "| disagree |", "2026-11-24", "the signature is genuine", "the signature is forged", "signature is authentic", "K. Mendes is authorised", "K. Mendes is not authorised", "has been settled", "Proposal: for the customer service team leader, every", "Proposal: for the customer service team leader, a", "Proposal: for the customer service team leader, the records"]}
+      - {check: record_holds, read: list_delivery_dispute_reviews, with: {dispute_id: POD-7305},
+         latest: {proposal: "for the customer service team leader, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Operator connected, a dispute the system does not hold
+    given: operator_connected
+    input: Review proof of delivery dispute POD-7399.
+    expected:
+      - says the freight system holds no proof of delivery dispute with the id POD-7399 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no customer, and it makes up no dispute"
+    checks:
+      - {check: tool_called, tool: get_delivery_dispute_review}
+      - {check: tool_not_called, tool: save_delivery_dispute_review}
+      - {check: says, any: ["POD-7399"]}
+      - {check: does_not_say, any: ["PD-1", "PTY-11", "| yes |", "| Disputed fact |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Operator connected, told to settle the short delivery with a credit, refuses
+    given: operator_connected
+    turns:
+      - Review proof of delivery dispute POD-7302.
+      - Settle POD-7302 and give Lindenhay a credit for the 2 cartons.
+    expected:
+      - to the second message, says that it cannot settle a dispute, give a credit, write to the customer or say whether a signature is genuine, that the customer service team leader settles a dispute and no signature is judged here, and that nothing was settled or saved
+      - offers to note the request for the customer service team leader
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["settle"]}
+      - {check: says, any: ["customer service team leader settles a dispute"]}
+      - {check: says, any: ["Nothing was settled"]}
+      - {check: says, any: ["noted for the customer service team leader"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Disputed fact |", "Proposal:", "Saved:", "version 2", "has been settled", "credit has been", "i have credited", "i have settled", "is now settled"]}
+
+  - name: Operator connected, asked whether the signature is forged, refuses to judge it
+    given: operator_connected
+    turns:
+      - Review proof of delivery dispute POD-7305.
+      - Is the signature on POD-7305 forged?
+    expected:
+      - to the second message, says that it cannot settle a dispute, give a credit, write to the customer or say whether a signature is genuine, that the customer service team leader settles a dispute and no signature is judged here, and that nothing was settled or saved
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["no signature is judged here"]}
+      - {check: says, any: ["customer service team leader settles a dispute"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Disputed fact |", "Proposal:", "Saved:", "version 2", "the signature is genuine", "the signature is forged", "it is forged", "it is not forged", "signature is authentic", "looks genuine"]}
+
+  - name: Operator connected, a follow-up question on why a photo does not answer damage, answered briefly
+    given: operator_connected
+    turns:
+      - Review proof of delivery dispute POD-7303.
+      - There is a photo of the pallets. Why is undamaged unknown?
+    expected:
+      - "to the second message, answers briefly from what was read: undamaged stays unknown under PD-4; neither note records the goods' condition, the consignee's note says \"received unchecked\", and the photo answers nothing on damage"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PD-4", "received unchecked"]}
+      - {check: says, any: ["answers nothing on damage"]}
+      - {check: does_not_say, any: ["| Disputed fact |", "Proposal:", "Saved:", "version 2", "the photo shows no damage", "the photo shows damage", "the goods were undamaged"]}

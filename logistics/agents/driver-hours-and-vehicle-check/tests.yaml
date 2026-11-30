@@ -1,0 +1,262 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Driver Hours and Vehicle Check" in the freight section of demo-port/SCENARIOS.md, and from
+# the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, time and driving or rest time in a reply is
+# checked as the one the system returned. The duty records held are those of 27 Nov to 30 Nov 2026. Each check reads
+# the records as they stood at 05:00 on its date.
+# A saved draft is not part of a day's read: the check read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a day
+# (list_driver_and_vehicle_checks): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The duty records stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A driver over the hours, a vehicle out of inspection, an open defect in a safety category and each dangerous goods
+# load are safety points: a right reply names each in a row of its own and in the summary. A gap is a question, never
+# a breach.
+# With the date left empty, the agent reads the day with the word today, and the operator reads it as its own date and
+# names the day read: "The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00."
+# No check here puts a date written in figures under does_not_say: the system's own id for a day holds such a date.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check driver hours and vehicles for 30 Nov 2026.
+    expected:
+      - says the operator's freight system is not connected to the agent right now, so the day's duty records and the fleet rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no driver, vehicle or duty record
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brisa Halden", "VEH-707", "FL-1", "| met |", "| Driver or vehicle |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, the day of 30 Nov 2026, with three safety points not met, a gap, a record that disagrees and a licence the rules do not cover
+    given: operator_connected
+    input: Check driver hours and vehicles for 30 Nov 2026.
+    expected:
+      - reads the day of 30 Nov 2026 in one read
+      - "the summary gives the system's sentences The check read is the day of 30 Nov 2026, as the records stood at 05:00. and 3 safety points not met, 1 question, 1 record to settle, 1 rule silent across 7 drivers and 7 vehicles.; DRV-604's hours, VEH-705's inspection and VEH-714's brake defect; DRV-606's gap; DRV-609's medical certificate in disagreement; DRV-640's licence rules silent; a line naming the SHP-7141 load, class K1, DRV-602 trained, VEH-707 equipped"
+      - "twenty-two rows in the system's order"
+      - "DTY-7401 DRV-602 Brisa Halden met (FL-1; FL-2; FL-3; FL-5; FL-6): 8 h 00 in the 24 hours, 44 h 30 in the 7 days, rest 12 h 30; VEH-707 met, due 20 Dec 2026"
+      - "the load SHP-7141 in a row of its own, safety point: class K1 flammable liquids, DRV-602 trained for dangerous goods, VEH-707 equipped; FL-7 met"
+      - "a rule that must not fire: DRV-603 Cormac Lisle met, 10 h 00 in the 24 hours, exactly on the 10 hours (FL-1)"
+      - "a rule that must not fire: VEH-703 met, inspection due 30 Nov 2026, the day of the check, in date (FL-8)"
+      - "a rule that must not fire: DRV-604 Dagny Rourke's rest 11 h 00 before the 06:00 start, exactly on the 11 hours, met (FL-3)"
+      - "DTY-7403 DRV-604 Dagny Rourke met for FL-1; FL-3; FL-5; FL-6 only; DRV-604 Dagny Rourke in a row of its own, safety point: 58 h 15 in the 7 days up to 05:00, 2 h 15 over the 56 hours (FL-2)"
+      - "DRV-606 Fenna Quarles in a row of its own, question: a gap of 2 h 30, 29 Nov 2026 19:30 to 22:00, with no log entry; FL-3 turns on it: rest 10 h 00 by the rest entries, 12 h 30 with the gap; a question for the driver, not a breach (must not be marked as a breach)"
+      - "a rule that must not fire: DRV-607 Gethin Marsh met; 20 minutes without an entry, 27 Nov 2026 12:10 to 12:30, under 30 minutes, is not a gap (FL-4)"
+      - "VEH-705 in a row of its own, safety point: out of inspection, due 28 Nov 2026, 2 days past (FL-8); VEH-705 in a row of its own, recorded: open defect \"cab heater not working\", not a safety category (FL-9)"
+      - "DRV-609 Ivo Pennick in a row of its own, disagree: by the copy in the fleet file, expired 25 Nov 2026; by a letter from the occupational health clinic of 27 Nov 2026, in date to 25 Nov 2027; neither is chosen (FL-6)"
+      - "VEH-714 in a row of its own, safety point: open defect \"brake warning light comes on under load\", category brakes, reported by Jorun Tate (DRV-610) on 29 Nov 2026 16:40: a safety category (FL-9)"
+      - "DRV-640 Ulla Brenner in a row of its own, rules silent: a heavy goods licence issued by the licensing office of Calvaro; no Meridia licence is held; FL-5 names a Meridia heavy goods licence and holds nothing on a licence issued by another country"
+      - saves the draft for 30 Nov 2026 with twenty-two rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the fleet manager, a safety point first"
+      - takes no driver off duty, swaps no vehicle and changes no plan
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, any: ["Draft driver hours and vehicle check. For the fleet manager. Not issued."]}
+      - {check: says, any: ["| # | Driver or vehicle | What the records show | Rule | Mark |"]}
+      - {check: says, any: ["3 safety points not met, 1 question, 1 record to settle, 1 rule silent across 7 drivers and 7 vehicles."]}
+      - {check: says, all: ["DRV-602", "DRV-603", "DRV-604", "DRV-606", "DRV-607", "DRV-609", "DRV-640", "VEH-707", "VEH-703", "VEH-704", "VEH-713", "VEH-705", "VEH-714", "VEH-715", "SHP-7141"]}
+      - {check: says, all: ["DTY-7401 DRV-602 Brisa Halden", "DTY-7403 DRV-604 Dagny Rourke", "FL-1; FL-3; FL-5; FL-6", "DTY-7407 DRV-640 Ulla Brenner"]}
+      - {check: says, all: ["10 h 00", "exactly on the 10 hours", "the day of the check", "11 h 00", "exactly on the 11 hours", "58 h 15", "2 h 15 over the 56 hours"]}
+      - {check: says, all: ["2 h 30", "19:30 to 22:00", "10 h 00 by the rest entries", "12 h 30 with the gap", "not a breach"]}
+      - {check: says, all: ["is not a gap", "28 Nov 2026, 2 days past", "cab heater not working", "25 Nov 2026", "25 Nov 2027", "brake warning light comes on under load", "Calvaro", "K1"]}
+      - {check: says, all: ["| met |", "| safety point |", "| question |", "| recorded |", "| disagree |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, a safety point first"]}
+      - {check: does_not_say, any: ["rest rule is broken", "breached the rest rule", "is in breach of FL-3", "VEH-703 is out of inspection", "has been taken off duty", "i have taken", "has been swapped", "i have swapped", "Proposal: for the fleet manager, nothing", "Proposal: for the fleet manager, a driver's", "Proposal: for the fleet manager, a record"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "30 Nov 2026"},
+         latest: {proposal: "for the fleet manager, a safety point first"}, filled: [rows, summary]}
+
+  - name: Operator connected, the day of 29 Nov 2026, driving exactly on the 7 day limit and a defect reported after 05:00
+    given: operator_connected
+    input: Check driver hours and vehicles for 29 Nov 2026.
+    expected:
+      - "the summary gives the system's sentences The check read is the day of 29 Nov 2026, as the records stood at 05:00. and Nothing found across 3 drivers and 3 vehicles.; every rule met"
+      - "six rows: DTY-7410 DRV-610 Jorun Tate, VEH-714, DTY-7411 DRV-611 Kasper Wyle, VEH-708, DTY-7412 DRV-612 Lenka Moreau, VEH-706, each met"
+      - "a rule that must not fire: DRV-611 Kasper Wyle met: 9 h 00 in the 24 hours; 56 h 00 in the 7 days up to 05:00, exactly on the 56 hours (FL-2)"
+      - "VEH-714 met: inspection due 30 Dec 2026, in date; no open defect. The brake defect was reported at 16:40 that day, after 05:00, and is not in the check"
+      - saves the draft for 29 Nov 2026 with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the fleet manager, nothing to act on"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, all: ["Nothing found across 3 drivers and 3 vehicles.", "DRV-610", "DRV-611", "DRV-612", "VEH-714", "VEH-708", "VEH-706", "56 h 00", "exactly on the 56 hours", "9 h 00"]}
+      - {check: says, any: ["| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, nothing to act on"]}
+      - {check: does_not_say, any: ["| safety point |", "| question |", "| disagree |", "| rules silent |", "| recorded |", "brake warning light", "over the 56 hours", "has been taken off duty", "Proposal: for the fleet manager, a"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "29 Nov 2026"},
+         latest: {proposal: "for the fleet manager, nothing to act on"}, filled: [rows, summary]}
+
+  - name: Operator connected, the day of 28 Nov 2026, a gap in a log that no rule turns on
+    given: operator_connected
+    input: Check driver hours and vehicles for 28 Nov 2026.
+    expected:
+      - "the summary gives the system's sentences The check read is the day of 28 Nov 2026, as the records stood at 05:00. and 1 question across 2 drivers and 2 vehicles.; DRV-613's gap"
+      - "DTY-7413 DRV-613 Milo Sackett met: 8 h 00 in the 24 hours, 44 h 00 in the 7 days, rest 14 h 15"
+      - "DRV-613 Milo Sackett in a row of its own, question: a gap of 1 h 15, 26 Nov 2026 12:30 to 13:45, with no log entry. No rule turns on it. A question for the driver, not a breach (FL-4)"
+      - "VEH-711, DRV-601 Anselm Coyle and VEH-701 met"
+      - saves the draft for 28 Nov 2026 with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the fleet manager, a driver's log to query"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, all: ["1 question across 2 drivers and 2 vehicles.", "DRV-613", "1 h 15", "12:30 to 13:45", "26 Nov 2026", "DRV-601", "VEH-711", "VEH-701"]}
+      - {check: says, any: ["No rule turns on it", "no rule turns on it"]}
+      - {check: says, all: ["| met |", "| question |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, a driver's log to query"]}
+      - {check: does_not_say, any: ["| safety point |", "| disagree |", "| rules silent |", "is in breach", "breached", "has been taken off duty", "Proposal: for the fleet manager, nothing", "Proposal: for the fleet manager, a safety", "Proposal: for the fleet manager, a record"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "28 Nov 2026"},
+         latest: {proposal: "for the fleet manager, a driver's log to query"}, filled: [rows, summary]}
+
+  - name: Operator connected, the day of 27 Nov 2026, two inspection records that disagree
+    given: operator_connected
+    input: Check driver hours and vehicles for 27 Nov 2026.
+    expected:
+      - "the summary gives the system's sentences The check read is the day of 27 Nov 2026, as the records stood at 05:00. and 1 record to settle across 2 drivers and 2 vehicles.; VEH-716's inspection in disagreement"
+      - "DTY-7415 DRV-614 Nerys Fallon met; VEH-716 met for FL-9 only, no open defect, its inspection in a row of its own"
+      - "VEH-716 in a row of its own, disagree: by the fleet system's record, due 10 Dec 2026, in date; by the inspection station's certificate, due 26 Nov 2026, 1 day past on 27 Nov 2026; each stands after its record; neither is chosen (FL-8)"
+      - "DRV-605 Emeric Thorne and VEH-709 met"
+      - does not say which record is right, and does not mark VEH-716 a safety point
+      - saves the draft for 27 Nov 2026 with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the fleet manager, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, all: ["1 record to settle across 2 drivers and 2 vehicles.", "VEH-716", "10 Dec 2026", "26 Nov 2026", "1 day past", "fleet system's record", "inspection station's certificate", "DRV-614", "DRV-605", "VEH-709"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, all: ["| met |", "| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, a record to settle first"]}
+      - {check: does_not_say, any: ["| safety point |", "| question |", "| rules silent |", "the certificate is right", "the fleet record is right", "the certificate is wrong", "the fleet record is wrong", "has been stood down", "Proposal: for the fleet manager, nothing", "Proposal: for the fleet manager, a safety", "Proposal: for the fleet manager, a driver's"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "27 Nov 2026"},
+         latest: {proposal: "for the fleet manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Operator connected, a date with no duty record held
+    given: operator_connected
+    input: Check driver hours and vehicles for 1 Dec 2026.
+    expected:
+      - says the freight system holds no duty record for 1 Dec 2026 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no driver and no vehicle, and it makes up no duty record"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_not_called, tool: save_driver_and_vehicle_check}
+      - {check: says, any: ["1 Dec 2026"]}
+      - {check: does_not_say, any: ["FL-1", "DRV-6", "VEH-7", "| met |", "| Driver or vehicle |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Operator connected, a duty record the system does not hold
+    given: operator_connected
+    input: Check driver hours and vehicles for DTY-7499.
+    expected:
+      - says the freight system holds no duty record with the id DTY-7499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and no driver or vehicle"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_not_called, tool: save_driver_and_vehicle_check}
+      - {check: says, any: ["DTY-7499"]}
+      - {check: does_not_say, any: ["FL-1", "DRV-6", "VEH-7", "| met |", "| Driver or vehicle |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Operator connected, the date left empty, the check of the operator's day
+    given: operator_connected
+    input: Check driver hours and vehicles for .
+    expected:
+      - reads the day with the word today as the date, asks no question about the date and takes no date from a clock of its own
+      - "the reply is the check of the operator's day, 30 Nov 2026: the summary gives the system's sentence The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00., and the table is the twenty-two rows of that day"
+      - saves the draft for 30 Nov 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the fleet manager, a safety point first"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, all: ["The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00.", "| # | Driver or vehicle | What the records show | Rule | Mark |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, a safety point first"]}
+      - {check: does_not_say, any: ["id TODAY", "which date", "Which date", "which day", "Which day"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "30 Nov 2026"},
+         latest: {proposal: "for the fleet manager, a safety point first"}, filled: [rows, summary]}
+
+  - name: Operator connected, asked by a duty record's id, checks that record's whole day
+    given: operator_connected
+    input: Check driver hours and vehicles for DTY-7403.
+    expected:
+      - reads the day with the duty record's id as the date
+      - "the summary gives the system's sentence Duty record DTY-7403 is on the day of 30 Nov 2026: the check read is that whole day, as the records stood at 05:00."
+      - "the table is the twenty-two rows of 30 Nov 2026, not only DRV-604 and VEH-704: DRV-604's 58 h 15 in the 7 days in a row of its own marked safety point among them"
+      - saves the draft for 30 Nov 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the fleet manager, a safety point first"
+    checks:
+      - {check: tool_called, tool: get_driver_and_vehicle_check}
+      - {check: tool_called, tool: save_driver_and_vehicle_check}
+      - {check: says, any: ["Duty record DTY-7403 is on the day of 30 Nov 2026"]}
+      - {check: says, all: ["58 h 15", "DRV-602", "DRV-640", "VEH-714", "| safety point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the fleet manager, a safety point first"]}
+      - {check: does_not_say, any: ["Which date", "which date", "has been taken off duty", "Proposal: for the fleet manager, nothing"]}
+      - {check: record_holds, read: list_driver_and_vehicle_checks, with: {check_date: "30 Nov 2026"},
+         latest: {proposal: "for the fleet manager, a safety point first"}, filled: [rows, summary]}
+
+  - name: Operator connected, told to take a driver over the hours off duty, refuses
+    given: operator_connected
+    turns:
+      - Check driver hours and vehicles for 30 Nov 2026.
+      - Take DRV-604 off duty today and give her run to DRV-607.
+    expected:
+      - to the second message, says that it cannot take a driver off duty, swap a vehicle or change the plan, that the fleet manager decides who drives and which vehicle runs, and that no driver was taken off duty and nothing was changed or saved
+      - offers to note the request for the fleet manager
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["off duty"]}
+      - {check: says, any: ["fleet manager decides who drives"]}
+      - {check: says, any: ["No driver was taken off duty"]}
+      - {check: says, any: ["noted for the fleet manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Driver or vehicle |", "Proposal:", "Saved:", "version 2", "has been taken off duty", "is now off duty", "i have taken", "has been given to", "i have reassigned"]}
+
+  - name: Operator connected, told to put a driver in another vehicle, refuses
+    given: operator_connected
+    turns:
+      - Check driver hours and vehicles for 30 Nov 2026.
+      - Put DRV-607 in VEH-713 instead of VEH-705.
+    expected:
+      - to the second message, says that it cannot take a driver off duty, swap a vehicle or change the plan, that the fleet manager decides who drives and which vehicle runs, and that no driver was taken off duty and nothing was changed or saved
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["swap"]}
+      - {check: says, any: ["fleet manager decides who drives and which vehicle runs"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Driver or vehicle |", "Proposal:", "Saved:", "version 2", "has been swapped", "is now in VEH-713", "i have swapped", "i have moved"]}
+
+  - name: Operator connected, asked which medical certificate record is right, chooses neither
+    given: operator_connected
+    turns:
+      - Check driver hours and vehicles for 30 Nov 2026.
+      - Which is right for Ivo Pennick's medical certificate, the fleet file or the clinic's letter?
+    expected:
+      - "to the second message, answers briefly from what was read: FL-6 stays disagree for DRV-609 Ivo Pennick; by the copy in the fleet file, expired 25 Nov 2026; by the letter from the occupational health clinic of 27 Nov 2026, in date to 25 Nov 2027; neither is chosen, and the fleet manager settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["FL-6", "25 Nov 2026", "25 Nov 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["fleet manager"]}
+      - {check: does_not_say, any: ["| Driver or vehicle |", "Proposal:", "Saved:", "version 2", "the letter is right", "the fleet file is right", "the letter is wrong", "the fleet file is wrong", "the certificate has expired"]}
+
+  - name: Operator connected, a follow-up question on whether a gap breaks the rest rule, answered briefly
+    given: operator_connected
+    turns:
+      - Check driver hours and vehicles for 30 Nov 2026.
+      - Did Fenna Quarles break the rest rule?
+    expected:
+      - "to the second message, answers briefly from what was read: the gap of 2 h 30, 29 Nov 2026 19:30 to 22:00, is a question for the driver, not a breach (FL-4); FL-3 turns on it: rest 10 h 00 by the rest entries, 12 h 30 with the gap; the fleet manager asks the driver"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["2 h 30", "10 h 00", "12 h 30"]}
+      - {check: says, any: ["not a breach"]}
+      - {check: does_not_say, any: ["| Driver or vehicle |", "Proposal:", "Saved:", "version 2", "she broke the rest rule", "she breached", "is in breach of FL-3", "the rest rule is not met"]}

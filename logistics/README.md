@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
-**Status: the design is written; the invented operator's four systems are built with their tests ([demo-port](../demo-port/README.md)), and the customer service guide is written as documents ([library/guide](library/guide/README.md)); the agent folders of group 1 are written. Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented operator's four systems are built with their tests ([demo-port](../demo-port/README.md)), and the customer service guide is written as documents ([library/guide](library/guide/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -27,15 +27,15 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 3 | [Dangerous Goods Declaration Check](agents/dangerous-goods-declaration-check/) | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk | Written. Not yet built on a cluster |
 | 4 | [Demurrage and Detention Review](agents/demurrage-and-detention-review/) | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk | Written. Not yet built on a cluster |
 | | **Customs and trade** ([spec](spec/02-customs-and-trade.md)) | | | | |
-| 5 | Import Declaration Check | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Specified. Not yet written |
-| 6 | Shipment Document Discrepancy Review | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Specified. Not yet written |
-| 7 | Free Zone Stock Reconciliation | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk | Specified. Not yet written |
-| 8 | Customer Shipment Q&A | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
+| 5 | [Import Declaration Check](agents/import-declaration-check/) | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Written. Not yet built on a cluster |
+| 6 | [Shipment Document Discrepancy Review](agents/shipment-document-discrepancy-review/) | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Written. Not yet built on a cluster |
+| 7 | [Free Zone Stock Reconciliation](agents/free-zone-stock-reconciliation/) | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk | Written. Not yet built on a cluster |
+| 8 | [Customer Shipment Q&A](agents/customer-shipment-qa/) | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat | Written. Not yet built on a cluster |
 | | **Freight and fleet** ([spec](spec/03-freight-and-fleet.md)) | | | | |
-| 9 | Shipment Exception Triage | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk | Specified. Not yet written |
-| 10 | Carrier Invoice Audit | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk | Specified. Not yet written |
-| 11 | Proof of Delivery Dispute Review | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk | Specified. Not yet written |
-| 12 | Driver Hours and Vehicle Check | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk | Specified. Not yet written |
+| 9 | [Shipment Exception Triage](agents/shipment-exception-triage/) | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk | Written. Not yet built on a cluster |
+| 10 | [Carrier Invoice Audit](agents/carrier-invoice-audit/) | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk | Written. Not yet built on a cluster |
+| 11 | [Proof of Delivery Dispute Review](agents/proof-of-delivery-dispute-review/) | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk | Written. Not yet built on a cluster |
+| 12 | [Driver Hours and Vehicle Check](agents/driver-hours-and-vehicle-check/) | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk | Written. Not yet built on a cluster |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 
