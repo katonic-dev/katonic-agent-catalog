@@ -1,0 +1,22 @@
+# Clinical Audit Sample Check, Code step 1: the one audit sample id in the message. The same text as find_sample_id in step.py.
+
+import re
+
+SAMPLE_ID = r"\bAUD-\d{4}\b(?!-\d)"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_sample_id(message):
+    """The one audit sample id the message names. A sampled record's id, AUD-9201-3, is not a sample's id. No id, or
+    two different ids, stops the run."""
+    found = sorted(set(re.findall(SAMPLE_ID, (message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one audit sample by its id, for example AUD-9201. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.sample_id, a message typed by hand as $trigger.message: read both.
+# The clock starts one run for each sample ready for checking, with the sample's id in the form's field.
+message = r'''$trigger.message $trigger.sample_id'''
+print(find_sample_id(message), end="")

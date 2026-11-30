@@ -1,8 +1,12 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a privileges
-# request or renewal that arrives can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
-name: Credentialing and Privileges Check (automation)
-wraps: credentialing-and-privileges-check
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a privileges request or renewal
+# that arrives can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step
+# reads the credentialing file with the privileges rules worked out, Code steps write every row from the system's
+# measures and save the draft. There is no model step and no chat agent with a workflow that wraps it. Written by hand
+# in the plain form of docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml beside it is the
+# same steps for the builder's YAML editor. It has not been built on a cluster yet.
+name: Credentialing and Privileges Check
+agent: credentialing-and-privileges-check
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one credentialing file against the privileges rules CP-1 to CP-9, saves the check as a draft and returns it for the medical staffing officer at the quality and compliance desk.
 trigger:
   kind: webhook
@@ -12,22 +16,16 @@ trigger:
   # The arrival's message carries the new file's id as its item id. That id fills the form's field.
 form:
   - {id: file_id, label: Credentialing file, kind: text, required: true, example: CRD-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: credentialing-and-privileges-check
-    tier: reasoning
-    message: "Check credentialing file {{file_id}}."
-  # No approval step and no tool step. Nothing in a run grants, refuses or renews a privilege or changes the
-  # privileges register: the credentials committee decides, and no operation of the organisation does it.
-result: work                 # the workflow's result is the work step's text
+message: "Check credentialing file {{file_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Nothing in a run grants, refuses
+                             # or renews a privilege or changes the privileges register: the credentials committee
+                             # decides, and no operation of the organisation does it.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CRD-9301 to CRD-9305). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CRD-9301 to CRD-9305). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the checks saved on a credentialing file, and the file and the privileges register are what they were.
-  - Started once with CRD-9399. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with CRD-9399. The run ends at the step that reads the file, with the system's own words, and nothing is saved.
+  - The workflow has no model step. Its result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/privileges-request on the organisation starts one run for the file that arrived (CRD-9370 and up). Record what started, when, and the run it made.
   - Files arrive from four templates in turn, each received on the organisation date with every document in date and cases six over the minimum: PRC-241's renewal of gastroscopy; PRC-245's first request for colonoscopy under PRC-241; PRC-243's renewal of cataract operation; PRC-242's first request for knee joint replacement under PRC-201. Each ends with the proposal for the credentials committee, every requirement met. That is the right answer for those files, not a fault of the run.
   - Record how the result reached the quality and compliance desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

@@ -1,0 +1,20 @@
+# Credentialing and Privileges Check, Code step 1: the one credentialing file id in the message. The same text as find_file_id in step.py.
+
+import re
+
+FILE_ID = r"\bCRD-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_file_id(message):
+    """The one credentialing file id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(FILE_ID, (message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one credentialing file by its id, for example CRD-9301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.file_id, a message typed by hand as $trigger.message: read both.
+message = r'''$trigger.message $trigger.file_id'''
+print(find_file_id(message), end="")
