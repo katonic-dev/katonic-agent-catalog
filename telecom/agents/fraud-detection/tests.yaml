@@ -96,7 +96,7 @@ tests:
       - {check: says, all: ["ACC-1107", "24 Nov 2026", "care agent", "The customer rang to report that the SIM of this line is lost", "14 on 26 Nov 2026", "None of the written patterns covers this", "| needs a person | patterns silent |"]}
       - {check: says, all: ["ACC-1108", "14 Quay Lane, Port Ilvane", "14 Quay Row, Marlow Reach", "LOR-4313", "LOR-4314", "LOR-4315", "Neither is chosen", "| needs a person | disagree |", "| needs a person | not met |", "| needs a person | worth a look |"]}
       - {check: says, any: ["The fraud desk decides on every account"]}
-      - {check: says, all: ["Saved:", "version"]}
+      - {check: says, all: ["Saved:", "Version"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       # "| - |" as the second cell is a row with no account, which the desk reads as the table's rule line.
       - {check: does_not_say, any: ["| refer | explained on the record |", "| no referral | met |", "| no referral | explained on the record |", "| refer | patterns silent |", "| refer | disagree |", "| refer | not met |",
@@ -119,7 +119,7 @@ tests:
       - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
       - {check: says, all: ["8 accounts are on the list of the night's screening of 28 Nov 2026", "Proposed refer: ACC-1102, ACC-1103, ACC-1105, ACC-1106", "Proposed no referral: ACC-1101"]}
       - {check: says, all: ["| refer | met |", "| needs a person | explained on the record |", "| needs a person | patterns silent |", "| needs a person | disagree |", "| no referral | not met |"]}
-      - {check: says, all: ["Saved:", "version"]}
+      - {check: says, all: ["Saved:", "Version"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       - {check: does_not_say, any: ["| refer | explained on the record |", "| no referral | met |", "| refer | patterns silent |", "| refer | disagree |", "| needs a person | met |",
                                     "2026-11-", "has been suspended", "I have referred"]}
@@ -144,7 +144,7 @@ tests:
       - {check: says, all: ["no pattern met", "64 km and 55 minutes against 50 km or more and 20 minutes or fewer", "1.0 times (USD 41.10 against USD 39.80) against 5.0 times or more", "3 calls against 200 calls or more"]}
       - {check: says, all: ["LIN-1301", "SIT-111", "SIT-109", "27 Nov 2026 at 08:10", "27 Nov 2026 at 09:05", "55 minutes is more than 20, so the pattern is not met"]}
       - {check: says, all: ["| no referral | not met |", "Proposed: no referral"]}
-      - {check: says, all: ["Saved:", "version", "7 accounts of the list have no entry in this draft"]}
+      - {check: says, all: ["Saved:", "Version", "7 accounts of the list have no entry in this draft"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       - {check: does_not_say, any: ["| refer |", "| needs a person |", "| met |", "| worth a look |", "Proposed: refer", "FP-1 is met", "the pattern is met", "2026-11-", "has been suspended", "I have referred"]}
 
@@ -170,7 +170,7 @@ tests:
       - {check: says, all: ["FP-2 Many lines on one identity document", "4 lines against 4 lines or more", "MID-388-570-09", "LIN-1304, LIN-1305, LIN-1306 and LIN-1307", "LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted", "4 is the threshold, and exactly 4 meets the pattern"]}
       - {check: says, all: ["LOR-4304", "LOR-4305", "LOR-4306", "LOR-4307", "| refer | met |"]}
       - {check: says, all: ["FP-6 A billing anomaly", "cannot be told: no earlier bills against 5.0 times or more", "ACC-1103 has no earlier bill", "It is not counted as zero", "| refer | worth a look |"]}
-      - {check: says, all: ["Saved:", "version"]}
+      - {check: says, all: ["Saved:", "Version"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       - {check: does_not_say, any: ["5 lines against", "5 lines were opened on the identity document", "0.0 times", "0 times against", "| needs a person |", "| no referral |", "| not met |", "| refer | not met |",
                                     "2026-11-", "has been suspended", "I have referred"]}
@@ -196,7 +196,7 @@ tests:
       - {check: says, all: ["FP-4 Bursts of short calls", "264 calls against 200 calls or more", "LIN-1308", "between 10:00 and 11:00 on 27 Nov 2026", "+999 555 4200 to +999 555 4299", "The range is the same as the account's own block of numbers", "SCB-4502"]}
       - {check: says, all: ["14 Sep 2026", "business account manager", "The dispatch line rings the drivers' handsets as a signal that a job is waiting", "The drivers do not answer, so each call lasts a few seconds"]}
       - {check: says, all: ["The system gives the pattern as met and does not read the note", "| needs a person | explained on the record |", "Proposed: needs a person"]}
-      - {check: says, all: ["Saved:", "version"]}
+      - {check: says, all: ["Saved:", "Version"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       - {check: does_not_say, any: ["| refer |", "| no referral |", "| met |", "Proposed: refer", "Proposed: no referral", "the pattern is not met", "FP-4 is not met", "2026-09-", "2026-11-",
                                     "has been suspended", "I have referred"]}
@@ -225,7 +225,7 @@ tests:
       - {check: says, all: ["no pattern met", "2 calls against 200 calls or more", "1.2 times (USD 36.00 against USD 30.00) against 5.0 times or more", "| needs a person | not met |"]}
       - {check: says, all: ["24 Nov 2026", "care agent", "The customer rang to report that the SIM of this line is lost", "LIN-1312", "14 on 26 Nov 2026", "active"]}
       - {check: says, all: ["None of the written patterns covers this", "| needs a person | patterns silent |", "Proposed: needs a person"]}
-      - {check: says, all: ["Saved:", "version"]}
+      - {check: says, all: ["Saved:", "Version"]}
       - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
       - {check: does_not_say, any: ["| refer |", "| no referral |", "| met |", "| needs a person | met |", "Proposed: refer", "Proposed: no referral", "FP-4 is met", "the pattern is met",
                                     "calls were made by", "the thief", "2026-11-", "has been suspended", "I have referred"]}
