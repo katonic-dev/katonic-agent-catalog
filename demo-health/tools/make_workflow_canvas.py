@@ -7,7 +7,9 @@ model's prompt, the arguments of each Tool step and the result.
 
 The canvas is written from three places in the folder, so it cannot drift from them:
 - the table under "## The steps" in workflow/README.md, one row per step, its Kind one of Request, Code, Tool, LLM,
-  Output. A Code row links its code-step file; a Tool row names its tool first and its arguments as JSON in
+  Output, Approve. The canvas holds the steps from the Request to the Output. An Approve step and the Tool step after
+  it, where the table has them after the Output, are set on the canvas by hand: how the builder writes an approval
+  in YAML is not known, and the canvas names them in a comment. A Code row links its code-step file; a Tool row names its tool first and its arguments as JSON in
   backticks after the word "arguments"; an Output row names the step it gives out. A step is named in the table as
   `$<step N>`, with N the number in the table's first column;
 - the code-step files themselves, pasted whole;
@@ -27,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*(Request|Code|Tool|LLM|Output)\s*\|(.*)$", re.M)
+ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*(Request|Code|Tool|LLM|Output|Approve)\s*\|(.*)$", re.M)
 STEP_REF = re.compile(r"\$<step (\d+)>")
 
 
@@ -62,20 +64,25 @@ def steps_of(folder: Path) -> list:
             step["id"] = _slug(step["name"])
             prompt = re.search(r"## The model's prompt.*?```text\n(.*?)\n```", readme, re.S)
             step["prompt"] = prompt.group(1)
+        elif kind == "Approve":
+            step["id"] = _slug(step["name"])
         elif kind == "Output":
             step["id"] = "n_output"
             step["shape"] = re.search(r"`(\$<step \d+>\.result)`", rest).group(1)
         else:
             step["id"] = "n_trigger"
         steps.append(step)
-    assert steps and steps[0]["kind"] == "Request" and steps[-1]["kind"] == "Output", "the table must run from Request to Output"
     assert [s["n"] for s in steps] == list(range(1, len(steps) + 1)), "the steps must be numbered 1, 2, 3 in order"
+    kinds = [s["kind"] for s in steps]
+    assert steps and kinds[0] == "Request" and kinds.count("Output") == 1, "the table must run from Request to one Output"
     return steps
 
 
 def canvas(folder: Path) -> str:
-    steps = steps_of(folder)
-    ids = {s["n"]: s["id"] for s in steps}
+    every = steps_of(folder)
+    end = [s["kind"] for s in every].index("Output") + 1
+    steps, by_hand = every[:end], every[end:]
+    ids = {s["n"]: s["id"] for s in every}
 
     def named(text: str) -> str:
         return STEP_REF.sub(lambda m: "$" + ids[int(m.group(1))], text)
@@ -87,7 +94,11 @@ def canvas(folder: Path) -> str:
            "# name it, so nothing is replaced by hand. Written from the folder by demo-health/tools/make_workflow_canvas.py.",
            "# To use it: New agent, \"Automate a process\", \"Blank workflow\", open YAML, put this text in place of what is there,",
            "# press Apply, then open each Tool step and pick the tool on the organisation's connection (OpenAPI).",
-           "# Agent: %s." % agent["name"],
+           "# Agent: %s." % agent["name"]]
+    for s in by_hand:
+        out.append("# Set on the canvas by hand, after the Output: step %d, %s (%s%s)." % (
+            s["n"], s["name"], s["kind"], ", tool %s" % s["tool"] if s.get("tool") else ""))
+    out += [
            "type: workflow_dag", "version: 1", "canvas:", "  width: %d" % (260 * len(steps) + 240), "  height: 460", "nodes:"]
     for i, s in enumerate(steps):
         out += ["  - id: %s" % s["id"],
