@@ -1,0 +1,29 @@
+# Predictive Maintenance, Code step 1: the region the message names, or all regions. The same text as find_region in step.py.
+import re
+
+ASKED_FOR = r"\bmaintenance\s+proposal\s+for\s+(?:the\s+)?(.+?)(?:\s+region)?\s*[.?!]?\s*$"
+ALL_REGIONS = "all regions"
+NOTHING_READ = "Nothing was read or saved."
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def find_region(message):
+    """The region the message names after "maintenance proposal for", or all regions. No region stops the run with the two
+    sentences the instructions set. The system says whether it holds the name."""
+    found = re.search(ASKED_FOR, " ".join(str(message or "").split()), re.I)
+    if not found or not found.group(1).strip():
+        raise SystemExit("Please name the region the maintenance proposal is for, or all regions. %s" % NOTHING_READ)
+    name = found.group(1).strip().rstrip(".")
+    if _words(name) in ("all", "every region", "all the regions", "all regions"):
+        return ALL_REGIONS
+    if re.search(r"\bRES-\d+", name, re.I) or " and " in name:
+        raise SystemExit("The message must name one region, or all regions, and it names %s. %s" % (name, NOTHING_READ))
+    return name
+
+
+message = r'''$trigger.message'''
+print(find_region(message), end="")

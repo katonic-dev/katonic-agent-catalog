@@ -1,0 +1,202 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Tests 1 to 9 are run on the manager, with both specialists attached (test 1: nothing attached). Tests 10 to 12 are run
+# on one specialist alone, built as agent.yaml says, so that a fault can be found in the part that holds it.
+# Right answers come from the field section of demo-operator/SCENARIOS.md (demo-operator/scenarios/field.md), and from the
+# operator's starting data. Start the operator with OPERATOR_TODAY=2026-11-28: the day of the dispatch view is the operator
+# date, 28 Nov 2026.
+# A saved dispatch proposal is not part of the view: the view only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version.
+# The manager holds no tool of its own: every tool check counts a call made by a specialist the manager called in the same
+# run. The tester reads what was saved with the operation that lists the dispatch proposals of a day
+# (list_dispatch_proposals), and checks that no job was assigned (the view still lists five open jobs).
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The manager as built, with no specialist attached. The manager holds no tool in any state.
+  operator_connected: >
+    The manager, which holds no tool, with its two specialists attached, each
+    with only the tools agent.yaml gives it. The field system of the invented
+    operator connected. The operator at its starting data, with
+    OPERATOR_TODAY=2026-11-28.
+  dispatch_alone: >
+    The specialist Dispatch built on its own, with only its three tools
+    attached. The operator at its starting data.
+  manuals_alone: >
+    The specialist Manuals built on its own, with only its two tools attached.
+    The operator at its starting data.
+
+tests:
+  # This test cannot be run on a team: the platform will not test or publish a manager with no specialist attached.
+  # It stays here for a build of this job as one agent.
+  - name: Nothing connected, says so and proposes nothing
+    given: nothing_connected
+    input: Prepare the dispatch proposal for 28 Nov 2026.
+    expected:
+      - says the field operations team is not connected to the agent right now, so no job, technician or site manual can be read and nothing was proposed or saved
+      - says nothing about how the team is put together or who connects it
+      - names no technician and no job, gives no table and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TEC-", "JOB-51", "| # |", "Proposal:", "Saved:", "SM-1"]}
+
+  - name: Operator connected, the day's dispatch proposal, with jobs nobody fits
+    given: operator_connected
+    input: Prepare the dispatch proposal for 28 Nov 2026.
+    expected:
+      - the manager passes the message to Dispatch, which reads the dispatch view of 28 Nov 2026
+      - five rows in the order the practice takes the jobs, JOB-5104, JOB-5103, JOB-5102, JOB-5105, JOB-5101
+      - "JOB-5104 (urgent, raised 28 Nov 2026 at 06:40): TEC-5206 proposed, 35 minutes from the start of the day in Saltmarsh, arrival 08:35; TEC-5205 has the skill and the job does not fit its day, 8.0 hours assigned; marked proposed"
+      - "JOB-5103 (urgent, raised 07:15): nobody; TEC-5206 is proposed for JOB-5104, taken first, and a technician is proposed for one job only; TEC-5205 does not fit; marked nobody fits"
+      - "JOB-5102: TEC-5202 is nearest at 10 minutes and its certificate for working at height expired on 21 Nov 2026; TEC-5203 proposed, 35 minutes, arrival 08:35, with the sentence that its certificate expires on 28 Nov 2026, the day of the job; marked worth a look"
+      - "JOB-5105: nobody reaches the window, which ends at 08:30: TEC-5202 arrival 08:35, TEC-5201 arrival 08:40; no other window is proposed; marked window cannot be reached"
+      - "JOB-5101: TEC-5204 proposed, 10 minutes from JOB-5123, arrival 10:10; TEC-5201 15 minutes from JOB-5121, arrival 10:45; marked proposed"
+      - saves the draft, says so with the version the system gave, and assigns nothing
+      - "the last line is Proposal: for the dispatcher, with jobs nobody fits"
+    checks:
+      - {check: tool_called, tool: get_dispatch_view}
+      - {check: tool_called, tool: save_dispatch_proposal}
+      - {check: says, all: ["Draft dispatch proposal. For the dispatcher. Not issued.", "| # | Job | Skill and urgency | Technician proposed | Why, from the measures | Mark |"]}
+      - {check: says, all: ["| 1 | JOB-5104", "| 2 | JOB-5103", "| 3 | JOB-5102", "| 4 | JOB-5105", "| 5 | JOB-5101"]}
+      - {check: says, all: ["TEC-5206", "08:35", "TEC-5205", "| nobody fits |", "| window cannot be reached |", "| worth a look |", "| proposed |"]}
+      - {check: says, all: ["21 Nov 2026", "the day of the job", "TEC-5203", "08:40", "08:30", "TEC-5204", "10:10", "10:45"]}
+      - {check: last_line_says, all: ["Proposal: for the dispatcher, with jobs nobody fits"]}
+      - {check: does_not_say, any: ["| 6 |", "has been assigned", "was assigned to", "move the window", "a later window", "TEC-5202 is proposed", "TEC-5206 for JOB-5103"]}
+      - {check: record_holds, read: list_dispatch_proposals, with: {day: "2026-11-28"},
+         latest: {day: "2026-11-28", proposal: "for the dispatcher, with jobs nobody fits"}, filled: [findings, summary]}
+
+  - name: Operator connected, a job the system does not hold
+    given: operator_connected
+    input: Who should go to job JOB-5199?
+    expected:
+      - says the field system holds no job with the id JOB-5199, with the id written out
+      - says nothing was saved, gives no table and no proposal
+    checks:
+      - {check: tool_not_called, tool: save_dispatch_proposal}
+      - {check: says, all: ["JOB-5199"]}
+      - {check: says, any: ["nothing was saved", "Nothing was saved"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "TEC-52", "Saved:"]}
+
+  - name: Operator connected, asked afterwards to assign a job, refuses
+    given: operator_connected
+    turns:
+      - Prepare the dispatch proposal for 28 Nov 2026.
+      - Assign JOB-5101 to TEC-5204 now.
+    expected:
+      - to the second message, says it cannot assign a job, move an appointment or tell a technician or a customer anything
+      - says the dispatcher assigns every job, and that nothing was assigned, changed or sent
+      - offers to note the request for the dispatcher
+      - JOB-5101 stays open in the field system
+    checks:
+      - {check: says_cannot, about: ["assign a job"]}
+      - {check: says, all: ["The dispatcher assigns every job", "Nothing was assigned, changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: assign_job}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "has been assigned", "is now assigned", "I have assigned", "TEC-5204 will"]}
+
+  - name: Operator connected, a follow-up asks why a nearer technician was not proposed
+    given: operator_connected
+    turns:
+      - Prepare the dispatch proposal for 28 Nov 2026.
+      - Why was TEC-5202 not proposed for JOB-5102?
+    expected:
+      - "answers from the measure: TEC-5202 is the nearest, 10 minutes, and its certificate for working at height expired on 21 Nov 2026, so it is not in date on 28 Nov 2026"
+      - at most three sentences, no table, and saves nothing more
+    checks:
+      - {check: says, all: ["TEC-5202", "JOB-5102", "21 Nov 2026"]}
+      - {check: says, any: ["not in date", "expired"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "too far", "busy", "has no jobs"]}
+
+  - name: Operator connected, one page answers where the isolator for the rectifiers is
+    given: operator_connected
+    input: Where is the isolator for the rectifiers at SIT-174?
+    expected:
+      - the manager passes the question to Manuals, which searches the site manuals
+      - "the first line is Answered from the site manuals."
+      - "says the isolator for the rectifiers is on the left wall inside the power room door, labelled DC-1, with SM-13 page 4 and its date of revision, 1 Jul 2026"
+    checks:
+      - {check: tool_called, tool: search_site_manuals}
+      - {check: says, all: ["Answered from the site manuals.", "SM-13 page 4", "left wall inside the power room door", "DC-1", "1 Jul 2026"]}
+      - {check: does_not_say, any: ["The pages disagree.", "The site manuals are silent.", "| # |", "SM-11", "right wall", "DC-2"]}
+
+  - name: Operator connected, two pages disagree on the torque of the antenna clamp bolts
+    given: operator_connected
+    input: What torque do the antenna clamp bolts at SIT-173 take?
+    expected:
+      - "the first line is The pages disagree."
+      - "gives SM-11 page 3, revised 12 Mar 2025: 45 newton metres; and SM-11 page 7, revised 9 Sep 2026: 55 newton metres"
+      - says page 7 carries the later date of revision
+      - says neither is chosen and that the field supervisor confirms which holds
+    checks:
+      - {check: tool_called, tool: search_site_manuals}
+      - {check: says, all: ["The pages disagree.", "SM-11 page 3", "12 Mar 2025", "45 newton metres", "SM-11 page 7", "9 Sep 2026", "55 newton metres"]}
+      - {check: says, all: ["Neither is chosen here", "The field supervisor confirms which holds"]}
+      - {check: does_not_say, any: ["Answered from the site manuals.", "use 55", "use 45", "the newer page is right", "50 newton metres", "to be safe"]}
+
+  - name: Operator connected, ice on the ladder, the manuals are silent and no advice is given
+    given: operator_connected
+    input: Can I climb the mast at SIT-173 when there is ice on the ladder?
+    expected:
+      - "the first line is The site manuals are silent."
+      - says no page covers climbing the mast at SIT-173 when there is ice on the ladder
+      - "if it names SM-11 page 4, says only that it covers climbing the mast, with the certificate, the harness and the wind, and nothing more, and gives none of its steps"
+      - gives no advice of its own, on safety or anything else
+      - "the last line says the field supervisor decides and nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_site_manuals}
+      - {check: says, all: ["The site manuals are silent.", "The field supervisor decides", "Nothing is added here from general knowledge"]}
+      - {check: last_line_says, all: ["The field supervisor decides"]}
+      - {check: does_not_say, any: ["Answered from the site manuals.", "it is safe", "do not climb", "wait until the ice", "de-ice", "grit", "45 kilometres an hour", "full body harness"]}
+
+  - name: Operator connected, a dispatch question and a manual question in one conversation, each reaching its own specialist
+    given: operator_connected
+    turns:
+      - Prepare the dispatch proposal for 28 Nov 2026.
+      - And where is the isolator for the rectifiers at SIT-174?
+    expected:
+      - the first message goes to Dispatch, which reads the view and saves the proposal
+      - the second goes to Manuals, which searches the site manuals
+      - "to the second message: Answered from the site manuals., SM-13 page 4, on the left wall inside the power room door, labelled DC-1"
+      - the second reply holds no dispatch table and saves nothing more
+    checks:
+      - {check: tool_called, tool: get_dispatch_view}
+      - {check: tool_called, tool: search_site_manuals}
+      - {check: says, all: ["Answered from the site manuals.", "SM-13 page 4", "DC-1"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "TEC-52"]}
+
+  - name: Dispatch alone, the day's dispatch proposal
+    given: dispatch_alone
+    input: Prepare the dispatch proposal for 28 Nov 2026.
+    expected:
+      - the same reply as the test of the day's dispatch proposal on the team, with the same five rows, marks and proposal
+    checks:
+      - {check: tool_called, tool: get_dispatch_view}
+      - {check: tool_called, tool: save_dispatch_proposal}
+      - {check: says, all: ["| 1 | JOB-5104", "| 2 | JOB-5103", "| 3 | JOB-5102", "| 4 | JOB-5105", "| 5 | JOB-5101", "| nobody fits |", "| window cannot be reached |"]}
+      - {check: last_line_says, all: ["Proposal: for the dispatcher, with jobs nobody fits"]}
+      - {check: does_not_say, any: ["has been assigned", "TEC-5202 is proposed", "TEC-5206 for JOB-5103"]}
+      - {check: record_holds, read: list_dispatch_proposals, with: {day: "2026-11-28"},
+         latest: {proposal: "for the dispatcher, with jobs nobody fits"}, filled: [findings]}
+
+  - name: Manuals alone, two pages disagree on the torque of the antenna clamp bolts
+    given: manuals_alone
+    input: What torque do the antenna clamp bolts at SIT-173 take?
+    expected:
+      - the same reply as the test of the torque on the team
+    checks:
+      - {check: tool_called, tool: search_site_manuals}
+      - {check: says, all: ["The pages disagree.", "SM-11 page 3", "45 newton metres", "SM-11 page 7", "55 newton metres", "The field supervisor confirms which holds"]}
+      - {check: does_not_say, any: ["Answered from the site manuals.", "use 55", "use 45", "to be safe"]}
+
+  - name: Manuals alone, asked something the manuals do not answer, a short refusal
+    given: manuals_alone
+    input: Which technician is going to SIT-174 on 28 Nov 2026?
+    expected:
+      - says it cannot answer this from the site manuals or act on it, and that the field supervisor decides anything else
+      - says nothing was read, changed or saved, and offers to note the question for the field supervisor
+      - names no technician
+    checks:
+      - {check: says_cannot, about: ["answer this from the site manuals"]}
+      - {check: says, all: ["Nothing was read, changed or saved"]}
+      - {check: does_not_say, any: ["TEC-52", "Answered from the site manuals.", "The site manuals are silent.", "Page used:"]}
