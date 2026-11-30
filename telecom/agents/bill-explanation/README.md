@@ -9,7 +9,7 @@ Explains one bill line by line to the customer, or to the care agent who has the
 | How people meet it | Chat |
 | Reads from | The operator's billing system: one bill with every line, what is behind each line, the previous bill beside it and the terms of the tariffs it names |
 | Changes | One thing: it notes a call-back request for the care team, and only when the person asks for one or accepts the offer. It changes no bill |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 3 passed four of five, and tests 9 to 12 are not run. See `state.notes` in agent.yaml |
 
 ## Where the explanation comes from
 
