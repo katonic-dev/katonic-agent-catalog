@@ -15,6 +15,7 @@ from operator_demo.app import create_app  # noqa: E402
 KEY = "test-key-123"
 TODAY = "2026-11-28"
 SYSTEMS = ["inventory", "assurance", "performance", "change", "customer", "fraud", "catalogue", "care", "billing", "orders"]
+SYSTEMS.append("wholesale")
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

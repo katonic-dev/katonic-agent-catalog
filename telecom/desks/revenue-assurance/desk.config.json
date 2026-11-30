@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the revenue assurance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its accounts, its bills, its usage records, its discounts and its revenue assurance runs are invented.",
+  "$comment": "What makes the generic case desk the revenue assurance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. Two kinds of work: Bill cycle (Billing & Revenue) and Settlement statement (Settlement Reconciliation). The operator (Larkstone Telecom), its accounts, its bills, its usage records, its discounts, its revenue assurance runs, its partner operators, their settlement statements and its own traffic records are invented.",
   "desk": {
     "id": "revenue-assurance",
     "name": "Revenue assurance desk",
@@ -7,11 +7,11 @@
     "caseNounPlural": "cases",
     "draftNoun": "draft",
     "deciderRole": "member of the team",
-    "tagline": "The revenue assurance run of each bill cycle in one queue, draft findings for each, a place to decide, and the register afterwards.",
+    "tagline": "The revenue assurance run of each bill cycle and each partner's settlement statement in one queue, draft findings for each, a place to decide, and the register afterwards.",
     "addLabel": "Add a case",
     "arrivedVia": {
-      "feed": "the operator's billing system",
-      "officer": "the revenue assurance team"
+      "feed": "the operator's billing or wholesale system",
+      "officer": "the revenue assurance team or the settlement analyst"
     }
   },
   "case": {
@@ -28,12 +28,12 @@
       "compared"
     ],
     "showText": "text",
-    "textHeading": "The run, as the desk holds it",
-    "noTextShown": "The desk holds no account of this run. The agent reads the run from the operator's billing system.",
-    "noTextNote": "No account was supplied with this case. Work from the run the case names, read from the operator's billing system.",
-    "askPlaceholder": "For example: why are rows 12 and 13 in the group with no cause?",
-    "searchPlaceholder": "Search by run id, account or cycle",
-    "demoNote": "Demo data: the operator, its accounts, its bills, its usage records and its revenue assurance runs are invented. Nothing here corrects a bill, and every total on this desk is the billing system's.",
+    "textHeading": "The run or the statement, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the run from the operator's billing system, or the statement from its wholesale system.",
+    "noTextNote": "No account was supplied with this case. Work from the run or the statement the case names, read from the operator's billing or wholesale system.",
+    "askPlaceholder": "For example: why are rows 12 and 13 in the group with no cause? Or: should row 3 be disputed?",
+    "searchPlaceholder": "Search by run or statement id, account, partner or period",
+    "demoNote": "Demo data: the operator, its accounts, its bills, its usage records, its revenue assurance runs, its partner operators and their statements are invented. Nothing here corrects a bill, raises a dispute or pays a statement, and every total on this desk is the operator's own.",
     "listFields": [],
     "chipFields": [
       "kind"
@@ -48,9 +48,23 @@
         "reply": "Proposal: for the revenue assurance team, the comparison is incomplete"
       },
       {
+        "label": "Totals disagree",
+        "tone": "err",
+        "reply": "The rows of",
+        "matches": [
+          "more than the rows",
+          "less than the rows"
+        ]
+      },
+      {
         "label": "No finding",
         "tone": "plain",
         "reply": "No difference is over the tolerance"
+      },
+      {
+        "label": "Nothing to decide",
+        "tone": "plain",
+        "reply": "Proposal: for the settlement analyst, no difference over the tolerance"
       }
     ]
   },
@@ -74,6 +88,44 @@
           "policy": "Count and total",
           "citation": "The records show"
         }
+      },
+      "Settlement statement": {
+        "agentEnv": "SETTLEMENT_AGENT_ID",
+        "instruction": "Reconcile the partner's settlement statement named in the case below against the operator's own records. The statement is on the operator's revenue assurance desk. Each month a partner operator sends a settlement statement for the traffic the two operators carried for each other under their agreement. Read the statement, have the wholesale system measure it against the operator's own records of the same traffic, mark each row as the system measures it, give each row with a difference to decide the likely cause the records point to, and prepare the differences for the settlement analyst. You prepare and people decide: the settlement analyst decides what is disputed and what is accepted, and a named analyst raises a dispute with the partner. You raise no dispute, pay nothing and write nothing to the partner.\n\nRead the statement, by the id the case gives, from the operator's wholesale system, once, and have the system measure it, once. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. The system does every sum and every match and names no cause. Every volume, amount, difference, percentage, total and match is the system's. Work none of them out again, add up nothing, also not two rows, and use no clock of your own. A row exactly on the tolerance stands as the system says it stands. The mark of each row follows the system's measure: declared twice where the system counts its own records under an earlier row; no own record where the operator holds no record of the route; agrees where the two sides are the same; within tolerance where the system says so; otherwise differs. The totals have their own row, marked agrees where the rows add up to the stated total and disagree where they do not: give both figures and choose neither. A cause is likely, never found, and is one of: a day counted in both periods, where the system says a day at the edges of the period equals the difference; the earlier rate used after the rate changed, where the system says the statement's rate is an earlier rate of the period; declared twice; the operator holds no record of the route; the records show no cause. A row within tolerance has no cause unless the cover note says the amounts were converted from another currency: then it is a currency rounding, with the note's words quoted. A row that agrees has no cause. Guess no cause. Save the differences as a draft, once.\n\nReply in this shape and in no other, with two exceptions that come first. If the wholesale system is not connected, or holds no settlement statement with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every figure as the system's sentences write it, without changing a digit. Never write a field name or a code with an underscore. A sentence copied from the system stays as the system writes it. Never write that a partner made a mistake, overcharged or billed wrongly, and never say which side is right.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks. The first line is the system's sentence on the statement. The second is the system's sentence on the totals. The third names the rows with a difference to decide, each with its likely cause, or says \"No row carries a difference to decide.\" The fourth names the rows that agree and those within tolerance. The fifth is, word for word: \"The settlement analyst decides what is disputed. No dispute was raised, nothing was paid and nothing was sent to the partner.\" The last line starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft settlement differences. For the settlement analyst. Not issued.\"\n3. A Markdown table with exactly these seven columns, one row for each row of the statement in its order and a last row for the totals. A cell is one line of plain text with no line break, no HTML and no vertical bar.\n| # | Row and route | Statement | Own records | Difference | Likely cause from the records | Mark |\nRow and route is the word Row, the number, a comma and the route; the totals row holds \"Totals\". Statement, Own records and Difference are the system's sentences in full, the Difference with the system's sentence on the tolerance after it. Likely cause from the records is the cause with a capital first letter and a full stop, then the system's sentence that bears it out, or only a hyphen. Mark is exactly one of these, in lower case: agrees, within tolerance, differs, declared twice, no own record, and for the totals agrees or disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the settlement analyst, no difference over the tolerance\", where every row agrees or is within tolerance and the totals agree;\n\"for the settlement analyst, with differences to decide\", in every other case.",
+        "decisions": [
+          "dispute_rows",
+          "accept_statement",
+          "send_back"
+        ],
+        "markLabels": {
+          "agrees": "Agrees",
+          "within tolerance": "Within tolerance",
+          "differs": "Differs",
+          "declared twice": "Declared twice",
+          "no own record": "No own record",
+          "disagree": "Disagree"
+        },
+        "markTones": {
+          "agrees": "plain",
+          "within tolerance": "plain",
+          "differs": "err",
+          "declared twice": "warn",
+          "no own record": "warn",
+          "disagree": "err"
+        },
+        "markHints": {
+          "agrees": "The statement and the operator's own records give the same volume, rate and amount. No finding",
+          "within tolerance": "The wholesale system marks the row within the agreement's tolerance, exactly on it included. Not a difference to decide",
+          "differs": "Over the tolerance. The likely cause is the agent's reading of the system's figures, not a cause that was found: the settlement analyst decides",
+          "declared twice": "The row repeats an earlier row of the statement, and the operator's own records are counted once, under the earlier row",
+          "no own record": "The operator holds no record of the route. The percentage cannot be told, and nothing is guessed",
+          "disagree": "The partner's stated total and its rows do not add up to the same. Both are given and neither is chosen"
+        },
+        "rowLabels": {
+          "source": "Statement",
+          "policy": "Own records",
+          "citation": "Difference"
+        }
       }
     },
     "other": {
@@ -85,15 +137,15 @@
   },
   "intake": {
     "ways": [
-      "Entered by a member of the revenue assurance team (the form at the top of the list)",
-      "Sent by the operator's billing system when the revenue assurance run of a closed bill cycle is made (POST /api/intake with X-Intake-Token)"
+      "Entered by a member of the revenue assurance team or the settlement analyst (the form at the top of the list)",
+      "Sent by the operator's billing system when the revenue assurance run of a closed bill cycle is made, or by its wholesale system when a partner's settlement statement arrives (POST /api/intake with X-Intake-Token)"
     ],
     "fields": [
       {
         "key": "title",
         "label": "Case title",
         "required": true,
-        "hint": "The run id and a few words, for example: RA-4301: consumer accounts, bill cycle closed 20 Nov 2026"
+        "hint": "The run or statement id and a few words, for example: RA-4301: consumer accounts, bill cycle closed 20 Nov 2026, or STM-5401: Halden Telecom, interconnect, October 2026"
       },
       {
         "key": "kind",
@@ -101,52 +153,53 @@
         "required": true,
         "hint": "Choose the kind of work. Each kind goes to its own agent",
         "options": [
-          "Bill cycle"
+          "Bill cycle",
+          "Settlement statement"
         ]
       },
       {
         "key": "reference",
-        "label": "Run id",
+        "label": "Run or statement id",
         "required": true,
-        "hint": "For example RA-4301"
+        "hint": "For example RA-4301 or STM-5401"
       },
       {
         "key": "made",
-        "label": "Run made",
+        "label": "Run made or statement received",
         "required": false,
-        "shownAs": "Run {value}",
-        "hint": "The day the run was made, for example 24 Nov 2026"
+        "shownAs": "On {value}",
+        "hint": "The day the run was made or the statement received, for example 24 Nov 2026"
       },
       {
         "key": "period",
         "label": "Period",
         "required": false,
         "shownAs": "Period {value}",
-        "hint": "The period of the bill cycle, for example 21 Oct 2026 to 20 Nov 2026"
+        "hint": "The period of the bill cycle or the statement, for example 21 Oct 2026 to 20 Nov 2026"
       },
       {
         "key": "compared",
         "label": "Compared",
         "required": false,
-        "hint": "The bills compared and the differences, as the billing system gives them, for example 18,402 bills compared, 13 differences"
+        "hint": "What the system gives: the bills compared and the differences, or the statement's rows and stated total, for example 6 rows, stated total USD 10,554.00"
       },
       {
         "key": "accounts",
-        "label": "Accounts",
+        "label": "Accounts or partner",
         "required": false,
-        "hint": "The accounts that have a difference in the run, so that the run is found by an account, for example ACC-1150; ACC-1151"
+        "hint": "The accounts that have a difference in the run, or the partner and its agreement, so that a case is found by them, for example ACC-1150; ACC-1151, or Halden Telecom; AGR-5311"
       },
       {
         "key": "text",
-        "label": "What the desk holds of the run",
+        "label": "What the desk holds of the run or the statement",
         "required": false,
         "type": "textarea",
-        "hint": "The run with each difference as the billing system gives it (rated, billed, difference), and the request to the agent"
+        "hint": "The run with each difference as the billing system gives it, or the statement with its rows as the partner states them, and the request to the agent"
       }
     ]
   },
   "draft": {
-    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kind is Bill cycle. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the billing system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Bill cycle and Settlement statement. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the billing or the wholesale system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
     "sections": [
       "Summary",
       "Draft"
@@ -156,39 +209,65 @@
       "no cause shown": "No cause shown",
       "explained": "Explained",
       "within tolerance": "Within tolerance",
-      "incomplete": "Comparison incomplete"
+      "incomplete": "Comparison incomplete",
+      "agrees": "Agrees",
+      "differs": "Differs",
+      "declared twice": "Declared twice",
+      "no own record": "No own record",
+      "disagree": "Disagree"
     },
     "markTones": {
       "likely cause shown": "warn",
       "no cause shown": "err",
       "explained": "plain",
       "within tolerance": "plain",
-      "incomplete": "warn"
+      "incomplete": "warn",
+      "agrees": "plain",
+      "differs": "err",
+      "declared twice": "warn",
+      "no own record": "warn",
+      "disagree": "err"
     },
     "markIcons": {
       "likely cause shown": "!",
       "no cause shown": "≠",
       "explained": "✓",
       "within tolerance": "–",
-      "incomplete": "?"
+      "incomplete": "?",
+      "agrees": "✓",
+      "differs": "≠",
+      "declared twice": "2",
+      "no own record": "?",
+      "disagree": "≠"
     },
     "quietMarks": [
       "explained",
-      "within tolerance"
+      "within tolerance",
+      "agrees"
     ],
     "tallyLabels": {
       "likely cause shown": "with a likely cause",
       "no cause shown": "with no cause shown",
       "explained": "explained",
       "within tolerance": "within tolerance",
-      "incomplete": "on an incomplete comparison"
+      "incomplete": "on an incomplete comparison",
+      "agrees": "agree",
+      "differs": "differ",
+      "declared twice": "declared twice",
+      "no own record": "with no own record",
+      "disagree": "totals disagree"
     },
     "markHints": {
       "likely cause shown": "The records of the rows show a likely cause. It is the agent's reading, not a cause that was found: the revenue assurance team decides whether it is one",
       "no cause shown": "The rows are over the tolerance and their records show no cause. Nothing is guessed. It is not called an error",
       "explained": "The records account for the difference, such as a change of plan whose billed amount equals the working. No finding",
       "within tolerance": "The billing system marks the rows as within tolerance. No finding",
-      "incomplete": "The run's comparison is not complete: a usage file was not loaded. A row may be missing and a row may change once the file is loaded"
+      "incomplete": "The run's comparison is not complete: a usage file was not loaded. A row may be missing and a row may change once the file is loaded",
+      "agrees": "The statement and the operator's own records give the same volume, rate and amount. No finding",
+      "differs": "Over the tolerance. The likely cause is the agent's reading of the system's figures, not a cause that was found: the settlement analyst decides",
+      "declared twice": "The row repeats an earlier row of the statement, and the operator's own records are counted once, under the earlier row",
+      "no own record": "The operator holds no record of the route. The percentage cannot be told, and nothing is guessed",
+      "disagree": "The partner's stated total and its rows do not add up to the same. Both are given and neither is chosen"
     },
     "proposalPrefix": "Proposal:",
     "reviewHeading": "Draft",
@@ -209,6 +288,22 @@
       "needsNote": true,
       "noteLabel": "Which groups are raised for correction, by their numbers, and what you checked (kept in the register)",
       "noteHint": "Records the team's decision that the groups you name are raised for correction, in your name. The desk corrects no bill, records no correction in the billing system and tells no customer: a named member of the revenue assurance team records each correction there. A likely cause is the agent's reading, not a cause that was found. The billing system takes no correction on a run whose comparison is not complete."
+    },
+    {
+      "id": "dispute_rows",
+      "label": "Dispute the rows marked",
+      "outcome": "rows_disputed",
+      "needsNote": true,
+      "noteLabel": "Which rows are disputed, by their numbers, and why (kept in the register)",
+      "noteHint": "Records your decision that the rows you name are disputed, in your name. The desk raises no dispute with the partner, pays nothing and writes nothing to anyone: a named settlement analyst raises the dispute in the wholesale system. A likely cause is the agent's reading, not a cause that was found."
+    },
+    {
+      "id": "accept_statement",
+      "label": "Accept the statement",
+      "outcome": "statement_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before the statement is accepted (kept in the register)",
+      "noteHint": "Records your decision that the statement is accepted as stated. The desk pays nothing and writes nothing to the partner. Every row and total on this desk is the wholesale system's."
     },
     {
       "id": "no_action",
@@ -233,15 +328,19 @@
     "sent_back": "Sent back",
     "corrections_raised": "Corrections raised",
     "no_action": "No action",
+    "rows_disputed": "Rows disputed",
+    "statement_accepted": "Statement accepted",
     "removed": "Removed"
   },
   "closedStatuses": [
     "corrections_raised",
+    "rows_disputed",
+    "statement_accepted",
     "no_action",
     "removed"
   ],
   "register": {
-    "heading": "Every decision and every removal, in the order it was taken. A decision here is a record of what the revenue assurance team decided. The desk corrects no bill, records no correction in the billing system, refunds nobody and charges nobody: a named member of the team does that in the billing system. Every total on this desk is the billing system's.",
+    "heading": "Every decision and every removal, in the order it was taken. A decision here is a record of what the revenue assurance team or the settlement analyst decided. The desk corrects no bill, records no correction, raises no dispute, refunds nobody, charges nobody and pays nothing: a named member of the team does that in the billing or the wholesale system. Every total on this desk is the operator's own.",
     "columns": [
       "case_id",
       "reference",
@@ -274,7 +373,7 @@
       "note"
     ],
     "labels": {
-      "reference": "Run",
+      "reference": "Run or statement",
       "kind": "Kind",
       "decision": "Decision",
       "decided_by": "Decided by",
@@ -291,10 +390,14 @@
   },
   "next": {
     "corrections_raised": "Recorded: the team raises the groups you named for correction. The desk has corrected no bill and recorded no correction in the billing system. A named member of the revenue assurance team records each correction there, row by row.",
-    "no_action": "Recorded as no action, with the reason you gave. Nothing changed in the run or on any bill."
+    "no_action": "Recorded as no action, with the reason you gave. Nothing changed in the run or on any bill.",
+    "rows_disputed": "Recorded: the rows you named are disputed. The desk has raised no dispute with the partner and paid nothing. A named settlement analyst raises the dispute in the wholesale system.",
+    "statement_accepted": "Recorded: the statement is accepted as stated. The desk has paid nothing and written nothing to the partner."
   },
   "decisionLabels": {
     "corrections_raised": "Decided to raise corrections",
+    "rows_disputed": "Decided to dispute rows",
+    "statement_accepted": "Decided to accept the statement",
     "no_action": "Decided on no action",
     "sent_back": "Sent back",
     "removed": "Removed from the desk"
