@@ -17,8 +17,18 @@ SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
 
 
 def _loaded(value):
-    """A step's output as a Python value. Some steps hand it on as JSON text."""
-    return json.loads(value) if isinstance(value, str) else value
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
 
 
 def _plain(value):
