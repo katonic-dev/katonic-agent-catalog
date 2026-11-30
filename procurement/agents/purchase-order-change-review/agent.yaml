@@ -59,7 +59,8 @@ changes:
   - {tool: save_po_change_review, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on a development cluster on 30 November 2026 in the workflow form of its workflow/ folder: fixed steps (a Request with one required message field, Code, Tool read, Code check, Tool save, Code reply), no model step, the code files pasted as written, the procurement system connected as an MCP server, owned by the demo team, and its draft save set to Auto-approve. Two things the cluster needed are now in the folder: a Tool step's output arrives as the MCP envelope, which the code unwraps, and the save takes the body's fields one by one. Published to the Work Room, Automations. Test run POC-8001: exactly 10.0%, within the buyer's authority, saved version 1. Work Room run POC-8002: re-approval needed, saved. No test has yet passed five runs in a row.

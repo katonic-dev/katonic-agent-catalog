@@ -56,7 +56,8 @@ stops_for_a_person:
 changes: []
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built and published on a development cluster on 30 November 2026 as a chat agent: this folder's instructions pasted in full and checked by their SHA-256, tier balanced, the two policy tools, owned by the demo team. Three tests were run once each and met their checks: the quotes for USD 18,000 (PP-8), the purchasing card's limit (PP-16 and PP-17 disagree, neither chosen) and the deposit (not covered). The purchasing card test passed only after PP-17 was worded as the card's limit, so that a search ranks it beside PP-16. The other tests have not been run on a cluster. No test has yet passed five runs in a row.
