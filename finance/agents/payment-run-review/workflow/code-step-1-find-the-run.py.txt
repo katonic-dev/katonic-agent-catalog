@@ -1,0 +1,40 @@
+# Payment Run Review, Code step 1: the run date in the message or the form's field, or today when it names none. The same text as step.py, cut to what this step needs.
+import datetime
+import re
+
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+RUN_DATE = r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b"
+FRAME = r"review the payment run for|\btoday\b"   # the words of the message, and the word today
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_run_date(message):
+    """The run date the message names, as day, short month and year (1 Dec 2026). A message that names no date, such as
+    "Review the payment run for ." or one that names the date as today, asks for the run of the company's day: the read
+    is then asked for "today", and the system names the date it read. Two different dates, a date that is not a day of
+    the calendar, or other words in the place of the date stop the run."""
+    text = message or ""
+    found = []
+    for day, month, year in re.findall(RUN_DATE, text, re.I):
+        month = month[:1].upper() + month[1:3].lower()
+        try:
+            datetime.date(int(year), MONTHS.index(month) + 1, int(day))
+        except ValueError:
+            raise SystemExit("The message must name the run date as a day of the calendar, for example 1 Dec 2026. It names %s %s %s. %s"
+                             % (day, month, year, NOTHING))
+        if "%d %s %s" % (int(day), month, year) not in found:
+            found.append("%d %s %s" % (int(day), month, year))
+    if len(found) > 1:
+        raise SystemExit("The message must name one run date. It names %s. %s" % (" and ".join(found), NOTHING))
+    if found:
+        return found[0]
+    left = re.sub(FRAME, " ", text, flags=re.I).replace(".", " ").split()
+    if left:
+        raise SystemExit("The message must name the run date as day, short month and year, for example 1 Dec 2026, or name none "
+                         "for the company's day. It names %s. %s" % (" ".join(left), NOTHING))
+    return "today"
+
+
+# A message reaches the step as $trigger.message, the form's field as $trigger.run_date: read both.
+message = r'''$trigger.message $trigger.run_date'''
+print(find_run_date(message), end="")
