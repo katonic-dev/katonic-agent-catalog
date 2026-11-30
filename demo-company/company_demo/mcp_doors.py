@@ -15,7 +15,7 @@ import re
 import uuid
 from contextvars import ContextVar
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from fastapi import FastAPI, Request
 from starlette.responses import Response, StreamingResponse
@@ -85,7 +85,7 @@ def build_tools(doc: dict) -> dict[str, dict]:
 async def call_asgi(app: Any, method: str, path: str, query: str, body: bytes, headers: dict[str, str],
                     scheme: str = "http"):
     scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method.upper(),
-             "scheme": scheme, "path": path, "raw_path": path.encode(), "query_string": query.encode(),
+             "scheme": scheme, "path": unquote(path), "raw_path": path.encode(), "query_string": query.encode(),
              "root_path": "", "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
              "server": ("internal", 80), "client": ("internal", 0), "state": {}}
     sent = {"done": False}

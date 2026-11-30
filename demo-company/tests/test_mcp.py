@@ -97,3 +97,13 @@ def test_an_unknown_argument_is_refused_not_dropped(client):
     assert "run_date" in wrong["content"][0]["text"]
     right = call({"run_date": "1 Dec 2026"})
     assert not right.get("isError") and "PR-2026-12-01" in right["content"][0]["text"]
+
+
+def test_a_path_argument_with_spaces_reaches_the_operation_decoded(client):
+    """A date written out (1 Dec 2026) in a path argument is read as the date, not as 1%20Dec%202026."""
+    from conftest import H
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "list_payment_run_reviews", "arguments": {"run_date": "1 Dec 2026"}}}
+    res = client.post("/payables/mcp", json=body, headers=H).json()["result"]
+    assert not res.get("isError"), res
+    assert "PR-2026-12-01" in res["content"][0]["text"]
