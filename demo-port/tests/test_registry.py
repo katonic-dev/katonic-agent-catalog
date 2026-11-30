@@ -26,7 +26,7 @@ def test_the_operations_all_read(client):
 
 def test_the_register_holds_what_the_area_file_fixes(client):
     parties = get(client, "/parties")["items"]
-    assert [p["id"] for p in parties] == [f"PTY-{n}" for n in range(1101, 1141)]
+    assert [p["id"] for p in parties] == [f"PTY-{n}" for n in range(1101, 1141)] + [f"PTY-{n}" for n in range(1150, 1170)]
     assert get(client, "/parties/PTY-1106")["kind"] == "vessel operator (cable laying)"
     assert get(client, "/parties", ) and len(get(client, "/vessels")["items"]) == 20
     assert {x["id"] for x in get(client, "/locations?kind=berth")["items"]} == {f"BER-3{n}" for n in range(1, 7)}
@@ -58,7 +58,7 @@ def test_reads_work_out_what_the_register_implies(client):
 def test_a_search_matches_any_word_and_an_empty_one_says_so(client):
     found = get(client, "/parties?q=Corvane Teskar")["items"]
     assert [p["id"] for p in found] == ["PTY-1101", "PTY-1104"]
-    assert len(get(client, "/parties?kind=customer")["items"]) == 24
+    assert len(get(client, "/parties?kind=customer")["items"]) == 37
     assert len(get(client, "/parties?kind=carrier")["items"]) == 6
     none = get(client, "/parties?q=nobody")
     assert none["count"] == 0 and "holds no party" in none["sentence"]

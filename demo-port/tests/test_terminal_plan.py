@@ -139,3 +139,13 @@ def test_a_review_is_a_draft_and_changes_nothing(client, store):
     post(client, "/plans/2026-11-30/reviews", {**body, "rows": [{**body["rows"][0], "item": ""}]}, 422)
     post(client, "/plans/2026-11-30/reviews", {**body, "proposal": "move VC-5102 to BER-36"}, 422)
     post(client, "/plans/2026-12-01/reviews", body, 404)
+
+
+def test_today_or_an_empty_date_reads_the_operators_date(client):
+    for word in ("today", "Today", "-"):  # a lone "." is a dot segment of the path and never reaches the route
+        read = get(client, f"/plans/{word}")
+        assert read["id"] == "PLAN-2026-11-30"
+        assert read["added_by_the_operator"]["plan_read_sentence"] == "The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026."
+    assert get(client, "/plans/30 Nov 2026")["added_by_the_operator"]["plan_read_sentence"].startswith("The plan read is PLAN-2026-11-30")
+    assert get(client, "/plans/today/reviews")["plan_id"] == "PLAN-2026-11-30"
+    assert "TOMORROW" in get(client, "/plans/tomorrow", 404)["detail"]

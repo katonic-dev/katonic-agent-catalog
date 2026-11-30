@@ -1,0 +1,40 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day's plan and the
+# terminal planning manager can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Berth and Yard Plan Review (automation)
+wraps: berth-and-yard-plan-review
+summary: A run sets out one day's berth and yard plan against the plan rules PL-1 to PL-5, saves the review as a draft and returns it for the terminal planning manager at the port and terminal desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the terminal planning manager starts it from Work Room, Automations with the form
+  event: null                # the operator has no arrival for a plan: the terminal builds each plan at 05:30
+  schedule:
+    in_words: Each day at 06:00, for that day's plan, half an hour after the terminal builds the plan at 05:30. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the plan of the operator's day. The terminal system reads a date left empty, or written as today, as the operator's date and names the plan it read.
+    cron: "0 6 * * *"        # every day at 06:00
+form:
+  # Not required. Left empty, it means the operator's day: the clock leaves it empty. The terminal planning manager
+  # fills it in, as day, short month and year such as 29 Nov 2026, to have another day's plan reviewed.
+  - {id: plan_date, label: Plan date (leave empty for today), kind: text, required: false, example: 15 Jan 2027}
+steps:
+  - id: work
+    kind: agent
+    agent: berth-and-yard-plan-review
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Review the berth and yard plan for 29 Nov 2026."
+    # With the field left empty, nothing stands in its place and the message is exactly "Review the berth and yard
+    # plan for ." The agent then reads the plan with the word today as the date.
+    message: "Review the berth and yard plan for {{plan_date}}."
+  # No approval step and no tool step. Nothing in a run changes a berth, moves a call or a container, or assigns a
+  # crane: the terminal planning manager does each, and no operation of the operator does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each date test of tests.yaml (30 Nov, 29 Nov, 28 Nov, 27 Nov and 26 Nov 2026, and 1 Dec 2026, which saves nothing). A run passes when its result passes that test's checks.
+  - After each of the runs that save, the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a plan, and the plan is as it was. The draft of 30 Nov 2026 holds the BLK-D2 row marked safety point and the BLK-D2 row marked rules silent.
+  - Started once with the field left empty. The result is the review of the operator's day, and its summary names the plan read (on 30 Nov 2026, PLAN-2026-11-30).
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started, the plan the result names and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, a quiet berth's row with its Rule cell "-" among them, and whether the row marked safety point shows as a mark of its own.

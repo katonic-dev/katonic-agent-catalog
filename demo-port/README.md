@@ -14,8 +14,9 @@ Licence: Apache-2.0.
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| registry | `/registry` | The fixed register every system reads: 40 parties with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 20 drivers and 20 vehicles, and a container number check | 11 |
+| registry | `/registry` | The fixed register every system reads: 60 parties (PTY-1101 to PTY-1140 from group 1, PTY-1150 to PTY-1169 from group 2), the invented countries QO, QV and QW, with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 20 drivers and 20 vehicles, and a container number check | 11 |
 | terminal | `/terminal` | Vessel calls with their pre-arrival notices, documents, dangerous goods manifests and stowage plans and the berth rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; containers with their events and holds; dangerous goods declarations with the invented class table and SG-1 to SG-9; contracts, closures, demurrage and detention disputes with DD-1 to DD-9 and the reply sent | 27 |
+| customs | `/customs` | Import declarations with their document sets and certificates, the invented tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40 | 21 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -41,6 +42,15 @@ Where a public standard has words for the records, the systems use them: the DCS
 - A plan is the snapshot built at 05:30 on its date; it assigns its own cranes, so the same call can carry different cranes in two plans. A dangerous goods pair takes a row of its own when it is short or exactly on the table's distance; a pair further apart is counted in a sentence.
 - Distances are straight lines between positions in metres (east and north in a yard block, along and across on board), measured by the system to one decimal place; SG-4 measures against containers in the same block and in the yard now.
 - A dispute read gives one reading per way the records can be read: each gate record where the two differ, and both ways on public holidays where the contract says nothing and a day would be taken out for a holiday alone.
+
+### Customs
+
+- Three reads give a whole case each: `get_declaration_check`, `get_document_set_review` and `get_stock_reconciliation` (by month: 2026-11, November 2026 or Nov 2026). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`. The MCP read is `get_import_declaration` (parameter `declaration_id`).
+- Three saves are drafts (`save_declaration_check`, `save_document_review`, `save_stock_reconciliation`). There is no change: the agents of the customs and trade desk prepare and a named officer decides outside the service. A reconciliation of a month whose count is not taken is refused with 409.
+- Percentages are to two decimals and money to the cent, rounded half up. A limit (CU-2's 0.5 per cent, CU-5's and DR-6's 2.0 per cent, FZ-7's 0.5 per cent) is compared exactly, before rounding, and a value on it falls inside.
+- Values of a declaration or a document are kept as printed: a blank word is empty text and a blank figure is empty, and no read fills it from another document.
+- The guide's CG-6 to CG-9 end with the terminal's rules DD-1 to DD-9 they repeat, word for word, and CG-7 and CG-8 take their charges from the terminal's tariffs. `tools/make_guide_documents.py` writes the forty sections as documents in `logistics/library/guide/`.
+- The register holds group 2's parties PTY-1150 to PTY-1169 and the invented countries Ostrenia (QO), Calvaro (QV) and Belmark (QW), each with the names the customs system takes as the same country.
 
 ## Quick start
 
@@ -87,7 +97,9 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/dd-dispute` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dd-dispute", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `POST /admin/simulate/declaration-drafted` makes one new item arrive in the customs system and tells every subscriber: `{"message": "...", "event_type": "declaration-drafted", "item_id": "...", "system": "customs", "demo_data": true}`.
 - `POST /admin/simulate/dg-declaration` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dg-declaration", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `POST /admin/simulate/document-set-complete` makes one new item arrive in the customs system and tells every subscriber: `{"message": "...", "event_type": "document-set-complete", "item_id": "...", "system": "customs", "demo_data": true}`.
 - `POST /admin/simulate/pre-arrival-notice` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "pre-arrival-notice", "item_id": "...", "system": "terminal", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

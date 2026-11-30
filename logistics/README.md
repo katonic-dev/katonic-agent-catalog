@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
-**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written; the invented operator's systems for groups 1 and 2 are built with their tests ([demo-port](../demo-port/README.md)), and the customer service guide is written as documents ([library/guide](library/guide/README.md)); the agent folders of group 1 are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -22,10 +22,10 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Port and terminal** ([spec](spec/01-port-and-terminal.md)) | | | | |
-| 1 | Vessel Call Readiness | Checks a vessel call against the berth and call rules: the notice, the berth's limits, the window, the declarations, the documents, the line's account | Workflow, event-triggered | Port and terminal desk | Specified. Not yet written |
-| 2 | Berth and Yard Plan Review | Each morning, the berth plan, crane split, yard occupancy, reefer plugs and dangerous goods blocks against the plan rules | Workflow, scheduled | Port and terminal desk | Specified. Not yet written |
-| 3 | Dangerous Goods Declaration Check | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk | Specified. Not yet written |
-| 4 | Demurrage and Detention Review | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk | Specified. Not yet written |
+| 1 | [Vessel Call Readiness](agents/vessel-call-readiness/) | Checks a vessel call against the berth and call rules: the notice, the berth's limits, the window, the declarations, the documents, the line's account | Workflow, event-triggered | Port and terminal desk | Written. Not yet built on a cluster |
+| 2 | [Berth and Yard Plan Review](agents/berth-and-yard-plan-review/) | Each morning, the berth plan, crane split, yard occupancy, reefer plugs and dangerous goods blocks against the plan rules | Workflow, scheduled | Port and terminal desk | Written. Not yet built on a cluster |
+| 3 | [Dangerous Goods Declaration Check](agents/dangerous-goods-declaration-check/) | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk | Written. Not yet built on a cluster |
+| 4 | [Demurrage and Detention Review](agents/demurrage-and-detention-review/) | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk | Written. Not yet built on a cluster |
 | | **Customs and trade** ([spec](spec/02-customs-and-trade.md)) | | | | |
 | 5 | Import Declaration Check | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Specified. Not yet written |
 | 6 | Shipment Document Discrepancy Review | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Specified. Not yet written |
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** The customer service guide, procedures and contracts, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented operator in `demo-port/` offers the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented operator in [`demo-port/`](../demo-port/README.md) offers the first two routes, and its [scenario list](../demo-port/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

@@ -71,9 +71,37 @@ PARTIES = [
 ]
 
 
+# Group 2, customs and trade: importers, consignees and free zone depositors in Meridia, and overseas consignors, each
+# consignor in one of the invented countries of country_records.
+PARTIES_CUSTOMS = [
+    ("PTY-1150", "Quellmoor Seafoods", "customer (importer)", "Meridia"),
+    ("PTY-1151", "Pellbury Agri Supplies", "customer (importer)", "Meridia"),
+    ("PTY-1152", "Brannock Tile Supply", "customer (importer)", "Meridia"),
+    ("PTY-1153", "Fenwold Interiors", "customer (importer; free zone depositor)", "Meridia"),
+    ("PTY-1154", "Corrow Cycles", "customer (importer)", "Meridia"),
+    ("PTY-1155", "Tamsin Hollow Trading", "customer (consignee)", "Meridia"),
+    ("PTY-1156", "Marrable Kitchenware", "customer (consignee)", "Meridia"),
+    ("PTY-1157", "Larchmere Foods", "customer (consignee)", "Meridia"),
+    ("PTY-1158", "Sorrel Quay Hardware", "customer (consignee)", "Meridia"),
+    ("PTY-1159", "Veldane Cold Store Trading", "customer (free zone depositor)", "Meridia"),
+    ("PTY-1160", "Wrenlow Garments", "customer (free zone depositor)", "Meridia"),
+    ("PTY-1161", "Ambrel Electronics", "customer (free zone depositor)", "Meridia"),
+    ("PTY-1162", "Olvessa Foods", "customer (free zone depositor)", "Meridia"),
+    ("PTY-1163", "Coldwater Fisheries of Ostrenia", "consignor", "Ostrenia"),
+    ("PTY-1164", "Calvaro Crop Care", "consignor", "Calvaro"),
+    ("PTY-1165", "Tessaro Tileworks", "consignor", "Calvaro"),
+    ("PTY-1166", "Ostrenia Kiln Works", "consignor", "Ostrenia"),
+    ("PTY-1167", "Belmark Frameworks", "consignor", "Belmark"),
+    ("PTY-1168", "Dravin Export House", "consignor", "Belmark"),
+    ("PTY-1169", "Kessick Metalworks", "consignor", "Ostrenia"),
+]
+
+
 def party_records(today: date) -> list[dict]:
-    """Group 1's parties. Group 2 appends PTY-1150 to PTY-1169, group 3 PTY-1170 to PTY-1190. PTY-1199 is never held."""
-    return [_pty(*row) for row in PARTIES]
+    """Group 1's parties, then group 2's PTY-1150 to PTY-1169. Group 3 appends PTY-1170 to PTY-1190. PTY-1199 is never held."""
+    out = [_pty(*row) for row in PARTIES]
+    out += [{**_pty(pid, name, kind), "country": country} for pid, name, kind, country in PARTIES_CUSTOMS]
+    return out
 
 
 # ------------------------------------------------------------------ vessels
@@ -169,8 +197,16 @@ def location_code_records(today: date) -> list[dict]:
 
 
 def country_records(today: date) -> list[dict]:
-    """The invented countries. Group 1 holds Meridia; group 2 appends the countries of its trade."""
-    return [{"code": "QM", "name": "Meridia", "home": True}]
+    """The invented countries. Group 1 holds Meridia; group 2 appends the three countries of its trade, each with the names
+    the customs system takes as the same country (also_written). The codes are from the range kept for user assignment."""
+    out = [{"code": "QM", "name": "Meridia", "home": True}]
+    out += [
+        {"code": "QO", "name": "Ostrenia", "home": False,
+         "also_written": ["Ostrenia", "Republic of Ostrenia", "Rep. of Ostrenia"]},
+        {"code": "QV", "name": "Calvaro", "home": False, "also_written": ["Calvaro", "Calvaro Islands"]},
+        {"code": "QW", "name": "Belmark", "home": False, "also_written": ["Belmark"]},
+    ]
+    return out
 
 
 # ------------------------------------------------------------------ drivers and vehicles

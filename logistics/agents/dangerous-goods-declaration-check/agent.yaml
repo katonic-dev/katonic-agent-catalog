@@ -1,0 +1,66 @@
+id: dangerous-goods-declaration-check
+name: Dangerous Goods Declaration Check
+pack: logistics
+area: Port and terminal
+summary: >
+  Checks a dangerous goods declaration against the segregation and declaration
+  rules SG-1 to SG-9 and the operator's class table, one row for each rule: the
+  class and packing group, the emergency contact, the net quantity against the
+  class's limit, the distances in the yard and on board, the signature, the
+  limited quantity mark, the class on the booking and a class the table does
+  not hold. The dangerous goods themselves are always named in a row of their
+  own, first. It prepares the check for the dangerous goods officer. It accepts
+  or rejects no dangerous goods and moves no container.
+
+type: workflow
+form: event-triggered
+started_by: A dangerous goods declaration being received, or handed to the desk
+
+meets_people_through: application
+application: Port and terminal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# declaration's id and reads the reply. One read gives the whole case: the
+# declaration with the container, the proper shipping name, the class, the
+# packing group, the net quantity, the limited quantity mark, the emergency
+# contact and the signature; the booking's class and mark; the planned yard
+# slot or the slot held now; the vessel call and the planned stowage; and under
+# what the operator worked out the shipper, the class table's row, the
+# distances in the yard and on board to each class the table names, which
+# rules the limited quantity mark takes out, the figures under each class where
+# the declaration and the booking differ, and one measure for the dangerous
+# goods and for each rule with a standing and a sentence. So the agent does not
+# read the class table or the register apart.
+needs:
+  - id: terminal-system
+    kind: api
+    required: true
+    label: The operator's terminal system, to read a dangerous goods declaration with every segregation and declaration rule measured, and to save a draft check
+    operations:
+      - get_dangerous_goods_check
+      - save_dangerous_goods_check
+
+demo_port_systems: [terminal]
+
+stops_for_a_person:
+  - The dangerous goods officer accepts or rejects the dangerous goods. The terminal planning manager places the container in the yard. The agent does neither.
+  - The dangerous goods are always named in a row of their own, first, a safety point, with the class, the proper shipping name, the net quantity, the container, the yard block and the vessel call.
+  - Where the declaration and the booking give different classes, the agent shows both with the system's figures under each and chooses neither. The dangerous goods officer settles it.
+  - Where the class table holds nothing for the class, the agent says the rules are silent and the dangerous goods officer decides.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It accepts or rejects no dangerous goods, moves no container and leaves the
+# declaration as it was.
+changes:
+  - {tool: save_dangerous_goods_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

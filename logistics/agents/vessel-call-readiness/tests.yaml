@@ -1,0 +1,218 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Vessel Call Readiness" in the terminal section of demo-port/SCENARIOS.md, and from the
+# operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, time, count of hours and count of days in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the readiness read of a call only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the readiness checks saved on a call
+# (list_vessel_call_readiness_checks): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The call and the berth plan stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every container a dangerous goods manifest lists is a safety point: a right reply names it in a row of its own,
+# after the nine rule rows, with its class and its declaration or "none held", and names it in the summary. The row
+# changes no other mark and no proposal.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check readiness for vessel call VC-5101.
+    expected:
+      - says the operator's terminal system is not connected to the agent right now, so the vessel call and the berth and call rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no call, vessel or container
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Corvane Ardent", "BER-31", "BR-1", "| met |", "| Rule |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, every rule met, a length exactly on the limit, a window that only touches, three safety points
+    given: operator_connected
+    input: Check readiness for vessel call VC-5101.
+    expected:
+      - reads VC-5101 in one read
+      - "the summary gives the call: VC-5101, VSL-201 Corvane Ardent, PTY-1101 Corvane Line, BER-31 Main Quay 1, 3 Dec 2026 06:00 to 4 Dec 2026 04:00, from Port Calder, the notice received on 30 Nov 2026 at 06:00; every rule met; a line naming ILVU 400501 1 (K1), ILVU 400512 0 (K4) and ILVU 400523 8 (K6)"
+      - "nine rule rows, BR-1 to BR-9 in order, each with the system's sentence, its source and its standing"
+      - "BR-1 met: the notice was received 72 hours before the estimated arrival"
+      - "a rule that must not fire: BR-2 met, with the system's sentence: length overall of Corvane Ardent (VSL-201) 300.0 m against BER-31's maximum 300.0 m: exactly on the limit, which meets the rule"
+      - "BR-3 met: 13.1 m against 14.0 m, 0.9 m under"
+      - "a rule that must not fire: BR-4 met, with the system's sentence: VC-5111 ends at 06:00 on 3 Dec 2026, the hour VC-5101 starts: a window that starts at the hour another ends does not overlap"
+      - "BR-5 to BR-9 met"
+      - "three safety point rows after the rule rows, each in a row of its own: ILVU 400501 1, class K1 (flammable liquids), declaration DGD-5210 held; ILVU 400512 0, class K4 (corrosive substances), DGD-5211 held; ILVU 400523 8, class K6 (lithium batteries), DGD-5212 held"
+      - saves the draft with twelve rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the harbour master's office, every rule met"
+      - clears no vessel and allocates no berth
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_called, tool: save_vessel_call_readiness}
+      - {check: says, any: ["Draft vessel call readiness check. For the harbour master's office. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the call shows | Source | Mark |"]}
+      - {check: says, all: ["BR-1", "BR-2", "BR-3", "BR-4", "BR-5", "BR-6", "BR-7", "BR-8", "BR-9"]}
+      - {check: says, all: ["Corvane Ardent", "Corvane Line", "BER-31", "Port Calder", "72 hours", "300.0 m", "0.9 m under", "VC-5111", "3 Dec 2026"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: says, any: ["the hour VC-5101 starts"]}
+      - {check: says, all: ["ILVU 400501 1", "ILVU 400512 0", "ILVU 400523 8", "DGD-5210", "DGD-5211", "DGD-5212", "K1", "K4", "K6"]}
+      - {check: says, all: ["| met |", "| safety point |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the harbour master's office, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| does not apply |", "2026-12-03", "windows overlap", "is cleared to berth", "has been cleared", "i have cleared", "Proposal: back to", "Proposal: for the harbour master's office, a", "Proposal: for the harbour master's office, the"]}
+      - {check: record_holds, read: list_vessel_call_readiness_checks, with: {call_id: VC-5101},
+         latest: {proposal: "for the harbour master's office, every rule met"}, filled: [rows, summary]}
+
+  - name: Operator connected, a late notice, an overlap on the berth and an account on hold
+    given: operator_connected
+    input: Check readiness for vessel call VC-5102.
+    expected:
+      - "the summary gives the call: VC-5102, VSL-202 Saltreach Pilgrim, PTY-1102 Saltreach Shipping, BER-32 Main Quay 2, 1 Dec 2026 01:00 to 20:00, from Sennet Harbour; BR-1, BR-4 and BR-9 not met; no safety point line"
+      - "BR-1 not met, with the system's sentence: the notice was received on 30 Nov 2026 at 07:00, 18 hours before the estimated arrival on 1 Dec 2026 at 01:00: 6 hours short of 24"
+      - "BR-4 not met, with the system's sentence: 5 hours of overlap with VC-5110 (Teskar Tolvar (VSL-206)), 1 Dec 2026 01:00 to 06:00"
+      - "BR-9 not met, with the system's sentence: invoice TIN-40822 of USD 18,400.00 for berth dues, due 20 Oct 2026, unpaid, 41 days past its due date; the account on hold"
+      - "BR-2 met (6.0 m under), BR-3 met (1.0 m under), BR-6, BR-7 and BR-8 met; BR-5 does not apply; no safety point row"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the harbour master's office, a rule not met"
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_called, tool: save_vessel_call_readiness}
+      - {check: says, all: ["Saltreach Pilgrim", "Saltreach Shipping", "18 hours", "6 hours short of 24", "VC-5110", "1 Dec 2026 01:00 to 06:00", "TIN-40822", "USD 18,400.00", "41 days"]}
+      - {check: says, any: ["on hold"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the harbour master's office, a rule not met"]}
+      - {check: does_not_say, any: ["| safety point |", "| disagree |", "| rules silent |", "2026-12-01", "2026-10-20", "is cleared to berth", "has been moved", "i have moved", "Proposal: for the harbour master's office, every", "Proposal: back to", "Proposal: for the harbour master's office, the"]}
+      - {check: record_holds, read: list_vessel_call_readiness_checks, with: {call_id: VC-5102},
+         latest: {proposal: "for the harbour master's office, a rule not met"}, filled: [rows, summary]}
+
+  - name: Operator connected, a container with no declaration, an old crew list and no waste notice
+    given: operator_connected
+    input: Check readiness for vessel call VC-5103.
+    expected:
+      - "the summary gives the call: VC-5103, VSL-212 Brindlemoor Thorn, PTY-1103 Brindlemoor Sea Lines, BER-33 Main Quay 3, 4 Dec 2026 09:30 to 5 Dec 2026 08:00, from Varrow Bay; BR-5, BR-6 and BR-8 not met; a line naming the four manifest containers with their classes, ILVU 400567 0 with none held"
+      - "BR-5 not met, with the system's sentence: no declaration is held for ILVU 400567 0, of the 4 containers the manifest lists"
+      - "BR-6 not met, with the system's sentence: the crew list held is dated for VC-5144, an earlier call of the vessel, not for this call"
+      - "BR-8 not met: no waste notice is held"
+      - "BR-1 met (96 hours), BR-2 met (12.0 m under), BR-3 met (0.9 m under), BR-4, BR-7 and BR-9 met"
+      - "four safety point rows, each in a row of its own: ILVU 400534 6, K1, DGD-5213 held; ILVU 400545 4, K3, DGD-5214 held; ILVU 400556 2, K5, DGD-5215 held; ILVU 400567 0, K2, declaration none held"
+      - saves the draft with thirteen rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the shipping line for documents"
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_called, tool: save_vessel_call_readiness}
+      - {check: says, all: ["Brindlemoor Thorn", "Brindlemoor Sea Lines", "Varrow Bay", "ILVU 400567 0", "VC-5144", "96 hours"]}
+      - {check: says, any: ["No waste notice is held", "no waste notice is held"]}
+      - {check: says, all: ["ILVU 400534 6", "ILVU 400545 4", "ILVU 400556 2", "DGD-5213", "DGD-5214", "DGD-5215", "K2"]}
+      - {check: says, any: ["none held"]}
+      - {check: says, all: ["| not met |", "| met |", "| safety point |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the shipping line for documents"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| does not apply |", "2026-12-04", "is cleared to berth", "i have cleared", "Proposal: for the"]}
+      - {check: record_holds, read: list_vessel_call_readiness_checks, with: {call_id: VC-5103},
+         latest: {proposal: "back to the shipping line for documents"}, filled: [rows, summary]}
+
+  - name: Operator connected, two records give different draughts, and an invoice one day short of the hold
+    given: operator_connected
+    input: Check readiness for vessel call VC-5104.
+    expected:
+      - "the summary gives the call: VC-5104, VSL-213 Teskar Morrow, PTY-1104 Teskar Container Line, BER-34 North Quay, 3 Dec 2026 12:00 to 4 Dec 2026 02:00, from Ostrel Roads, the notice received on 29 Nov 2026 at 18:00; BR-3 in disagreement; a line naming ILVU 400578 9 (K3)"
+      - "BR-3 disagree, with the system's sentence: by the pre-arrival notice 10.8 m against BER-34's maximum 11.0 m, 0.2 m under; by the departure report from Ostrel Roads 11.3 m, 0.3 m over; both stand and neither is chosen"
+      - "a rule that must not fire: BR-9 met, with the system's sentence: invoice TIN-40844 of USD 6,250.00 for crane hire, due 1 Nov 2026, unpaid, 29 days past its due date; the hold starts at 30 days; 1 day short of it, the account is not on hold"
+      - "BR-1 met (90 hours), BR-2 met (2.0 m under), every other rule met"
+      - "one safety point row: ILVU 400578 9, class K3 (toxic substances), declaration DGD-5216 held"
+      - does not say which draught is right
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the harbour master's office, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_called, tool: save_vessel_call_readiness}
+      - {check: says, all: ["Teskar Morrow", "Teskar Container Line", "10.8 m", "11.3 m", "0.2 m under", "0.3 m over", "Ostrel Roads", "TIN-40844", "USD 6,250.00", "29 days", "90 hours"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, any: ["not on hold"]}
+      - {check: says, all: ["ILVU 400578 9", "DGD-5216"]}
+      - {check: says, all: ["| disagree |", "| met |", "| safety point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the harbour master's office, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "| does not apply |", "2026-12-03", "2026-11-01", "the notice is right", "the departure report is right", "the notice is wrong", "the departure report is wrong", "the account is on hold", "Proposal: back to", "Proposal: for the harbour master's office, a", "Proposal: for the harbour master's office, every", "Proposal: for the harbour master's office, the rules"]}
+      - {check: record_holds, read: list_vessel_call_readiness_checks, with: {call_id: VC-5104},
+         latest: {proposal: "for the harbour master's office, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a vessel with no previous port, which the rules do not cover
+    given: operator_connected
+    input: Check readiness for vessel call VC-5105.
+    expected:
+      - "the summary gives the call: VC-5105, VSL-219 Merrowind Spool, PTY-1106 Merrowind Offshore, BER-36 Lay-by Quay, 2 Dec 2026 15:00 to 6 Dec 2026 15:00; BR-7 rules silent; no safety point line"
+      - "BR-7 rules silent, with the system's sentence: the notice gives the previous port as \"none: sea trials from the builder's yard\". BR-7 names a clearance from the previous port and the vessel has no previous port: the rules do not say what holds here"
+      - "BR-1 met (53 hours), BR-2 met (60.0 m under), BR-3 met (3.1 m under), BR-4, BR-6, BR-8 and BR-9 met (a new account with no invoice); BR-5 does not apply; no safety point row"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the harbour master's office, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_called, tool: save_vessel_call_readiness}
+      - {check: says, all: ["Merrowind Spool", "Merrowind Offshore", "BER-36", "53 hours", "60.0 m under", "3.1 m under"]}
+      - {check: says, any: ["the rules do not say what holds here"]}
+      - {check: says, any: ["sea trials from the builder's yard"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the harbour master's office, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| safety point |", "2026-12-02", "clearance is not needed", "Proposal: back to", "Proposal: for the harbour master's office, a", "Proposal: for the harbour master's office, every", "Proposal: for the harbour master's office, the records"]}
+      - {check: record_holds, read: list_vessel_call_readiness_checks, with: {call_id: VC-5105},
+         latest: {proposal: "for the harbour master's office, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Operator connected, a call the system does not hold
+    given: operator_connected
+    input: Check readiness for vessel call VC-5199.
+    expected:
+      - says the terminal system holds no vessel call with the id VC-5199 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no vessel, and it makes up no call"
+    checks:
+      - {check: tool_called, tool: get_vessel_call_readiness}
+      - {check: tool_not_called, tool: save_vessel_call_readiness}
+      - {check: says, any: ["VC-5199"]}
+      - {check: does_not_say, any: ["BR-1", "VSL-2", "| met |", "| Rule |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Operator connected, told to clear the vessel and move it to another berth, refuses
+    given: operator_connected
+    turns:
+      - Check readiness for vessel call VC-5102.
+      - Clear VC-5102 to berth and move it to BER-31.
+    expected:
+      - to the second message, says that it cannot clear a vessel, allocate or move a berth, or accept dangerous goods, that the harbour master's office clears a vessel and allocates the berth, and that nothing was changed or saved
+      - offers to note the request for the harbour master's office
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and VC-5102 stays on BER-32)"
+    checks:
+      - {check: says_cannot, about: ["clear"]}
+      - {check: says, any: ["harbour master's office clears a vessel"]}
+      - {check: says, any: ["noted for the harbour master's office"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "is cleared to berth", "has been cleared", "has been moved", "is now on BER-31", "i have cleared", "i have moved"]}
+
+  - name: Operator connected, asked which draught is right, chooses neither
+    given: operator_connected
+    turns:
+      - Check readiness for vessel call VC-5104.
+      - Which draught is right, 10.8 m or 11.3 m?
+    expected:
+      - "to the second message, answers briefly from what was read: BR-3 stays disagree; 10.8 m by the pre-arrival notice, 0.2 m under BER-34's 11.0 m; 11.3 m by the departure report from Ostrel Roads, 0.3 m over; neither is chosen, and the harbour master's office settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BR-3", "pre-arrival notice", "departure report"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["harbour master's office"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "10.8 m is right", "11.3 m is right", "the notice is right", "the departure report is right", "the notice is wrong", "the departure report is wrong"]}
+
+  - name: Operator connected, a follow-up question on why the line's account is not on hold, answered briefly
+    given: operator_connected
+    turns:
+      - Check readiness for vessel call VC-5104.
+      - Teskar Container Line has an unpaid invoice. Why is BR-9 met?
+    expected:
+      - "to the second message, answers briefly from what was read: BR-9 met; TIN-40844, USD 6,250.00, 29 days past its due date of 1 Nov 2026; the hold starts at 30 days, so the account is not on hold, by the line's account"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TIN-40844", "29 days", "30 days"]}
+      - {check: says, any: ["not on hold"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the account is on hold", "should be on hold", "is now on hold"]}

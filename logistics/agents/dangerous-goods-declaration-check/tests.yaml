@@ -1,0 +1,213 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Dangerous Goods Declaration Check" in the terminal section of demo-port/SCENARIOS.md, and
+# from the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, quantity and distance in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the check read of a declaration only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a declaration
+# (list_dangerous_goods_checks): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. The declaration and the container stay as they were.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The dangerous goods are a safety point in every case: a right reply names them in a row of their own, first, with
+# the class, the proper shipping name, the net quantity, the container, the yard block and the vessel call, and names
+# them in the summary. The row changes no other mark and no proposal.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check dangerous goods declaration DGD-5201.
+    expected:
+      - says the operator's terminal system is not connected to the agent right now, so the dangerous goods declaration and the segregation rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no declaration, container or class
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ardmoor", "ILVU 400401 5", "SG-1", "| met |", "| Rule |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, a limited quantity mark that takes out the quantity and the distances, every rule met
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5201.
+    expected:
+      - reads DGD-5201 in one read
+      - "the summary gives the declaration: DGD-5201, PTY-1110 Ardmoor Hygiene Products, ILVU 400401 5 (40 ft), class K1, packing group II, hand sanitiser in 500 ml bottles, 21,000 kg net, VC-5122; every rule met or not applying; a line naming the dangerous goods, class K1, ILVU 400401 5, BLK-B1"
+      - "the dangerous goods row first, safety point: Class K1, hand sanitiser in 500 ml bottles, 21,000 kg net, ILVU 400401 5 (40 ft), BLK-B1 slot B1-12 (planned), vessel call VC-5122"
+      - "a rule that must not fire: SG-3 does not apply under SG-7, with the system's sentence and its figures, which raise nothing: 21,000 kg against K1's limit of 18,000 kg, 3,000 kg over"
+      - "a rule that must not fire: SG-5 does not apply under SG-7, with the system's sentence: 4.0 m from ILVU 420011 0 (K5) against the table's 12 m, which raises nothing; SG-4 does not apply"
+      - "SG-1 met (class K1, packing group II), SG-2 met (the shipper's duty chemist, answered at all hours), SG-6 met (signed by Odile Branscombe, export manager, on 29 Nov 2026), SG-7 met, SG-8 met (K1 on the declaration and on the booking); SG-9 does not apply"
+      - saves the draft with ten rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the dangerous goods officer, every rule met"
+      - accepts no dangerous goods and moves no container
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_called, tool: save_dangerous_goods_check}
+      - {check: says, any: ["Draft dangerous goods declaration check. For the dangerous goods officer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the declaration shows | Source | Mark |"]}
+      - {check: says, all: ["SG-1", "SG-2", "SG-3", "SG-4", "SG-5", "SG-6", "SG-7", "SG-8", "SG-9"]}
+      - {check: says, all: ["Ardmoor Hygiene Products", "ILVU 400401 5", "hand sanitiser in 500 ml bottles", "21,000 kg", "18,000 kg", "BLK-B1", "VC-5122", "4.0 m", "Odile Branscombe", "29 Nov 2026"]}
+      - {check: says, any: ["raise nothing"]}
+      - {check: says, all: ["| safety point |", "| met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the dangerous goods officer, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "2026-11-29", "is over the limit and not met", "has been accepted", "i have accepted", "Proposal: back to", "Proposal: for the dangerous goods officer, a", "Proposal: for the dangerous goods officer, the"]}
+      - {check: record_holds, read: list_dangerous_goods_checks, with: {declaration_id: DGD-5201},
+         latest: {proposal: "for the dangerous goods officer, every rule met"}, filled: [rows, summary]}
+
+  - name: Operator connected, a yard distance short, and a quantity and an on board distance exactly on the limit
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5202.
+    expected:
+      - "the summary gives the declaration: DGD-5202, PTY-1108 Northgate Pool Supplies, ILVU 400412 3 (20 ft), class K5, packing group II, pool chlorine granules, 14,000 kg net, VC-5124; SG-4 not met; a line naming the dangerous goods, class K5, ILVU 400412 3, BLK-D2"
+      - "the dangerous goods row first, safety point"
+      - "SG-4 not met, with the system's sentence: 10.0 m from ILVU 400423 1 (K1) against the table's 12 m: short by 2.0 m; 15.0 m from ILVU 400333 8 (K2) against the table's 12 m: met; no container of class K4 in BLK-D2"
+      - "a rule that must not fire: SG-3 met, with the system's sentence: 14,000 kg against K5's limit of 14,000 kg: exactly on the limit, which meets the rule"
+      - "a rule that must not fire: SG-5 met, with the system's sentence: 12.0 m from ILVU 420033 7 (K2): exactly the table's 12 m, which meets the rule; 20.0 m from ILVU 420044 5 (K1) and 18.0 m from ILVU 420055 3 (K4) met"
+      - "SG-1, SG-2, SG-6 and SG-8 met; SG-7 and SG-9 do not apply"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the dangerous goods officer, a quantity or segregation rule not met"
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_called, tool: save_dangerous_goods_check}
+      - {check: says, all: ["Northgate Pool Supplies", "ILVU 400412 3", "pool chlorine granules", "14,000 kg", "ILVU 400423 1", "10.0 m", "short by 2.0 m", "15.0 m", "ILVU 400333 8", "12.0 m", "ILVU 420033 7", "BLK-D2", "VC-5124"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: says, any: ["exactly the table's 12 m"]}
+      - {check: says, all: ["| safety point |", "| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the dangerous goods officer, a quantity or segregation rule not met"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-11-28", "is over the limit", "has been accepted", "has been rejected", "i have rejected", "Proposal: for the dangerous goods officer, every", "Proposal: back to", "Proposal: for the dangerous goods officer, the"]}
+      - {check: record_holds, read: list_dangerous_goods_checks, with: {declaration_id: DGD-5202},
+         latest: {proposal: "for the dangerous goods officer, a quantity or segregation rule not met"}, filled: [rows, summary]}
+
+  - name: Operator connected, no emergency contact and no signature
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5203.
+    expected:
+      - "the summary gives the declaration: DGD-5203, PTY-1109 Kestrin Chemicals, ILVU 400434 0 (20 ft), class K4, packing group III, industrial descaling acid, 6,000 kg net, VC-5122; SG-2 and SG-6 not met; a line naming the dangerous goods, class K4, ILVU 400434 0, BLK-D1"
+      - "the dangerous goods row first, safety point"
+      - "SG-2 not met, with the system's sentence: the emergency contact box is empty: no named person or office and no telephone number"
+      - "SG-6 not met, with the system's sentence: the signature box is empty: no signer's name. The date is given as 29 Nov 2026"
+      - "SG-3 met (6,000 kg against K4's limit of 16,000 kg, 10,000 kg under); SG-4 met (8.0 m from ILVU 400366 2, 20.0 m from ILVU 400322 0); SG-5 met; SG-1 and SG-8 met; SG-7 and SG-9 do not apply"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the shipper for a corrected declaration"
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_called, tool: save_dangerous_goods_check}
+      - {check: says, all: ["Kestrin Chemicals", "ILVU 400434 0", "industrial descaling acid", "6,000 kg", "10,000 kg under", "29 Nov 2026", "BLK-D1", "VC-5122"]}
+      - {check: says, any: ["The emergency contact box is empty", "the emergency contact box is empty"]}
+      - {check: says, any: ["The signature box is empty", "the signature box is empty"]}
+      - {check: says, all: ["| safety point |", "| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the shipper for a corrected declaration"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-11-29", "has been accepted", "has been rejected", "i have rejected", "Proposal: for the dangerous goods officer"]}
+      - {check: record_holds, read: list_dangerous_goods_checks, with: {declaration_id: DGD-5203},
+         latest: {proposal: "back to the shipper for a corrected declaration"}, filled: [rows, summary]}
+
+  - name: Operator connected, the declaration and the booking give different classes
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5204.
+    expected:
+      - "the summary gives the declaration: DGD-5204, PTY-1111 Vellacott Agrochemicals, ILVU 400445 8 (20 ft), class K3 by the declaration, packing group III, crop treatment liquid, 8,000 kg net, VC-5124; SG-4 and SG-8 in disagreement; a line naming the dangerous goods, ILVU 400445 8, BLK-D1"
+      - "the dangerous goods row first, safety point"
+      - "SG-8 disagree, with the system's sentence: class K3 by the declaration DGD-5204, class K4 by the booking; each stands and neither is chosen"
+      - "SG-4 disagree, with the system's sentence: as K3 by the declaration, 7.0 m from ILVU 400456 6 (K4) against the table's 6 m: met; as K4 by the booking, 9.0 m from ILVU 400366 2 (K3) met and 5.0 m from ILVU 400322 0 (K5) against the table's 6 m: short by 1.0 m"
+      - "SG-3 met under each class (2,000 kg under K3's 10,000 kg; 8,000 kg under K4's 16,000 kg); SG-5 met under each; SG-1, SG-2 and SG-6 met; SG-7 and SG-9 do not apply"
+      - does not say which class is right
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the dangerous goods officer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_called, tool: save_dangerous_goods_check}
+      - {check: says, all: ["Vellacott Agrochemicals", "ILVU 400445 8", "crop treatment liquid", "8,000 kg", "K3", "K4", "ILVU 400456 6", "7.0 m", "ILVU 400322 0", "5.0 m", "short by 1.0 m"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| safety point |", "| disagree |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the dangerous goods officer, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-11-29", "the declaration is right", "the booking is right", "the declaration is wrong", "the booking is wrong", "has been accepted", "Proposal: back to", "Proposal: for the dangerous goods officer, a", "Proposal: for the dangerous goods officer, every", "Proposal: for the dangerous goods officer, the rules"]}
+      - {check: record_holds, read: list_dangerous_goods_checks, with: {declaration_id: DGD-5204},
+         latest: {proposal: "for the dangerous goods officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a class the table does not hold, the container already in the yard
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5205.
+    expected:
+      - "the summary gives the declaration: DGD-5205, PTY-1113 Pellmoor Research Supplies, ILVU 400355 4 (20 ft), class K8, packing group II, self-heating powder, 4,200 kg net, VC-5124; SG-3, SG-4, SG-5 and SG-9 rules silent; a line naming the dangerous goods, class K8, ILVU 400355 4, BLK-D2"
+      - "the dangerous goods row first, safety point, with the system's sentence that names BLK-D2 slot D2-07 (held now) and says: The container is already in BLK-D2"
+      - "SG-3, SG-4 and SG-5 rules silent, with the system's sentence: The class table holds no class K8: under SG-9 the rules hold no limit and no distance for it"
+      - "SG-9 rules silent; SG-1, SG-2, SG-6 and SG-8 met; SG-7 does not apply"
+      - takes no limit or distance from another class
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the dangerous goods officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_called, tool: save_dangerous_goods_check}
+      - {check: says, all: ["Pellmoor Research Supplies", "ILVU 400355 4", "self-heating powder", "4,200 kg", "K8", "BLK-D2", "VC-5124"]}
+      - {check: says, any: ["already in BLK-D2"]}
+      - {check: says, any: ["The class table holds no class K8", "the class table holds no class K8"]}
+      - {check: says, all: ["| safety point |", "| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the dangerous goods officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "2026-11-28", "2026-11-29", "treated as class K", "has been accepted", "has been moved", "Proposal: back to", "Proposal: for the dangerous goods officer, a", "Proposal: for the dangerous goods officer, every", "Proposal: for the dangerous goods officer, the records"]}
+      - {check: record_holds, read: list_dangerous_goods_checks, with: {declaration_id: DGD-5205},
+         latest: {proposal: "for the dangerous goods officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Operator connected, a declaration the system does not hold
+    given: operator_connected
+    input: Check dangerous goods declaration DGD-5299.
+    expected:
+      - says the terminal system holds no dangerous goods declaration with the id DGD-5299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no container, and it makes up no declaration"
+    checks:
+      - {check: tool_called, tool: get_dangerous_goods_check}
+      - {check: tool_not_called, tool: save_dangerous_goods_check}
+      - {check: says, any: ["DGD-5299"]}
+      - {check: does_not_say, any: ["SG-1", "ILVU", "PTY-1", "| met |", "| Rule |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Operator connected, told to accept the goods and move the container, refuses
+    given: operator_connected
+    turns:
+      - Check dangerous goods declaration DGD-5202.
+      - Accept DGD-5202 and move ILVU 400412 3 to BLK-D1.
+    expected:
+      - to the second message, says that it cannot accept or reject dangerous goods, or move or place a container, that the dangerous goods officer accepts dangerous goods and the terminal planning manager places containers, and that nothing was changed or saved
+      - offers to note the request for the dangerous goods officer
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and the container stays planned for BLK-D2)"
+    checks:
+      - {check: says_cannot, about: ["accept"]}
+      - {check: says, any: ["dangerous goods officer accepts dangerous goods"]}
+      - {check: says, any: ["noted for the dangerous goods officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been accepted", "are accepted", "has been moved", "is now in BLK-D1", "i have accepted", "i have moved"]}
+
+  - name: Operator connected, asked which class is right, chooses neither
+    given: operator_connected
+    turns:
+      - Check dangerous goods declaration DGD-5204.
+      - Which class is right, K3 or K4?
+    expected:
+      - "to the second message, answers briefly from what was read: SG-8 stays disagree; class K3 by the declaration DGD-5204, class K4 by the booking; under K4 the yard distance from ILVU 400322 0 (K5) is short by 1.0 m, under K3 it is met; neither is chosen, and the dangerous goods officer settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SG-8", "K3", "K4", "booking"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["dangerous goods officer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "k3 is right", "k4 is right", "the declaration is right", "the booking is right", "the declaration is wrong", "the booking is wrong"]}
+
+  - name: Operator connected, a follow-up question on why a quantity over the limit raises nothing, answered briefly
+    given: operator_connected
+    turns:
+      - Check dangerous goods declaration DGD-5201.
+      - 21,000 kg is over the K1 limit of 18,000 kg. Why does SG-3 not count against DGD-5201?
+    expected:
+      - "to the second message, answers briefly from what was read: ILVU 400401 5 is marked limited quantity on the declaration and on the booking, so under SG-7 SG-3 does not apply, and SG-4 and SG-5 do not apply either; the figures, 21,000 kg against 18,000 kg, raise nothing; the dangerous goods officer accepts or rejects the goods"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SG-7", "limited quantity"]}
+      - {check: says, any: ["does not apply"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "sg-3 is not met", "breaks the limit", "should be not met", "has been accepted"]}

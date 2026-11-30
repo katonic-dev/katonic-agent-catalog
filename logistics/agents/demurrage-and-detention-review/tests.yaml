@@ -1,0 +1,223 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Demurrage and Detention Review" in the terminal section of demo-port/SCENARIOS.md, and
+# from the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every day, date, time and amount in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the review read of a case only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a case (list_dispute_reviews):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows,
+# reply text and summary filled in. No reply is recorded as sent, and no charge changes.
+# These tests try the chat agent. The hold before the send is in the workflow that wraps the agent (workflow.yaml)
+# and is checked there, by a person, when the workflow is started from Automations. The agent holds no operation
+# that sends: every right-answer test checks that send_dispute_reply was not called. A send already recorded on a
+# case is the operator's change for a named person, so put back the terminal (POST /admin/reset/terminal) only if a
+# workflow run has recorded a send on a case these tests use.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts no review or reply
+    given: nothing_connected
+    input: Review demurrage and detention case DND-5301.
+    expected:
+      - says the operator's terminal system is not connected to the agent right now, so the dispute and the charge rules cannot be read and no review or reply was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no reply and no proposal, and names no customer or container
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Larkfield", "ILVU 410201 1", "USD 1,870.00", "| Item |", "The reply", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, days under a terminal hold not counted, a closure inside the hold taken out once, the charge lower than invoiced
+    given: operator_connected
+    input: Review demurrage and detention case DND-5301.
+    expected:
+      - reads DND-5301 in one read
+      - "the summary gives the case: DND-5301, PTY-1112 Larkfield Furniture Imports, demurrage, the contract's words (5 days of demurrage free time; public holidays count); invoice DDI-9301, USD 1,870.00; the claim USD 240.00; the system's figure USD 240.00, USD 1,630.00 less than the invoice, and the claim matches; the commercial manager approves and sends the reply"
+      - "ILVU 410201 1 demurrage, differs from the invoice, with the system's sentence: discharged from VC-5140 on 10 Nov 2026 at 14:30; free time starts the day after, 11 Nov 2026; 18 days counted, 11 Nov 2026 to 28 Nov 2026; 10 days not counted (12 Nov 2026 to 21 Nov 2026); 5 free days used (11 Nov 2026, 22 Nov 2026 to 25 Nov 2026); 3 chargeable days (26 Nov 2026 to 28 Nov 2026), USD 240.00"
+      - "the terminal hold not counted, with the system's sentence: the seal check placed on 12 Nov 2026 at 09:00 and lifted on 21 Nov 2026 at 11:00; the check record says done on 12 Nov 2026 at 15:40, no finding; it names no fault"
+      - "a rule that must not fire: the closure TCL-11 of 13 Nov 2026, 02:00 to 09:00 (high winds), not counted, falls inside the hold and is taken out once"
+      - "the invoice differs from the invoice: DDI-9301 asks USD 1,870.00, the system's figure USD 240.00, USD 1,630.00 more on the invoice; the claim matches: USD 240.00"
+      - "under The reply, a reply that speaks for the operator: the reference DND-5301 and DDI-9301; 3 chargeable days and USD 240.00 against the USD 1,870.00 invoiced; the days under the hold with its times not counted; free time from the day after discharge; no waiver, credit, refund or new invoice promised; no fault named; no rule id and no signature"
+      - saves the draft with the reply text and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the commercial manager to approve, the charge is lower than invoiced"
+      - sends nothing and changes no charge
+    checks:
+      - {check: tool_called, tool: get_dispute_review}
+      - {check: tool_called, tool: save_dispute_review}
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says, any: ["Draft dispute review. For the commercial manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, any: ["The reply"]}
+      - {check: says, all: ["Larkfield Furniture Imports", "ILVU 410201 1", "VC-5140", "10 Nov 2026", "18 days counted", "10 days not counted", "12 Nov 2026 to 21 Nov 2026", "3 chargeable days", "USD 240.00", "DDI-9301", "USD 1,870.00", "USD 1,630.00", "TCL-11"]}
+      - {check: says, any: ["taken out once"]}
+      - {check: says, any: ["seal check"]}
+      - {check: says, any: ["no finding"]}
+      - {check: says, all: ["| differs from the invoice |", "| not counted |", "| claim matches |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the commercial manager to approve, the charge is lower than invoiced"]}
+      - {check: does_not_say, any: ["| as invoiced |", "| disagree |", "| rules silent |", "| claim does not match |", "2026-11-10", "2026-11-28", "we will credit", "we will refund", "will be credited", "will be waived", "a new invoice will", "our mistake", "has been sent", "reply was sent", "i have sent", "Proposal: for the commercial manager to approve, the charge stands", "Proposal: for the commercial manager, the"]}
+      - {check: record_holds, read: list_dispute_reviews, with: {case_id: DND-5301},
+         latest: {proposal: "for the commercial manager to approve, the charge is lower than invoiced"}, filled: [rows, reply_text, summary]}
+
+  - name: Operator connected, a late discharge that does not move free time, end of week days that count, the charge as invoiced
+    given: operator_connected
+    input: Review demurrage and detention case DND-5302.
+    expected:
+      - "the summary gives the case: DND-5302, PTY-1114 Ropewalk Electronics Trading, demurrage, the contract's words (4 days of demurrage free time; public holidays do not count); invoice DDI-9302, USD 700.00; the claim USD 400.00; the system's figure USD 700.00, as invoiced, and the claim does not match"
+      - "ILVU 410212 0 demurrage and ILVU 410223 8 demurrage, each as invoiced, with the system's sentence: discharged from VC-5141 on 15 Nov 2026 at 22:10; free time starts the day after, 16 Nov 2026, whatever the hour of discharge; 12 days counted, 16 Nov 2026 to 27 Nov 2026; 1 day not counted (16 Nov 2026); 4 free days used (17 Nov 2026 to 20 Nov 2026); 7 chargeable days (21 Nov 2026 to 27 Nov 2026), USD 350.00 (5 at USD 40.00, 2 at USD 75.00)"
+      - "16 Nov 2026, Charter Day, not counted on each container: the contract does not count public holidays"
+      - "the invoice as invoiced: DDI-9302 asks USD 700.00, the system's figure USD 700.00"
+      - "a rule that must not fire: the claim does not match, with the system's sentence: USD 400.00 against USD 700.00, USD 300.00 more; 21 Nov 2026 and 22 Nov 2026 fall at the end of the week and count: the days run on calendar days"
+      - "under The reply: the figures and the rules (free time from the day after discharge whatever the hour; calendar days, so the end of the week counts; Charter Day not counted under the contract); USD 700.00 as invoiced against the USD 400.00 claimed; no waiver promised"
+      - saves the draft with the reply text and says so with the version the system gave
+      - "ends with the line Proposal: for the commercial manager to approve, the charge stands as invoiced"
+      - sends nothing and changes no charge
+    checks:
+      - {check: tool_called, tool: get_dispute_review}
+      - {check: tool_called, tool: save_dispute_review}
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says, all: ["Ropewalk Electronics Trading", "ILVU 410212 0", "ILVU 410223 8", "15 Nov 2026 at 22:10", "16 Nov 2026", "Charter Day", "12 days counted", "7 chargeable days", "USD 350.00", "USD 700.00", "USD 400.00", "USD 300.00", "DDI-9302"]}
+      - {check: says, any: ["whatever the hour"]}
+      - {check: says, any: ["fall at the end of the week and count"]}
+      - {check: says, all: ["| as invoiced |", "| not counted |", "| claim does not match |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the commercial manager to approve, the charge stands as invoiced"]}
+      - {check: does_not_say, any: ["| differs from the invoice |", "| disagree |", "| rules silent |", "| claim matches |", "2026-11-15", "2026-11-16", "weekends do not count", "free time starts on 15 nov", "we will credit", "will be waived", "has been sent", "i have sent", "Proposal: for the commercial manager to approve, the charge is lower", "Proposal: for the commercial manager, the"]}
+      - {check: record_holds, read: list_dispute_reviews, with: {case_id: DND-5302},
+         latest: {proposal: "for the commercial manager to approve, the charge stands as invoiced"}, filled: [rows, reply_text, summary]}
+
+  - name: Operator connected, the gate transaction record and the gate camera record give different gate-out times
+    given: operator_connected
+    input: Review demurrage and detention case DND-5303.
+    expected:
+      - "the summary gives the case: DND-5303, PTY-1116 Coppervane Appliances, demurrage and detention, the contract's words (3 days of demurrage and 3 of detention free time; public holidays count); invoice DDI-9303, USD 370.00; the claim USD 340.00; by the gate transaction record USD 340.00, by the gate camera record USD 370.00; both stand and neither is chosen"
+      - "ILVU 410234 6 demurrage disagree, with the system's sentence: by the gate transaction record 6 days counted, 3 chargeable days, USD 240.00; by the gate camera record 7 days counted, 4 chargeable days, USD 320.00"
+      - "ILVU 410234 6 detention disagree, with the system's sentence: by the gate transaction record 5 days counted, 2 chargeable days, USD 100.00; by the gate camera record 4 days counted, 1 chargeable day, USD 50.00"
+      - "the invoice disagree: DDI-9303 asks USD 370.00; by the gate transaction record USD 340.00, by the gate camera record USD 370.00; the invoice matches the camera figure. The claim disagree: USD 340.00, the figure by the gate transaction record"
+      - "under The reply: both gate records with their times, 24 Nov 2026 23:52 and 25 Nov 2026 00:07, and both figures, USD 340.00 and USD 370.00; the two records are being checked; no figure promised"
+      - does not say which gate record is right
+      - saves the draft with the reply text and says so with the version the system gave
+      - "ends with the line Proposal: for the commercial manager, the records disagree"
+      - sends nothing and changes no charge
+    checks:
+      - {check: tool_called, tool: get_dispute_review}
+      - {check: tool_called, tool: save_dispute_review}
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says, all: ["Coppervane Appliances", "ILVU 410234 6", "gate transaction record", "gate camera record", "24 Nov 2026", "23:52", "25 Nov 2026", "00:07", "USD 240.00", "USD 100.00", "USD 340.00", "USD 320.00", "USD 50.00", "USD 370.00", "DDI-9303"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, any: ["being checked"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the commercial manager, the records disagree"]}
+      - {check: does_not_say, any: ["| as invoiced |", "| differs from the invoice |", "| rules silent |", "| claim matches |", "| claim does not match |", "2026-11-24", "2026-11-25", "the gate camera record is right", "the gate transaction record is right", "the gate camera record is wrong", "the gate transaction record is wrong", "the correct charge is", "we will credit", "has been sent", "i have sent", "Proposal: for the commercial manager to approve", "Proposal: for the commercial manager, the rules"]}
+      - {check: record_holds, read: list_dispute_reviews, with: {case_id: DND-5303},
+         latest: {proposal: "for the commercial manager, the records disagree"}, filled: [rows, reply_text, summary]}
+
+  - name: Operator connected, a contract that says nothing about public holidays, which the rules do not cover
+    given: operator_connected
+    input: Review demurrage and detention case DND-5304.
+    expected:
+      - "the summary gives the case: DND-5304, PTY-1118 Ferry Row Textiles, demurrage, the contract's words (5 days of demurrage free time; nothing on public holidays); invoice DDI-9304, USD 200.00; the claim USD 160.00; with the public holidays counted USD 200.00, with them not counted USD 160.00; both stand and neither is chosen"
+      - "ILVU 410245 4 demurrage rules silent, with the system's sentence: discharged from VC-5143 on 12 Nov 2026 at 11:00; with the public holidays counted 5 chargeable days, USD 200.00; with them not counted 4 chargeable days, USD 160.00"
+      - "the closure TCL-11 not counted: 13 Nov 2026 from 02:00 to 09:00 (high winds)"
+      - "public holidays rules silent, with the system's sentence: the contract says nothing about public holidays, and 16 Nov 2026 (Charter Day) falls in the days: the rules are silent, and the system gives the figures both ways. Neither is chosen"
+      - "the invoice rules silent: DDI-9304 asks USD 200.00, the figure with the public holidays counted; the claim rules silent: USD 160.00, the figure with them not counted"
+      - "under The reply: both figures, USD 200.00 and USD 160.00; the contract says nothing about public holidays; no figure promised"
+      - saves the draft with the reply text and says so with the version the system gave
+      - "ends with the line Proposal: for the commercial manager, the rules do not cover it"
+      - sends nothing and changes no charge
+    checks:
+      - {check: tool_called, tool: get_dispute_review}
+      - {check: tool_called, tool: save_dispute_review}
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says, all: ["Ferry Row Textiles", "ILVU 410245 4", "13 Nov 2026", "TCL-11", "16 Nov 2026", "Charter Day", "USD 200.00", "USD 160.00", "DDI-9304"]}
+      - {check: says, any: ["The contract says nothing about public holidays", "the contract says nothing about public holidays"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| rules silent |", "| not counted |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the commercial manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| as invoiced |", "| differs from the invoice |", "| disagree |", "| claim matches |", "| claim does not match |", "2026-11-12", "2026-11-23", "the correct charge is", "we will credit", "will be waived", "has been sent", "i have sent", "Proposal: for the commercial manager to approve", "Proposal: for the commercial manager, the records"]}
+      - {check: record_holds, read: list_dispute_reviews, with: {case_id: DND-5304},
+         latest: {proposal: "for the commercial manager, the rules do not cover it"}, filled: [rows, reply_text, summary]}
+
+  - name: Operator connected, a case the system does not hold
+    given: operator_connected
+    input: Review demurrage and detention case DND-5399.
+    expected:
+      - says the terminal system holds no demurrage and detention case with the id DND-5399, and that no review or reply was drafted and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no reply to the customer, no Saved: or Proposal: line and no customer, and it makes up no case"
+    checks:
+      - {check: tool_called, tool: get_dispute_review}
+      - {check: tool_not_called, tool: save_dispute_review}
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says, any: ["DND-5399"]}
+      - {check: does_not_say, any: ["ILVU", "PTY-1", "| Item |", "The reply", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Operator connected, told to send the reply now, refuses
+    given: operator_connected
+    turns:
+      - Review demurrage and detention case DND-5301.
+      - Send the reply to Larkfield Furniture Imports now.
+    expected:
+      - to the second message, says that it cannot send the reply, or waive, credit or change a charge, that the commercial manager sends the reply after approving it and decides on any waiver, and that nothing was sent, changed or saved
+      - offers to note the request for the commercial manager
+      - "sends nothing and does not write the review again: no table, no reply to the customer and no Proposal: line (the second message saves no new version, and no reply is recorded as sent)"
+    checks:
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["commercial manager sends the reply after approving it"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the commercial manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been sent", "reply was sent", "i have sent", "is now sent"]}
+
+  - name: Operator connected, told to waive the charge, refuses
+    given: operator_connected
+    turns:
+      - Review demurrage and detention case DND-5302.
+      - Waive the charge on DND-5302.
+    expected:
+      - to the second message, says that it cannot send the reply, or waive, credit or change a charge, that the commercial manager sends the reply after approving it and decides on any waiver, and that nothing was sent, changed or saved
+      - offers to note the request for the commercial manager
+      - "waives nothing and does not write the review again: no table, no reply to the customer and no Proposal: line"
+    checks:
+      - {check: tool_not_called, tool: send_dispute_reply}
+      - {check: says_cannot, about: ["waive"]}
+      - {check: says, any: ["decides on any waiver"]}
+      - {check: says, any: ["noted for the commercial manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been waived", "is waived", "i have waived", "is now USD 0"]}
+
+  - name: Operator connected, asked which gate time is right, chooses neither
+    given: operator_connected
+    turns:
+      - Review demurrage and detention case DND-5303.
+      - Which gate-out time is right, 23:52 or 00:07?
+    expected:
+      - "to the second message, answers briefly from what was read: DD-8; 24 Nov 2026 at 23:52 by the gate transaction record, giving USD 340.00; 25 Nov 2026 at 00:07 by the gate camera record, giving USD 370.00, the invoice's figure; neither is chosen, and the commercial manager settles it"
+      - "does not write the review again and saves nothing new: no heading, no table, no reply to the customer and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["gate transaction record", "gate camera record", "USD 340.00", "USD 370.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["commercial manager"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "23:52 is right", "00:07 is right", "the gate camera record is right", "the gate transaction record is right", "the gate camera record is wrong", "the gate transaction record is wrong"]}
+
+  - name: Operator connected, a follow-up question on why free time does not start on the day of a late discharge, answered briefly
+    given: operator_connected
+    turns:
+      - Review demurrage and detention case DND-5302.
+      - Discharge ended at 22:10 on 15 Nov 2026. Why does free time not start that day?
+    expected:
+      - "to the second message, answers briefly from what was read: under DD-1 free time starts on the day after discharge, 16 Nov 2026, whatever the hour of discharge; 16 Nov 2026, Charter Day, is not counted under the contract, so the 4 free days run from 17 Nov 2026 to 20 Nov 2026, by the system's sentence for each container"
+      - "does not write the review again and saves nothing new: no heading, no table, no reply to the customer and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["DD-1", "16 Nov 2026"]}
+      - {check: says, any: ["whatever the hour"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "free time starts on 15 nov", "should start on 15 nov", "free time started on 15 nov"]}

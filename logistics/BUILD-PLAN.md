@@ -9,9 +9,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-operator-and-rules.md)) | 5 files | 5 |
-| Systems of the invented operator ([`demo-port/`](../demo-port/README.md)) | 0 | 4 |
-| Documents written from the data (`logistics/library/guide/`) | 0 | 1 set |
-| Agent folders written (`logistics/agents/`) | 0 | 12 |
+| Systems of the invented operator ([`demo-port/`](../demo-port/README.md)) | 3 (groups 1 and 2) | 4 |
+| Documents written from the data ([`logistics/library/guide/`](library/guide/README.md)) | 1 set | 1 set |
+| Agent folders written (`logistics/agents/`) | 4 | 12 |
 | Desks built (`logistics/desks/`) | 0 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |

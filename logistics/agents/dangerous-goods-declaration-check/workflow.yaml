@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a dangerous
+# goods declaration that is received can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Dangerous Goods Declaration Check (automation)
+wraps: dangerous-goods-declaration-check
+summary: A run checks one dangerous goods declaration against the segregation and declaration rules SG-1 to SG-9 and the class table when it is received, saves the check as a draft and returns it for the dangerous goods officer at the port and terminal desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: dg-declaration      # the operator's arrival: POST /admin/simulate/dg-declaration adds a declaration, DGD-5270 onward
+  schedule: null
+  # The arrival's message carries the new declaration's id as its item id. That id fills the form's field.
+form:
+  - {id: declaration_id, label: Dangerous goods declaration, kind: text, required: true, example: DGD-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: dangerous-goods-declaration-check
+    tier: reasoning
+    message: "Check dangerous goods declaration {{declaration_id}}."
+  # No approval step and no tool step. Nothing in a run accepts or rejects dangerous goods or moves a container:
+  # the dangerous goods officer and the terminal planning manager do each, and no operation of the operator does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (DGD-5201 to DGD-5205). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a declaration, and the declaration and the container are as they were. Every draft holds the dangerous goods row first, marked safety point.
+  - Started once with DGD-5299. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/dg-declaration on the operator starts one run for the declaration that arrived (DGD-5270 and up). Record what started, when, and the run it made.
+  - Declarations arrive from three templates in turn, each for VC-5111. DGD-5270 (Sennet Bay Batteries, K6) meets every rule. DGD-5271 (Rowanbrook Cleaning Supplies, K4) holds 17,000 kg against 16,000 kg, so SG-3 is not met. DGD-5272 (Brennick Garden Supplies) is K5 by the declaration and K1 by the booking, so the records disagree. Those are the right answers for those declarations, not faults of the run.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the row marked safety point shows as a mark of its own.

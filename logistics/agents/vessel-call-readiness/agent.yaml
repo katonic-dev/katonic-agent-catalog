@@ -1,0 +1,65 @@
+id: vessel-call-readiness
+name: Vessel Call Readiness
+pack: logistics
+area: Port and terminal
+summary: >
+  Checks a vessel call against the berth and call rules BR-1 to BR-9 when the
+  pre-arrival notice comes in, one row for each rule: the notice time, the
+  vessel's length and draught against the berth, the berth window, the
+  dangerous goods declarations, the crew list, the port clearance, the waste
+  notice and the line's account. Every container the dangerous goods manifest
+  lists is named in a row of its own. It prepares the check for the harbour
+  master's office. It clears no vessel, allocates no berth and accepts no
+  dangerous goods.
+
+type: workflow
+form: event-triggered
+started_by: A pre-arrival notice being received, or the call handed to the desk
+
+meets_people_through: application
+application: Port and terminal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# call's id and reads the reply. One read gives the whole case: the call with
+# the vessel, the line, the berth, the window and the previous port; the
+# pre-arrival notice and the departure report; the documents held; the
+# dangerous goods manifest; and under what the operator worked out the hours
+# from the notice to the arrival, the margins against the berth's limits by
+# each record, the other calls on the berth and any overlap, the containers
+# with no declaration, the unpaid invoices with the days past due and whether
+# the account is on hold, and one measure for each rule and each manifest
+# container with a standing and a sentence. So the agent holds no operation of
+# the register and does not read the berth rules apart.
+needs:
+  - id: terminal-system
+    kind: api
+    required: true
+    label: The operator's terminal system, to read a vessel call with every berth and call rule measured, and to save a draft readiness check
+    operations:
+      - get_vessel_call_readiness
+      - save_vessel_call_readiness
+
+demo_port_systems: [terminal]
+
+stops_for_a_person:
+  - The harbour master's office clears the vessel and allocates the berth. The agent does neither.
+  - Where two records of the call give a different arrival draught, the agent shows both and chooses neither. The harbour master's office settles it.
+  - Where the rules hold nothing for the case, such as a vessel with no previous port, the agent says the rules are silent and the harbour master's office decides.
+  - Every container the dangerous goods manifest lists is named in a row of its own, a safety point, with its class and its declaration or none held. The dangerous goods officer accepts or rejects dangerous goods; the agent does not.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a check is a draft kept with its author, a time and a version
+# number. It clears no vessel, allocates no berth and leaves the call and the
+# berth plan as they were.
+changes:
+  - {tool: save_vessel_call_readiness, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

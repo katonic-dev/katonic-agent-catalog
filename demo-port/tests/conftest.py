@@ -14,7 +14,7 @@ from port_demo.app import create_app  # noqa: E402
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
-SYSTEMS: list[str] = ["registry", "terminal"]  # the built systems; each group adds its own
+SYSTEMS: list[str] = ["registry", "terminal", "customs"]  # the built systems; each group adds its own
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 
