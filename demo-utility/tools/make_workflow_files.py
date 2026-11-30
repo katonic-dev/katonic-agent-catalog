@@ -62,6 +62,9 @@ def code_text(source: str, wanted: list, header: list, tail: str) -> str:
         elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
                 and node.targets[0].id.isupper():
             blocks[node.targets[0].id] = node
+        elif isinstance(node, ast.Assign):
+            raise SystemExit("step.py line %d: write one constant to a line (NAME = value), so that the Code steps "
+                             "can carry it" % node.lineno)
     need, todo = set(), list(wanted)
     while todo:
         name = todo.pop()
