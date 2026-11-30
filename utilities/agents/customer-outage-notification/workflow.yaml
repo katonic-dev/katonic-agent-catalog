@@ -32,7 +32,7 @@ steps:
     # A run that stops before the save (an outage the system does not hold, a restored outage, an outage whose
     # customers cannot be told yet, a read that cannot be written from) never reaches this step. A run whose draft
     # holds no notice (a fault at one premises) has nothing to send.
-    runs_only_when: 'The saved draft holds at least one notice: notice_count of the Code step "Take the version" is more than 0.'
+    runs_only_when: 'The saved draft holds at least one notice. On a cluster the builder had no setting for this: a run with no notice reaches the gate and the duty manager declines it.'
   - id: send
     kind: tool
     tool: send_outage_notices
