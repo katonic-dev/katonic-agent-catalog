@@ -999,13 +999,32 @@ def register(app, ctx: Ctx) -> None:
                             "and writes to no supplier. The category manager decides."}}
 
     @reg(app, "get", "/renewal-watches", "list_renewal_watches", "List the renewal watches saved",
-         "List the renewal watches saved as drafts (RNW-<date> for a run for today, RNW-<contract> for one contract), each "
-         "with every version saved, oldest first, with who wrote it and when, its rows, its proposal and its summary. "
-         "Filter, optional: a contract id. With none saved the list is empty and a sentence says so. It reads only.")
-    def list_renewal_watches(contract_id: str | None = Query(None, description="Only the watches of this contract.")):
-        items = [x for x in d().get("pc_renewal_watches", {}).values()
-                 if not contract_id or x.get("contract_id") == upper(contract_id)]
-        return found(items, looked_for(None, contract=contract_id), "renewal watch")
+         "List the renewal watches saved as drafts (RNW-<date> for a run for today, RNW-<contract> for one contract): one "
+         "item for each version saved, watch by watch and oldest first, each with its watch id, its contract id (empty "
+         "for a run for today), what it was run for, its version number, who wrote it and when, its rows, its proposal, "
+         "its summary and the category managers it waits for, so the last item of a watch is its newest. Filter, "
+         "optional: contract, a contract id (CTR-8601) for that contract's watch, or today, a hyphen or nothing for the "
+         "run for the company's date (RNW-2026-11-30), as the renewal watch read takes it; a date gives the run for that "
+         "date. With the filter left out every watch is listed. With none saved the list is empty and a sentence says "
+         "so. It reads only.")
+    def list_renewal_watches(
+            contract: str | None = Query(None, description=(
+                "A contract id, for example CTR-8601, or today, a hyphen or nothing for the run for the company's date.")),
+            contract_id: str | None = Query(None, description="An older name for contract: only this contract's watch.")):
+        value = contract if contract is not None else contract_id
+        wanted, words_ = None, None
+        if value is not None:
+            text = str(value).strip()
+            if upper(text).startswith("CTR-"):
+                wanted, words_ = f"RNW-{upper(text)}", upper(text)
+            else:
+                day = today() if text.lower() in ("", "today", "-") else read_date(text, st.settings.company_today)[0]
+                wanted, words_ = f"RNW-{day}", f"the run for {long_date(day)}"
+        held = sorted((x for x in d().get("pc_renewal_watches", {}).values() if not wanted or x["id"] == wanted),
+                      key=lambda x: x["id"])
+        items = [{"id": x["id"], "contract_id": x.get("contract_id"), "run_for": x.get("run_for"), **ver}
+                 for x in held for ver in x.get("watch_drafts", [])]
+        return found(items, looked_for(None, contract=words_), "renewal watch")
 
     @reg(app, "post", "/renewal-watch", "save_renewal_watch", "Save a renewal watch for the category manager (draft)",
          "Save the renewal watch, for one contract (CTR-8601) or for today (today, a hyphen or nothing), as RNW-<contract> "
@@ -1147,16 +1166,21 @@ def register(app, ctx: Ctx) -> None:
                             "and writes to no supplier or employee. The procurement lead decides any follow-up."}}
 
     @reg(app, "get", "/off-contract-reviews", "list_off_contract_reviews", "List the off-contract spend reviews saved",
-         "List the off-contract spend reviews saved as drafts (OCR-<cost centre>-<month>), each with its cost centre, its "
-         "month and every version saved, oldest first, with who wrote it and when, its rows, its proposal and its summary. "
-         "Filters, both optional: a cost centre and a month (October 2026 or 2026-10). With none saved the list is empty "
-         "and a sentence says so. It reads only.")
+         "List the off-contract spend reviews saved as drafts (OCR-<cost centre>-<month>): one item for each version "
+         "saved, review by review and oldest first, each with its review id, cost centre, month, version number, who wrote "
+         "it and when, its rows, its proposal and its summary, so the last item of a review is its newest. Filters, both "
+         "optional: a cost centre (CC-115) and a month (October 2026 or 2026-10; today or a hyphen is the month before "
+         "the company's date, as the review read takes it). With none saved the list is empty and a sentence says so. It "
+         "reads only.")
     def list_off_contract_reviews(
             cost_centre_id: str | None = Query(None, description="Only this cost centre's reviews, for example CC-115."),
             month: str | None = Query(None, description="Only this month, for example October 2026.")):
-        ym = read_any_month(month, st.settings.company_today)[0] if month else None
-        items = [x for x in d().get("pc_off_contract_reviews", {}).values()
-                 if (not cost_centre_id or x["cost_centre_id"] == upper(cost_centre_id)) and (not ym or x["month"] == ym)]
+        ym = read_review_month(month, st.settings.company_today)[0] if month is not None and str(month).strip() != "" else None
+        held = sorted((x for x in d().get("pc_off_contract_reviews", {}).values()
+                       if (not cost_centre_id or x["cost_centre_id"] == upper(cost_centre_id)) and (not ym or x["month"] == ym)),
+                      key=lambda x: x["id"])
+        items = [{"id": x["id"], "cost_centre_id": x["cost_centre_id"], "month": x["month"], **ver}
+                 for x in held for ver in x.get("review_drafts", [])]
         return found(items, looked_for(None, cost_centre=cost_centre_id, month=month_words(ym) if ym else None),
                      "off-contract spend review")
 

@@ -373,6 +373,59 @@ def test_the_clause_check_refusals_and_the_library(client):
                                                                                    "follow the library"}, 409)
 
 
+# ---------------------------------------------------------------- the lists of saved drafts
+def test_rnw_the_list_gives_each_version_with_its_proposal_and_finds_the_run_for_today(client):
+    one = {"contract": "CTR-8606, Pryor and Vane Advisory, EMP-3301", "notice_date_and_renewal": "1 Dec 2026",
+           "mark": "rules silent"}
+    for proposal in ("for the category manager, nothing due", "for the category manager, the rules do not cover it"):
+        post(client, "/renewal-watch", {"contract": "today", "rows": [one], "proposal": proposal, "summary": "the summary"})
+    post(client, "/renewal-watch", {"contract": "CTR-8602", "rows": [
+        {"contract": "CTR-8602", "notice_date_and_renewal": "1 Jan 2027", "mark": "give notice"}],
+        "proposal": "for the category manager, give notice", "summary": "one contract"})
+    for word in ("today", "-", "", "Today", "2026-11-30", "30 Nov 2026"):
+        got = get(client, f"/renewal-watches?contract={word}")
+        assert got["count"] == 2 and [x["version"] for x in got["items"]] == [1, 2], word
+        assert "the run for 30 Nov 2026" in got["sentence"], word
+    newest = got["items"][-1]
+    assert (newest["id"], newest["contract_id"], newest["run_for"]) == ("RNW-2026-11-30", None, "today")
+    assert newest["proposal"] == "for the category manager, the rules do not cover it" and newest["rows"] and newest["summary"]
+    assert newest["waits_for"] == ["EMP-3300", "EMP-3301"] and "watch_drafts" not in newest
+    one_contract = get(client, "/renewal-watches?contract=ctr-8602")["items"]
+    assert [(x["id"], x["contract_id"], x["version"], x["proposal"]) for x in one_contract] == [
+        ("RNW-CTR-8602", "CTR-8602", 1, "for the category manager, give notice")]
+    assert get(client, "/renewal-watches?contract_id=CTR-8602")["items"] == one_contract  # the older name still reads
+    every = get(client, "/renewal-watches")["items"]
+    assert [(x["id"], x["version"]) for x in every] == [("RNW-2026-11-30", 1), ("RNW-2026-11-30", 2), ("RNW-CTR-8602", 1)]
+    assert get(client, "/renewal-watches?contract=CTR-8601")["items"] == []
+    assert get(client, "/renewal-watches?contract=2026-11-29")["items"] == []
+    get(client, "/renewal-watches?contract=someday", 422)
+
+
+def test_ocr_the_list_gives_each_version_with_its_proposal(client):
+    one = {"spend_line": "Cost centre's month", "amount_and_contract_price": "share 30.0%", "mark": "follow up"}
+    for proposal in ("for the procurement lead, nothing to follow up",
+                     "for the procurement lead, off-contract spend to follow up"):
+        post(client, "/off-contract-reviews/CC-115", {"month": "October 2026", "rows": [one], "proposal": proposal,
+                                                      "summary": "the summary"})
+    post(client, "/off-contract-reviews/CC-113", {"month": "October 2026", "rows": [{**one, "mark": "within"}],
+                                                  "proposal": "for the procurement lead, nothing to follow up"})
+    got = get(client, "/off-contract-reviews?cost_centre_id=CC-115&month=October 2026")
+    assert got["count"] == 2 and [x["version"] for x in got["items"]] == [1, 2]
+    newest = got["items"][-1]
+    assert (newest["id"], newest["cost_centre_id"], newest["month"]) == ("OCR-CC-115-2026-10", "CC-115", "2026-10")
+    assert newest["proposal"] == "for the procurement lead, off-contract spend to follow up" and newest["rows"] and newest["summary"]
+    assert "review_drafts" not in newest
+    for month in ("2026-10", "-", "today"):  # a hyphen or today is the month before, as the review read takes it
+        assert get(client, f"/off-contract-reviews?cost_centre_id=cc-115&month={month}")["items"] == got["items"], month
+    every = get(client, "/off-contract-reviews")["items"]
+    assert [(x["id"], x["version"]) for x in every] == [("OCR-CC-113-2026-10", 1), ("OCR-CC-115-2026-10", 1),
+                                                         ("OCR-CC-115-2026-10", 2)]
+    assert [x["id"] for x in get(client, "/off-contract-reviews?month=October 2026")["items"]] == [x["id"] for x in every]
+    assert get(client, "/off-contract-reviews?cost_centre_id=CC-114")["items"] == []
+    assert get(client, "/off-contract-reviews?month=September 2026")["items"] == []
+    get(client, "/off-contract-reviews?month=someday", 422)
+
+
 # ---------------------------------------------------------------- drafts change nothing
 def test_each_save_is_a_draft_that_changes_nothing_else(client, store):
     before = copy.deepcopy(store.data)

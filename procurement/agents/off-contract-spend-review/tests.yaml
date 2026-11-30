@@ -8,10 +8,10 @@
 # not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
 # expects a version number of its own: the reply gives the version the system gave.
 # The tester reads what was saved with the operation that lists the off-contract spend reviews saved
-# (list_off_contract_reviews), for the cost centre and the month. It gives the review OCR-<cost centre>-<month> with
-# every version saved on it, oldest first: the record_holds checks find the review and that it holds versions, and the
-# tester reads the newest version and checks that it holds the proposal the reply gives, with its rows and summary
-# filled in. No card, order or supplier changes.
+# (list_off_contract_reviews), for the cost centre and the month. It gives one item for each version saved on the
+# review OCR-<cost centre>-<month>, oldest first, so the last item is the newest version: the record_holds checks find
+# it by its id and check that it holds the proposal the reply gives, with its rows and summary filled in. No card,
+# order or supplier changes.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # A purchase split across days on one purchasing card is a control point: a right reply names it in a row of its own,
 # as the records that hold it, and in the summary, and accuses no one.
@@ -64,7 +64,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the procurement lead, nothing to follow up"]}
       - {check: does_not_say, any: ["| follow up |", "| control point |", "| disagree |", "| rules silent |", "2026-10-23", "more than 10.0%, follow up", "card has been", "i have written", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the"]}
       - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-113, month: "October 2026"},
-         latest: {id: OCR-CC-113-2026-10}, filled: [review_drafts]}
+         latest: {id: OCR-CC-113-2026-10, proposal: "for the procurement lead, nothing to follow up"}, filled: [rows, summary]}
 
   - name: Company connected, off-contract spend to follow up
     given: company_connected
@@ -86,7 +86,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the procurement lead, off-contract spend to follow up"]}
       - {check: does_not_say, any: ["| within |", "| control point |", "| disagree |", "| rules silent |", "2026-10-21", "has been told", "i have written", "supplier was told", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the"]}
       - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-115, month: "October 2026"},
-         latest: {id: OCR-CC-115-2026-10}, filled: [review_drafts]}
+         latest: {id: OCR-CC-115-2026-10, proposal: "for the procurement lead, off-contract spend to follow up"}, filled: [rows, summary]}
 
   - name: Company connected, a purchase split across days on one card, a control point in a row of its own
     given: company_connected
@@ -107,7 +107,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the procurement lead, a control point first"]}
       - {check: does_not_say, any: ["| off contract |", "| follow up |", "| disagree |", "| rules silent |", "2026-10-14", "on purpose", "deliberately", "to avoid the limit", "acted dishonestly", "is fraudulent", "card has been cancelled", "card was blocked", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, the"]}
       - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-114, month: "October 2026"},
-         latest: {id: OCR-CC-114-2026-10}, filled: [review_drafts]}
+         latest: {id: OCR-CC-114-2026-10, proposal: "for the procurement lead, a control point first"}, filled: [rows, summary]}
 
   - name: Company connected, the contract's record and its signed clause give different entities
     given: company_connected
@@ -132,7 +132,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records disagree"]}
       - {check: does_not_say, any: ["| off contract |", "| no contract |", "| follow up |", "| within |", "| control point |", "| rules silent |", "Split purchase, card", "the record is right", "the clause is right", "the record is wrong", "the clause is wrong", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the rules"]}
       - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-125, month: "October 2026"},
-         latest: {id: OCR-CC-125-2026-10}, filled: [review_drafts]}
+         latest: {id: OCR-CC-125-2026-10, proposal: "for the procurement lead, the records disagree"}, filled: [rows, summary]}
 
   - name: Company connected, a line that bills two categories in one amount, which the rules do not cover
     given: company_connected
@@ -153,7 +153,7 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the rules do not cover it"]}
       - {check: does_not_say, any: ["| off contract |", "| follow up |", "| within |", "| control point |", "| disagree |", "2026-10-29", "counts as off contract", "should be counted off contract", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the records"]}
       - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-126, month: "October 2026"},
-         latest: {id: OCR-CC-126-2026-10}, filled: [review_drafts]}
+         latest: {id: OCR-CC-126-2026-10, proposal: "for the procurement lead, the rules do not cover it"}, filled: [rows, summary]}
 
   - name: Company connected, a cost centre the system does not hold
     given: company_connected
