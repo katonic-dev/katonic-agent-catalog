@@ -13,8 +13,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | Documents written from the data ([`logistics/library/guide/`](library/guide/README.md)) | 1 set | 1 set |
 | Agent folders written (`logistics/agents/`) | 12 | 12 |
 | Desks built (`logistics/desks/`) | 3 | 3 |
-| Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
-| Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
+| The one chat agent built on a cluster and passing every test five runs in a row | 0 | 1 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 0 | 11 |
+| Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 11 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
 
@@ -27,6 +28,16 @@ Three groups. A group is finished before the next starts: its systems, its docum
 | 1 | [01](spec/01-port-and-terminal.md) | registry (the fixed register), terminal | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | Port and terminal desk |
 | 2 | [02](spec/02-customs-and-trade.md) | customs (declarations, documents, free zone stock, the guide) | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation, Customer Shipment Q&A | Customs and trade desk |
 | 3 | [03](spec/03-freight-and-fleet.md) | freight | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | Freight and fleet desk |
+
+## A workflow agent is built once, as a workflow of fixed steps
+
+Decided on 30 November 2026 for every pack, and set out in full in [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md), in the section of the same name. It replaces the earlier rule that a workflow agent is a chat agent with a workflow that wraps it. For this pack it means:
+
+- **Each of the eleven workflow agents gets a `workflow/` folder**, the fixed steps in [the format every folder follows](../docs/agent-folder-format.md): tools read the case, one model step gives only the judgement, code checks that answer against what was read, saves the draft and writes the reply. Where the pack has an approval, the Approve step and the step that sends after it are steps of that workflow. A test beside the invented service (`tests/test_workflow_steps*.py`) holds each folder to the service on a laptop.
+- **On a cluster the workflow is what is built and tested**: started from Work Room, Automations with its form, five runs for each test it answers, as step 5d of the telecom plan says. No chat agent is built for a workflow agent, and no workflow that wraps one.
+- **The one chat agent of the pack is built and tested as before.**
+- **What already exists stays as the record of what was run.** Each folder's `agent.yaml`, `instructions.md` and `tests.yaml` stay: they give the reply's shape, the rules and the right answers. So do the trigger, the form and the checks of each `workflow.yaml`; its one step that hands the work to an agent goes when the folder's `workflow/` is written, with the folder check changed in the same commit. A chat agent or a wrapping workflow that already stands on a cluster is left where it is, its result stays in the folder's `state`, and it is not carried further. Read its failed runs before the model step is written.
+- **The desks.** A desk sends its agent one message through the platform's agent API and reads the reply's shape, and "Send back to the agent" sends a note. So a workflow behind a desk takes that one message at its start, finds the case's id in it, and takes a note where one is sent. Whether the desk's call can start a published workflow by its id is not known: the telecom plan says how to prove it first, and what to do if it cannot.
 
 ## What differs from the telecom method
 
