@@ -130,9 +130,26 @@ checks_on_a_cluster:
 
 A field's `kind` is text, choice, date or number; a choice lists its `choices`. A workflow whose start carries nothing has an empty form and a fixed message. Beside a plain file there may be `workflow.canvas.yaml`: the same workflow as a canvas for the builder's YAML editor, with a placeholder for the agent's id. A trigger of the kind `call` says who calls (`called_by`). A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
 
+A workflow agent whose `workflow/` folder is written is built once, as those fixed steps, and is not a chat agent with a workflow that wraps it. That is the telecom pack's plan from 30 November 2026. Its `workflow.yaml` keeps the trigger, the form and `checks_on_a_cluster`, and in place of `wraps` and the work step it names the agent, the folder and the message the workflow's Request step receives:
+
+```yaml
+name: Trouble Ticket Enrichment          # the agent's name, with no words added
+agent: trouble-ticket-enrichment         # the agent folder whose instructions set the reply and whose tests give the cases
+built_from: workflow/                    # the steps, the code and the prompt: workflow/README.md
+summary: One sentence on what a run does and whose desk the result is for.
+trigger: {kind: webhook, also_by_hand: true, event: trouble-ticket, schedule: null}
+form:
+  - {id: ticket_id, label: Trouble ticket, kind: text, required: true, example: TT-0000}
+message: "Prepare the summary of trouble ticket {{ticket_id}}."   # the same plain message the agent's tests send
+steps: []                                # only a held change, after its approval step; never a step that hands work to an agent
+result: workflow                         # the reply of the folder's last Code step
+checks_on_a_cluster:
+  - What the tester checks when the workflow is started from Automations.
+```
+
 ## workflow/
 
-A second way to give a workflow agent its steps, used where code can do or check part of the job. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents.
+The fixed steps of a workflow agent, used where code can do or check part of the job. In the telecom pack every workflow agent is built this way. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents. The telecom pack writes one for each of its 25 workflow agents, and builds only that.
 
 ```
 workflow/
@@ -142,7 +159,7 @@ workflow/
   step.py                 the same logic as plain Python, standard library only, so that it can be tested
 ```
 
-A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. The README's State says whether the form has been run on a cluster. A laptop test does not show that.
+A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. The README's State says whether the form has been run on a cluster. A laptop test does not show that.
 
 ## tests.yaml
 
