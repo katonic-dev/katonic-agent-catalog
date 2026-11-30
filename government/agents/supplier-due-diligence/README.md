@@ -32,31 +32,19 @@ Before an award, checks one supplier for one tender against the authority's due 
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The authority's procurement system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives the supplier from the registry, the debarment list, the compliance documents, the contracts and the declarations matched, so the agent reads none of them apart.
 - The Grants and procurement desk, which sends the supplier's and the tender's ids, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_due_diligence` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft supplier check. For the procurement officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Check cell gives the rule's id and title) with one row for each of SD-1 to SD-7, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the procurement system's read gives every rule's measure, sentence, date, identifier and declaration the reply needs, and code writes the reply. A supplier or a tender the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Supplier Due Diligence (automation)".
-- **The form.** Two fields, "Supplier" and "Tender": the supplier's business id and the tender's id.
-- **What a run does.** One work step hands the agent the message "Check supplier ... for tender ..." with those ids. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call from the procurement system when an award is being prepared, with the supplier and the tender. On the invented authority, `POST /admin/simulate/before-award` makes that call for the demo, naming `BUS-2108`, `BUS-2154`, `BUS-2156`, `BUS-2155` and `BUS-2158` for `TND-9101` and `BUS-2159` for `TND-9104`, in turn. It keeps the call as a record of its own and changes no supplier, tender or bid. The call's item id is the supplier only; the tender is named in its message, so how the tender reaches its field is to be checked on a cluster.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
+- **Where staff start it.** In Work Room, Automations, as "Supplier Due Diligence", with two fields, "Supplier" and "Tender": the supplier's id and the tender's id.
+- **What else starts it.** A call from the procurement system when an award is being prepared, with the supplier and the tender. On the invented authority, `POST /admin/simulate/before-award` makes that call for the demo, naming `BUS-2108`, `BUS-2154`, `BUS-2156`, `BUS-2155` and `BUS-2158` for `TND-9101` and `BUS-2159` for `TND-9104`, in turn. It keeps the call as a record of its own and changes no supplier, tender or bid. The call's item id is the supplier only and the tender is named in its message; the workflow's first step reads both ids from the message and the fields together. Whether the call's message reaches that step is to be checked on a cluster.
+- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. Before the first publish, add an "Auto-approve" row for `save_due_diligence` in Studio, Tool approval policies.
 
 ## Try it
 

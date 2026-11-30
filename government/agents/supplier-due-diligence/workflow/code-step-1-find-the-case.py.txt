@@ -1,0 +1,27 @@
+# Supplier Due Diligence, Code step 1: the one supplier id and the one tender id in the message. The same text as find_ids in step.py.
+import json
+import re
+
+SUPPLIER_ID = r"\bBUS-\d{4}\b"
+TENDER_ID = r"\bTND-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_ids(message):
+    """The one supplier id and the one tender id the message names. No id of either, or two different ids of either,
+    stops the run."""
+    out = {}
+    for key, pattern, kind, example in (("supplier_id", SUPPLIER_ID, "supplier", "BUS-2108"),
+                                        ("tender_id", TENDER_ID, "tender", "TND-9101")):
+        found = sorted(set(re.findall(pattern, message or "")))
+        if len(found) != 1:
+            raise SystemExit("The message must name one %s by its id, for example %s. It names %s. %s"
+                             % (kind, example, ", ".join(found) if found else "none", NOTHING))
+        out[key] = found[0]
+    return out
+
+
+# The message reaches the step as $trigger.message, the form's fields as $trigger.supplier_id and
+# $trigger.tender_id: read all three. It prints the two ids as one JSON object.
+message = r'''$trigger.message $trigger.supplier_id $trigger.tender_id'''
+print(json.dumps(find_ids(message)), end="")
