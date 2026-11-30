@@ -1,0 +1,64 @@
+id: job-requisition-check
+name: Job Requisition Check
+pack: hr
+area: Hiring and onboarding
+summary: >
+  Checks a job requisition when it is raised against the requisition rules
+  RQ-1 to RQ-7: the position on the register, the salary range against the
+  grade's band, the approver's limit for the yearly cost, the approver against
+  the requester, the cost centre's headcount, job-related criteria and the
+  leaver a replacement names. A criterion that names a protected trait is a
+  fairness point, and an approver who is also the requester a control point,
+  each in a row of its own, accusing no one. It prepares the check for the HR
+  business partner. It approves no requisition, changes no criterion and opens
+  no vacancy.
+
+type: workflow
+form: event-triggered
+started_by: A job requisition being raised, or the requisition handed to the desk
+
+meets_people_through: application
+application: Hiring and onboarding desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# requisition's id and reads the reply. One read gives the whole case: the
+# requisition with its numbered criteria, the position from the register with
+# its holder, the holder's leaving date or leave category and its last holder,
+# the grade table's band for each grade given, the approver's limit, the cost
+# centre's headcount budget, and under what the company worked out one measure
+# for each rule, each fairness point and each control point, with a standing
+# and a sentence, and the proposal the rules give. So the agent holds no
+# operation of the register and does not list requisitions.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a job requisition with every requisition rule worked out, and to save a draft check
+    operations:
+      - get_requisition_check
+      - save_requisition_check
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The approver named on the requisition approves it, and the HR business partner reads the check first. The agent approves nothing and opens no vacancy.
+  - The hiring manager changes a requisition's criteria, its range or the leaver it names. The agent changes nothing and fills in no leaver.
+  - Where the requisition and the register give a different grade, the agent shows the range against each band and chooses neither. The HR business partner settles it.
+  - Where the requisition rules hold nothing for the case, such as a cover for a holder on leave, the agent says the rules are silent and the HR business partner decides.
+  - A criterion that names a protected trait is a fairness point, and an approver who is also the requester a control point, each in a row of its own with the record that holds it. The agent accuses no one and names no motive.
+  - A holder's leave is given only as the category the people system holds.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It approves nothing and leaves the requisition in its state.
+changes:
+  - {tool: save_requisition_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

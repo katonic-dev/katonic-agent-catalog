@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a job
+# requisition that is raised can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It
+# is not a canvas export, and it has not been built on a cluster yet.
+name: Job Requisition Check (automation)
+wraps: job-requisition-check
+summary: A run checks one job requisition against the requisition rules when it is raised, saves the check as a draft and returns it for the HR business partner at the hiring and onboarding desk.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: requisition-raised   # the company's arrival: POST /admin/simulate/requisition-raised adds a requisition, REQ-5170 onward
+  schedule: null
+  # The arrival's message carries the new requisition's id as its item id. That id fills the form's field.
+form:
+  - {id: requisition_id, label: Job requisition, kind: text, required: true, example: REQ-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: job-requisition-check
+    tier: reasoning
+    message: "Check job requisition {{requisition_id}}."
+  # No approval step and no tool step. Nothing in a run approves a requisition, changes a criterion or opens a
+  # vacancy: the approver named and the hiring manager do that, and no operation of the company does it.
+result: work                  # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (REQ-5101 to REQ-5105). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a requisition, and the requisition is in the state it was. The draft of REQ-5102 holds one row marked fairness point and one marked control point.
+  - Started once with REQ-5199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/requisition-raised on the company starts one run for the requisition that arrived (REQ-5170 and up). Record what started, when, and the run it made.
+  - A requisition that arrives this way is raised today for one of the new budgeted seats (POS-2140, POS-2141, POS-2143 or POS-2146 in turn) with every rule met, so its result ends with the proposal for the HR business partner, every rule met. That is the right answer for such a requisition, not a fault of the run.
+  - Record how the result reached the hiring and onboarding desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked fairness point or control point shows as a mark of its own.

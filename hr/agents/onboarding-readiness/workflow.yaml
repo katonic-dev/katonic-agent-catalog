@@ -1,0 +1,40 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each working day and the onboarding
+# coordinator can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Onboarding Readiness (automation)
+wraps: onboarding-readiness
+summary: A run checks one onboarding case, the one named or the first case the people system lists as starting in the next ten working days, saves the check as a draft and returns it for the onboarding coordinator at the hiring and onboarding desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the onboarding coordinator starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for onboarding: it starts on the clock
+  schedule:
+    in_words: Each working day at 08:00. A schedule carries fixed values and cannot carry a case's id, so it leaves the form's field empty, and each run checks the first case the people system lists as starting in the next ten working days (on 30 Nov 2026, ONB-5402, which starts on 1 Dec 2026). One run checks one case. The other cases the list gives are named in the result as not checked in that run; a clock that checks every case in the window needs a change in the company, written in the folder's report. The cron below runs Monday to Friday; it does not leave out the public holidays of Meridia, and a run on a holiday reads the window from that day.
+    cron: "0 8 * * 1-5"      # Monday to Friday at 08:00
+form:
+  # Not required. Left empty, it means the first case due: the clock leaves it empty. The onboarding
+  # coordinator fills it in to have one case checked by its id.
+  - {id: case_id, label: Onboarding case (leave empty for the first case due), kind: text, required: false, example: ONB-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: onboarding-readiness
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Check onboarding readiness for ONB-0000." With the
+    # field left empty, nothing stands in its place and the message is exactly "Check onboarding readiness for ."
+    # The agent then lists the cases due and checks the first one. One test sends that message.
+    message: "Check onboarding readiness for {{case_id}}."
+  # No approval step and no tool step. Nothing in a run completes a task, orders equipment, books an induction or
+  # moves a start date: each task's owner does that, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (ONB-5401 to ONB-5405, and the field left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a case, and no task has changed. The run with the field empty saves its check on ONB-5402. The draft of ONB-5402 holds one row marked personal data point.
+  - Started once with ONB-5499. The result is the two sentences of the test, and nothing is saved.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "readiness for ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started, the case it checked and the run it made. On the company date it checks ONB-5402 and names the four other cases as not checked. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the hiring and onboarding desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked personal data point shows as a mark of its own.

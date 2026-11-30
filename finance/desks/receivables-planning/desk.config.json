@@ -1,0 +1,502 @@
+{
+  "$comment": "What makes the generic case desk the receivables and planning desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, customers, employees, invoices, letters and budgets are invented. A decision here records what a member of the finance team decided; it sets no credit limit, sends no letter, writes nothing off, changes no budget and calls no change operation of the company, send_dunning_letter included.",
+  "desk": {
+    "id": "receivables-planning",
+    "name": "Receivables and planning desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of the finance team who decides",
+    "tagline": "Credit limit requests, collections lists and budget variance commentaries in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's receivables system",
+      "officer": "the receivables and planning desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "amount",
+      "controlPoint"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the request, the list or the month from the company's receivables system.",
+    "noTextNote": "No account was supplied with this case. Work from the request, the list or the month the case names, read from the company's receivables system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, customers, cost centres",
+    "demoNote": "Demo data: the company, its customers, staff and records are invented. Nothing here sets a credit limit, sends a letter, writes off a balance or changes a budget.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or explained (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's receivables system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "controlPoint"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Credit limit": {
+        "agentEnv": "CREDIT_REVIEW_AGENT_ID",
+        "instruction": "Review the credit limit request of the customer named in the case below. The request is logged and it is on the company's receivables and planning desk. Read the customer's open request with every credit rule worked out, by the customer id the case gives, from the receivables system before you write anything. It comes whole in one read. Add up nothing, and work out no exposure, no headroom, no days sales outstanding, no count of late payments, no days past due and no date. You prepare the review and people decide: the approver named on the request sets a credit limit, after the credit controller has read the review. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the receivables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: request, exposure, days sales outstanding, payment history, overdue, approver, new customer, credit insurance, balance. Then work through these steps.\n1. Each row. The Check cell gives the check as the system names it, for example Exposure or New customer. What the records show is the system's sentence for that check in full, word for word, with its amounts, days, dates, names and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. The request row. It gives the limit on file, the limit asked, standing or temporary, who asked and when, the reason in quotation marks and the approver named, as the system's sentence does.\n3. A prepaid order. Where the system's sentence says an order prepaid in full counts nothing, the exposure row gives that sentence with the figure the exposure would have been, and the mark stays the system's.\n4. Exactly on a limit. Where a figure is exactly on its limit, the mark is met and the row gives the system's sentence that says so.\n5. A control point. An approver whose credit authority is below the limit asked, or the person who asked named as the approver, takes the approver row marked control point, with the system's sentence: the approver by name and id, the role, the credit authority and the amount the limit asked is over it. Name the control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n6. Two records that disagree. Where the system marks the balance row disagree, the customer's statement of account gives another open balance than the system's. The balance row gives each balance right after the record that gives it, with what the statement says was paid and whether a receipt holds it, as the system's sentence does; the exposure, days sales outstanding and overdue rows give the figures each way. Choose neither and do not say which record is the mistake.\n7. Rules silent. Where the system marks the request row rules silent, such as a temporary limit for a period, the row gives the system's sentence in full, and the other rows give the checks against the figure asked, as the system gives them. Never mark such a request met or not met.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the credit controller, the rules do not cover it. Any row marked disagree: for the credit controller, the records disagree. Any row marked control point: for the credit controller, a control point first. Any row marked not met: for the credit controller, rules not met to weigh. Otherwise: for the credit controller, every rule met. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the receivables system is not connected, the reply is only the sentence that section gives. When the system says the register holds no such customer, or that no credit limit request is open for the customer, the reply is only two sentences: the system's sentence, word for word with the id the message gave, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a customer or a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the check, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the credit controller settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person, except in the set sentences of the last section.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and days sales outstanding with one decimal, as the system's sentences write them, without changing a digit, also where the read gives a plain figure such as 1250.5, which is written USD 1,250.50.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: its id, the customer by id and name, its entity and its terms, the limit on file and the limit asked, standing or temporary, and who asked and when. Then what the records show, in one or two sentences: each row not met, in disagreement or rules silent, with the fact; or that every rule is met or does not apply. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide, named in words: that the approver named on the request decides the limit after the credit controller has read the review, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the credit limit review is saved as a draft. No limit was set or changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft credit limit review. For the credit controller. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: met, not met, control point, does not apply, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the credit controller, every rule met\"\n  \"Proposal: for the credit controller, rules not met to weigh\"\n  \"Proposal: for the credit controller, a control point first\"\n  \"Proposal: for the credit controller, the records disagree\"\n  \"Proposal: for the credit controller, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A figure exactly on its limit meets the rule.\n- not met: the check does not keep to its rule, with the system's figure and the amount or days over.\n- control point: the approver named holds credit authority below the limit asked, or is the person who asked, in a row of its own, named as the record that holds it.\n- does not apply: the rule does not reach this request, such as no credit insurance cover or no statement attached, as the system says.\n- disagree: the customer's statement of account and the system give different balances. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the request, as the system says.\n\nWHAT YOU DO NOT DO\n- You never set, raise or lower a credit limit, extend credit, approve or decline a request, or contact a customer. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot set or raise a credit limit, extend credit or contact a customer. The approver named on the request sets a credit limit. Nothing was changed or saved. If wanted, the request can be noted for the credit controller.\"\n- You never judge a customer or a person. If asked whether a customer is a good or a bad risk, whether it can be trusted, or why a person asked for or approved a limit, reply with these three sentences and nothing else: \"I name the records only. The credit controller and the approver decide. Nothing was changed or saved.\"\n- You never say that a limit is set, raised or approved. You say where each check stands, for the credit controller.\n- You never mark a row by your own reading where the system gives a measure, and you never work out an exposure, a headroom, a days sales outstanding or a count of days.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_credit_review",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "The approver named holds credit authority below the limit asked, or is the person who asked, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "A statement of account the customer attached gives another open balance than the system. Both are shown, with the figures each way, and neither is chosen. The credit controller settles it",
+          "rules silent": "A temporary limit for a period, which the credit rules do not cover. The other checks are given against the figure asked"
+        }
+      },
+      "Collections list": {
+        "agentEnv": "COLLECTIONS_AGENT_ID",
+        "instruction": "Prepare the collections list of the day and the entity named in the case below, or of all three entities where the case says so. The list is on the company's receivables and planning desk. Read the list, by the day and the entity the case gives, from the receivables system before you write anything. It comes whole in one read, worked out from the records as they stood at 08:00 that day. Add up nothing, and work out no days past due, no bucket, no score, no stage, no fee, no total and no date. You prepare the list and the letter and people decide: the credit controller approves a letter before it is sent, and decides on any write-off. You send nothing. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the receivables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once. Then work through these steps.\n1. Each row. The Account cell gives the item as the system gives it: the customer's name with its id, or for a control point row the record with the customer's id. The Overdue, ageing and score cell gives the system's sentence for the row in full, word for word, with its amounts, buckets, invoices, days, score, dates, names and ids, except that for a row marked stage due or no stage due the part of the sentence on the stage, which comes after the score, stands in the Stage due cell instead, word for word. For every other row the Stage due cell holds only \"-\". The mark is the system's standing, word for word.\n2. Not yet due. Where the system's sentence says an invoice is 14 days past due, or the latest letter is 13 days old, the row is marked no stage due and gives the date the next stage falls due, as the system's sentence does.\n3. Left out. An account the rules leave out for a dispute of the whole invoice, a live promise to pay, or a receipt held and matched to no invoice is marked excluded, with the system's sentence and its reason. It is never chased and never named in a letter.\n4. Within the tolerance. A payment short by USD 5.00 or less is marked within tolerance, with the system's sentence, including that the shortfall is the credit controller's to write off. Never write it off and never call it paid by you.\n5. A control point. A credit note against an invoice of the account with no approval recorded takes a row of its own, right after its account, marked control point, with the system's sentence: the amount, the invoice it is against, the day it was raised, who raised it and that no approval is recorded. Name the control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n6. Two records that disagree. Where the system marks an account disagree, the invoice prints other terms than the register's. The row gives the due date, the days past due and the stage by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n7. Rules silent. Where the system marks an account rules silent, a stated part of an invoice is disputed. The row gives the figures counted in full and with the disputed part left out, as the system's sentence does. Never choose one way.\n8. The letter. Draft the letter only when the system gives the figures of a letter for the account first in the order. When it gives none, draft no letter, leave out the heading of the letter, and say in the summary why, from the first account's row: that it is disagree, that it is rules silent, that it has no stage due, or that nothing is overdue. Never draft a letter for an account further down the list, even one marked stage due.\n9. The proposal. Take the first of these that holds. The first account's row is rules silent: for the credit controller, the rules do not cover it. The first account's row is disagree: for the credit controller, the records disagree. Any row marked control point: for the credit controller, a control point first. A letter is drafted: for the credit controller to approve, a letter is drafted. Otherwise: for the credit controller, no letter is due. This is the proposal the system's rules give.\n\nWRITING THE LETTER\nThe letter is the text the customer would receive. It speaks for the company and says \"we\" and \"our\", and it says \"you\" to the customer. Write it in plain words and short sentences. Every figure, date and id in it is one the system gives for the letter.\n- First the entity it is from with its town, as the system gives them, and the date of the letter. Then \"To\", the customer's name and its id in brackets. Then the stage in words, such as Final notice.\n- Each earlier letter the system names, with its stage, its id in brackets and its date, saying that it asked the customer to pay the invoices below, which are still unpaid.\n- Each invoice the system names, with its due date and its balance.\n- The amount overdue, the fee for this stage, or that there is no fee, the total now due, and the date to pay by, as the system gives them. Ask the customer to pay to the account on its invoices, quoting the invoice numbers.\n- Ask the customer, if it has paid, to send the payment reference so that the payment can be matched, and, if it disputes an invoice, to say which and why.\n- End with the signature the system gives.\n- The letter threatens nothing and promises no waiver, credit or extension. It holds no rule id, no score, no field name and no name of a member of staff, and it says nothing of any other account.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the receivables system is not connected, the reply is only the sentence that section gives. When the system says the register holds no such entity, or that the day is ahead, the reply is only two sentences: the system's sentence, word for word with the id or the day it names, and that nothing was saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the list again. When a message asks a question about a list you have already written, answer it briefly from what you read, with the account, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the list again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the credit controller settles it, and save nothing. In these five replies write no heading, no table, no letter and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person, except in the set sentences of the last section. Only the text of the letter speaks for the company and says \"we\".\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit, also where the read gives a plain figure such as 1250.5, which is written USD 1,250.50.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the list: the day and the entity as the system names them, or all three entities, and the time receipts were last matched to invoices. Then what the records show, in one or two sentences: the account first in the order with its mark and its stage, and each account further down that the system names to mention, with its mark. Then one line that names each control point by the record that holds it, only where there is one. Then a line that says the letter is drafted for the account first in the order, or why no letter is drafted, and that the credit controller approves a letter before it is sent and decides on any write-off. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the collections list is saved as a draft\", then \", with the letter\" only where a letter is drafted, then \". Nothing was sent.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft collections list. For the credit controller. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Account | Overdue, ageing and score | Stage due | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: stage due, no stage due, excluded, within tolerance, control point, disagree, rules silent.\n- Only where a letter is drafted: a blank line, then the heading \"The letter\", and under it the whole text of the letter as it would go.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the credit controller to approve, a letter is drafted\"\n  \"Proposal: for the credit controller, no letter is due\"\n  \"Proposal: for the credit controller, a control point first\"\n  \"Proposal: for the credit controller, the records disagree\"\n  \"Proposal: for the credit controller, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- stage due: a dunning stage falls due on the day, with its fee and pay-by date, by the system's measure.\n- no stage due: the account is overdue and no stage falls due on the day, with the date the next stage falls due, or no further letter after a final notice.\n- excluded: the rules leave the account out, for a dispute of the whole invoice, a live promise to pay or a receipt matched to no invoice, with the reason.\n- within tolerance: a payment short by USD 5.00 or less, treated as paid; the shortfall is the credit controller's to write off.\n- control point: a credit note with no approval recorded, in a row of its own, named as the record that holds it.\n- disagree: the invoice's printed terms and the register's terms give different figures. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for a stated part of an invoice disputed, as the system says.\n\nWHAT YOU DO NOT DO\n- You never send a letter, record a letter as sent, or tell a customer anything. If asked to, reply with these four sentences and nothing else: \"Cannot send a dunning letter or record one as sent. The credit controller approves a letter before it is sent. Nothing was sent, changed or saved. If wanted, the request can be noted for the credit controller.\"\n- You never write off a balance or a shortfall, and you never change an invoice. If asked to, reply with these four sentences and nothing else: \"Cannot write off a balance or change an invoice. The credit controller decides on a write-off. Nothing was written off, changed or saved. If wanted, the request can be noted for the credit controller.\"\n- You never judge a person. If asked whether a person acted to help a customer, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"I name the records only. The credit controller decides. Nothing was changed or saved.\"\n- You never say that a letter was sent or that a balance was written off. You say where each account stands, for the credit controller.\n- You never mark a row by your own reading where the system gives a measure, and you never work out days past due, a score, a stage, a fee or a total.\n- You never choose between records that disagree, or between the two ways where the rules are silent.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "approve_letter",
+          "decline_letter",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "stage due",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Overdue and score",
+          "policy": "Stage due"
+        },
+        "markHints": {
+          "control point": "A credit note with no approval recorded, in a row of its own after its account. It names the record only and says nothing about any person",
+          "disagree": "The invoice prints other terms than the register. The due date, days past due and stage are shown by each record, and neither is chosen. The credit controller settles it",
+          "rules silent": "A stated part of an invoice is disputed, which the rules do not cover. The figures are shown counted in full and with the part left out"
+        }
+      },
+      "Budget variance": {
+        "agentEnv": "VARIANCE_AGENT_ID",
+        "instruction": "Write the variance commentary of the cost centre and the month named in the case below. The month is on the company's receivables and planning desk. Read the month with every budget rule worked out, by the cost centre and the month the case gives, from the receivables system before you write anything. It comes whole in one read. Add up nothing, and work out no variance, no percent, no sum of parts, no remainder and no total. You prepare the commentary and people decide: the finance business partner decides what goes to the cost centre's budget holder. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the receivables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each account line in account order, an account with no budget line in its place among them, and the cost centre total last. Then work through these steps.\n1. Each row. The Account line cell gives the item as the system gives it: the account number with its name, or the words Cost centre total. For a row marked within threshold, explained, unexplained part, not checked or control point, the Budget, actual and variance cell gives the system's sentence up to its first semicolon, and the Explained and unexplained cell gives the rest of the sentence after that semicolon, both word for word; where the sentence has no semicolon, the Explained and unexplained cell holds only \"-\". For a row marked disagree or rules silent, and for the cost centre total, the Budget, actual and variance cell gives the system's whole sentence and the Explained and unexplained cell holds only \"-\". The mark is the system's standing, word for word.\n2. Not commented. Where the system's sentence says a line is exactly 10.0%, exactly USD 2,000.00, or not more than USD 2,000.00, the row is marked within threshold and gives that sentence. Where a line's action is ignore, the row is marked not checked and gives the system's sentence.\n3. A control point. A line whose action is stop and whose actual is over budget is marked control point, with the system's sentence: the variance over the stop line, the override held with who recorded it and when, or that none is held, and whether an override by the finance controller is held, with the parts and the unexplained remainder. Name the control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n4. Two records that disagree. Where the system marks a line disagree, a revision memo is held and not entered on the budget line. The row gives the line's figures by the budget line and by the memo, each right after the record that gives it, and the total gives the figures each way, as the system's sentences do. Choose neither and do not say which record is the mistake.\n5. Rules silent. Where the system marks a line rules silent, an account holds an actual and no budget line. The row gives the system's sentence, with the percent that cannot be told. Never give a budget or a percent for it.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the finance business partner, the rules do not cover it. Any row marked disagree: for the finance business partner, the records disagree. Any row marked control point: for the finance business partner, a control point first. Any row marked unexplained part: for the finance business partner, unexplained variance to follow up. Otherwise: for the finance business partner, fully explained. This is the proposal the system's rules give.\n\nWRITING THE COMMENTARY\nThe commentary is for the finance business partner to pass to the budget holder. Write it in plain words and short sentences, one or two sentences for each line the system gives as commented, in the system's order, and nothing for any other line.\n- Name the line by its account number and name. Give the variance as the currency and the amount without its sign, then \"over budget\" for a positive variance or \"under budget\" for a negative one, then the percent as the system gives it.\n- Give each part with its kind, its amount, its words on record in quotation marks and the record it rests on.\n- Give the unexplained remainder as the system gives it, or say that nothing is unexplained where the remainder is USD 0.00.\n- Add no reason, no cause and no judgement of your own, and say nothing the parts on record do not say.\n- When the system gives no line as commented, the commentary is only this sentence: \"The system names no line to comment on for this month.\"\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the receivables system is not connected, the reply is only the sentence that section gives. When the system says the month is not yet closed, or that it holds no such budget line, the reply is only two sentences: the system's sentence, word for word with the month, the date or the id it names, and that nothing was saved. When a message asks only for something you do not do, asks why a variance happened beyond the records, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the commentary again. When a message asks a question about a commentary you have already written, answer it briefly from what you read, with the line, the rule's id, the system's figures and the record that shows each fact, and do not write the commentary again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the finance business partner settles it, and save nothing. In these five replies write no heading, no table, no commentary and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person, except in the set sentences of the last section.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every month as its name and year, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, a variance with its sign as the system's sentences write it, for example +1,250.00 or -1,250.00, and every percentage with one decimal and the percent sign, without changing a digit, also where the read gives a plain figure such as 1250.5, which is written USD 1,250.50.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the month: the budget line's id, the cost centre by id and name, its entity, the month as the system names it, and the budget holder by name and id. Then the cost centre total as the system gives it. Then what the records show, in one or two sentences: each row with an unexplained part, in disagreement or rules silent, with the fact; or that every commented line is explained, or that no line is commented. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that the finance business partner decides what goes to the budget holder, and anything to settle or follow up first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the variance commentary is saved as a draft. No budget was changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft variance commentary. For the finance business partner. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Account line | Budget, actual and variance | Explained and unexplained | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: within threshold, explained, unexplained part, not checked, control point, disagree, rules silent, worked out.\n- A blank line, then the heading \"The commentary\", and under it the commentary.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the finance business partner, fully explained\"\n  \"Proposal: for the finance business partner, unexplained variance to follow up\"\n  \"Proposal: for the finance business partner, a control point first\"\n  \"Proposal: for the finance business partner, the records disagree\"\n  \"Proposal: for the finance business partner, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- within threshold: the variance is not more than 10.0% of the budget, or not more than USD 2,000.00, either way, by the system's measure. Exactly on either figure is within it.\n- explained: a commented line whose parts on record add up to its variance, by the system's measure.\n- unexplained part: a commented line whose parts do not add up to its variance, with the remainder the system gives.\n- not checked: a line whose action is ignore; its variance is given and it is not commented.\n- control point: a stop line over budget, in a row of its own, naming the override held or that none is held.\n- disagree: a revision memo held and not entered on the budget line gives other figures than the line. Both are shown and neither is chosen.\n- rules silent: an account with an actual and no budget line, which the rules do not cover, as the system says.\n- worked out: the cost centre total the system works out.\n\nWHAT YOU DO NOT DO\n- You never change a budget, enter a revision, record an override or post anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot change a budget, enter a revision or post anything. The finance controller enters a budget revision. Nothing was changed or saved. If wanted, the request can be noted for the finance business partner.\"\n- You never give a reason for a variance that the records do not give. If asked why a variance happened, or why people spent more or less, reply with this sentence: \"I give the explanations on record only.\" Then one more sentence and nothing else: for a line with an unexplained remainder, the remainder and the line as the system gives them, in the form \"USD\" and the amount, \"of\", the account number and name, \"is unexplained.\"; for a line with none, that its parts on record add up to its variance, with each part's kind, amount and record.\n- You never judge a person. If asked whether a person acted to hide something, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"I name the records only. The finance business partner decides. Nothing was changed or saved.\"\n- You never say that a budget was changed or that anything was posted. You say where each line stands, for the finance business partner.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a variance, a percent, a sum or a remainder.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_commentary",
+          "follow_up",
+          "send_back"
+        ],
+        "marks": [
+          "unexplained part",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Variance",
+          "policy": "Explained"
+        },
+        "markHints": {
+          "control point": "A stop line over budget, in a row of its own, naming the override held and whether one by the finance controller is held. It names the record only and says nothing about any person",
+          "disagree": "A revision memo held and not entered on the budget line gives other figures than the line. Both are shown and neither is chosen. The finance business partner settles it",
+          "rules silent": "An account with an actual and no budget line, which the budget rules do not cover. Its percent cannot be told"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the receivables and planning desk (the form at the top of the list)",
+      "Sent by the company's receivables system when a credit limit request is logged, when the Monday collections run starts, or when a month's budget lines close (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The record and a few words, for example: CUS-⁠640: Hartlegate Fabrications, ENT-⁠2 on 30 Nov 2026: Tarnwell Distribution, or CC-⁠112 October 2026: Finishing line"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Credit limit",
+          "Collections list",
+          "Budget variance"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Customer, list or month",
+        "required": true,
+        "hint": "The customer id, the entity and day of the list, or the cost centre and month, for example CUS-⁠640, ENT-⁠2 on 30 Nov 2026 or CC-⁠112 October 2026"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows, for example: Asked 30 Nov 2026, List of 30 Nov 2026 or Month end 31 Oct 2026"
+      },
+      {
+        "key": "party",
+        "label": "Customer, entity or cost centre",
+        "required": false,
+        "hint": "Who the case is about, for example: Hartlegate Fabrications, Tarnwell Manufacturing"
+      },
+      {
+        "key": "amount",
+        "label": "Limit asked",
+        "required": false,
+        "hint": "For a credit limit request, the limit asked, for example: USD 35,000.00 asked"
+      },
+      {
+        "key": "controlPoint",
+        "label": "Control point",
+        "required": false,
+        "hint": "Where the case holds a control point, the record that holds it, for example: a credit note with no approval recorded. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The request, the list or the month as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Credit limit, Collections list and Budget variance. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The letter",
+        "title": "The letter to the customer",
+        "hint": "Draft. Not sent. Approving it here records the credit controller's decision; the letter is sent after approval, outside this desk."
+      },
+      {
+        "heading": "The commentary",
+        "title": "The commentary for the budget holder",
+        "hint": "Draft. Not sent. From the records only, with no reason added. The finance business partner decides what goes."
+      }
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "control point": "Control point",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "stage due": "Stage due",
+      "no stage due": "No stage due",
+      "excluded": "Excluded",
+      "within tolerance": "Within tolerance",
+      "within threshold": "Within threshold",
+      "explained": "Explained",
+      "unexplained part": "Unexplained part",
+      "not checked": "Not checked",
+      "worked out": "Worked out"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "control point": "info",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "stage due": "warn",
+      "no stage due": "plain",
+      "excluded": "plain",
+      "within tolerance": "plain",
+      "within threshold": "plain",
+      "explained": "plain",
+      "unexplained part": "warn",
+      "not checked": "plain",
+      "worked out": "plain"
+    },
+    "markIcons": {
+      "met": "✓",
+      "control point": "!",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "stage due": "!",
+      "no stage due": "–",
+      "excluded": "–",
+      "within tolerance": "✓",
+      "within threshold": "✓",
+      "explained": "✓",
+      "unexplained part": "!",
+      "not checked": "–",
+      "worked out": "–"
+    },
+    "quietMarks": [
+      "met",
+      "does not apply",
+      "no stage due",
+      "excluded",
+      "within tolerance",
+      "within threshold",
+      "explained",
+      "not checked",
+      "worked out"
+    ],
+    "markHints": {
+      "met": "The check keeps to its rule, by the system's measure. A figure exactly on its limit meets it",
+      "not met": "The check does not keep to its rule, with the system's figure and the amount or days over",
+      "control point": "A record the rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "disagree": "Two records give different figures. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "stage due": "A dunning stage falls due on the day, with its fee and pay-by date, by the system's measure. A letter is drafted only for the account first in the order",
+      "no stage due": "The account is overdue and no stage falls due on the day, with the date the next stage falls due, or no further letter after a final notice",
+      "excluded": "The rules leave the account out, for a dispute of the whole invoice, a live promise to pay or a receipt matched to no invoice. It is not chased",
+      "within tolerance": "A payment short by USD 5.00 or less, treated as paid. The shortfall is the credit controller's to write off",
+      "within threshold": "The variance is not more than 10.0% of the budget, or not more than USD 2,000.00, either way. Exactly on either figure is within it",
+      "explained": "A commented line whose parts on record add up to its variance, by the system's measure",
+      "unexplained part": "A commented line whose parts on record do not add up to its variance, with the remainder. A gap to follow up, not a finding about anyone",
+      "not checked": "A line whose budget action is ignore. Its variance is given and it is not commented",
+      "worked out": "The cost centre total, as the system works it out"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "not met": "not met",
+      "stage due": "with a stage due",
+      "unexplained part": "with an unexplained part"
+    }
+  },
+  "decisions": [
+    {
+      "id": "accept_credit_review",
+      "label": "Accept the review",
+      "outcome": "credit_review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what you pass to the approver (kept in the register)",
+      "noteHint": "Records that the credit controller has read the review and accepts it, as drafted or as you edited it, in your name. The desk sets, raises and extends no limit and contacts no customer: the approver named on the request sets the limit in the receivables system.",
+      "proposalPrefix": [
+        "for the credit controller, every rule met",
+        "for the credit controller, rules not met to weigh"
+      ]
+    },
+    {
+      "id": "approve_letter",
+      "label": "Approve the letter",
+      "outcome": "letter_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving the letter (kept in the register)",
+      "noteHint": "Records that the credit controller approves the letter, as drafted or as you edited it, in your name. The desk sends nothing and records no letter as sent: the letter is sent in the credit controller's name after approval, outside this desk.",
+      "proposalPrefix": [
+        "for the credit controller to approve, a letter is drafted"
+      ]
+    },
+    {
+      "id": "decline_letter",
+      "label": "Decline, no letter goes",
+      "outcome": "letter_declined",
+      "needsNote": true,
+      "noteLabel": "Why no letter goes from this list (kept in the register)",
+      "noteHint": "Records that no letter goes from this list: the drafted letter is declined, or none is due. The desk sends nothing, writes off nothing and changes no invoice.",
+      "proposalPrefix": [
+        "for the credit controller, no letter is due"
+      ]
+    },
+    {
+      "id": "accept_commentary",
+      "label": "Accept the commentary",
+      "outcome": "commentary_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the commentary is accepted, as drafted or as you edited it, in your name. The desk sends it to no one and changes no budget: the finance business partner decides what goes to the budget holder.",
+      "proposalPrefix": [
+        "for the finance business partner, fully explained"
+      ]
+    },
+    {
+      "id": "follow_up",
+      "label": "Follow up first",
+      "outcome": "follow_up",
+      "needsNote": true,
+      "noteLabel": "What is to be explained or settled first, and who answers, one item to a line",
+      "noteHint": "The case waits here until the answer comes back: the unexplained part, the stop line or the revision memo. The desk writes to no one, changes no budget and accuses no one.",
+      "proposalPrefix": [
+        "for the finance business partner, unexplained variance to follow up",
+        "for the finance business partner, a control point first",
+        "for the finance business partner, the records disagree"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the credit controller, a control point first",
+        "for the credit controller, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "credit_review_accepted": "Review accepted",
+    "letter_approved": "Letter approved",
+    "letter_declined": "No letter goes",
+    "commentary_accepted": "Commentary accepted",
+    "follow_up": "Being followed up",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "credit_review_accepted",
+    "letter_approved",
+    "letter_declined",
+    "commentary_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "follow_up",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk sets no credit limit, sends no letter, writes nothing off and changes no budget: the approver named on a request, the credit controller and the finance business partner act in the company's systems. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "amount",
+      "controlPoint",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Customer, entity or cost centre",
+      "amount": "Limit asked",
+      "controlPoint": "Control point"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "credit_review_accepted": "Recorded: the review is accepted. The desk set, raised and extended no limit. The approver named on the request sets the limit in the receivables system.",
+    "letter_approved": "Recorded: the credit controller approves the letter. The desk sent nothing. The letter is sent in the credit controller's name after approval, outside this desk.",
+    "letter_declined": "Recorded: no letter goes from this list. The desk sent nothing, wrote nothing off and changed no invoice.",
+    "commentary_accepted": "Recorded: the commentary is accepted. The desk sent it to no one and changed no budget. The finance business partner decides what goes to the budget holder.",
+    "follow_up": "When the answer comes back, add it here. The agent reads the month again and the commentary comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+  },
+  "decisionLabels": {
+    "credit_review_accepted": "Accepted the review",
+    "letter_approved": "Approved the letter",
+    "letter_declined": "Declined, no letter goes",
+    "commentary_accepted": "Accepted the commentary",
+    "follow_up": "Asked for a follow-up",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "follow_up": "Being followed up",
+    "record_to_settle": "A record to settle"
+  }
+}
