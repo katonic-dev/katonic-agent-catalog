@@ -202,11 +202,18 @@ def test_a_code_step_takes_a_tool_steps_output_whole(agent):
 @pytest.mark.parametrize("agent", FORMS)
 def test_every_tool_step_is_an_operation_the_agent_needs(agent):
     """A workflow calls only the operations its folder's agent.yaml lists under needs, so the tool connection and the
-    approval policies of BUILD-ON-A-CLUSTER.md cover it."""
+    approval policies of BUILD-ON-A-CLUSTER.md cover it.
+    A Tool step after an Approve step is the held change of workflow.yaml's steps, which the agent never holds: it must
+    be the tool step that workflow.yaml names after its approval step."""
     needed = {op for need in yaml.safe_load((AGENTS / agent / "agent.yaml").read_text(encoding="utf-8"))["needs"]
               for op in need.get("operations") or []}
-    tools = set(TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8")))
+    table = (workflow(agent) / "README.md").read_text(encoding="utf-8").split("## The steps", 1)[1].split("\n## ", 1)[0]
+    before, _, after = table.partition("| Approve |")
+    tools = set(TOOL_ROW.findall(before))
     assert tools <= needed, sorted(tools - needed)
+    held = set(TOOL_ROW.findall(after))
+    plain = yaml.safe_load((AGENTS / agent / "workflow.yaml").read_text(encoding="utf-8"))
+    assert held == {s["tool"] for s in plain.get("steps") or [] if s.get("kind") == "tool"}, held
 
 
 @pytest.mark.parametrize("agent", FORMS)
