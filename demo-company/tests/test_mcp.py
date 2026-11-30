@@ -107,3 +107,21 @@ def test_a_path_argument_with_spaces_reaches_the_operation_decoded(client):
     res = client.post("/payables/mcp", json=body, headers=H).json()["result"]
     assert not res.get("isError"), res
     assert "PR-2026-12-01" in res["content"][0]["text"]
+
+
+def test_a_text_field_sent_as_a_list_of_lines_is_joined(client):
+    """A model often sends the summary as a list of lines; the save takes the lines as the text, not a 422."""
+    from conftest import H
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    tools = {t["name"]: t for t in client.post("/people/mcp", json=body, headers=H).json()["result"]["tools"]}
+    assert tools["save_leave_request_check"]["inputSchema"]["properties"]["summary"]["type"] == "string"
+    read = client.post("/people/mcp", headers=H, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                       "params": {"name": "get_leave_request_check", "arguments": {"leave_id": "LV-5501"}}}).json()["result"]
+    assert not read.get("isError"), read
+    import json as _json
+    measures = _json.loads(read["content"][0]["text"])
+    rows = [{k: (v if v not in (None, "") else "-") for k, v in r.items()} for r in measures.get("rows_example", [])]
+    args = {"leave_id": "LV-5501", "summary": ["Line one.", "Line two."], "rows": rows or [], "proposal": "x"}
+    res = client.post("/people/mcp", headers=H, json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                      "params": {"name": "save_leave_request_check", "arguments": args}}).json()["result"]
+    assert "body.summary" not in res["content"][0]["text"], res

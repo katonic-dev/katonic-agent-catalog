@@ -65,12 +65,15 @@ def build_tools(doc: dict) -> dict[str, dict]:
                 if p.get("required"):
                     required.append(p["name"])
             body_props: list = []
+            text_props: list = []
             body = op.get("requestBody")
             if body:
                 schema = _resolve(doc, body["content"]["application/json"]["schema"])
                 for k, v in schema.get("properties", {}).items():
                     props[k] = v
                     body_props.append(k)
+                    if _resolve(doc, v).get("type") == "string":
+                        text_props.append(k)
                 required += [k for k in schema.get("required", []) if k not in required]
             input_schema = {"type": "object", "properties": props}
             if required:
@@ -78,7 +81,8 @@ def build_tools(doc: dict) -> dict[str, dict]:
             tools[op["operationId"]] = {
                 "tool": {"name": op["operationId"], "title": op["summary"], "description": op["description"],
                          "inputSchema": input_schema},
-                "method": method, "path": path, "path_params": pp, "query_params": qp, "body_props": body_props}
+                "method": method, "path": path, "path_params": pp, "query_params": qp, "body_props": body_props,
+                "text_props": text_props}
     return tools
 
 
@@ -137,6 +141,10 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
             path = path.replace("{" + p + "}", quote(str(args[p]), safe=""))
         query = urlencode([(k, args[k]) for k in spec["query_params"] if args.get(k) is not None])
         body_args = {k: args[k] for k in spec["body_props"] if k in args}
+        for k in spec.get("text_props", []):
+            # A model often sends a text field (the summary) as a list of lines; the lines are the text.
+            if isinstance(body_args.get(k), list) and all(isinstance(x, str) for x in body_args[k]):
+                body_args[k] = "\n".join(body_args[k])
         headers = {"content-type": "application/json"}
         if ctx.settings.auth_enabled:
             headers[KEY_HEADER] = ctx.settings.api_key
