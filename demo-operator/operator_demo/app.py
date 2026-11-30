@@ -18,9 +18,11 @@ from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
 from .systems import assurance, billing, care, catalogue, change, customer, fraud, inventory, orders, performance
+from .systems import wholesale
 
 log = logging.getLogger("demo-operator")
 SYSTEMS = [inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders]
+SYSTEMS.append(wholesale)
 
 
 class DemoHeaderMiddleware:

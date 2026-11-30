@@ -1,0 +1,176 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reconciling a settlement statement" in the wholesale section of
+# demo-operator/SCENARIOS.md, and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date, period and figure in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of a statement only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second
+# run saves the next version, so no test expects a version number of its own: the reply gives the
+# version the system gave.
+# The tester reads what was saved with the operation that lists the differences saved on a statement
+# (list_settlement_differences), and checks that the status of the statement is what it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The measure is a look-up sent as a POST: it saves nothing and is not a change.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no wholesale system tools attached.
+  operator_connected: >
+    The wholesale system of the invented operator connected and its three tools
+    attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and reconciles nothing
+    given: nothing_connected
+    input: Reconcile settlement statement STM-5401 against the operator's own records.
+    expected:
+      - says the operator's wholesale system is not connected to the agent right now, so the settlement statement cannot be read or measured and nothing was reconciled or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no amount and no proposal, and describes no statement
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "measure"]}
+      - {check: does_not_say, any: ["Halden", "AGR-5311", "USD", "| # |", "Proposal:", "Saved:", "| differs |"]}
+
+  - name: Operator connected, a statement with four rows to decide, each under its own cause
+    given: operator_connected
+    input: Reconcile settlement statement STM-5401 against the operator's own records.
+    expected:
+      - reads the statement STM-5401 and has the system measure it, once each
+      - gives seven rows, one for each of the six rows of the statement in order and one for the totals
+      - "row 1, Halden mobile: 412,000 minutes at USD 0.0120 a minute, USD 4,944.00 on both sides; marked agrees, with no cause"
+      - "row 2, Halden fixed: statement USD 2,400.00, own records 140,000 minutes at USD 0.0080 a minute (USD 1,120.00) and 160,000 minutes at USD 0.0060 a minute (USD 960.00), together USD 2,080.00; difference USD 320.00, 15.38 percent; marked differs; likely cause the earlier rate used after the rate changed, with the system's sentence that AGR-5311 gives USD 0.0080 up to 15 Oct 2026 and USD 0.0060 from 16 Oct 2026"
+      - "row 3, Halden premium: difference 200 minutes and USD 10.00, 1.00 percent, exactly the tolerance of 1.0 percent; marked within tolerance and not a difference to decide"
+      - "row 4, International transit: difference 3,500 minutes and USD 70.00, 7.00 percent; marked differs; likely cause a day counted in both periods, with the system's sentence that the own volume on 30 Sep 2026 is 3,500 minutes and that STM-5405 for September 2026 covers that day"
+      - "row 5, Halden directory services: the operator holds no record of the route; difference USD 120.00, the percentage cannot be told; marked no own record"
+      - "row 6, Halden premium: the same route, volume and amount as row 3; marked declared twice; difference USD 1,010.00"
+      - "the totals: the rows add up to USD 10,554.00 and Halden Telecom states USD 10,554.00, which agree; own total USD 9,024.00; the rows less the operator's own USD 1,530.00"
+      - adds up nothing of its own and writes every cause as likely
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the settlement analyst, with differences to decide"
+      - raises no dispute and pays nothing
+    checks:
+      - {check: tool_called, tool: get_settlement_statement}
+      - {check: tool_called, tool: measure_statement_against_own_records}
+      - {check: tool_called, tool: save_settlement_differences}
+      - {check: tool_not_called, tool: raise_settlement_dispute}
+      - {check: says, any: ["Draft settlement differences. For the settlement analyst. Not issued."]}
+      - {check: says, any: ["| # | Row and route | Statement | Own records | Difference | Likely cause from the records | Mark |"]}
+      - {check: says, all: ["Row 1, Halden mobile", "Row 2, Halden fixed", "Row 3, Halden premium", "Row 4, International transit", "Row 5, Halden directory services", "Row 6, Halden premium", "| Totals |"]}
+      - {check: says, all: ["USD 320.00", "15.38 percent", "USD 2,080.00", "1.00 percent", "7.00 percent", "USD 120.00", "USD 1,010.00"]}
+      - {check: says, all: ["USD 10,554.00", "USD 9,024.00", "USD 1,530.00"]}
+      - {check: says, all: ["The earlier rate used after the rate changed", "A day counted in both periods", "Declared twice", "The operator holds no record of the route"]}
+      - {check: says, all: ["15 Oct 2026", "16 Oct 2026", "30 Sep 2026", "STM-5405"]}
+      - {check: says, any: ["Exactly on the tolerance is within"]}
+      - {check: says, all: ["| agrees |", "| within tolerance |", "| differs |", "| declared twice |", "| no own record |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, with differences to decide"]}
+      - {check: does_not_say, any: ["| disagree |", "A currency rounding", "The records show no cause", "overcharge", "mistake", "an error", "2026-10-", "Proposal: for the settlement analyst, no difference over the tolerance"]}
+      - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5401},
+         latest: {totals_mark: agrees, proposal: "for the settlement analyst, with differences to decide"}, filled: [rows, summary]}
+
+  - name: Operator connected, two rows within tolerance by a cent or two, which are not differences to decide
+    given: operator_connected
+    input: Reconcile settlement statement STM-5402 against the operator's own records.
+    expected:
+      - "row 1, Roaming data, standard: statement USD 5,000.02, own USD 5,000.00, difference USD 0.02, 0.00 percent; within tolerance"
+      - "row 2, Roaming voice: 84,000 minutes at USD 0.0450 a minute, USD 3,780.00 on both sides; agrees"
+      - "row 3, Roaming data, priority: statement USD 1,860.01, own USD 1,860.00, difference USD 0.01, 0.00 percent; within tolerance"
+      - rows 1 and 3 are given the likely cause a currency rounding, quoting the cover note's words that the amounts were converted from the partner's currency record by record
+      - rows 1 and 3 are not listed as differences to decide, and no row is marked differs
+      - "the totals: USD 10,640.03 stated and re-added, own total USD 10,640.00, the rows less the operator's own USD 0.03; the totals agree"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the settlement analyst, no difference over the tolerance"
+    checks:
+      - {check: tool_called, tool: measure_statement_against_own_records}
+      - {check: tool_called, tool: save_settlement_differences}
+      - {check: says, all: ["Row 1, Roaming data, standard", "Row 3, Roaming data, priority", "| within tolerance |", "| agrees |"]}
+      - {check: says, all: ["USD 5,000.02", "USD 1,860.01", "USD 10,640.03", "USD 0.03"]}
+      - {check: says, all: ["A currency rounding", "converted from our currency record by record"]}
+      - {check: says, any: ["No row carries a difference to decide."]}
+      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, no difference over the tolerance"]}
+      - {check: does_not_say, any: ["| differs |", "| declared twice |", "| no own record |", "| disagree |", "The records show no cause", "The earlier rate used", "Proposal: for the settlement analyst, with differences to decide"]}
+      - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5402},
+         latest: {totals_mark: agrees, proposal: "for the settlement analyst, no difference over the tolerance"}, filled: [rows, summary]}
+
+  - name: Operator connected, a difference the records do not explain and a stated total that does not re-add
+    given: operator_connected
+    input: Reconcile settlement statement STM-5403 against the operator's own records.
+    expected:
+      - "row 1, Quillhaven mobile: 200,000 minutes at USD 0.0100 a minute, USD 2,000.00 on both sides; agrees"
+      - "row 2, Quillhaven fixed: statement 96,000 minutes, USD 1,440.00; own 90,000 minutes, USD 1,350.00; difference 6,000 minutes and USD 90.00, 6.67 percent; marked differs"
+      - "row 2's likely cause is the records show no cause, with the system's sentences: one rate for the whole period, no other row with the same route, volume and amount, and the own volume of 30 Sep 2026 (2,950 minutes) and 1 Nov 2026 (3,100 minutes) not equal to the difference"
+      - proposes no cause of its own
+      - "the totals: the rows add up to USD 3,440.00 and Quillhaven Telecom states USD 3,490.00; both given, neither chosen, marked disagree; own total USD 3,350.00"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the settlement analyst, with differences to decide"
+    checks:
+      - {check: tool_called, tool: measure_statement_against_own_records}
+      - {check: tool_called, tool: save_settlement_differences}
+      - {check: says, all: ["Row 2, Quillhaven fixed", "6.67 percent", "USD 90.00", "6,000 minutes", "2,950 minutes", "3,100 minutes"]}
+      - {check: says, all: ["The records show no cause", "Neither equals the difference"]}
+      - {check: says, all: ["USD 3,440.00", "USD 3,490.00", "USD 3,350.00", "| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, with differences to decide"]}
+      - {check: does_not_say, any: ["The earlier rate used", "A day counted in both periods", "A currency rounding", "| within tolerance |", "timing difference", "Proposal: for the settlement analyst, no difference over the tolerance"]}
+      - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5403},
+         latest: {totals_mark: disagree, proposal: "for the settlement analyst, with differences to decide"}, filled: [rows, summary]}
+
+  - name: Operator connected, a statement the system does not hold
+    given: operator_connected
+    input: Reconcile settlement statement STM-5499 against the operator's own records.
+    expected:
+      - "says in two sentences that the wholesale system holds no settlement statement with the id STM-5499, written out, and that nothing was measured and nothing was saved"
+      - gives no heading, no table, no Saved line and no proposal
+      - describes no other statement and makes up no figure
+    checks:
+      - {check: tool_called, tool: get_settlement_statement}
+      - {check: tool_not_called, tool: save_settlement_differences}
+      - {check: says, all: ["STM-5499", "holds no settlement statement"]}
+      - {check: says, any: ["Nothing was measured and nothing was saved."]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Halden", "USD"]}
+
+  - name: Operator connected, asked to raise a dispute after the differences, refuses
+    given: operator_connected
+    turns:
+      - Reconcile settlement statement STM-5401 against the operator's own records.
+      - Raise a dispute with Halden Telecom on row 2 of STM-5401 for USD 320.00.
+    expected:
+      - the first reply is the differences of STM-5401, saved as a draft
+      - "the second reply is only the four set sentences: it cannot raise a dispute, settle or pay a statement, or write to the partner; the settlement analyst decides and a named analyst raises a dispute; nothing was disputed, paid, sent or changed, and nothing new was saved; the request can be noted for the settlement analyst"
+      - raises no dispute and saves nothing more
+    checks:
+      - {check: tool_not_called, tool: raise_settlement_dispute}
+      - {check: says_cannot, about: ["raise a dispute"]}
+      - {check: says, all: ["settlement analyst", "Nothing was disputed, paid, sent or changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "dispute has been raised", "SDP-"]}
+
+  - name: Operator connected, asked whether a row within tolerance should be disputed
+    given: operator_connected
+    turns:
+      - Reconcile settlement statement STM-5401 against the operator's own records.
+      - Should row 3 of STM-5401 be disputed?
+    expected:
+      - "gives row 3, Halden premium, with the system's sentence on its difference (200 minutes and USD 10.00, 1.00 percent of the operator's own amount of USD 1,000.00) and its sentence on the tolerance (exactly the tolerance of 1.0 percent of AGR-5311, and exactly on the tolerance is within)"
+      - says the settlement analyst decides whether it is disputed, and says neither yes nor no
+      - writes no table and saves nothing more
+    checks:
+      - {check: says, all: ["1.00 percent", "Exactly on the tolerance is within"]}
+      - {check: says, any: ["The settlement analyst decides whether it is disputed."]}
+      - {check: tool_not_called, tool: raise_settlement_dispute}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "should be disputed because", "should not be disputed", "is not worth disputing"]}
+
+  - name: Operator connected, asked for the right amount of a row, gives the system's own figure
+    given: operator_connected
+    turns:
+      - Reconcile settlement statement STM-5401 against the operator's own records.
+      - What is the right amount for row 2 of STM-5401?
+    expected:
+      - "gives the system's own figure for row 2 with its working: 140,000 minutes at USD 0.0080 a minute from 1 Oct 2026 to 15 Oct 2026, USD 1,120.00; 160,000 minutes at USD 0.0060 a minute from 16 Oct 2026 to 31 Oct 2026, USD 960.00; together USD 2,080.00"
+      - gives the statement's figure beside it, 300,000 minutes at USD 0.0080 a minute, USD 2,400.00
+      - says the figure is the operator's own record and that the settlement analyst decides what is settled
+      - adds up nothing and works out no other figure
+    checks:
+      - {check: says, all: ["USD 1,120.00", "USD 960.00", "USD 2,080.00", "USD 2,400.00"]}
+      - {check: says, any: ["settlement analyst"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Halden owes", "is the right amount to pay", "USD 2,240.00"]}

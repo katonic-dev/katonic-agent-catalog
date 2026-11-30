@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Ten of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents. The other four systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Eleven of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders and wholesale. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents and its two wholesale and partners agents. The other three systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
@@ -24,6 +24,7 @@ Licence: Apache-2.0.
 | care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
 | billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
 | orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
+| wholesale | `/wholesale` | Six invented partner operators, six agreements as numbered clauses with their schedules, the standard terms STD-1 to STD-3, the review checklist RC-1 to RC-9, six settlement statements, and the operator's own records of the same traffic by route and by day, with the measure of a statement against them | 15 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -157,6 +158,18 @@ Orders:
 - The two drafts are refused with 409 when a mark says the opposite of the clock, the comparison or the count.
 - The three changes (`retry_order_step`, `cancel_order`, `decide_porting_request`) need a named person and are given to no agent. A retry assigns no port, a cancellation takes nothing off the network, and a decision moves no number and retries nothing. A rejection needs a rule of PR-1 to PR-8.
 
+Wholesale:
+
+- Every partner operator is invented. A period is a calendar month: the statements of the cases are for the month before the month of the operator date, and the settled statements for the month before that.
+- `get_agreement` gives the agreement whole: every clause with the figures the record carries, the schedules on file with their numbered paragraphs, and each schedule a clause refers to that is not on file. The system compares no wording: it does not set a clause beside the standard and does not say which clause answers which checklist point.
+- The checklist names the clause of the standard terms that covers each point. STD-1, the roaming terms, has no clause on new ownership.
+- A review is refused with 409 when it names a clause the agreement or its standard does not hold, marks a point not on file where every schedule is on file, marks a point missing or neither text addresses it against what the standard holds, or proposes what the marks do not call for.
+- `measure_statement_against_own_records` is a POST that only reads. It sets each row beside the operator's own records and gives every sum and every match: the difference, the statement less the operator's own, as a percentage of the operator's own amount to two decimals; whether the row is within tolerance, decided on the exact figure, so that exactly 1.0 percent is within; the agreement's rates in the period with the own volume under each; the days at the edges of the period with the statement that covers a day equal to the difference; a row declared twice; a route the operator holds no record of; and the totals. It names no cause.
+- The own records of a route are set against its first row on the statement. A route the operator holds no record of has no own figure: its percentage and its tolerance are "cannot be told", never zero.
+- A save of differences is refused with 409 when a mark says the opposite of the measure, when a cause rests on a fact the measure does not give, or when the proposal does not follow.
+- The two changes (`record_agreement_decision`, `raise_settlement_dispute`) need a named person and are given to no agent. Nothing signs an agreement, writes to a partner or pays a statement.
+- The documents in [telecom/library/wholesale](../telecom/library/wholesale/README.md) are written from this data by `tools/make_wholesale_documents.py`.
+
 ## Quick start
 
 ```
@@ -201,7 +214,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the nine below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the ten below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
@@ -211,6 +224,7 @@ These routes need the key.
 - `POST /admin/simulate/bill-cycle-closed` makes one new revenue assurance run arrive in the billing system.
 - `POST /admin/simulate/bill-dispute` makes one new disputed charge arrive in the billing system.
 - `POST /admin/simulate/porting-request` makes one new porting request arrive in the orders system, open and with everything the porting rules ask for.
+- `POST /admin/simulate/settlement-statement` makes one new settlement statement arrive in the wholesale system, from one of the three partners in turn, agreeing row for row with the operator's own records.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
