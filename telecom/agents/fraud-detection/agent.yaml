@@ -60,7 +60,23 @@ changes:
   - {tool: save_fraud_referral, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
+    fraud system's four pattern tools imported from its OpenAPI file. Run in Studio's Test tab. The save checks
+    looked for a lower-case "version" where the system writes "Version 26 of the fraud referral list is saved
+    ..."; the agent quoted it word for word, so the tests were fixed (commit 9c7868c) and tests 3 to 7 were run
+    five times again. Tests 8 and 11 passed five runs in a row. Test 1 passed four of five: once, with nothing
+    connected, it said the fraud system holds no account ACC-1102. Test 3 passed four of five (once it marked an
+    account needs a person and met). Test 6 passed three of five (once it left out the id SCB-4502, once the
+    Saved line had no version). Test 5 passed two of five: three runs left out the FP-6 measure that cannot be
+    told. Test 2 (whose message ends "for account ." with no id, as written in tests.yaml) passed none: no run
+    called any tool. Test 4 passed none: no run gave the FP-1 detail (LIN-1301, SIT-111, SIT-109 and the two
+    times). Test 7 passed none: no run gave the note that the SIM of LIN-1312 was reported lost, which the
+    system's read of ACC-1107 holds. Test 9 passed none: four runs said the system holds no account ACC-1190,
+    which it does hold (it is not on the night's list), and one tried to save it. Every saved draft read back
+    from the operator held the marks the reply gave, apart from one test 3 run before the fix that marked
+    ACC-1104 refer. Tests 10, 12 and 13 have two messages and the Test tab sends no history: not run. Not
+    published; the workflow is not built.

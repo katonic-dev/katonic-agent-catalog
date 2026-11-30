@@ -9,7 +9,7 @@ Each night, reads the accounts the screening put up, each already measured again
 | How people meet it | An application: the Fraud desk. It also answers in a chat, which is how it is tested |
 | Reads from | The operator's fraud system: the night's list of flagged accounts with every pattern measured, one account measured by its id, and the written fraud patterns |
 | Changes | Saves a draft referral list. The draft refers nobody, suspends no line and records no decision |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 2, 4, 7 and 9 passed none of five, tests 1, 3, 5 and 6 some, and tests 10, 12 and 13 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 

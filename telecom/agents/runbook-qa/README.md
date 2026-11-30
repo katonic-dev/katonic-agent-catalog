@@ -9,7 +9,7 @@ Answers an engineer's question from the operator's own runbooks and equipment ma
 | How people meet it | Chat |
 | Reads from | The operator's performance system: five runbooks and three equipment manuals, each as numbered sections |
 | Changes | Nothing. It saves nothing and all three of its operations read |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 3 and 4 fail on the Balanced model used for testing, and tests 5 and 10 are not run. See `state.notes` in agent.yaml |
 
 ## Where the runbooks come from
 

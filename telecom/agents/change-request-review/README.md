@@ -9,7 +9,7 @@ Sets a change request against the operator's nine change rules, one row for each
 | How people meet it | An application: the Change desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's change system: the change request with its documents and the system's measures, and the change rules |
 | Changes | Saves a draft review. The draft leaves the status of the request as it was |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 7 fails on gpt-4.1 and test 11 is not run. See `state.notes` in agent.yaml |
 
 ## What it does
 

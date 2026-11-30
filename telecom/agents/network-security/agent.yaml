@@ -53,7 +53,19 @@ changes:
   - {tool: save_security_writeup, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
+    assurance system's two security tools imported from its OpenAPI file. Run in Studio's Test tab: tests 1, 5
+    and 7 passed five runs in a row. Test 2 passed four of five; the fifth reply came too slowly to be read,
+    though its draft was saved. Test 3 passed one of five: four runs gave one row for the past incidents where
+    the system gives two (PSI-27 and PSI-22), so the row marked like a past incident was missing. Test 4 passed
+    none: every run wrote its own sentence on there being no past incident in place of the system's sentence
+    ("No past security incident of the kind ... is held"), which the instructions say to give in full. Test 6
+    passed none: every run gave the proposal "with a point that needs settling first" because a row was marked
+    worth a look, where the instructions say the plain proposal stands also then. The instructions, the tests
+    and the operator's data agree on each of these, so nothing was changed. Every saved draft read back from
+    the operator held the proposal the reply gave. Tests 8, 9 and 10 have two messages and the Test tab sends
+    no history: not run. Not published; the workflow is not built.

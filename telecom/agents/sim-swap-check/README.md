@@ -9,7 +9,7 @@ Sets a SIM swap request against the operator's seven-step identity procedure, on
 | How people meet it | An application: the Fraud desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's fraud system: the SIM swap request with its documents, the account and the system's comparisons, the identity procedure, and the network's record of the last SIM change |
 | Changes | Saves a draft check. The draft leaves the status of the request as it was |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 12 and 13 passed two of five, and tests 14, 15 and 16 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 

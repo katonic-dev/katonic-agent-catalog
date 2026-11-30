@@ -9,7 +9,7 @@ Writes the first draft of a post-incident review from the operator's records, in
 | How people meet it | An application: the Network operations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's assurance system: the incident with its bridge notes, outage, tickets, alarms and ordered timeline; the waits between its steps; and the review format |
 | Changes | Saves a draft review. The draft leaves the incident and its tickets as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: test 3 passed one of five, test 5 four of five, and tests 7, 8 and 9 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
