@@ -10,7 +10,8 @@
       "amount": "",
       "controlPoint": "",
       "settleFirst": "",
-      "text": "THE CHANGE REQUEST\nChange request: POC-8099\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview purchase order change request POC-8099.\nTHE AGENT'S TASK\nThe agent reads the purchase order change request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+      "text": "THE CHANGE REQUEST\nChange request: POC-8099\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview purchase order change request POC-8099.\nTHE AGENT'S TASK\nThe agent reads the purchase order change request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
     },
     {
       "title": "POC-8003: PO-7162, Bramwell Hand Tools, unit price and quantity",
@@ -87,7 +88,8 @@
       "amount": "",
       "controlPoint": "",
       "settleFirst": "",
-      "text": "THE REQUEST\nRequest: SSR-7999\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck sole-source request SSR-7999.\nTHE AGENT'S TASK\nThe agent reads the sole-source request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+      "text": "THE REQUEST\nRequest: SSR-7999\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck sole-source request SSR-7999.\nTHE AGENT'S TASK\nThe agent reads the sole-source request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
     },
     {
       "title": "SSR-7901: Rebuild of progressive press die PD-14",
@@ -164,7 +166,8 @@
       "amount": "",
       "controlPoint": "",
       "settleFirst": "",
-      "text": "THE REQUEST\nRequest: RFQ-7799\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCompare the quotes for RFQ-7799.\nTHE AGENT'S TASK\nThe agent reads the request for quotation from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+      "text": "THE REQUEST\nRequest: RFQ-7799\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCompare the quotes for RFQ-7799.\nTHE AGENT'S TASK\nThe agent reads the request for quotation from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
     },
     {
       "title": "RFQ-7706: Safety harnesses, 120",
@@ -241,7 +244,8 @@
       "amount": "",
       "controlPoint": "",
       "settleFirst": "",
-      "text": "THE REQUISITION\nRequisition: PRQ-7699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck purchase requisition PRQ-7699.\nTHE AGENT'S TASK\nThe agent reads the purchase requisition from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+      "text": "THE REQUISITION\nRequisition: PRQ-7699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck purchase requisition PRQ-7699.\nTHE AGENT'S TASK\nThe agent reads the purchase requisition from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
     },
     {
       "title": "PRQ-7604: Isolation valve 22 mm",

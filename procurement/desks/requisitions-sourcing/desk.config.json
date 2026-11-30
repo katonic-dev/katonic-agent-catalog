@@ -11,7 +11,8 @@
     "addLabel": "Add a case",
     "arrivedVia": {
       "feed": "the company's procurement system",
-      "officer": "the requisitions and sourcing desk"
+      "officer": "the requisitions and sourcing desk",
+      "hand": "the requisitions and sourcing desk, entered by hand"
     },
     "documentLinkLabel": "Download the accepted draft"
   },
