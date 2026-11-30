@@ -84,9 +84,12 @@ def main() -> str:
             sched = sched.get("in_words", "") if isinstance(sched, dict) else sched
             starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(sched).rstrip("."))
             fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
-            work = next(s for s in w["steps"] if s["kind"] == "agent")
-            extra = f" Then {P['approver']}'s approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
-            rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
+            steps = w.get("steps") or []
+            # a workflow of fixed steps names its message itself; one that wraps a chat agent gives it in the work step
+            message = w["message"] if "built_from" in w else next(s for s in steps if s["kind"] == "agent")["message"]
+            extra = f" Then {P['approver']}'s approval, then the send step." if any(s["kind"] == "approval" for s in steps) else ""
+            name = w["name"] if w["name"].endswith("(automation)") else f"{w['name']} (workflow of fixed steps)"
+            rows_flows.append(f"| {name} | {starts} | {fields} | `{message}`{extra} |")
 
     n_agents, n_flows = len(agents), len(rows_flows)
     n_built = sum(1 for _, a in agents if (a.get("state") or {}).get("built_on_a_cluster"))

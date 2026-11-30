@@ -222,7 +222,46 @@ def test_a_workflow_agent_has_a_workflow_file_and_no_other_agent_has_one(folder)
     assert (folder / "workflow.yaml").is_file() is is_workflow
 
 
-@pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
+def fixed_steps(folder) -> bool:
+    """A workflow agent built once, as the fixed steps of its workflow/ folder: its workflow.yaml names the agent, the
+    folder and the message the Request step receives, and has no step that hands the work to an agent. The others still
+    wrap a chat agent (a pack whose workflow/ folders are written beside a wrapper keeps the wrapper until it changes)."""
+    return "built_from" in load(folder / "workflow.yaml")
+
+
+WRAPPED_FOLDERS = [p for p in WORKFLOW_FOLDERS if not fixed_steps(p)]
+FIXED_FOLDERS = [p for p in WORKFLOW_FOLDERS if fixed_steps(p)]
+
+
+@pytest.mark.parametrize("folder", FIXED_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_of_fixed_steps_names_its_agent_its_folder_and_its_message(folder, operator_ops):
+    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
+    assert flow["agent"] == agent["id"] and flow["name"] == agent["name"] and flow["built_from"] == "workflow/"
+    assert "wraps" not in flow, "a workflow of fixed steps wraps no chat agent"
+    trigger = flow["trigger"]
+    assert trigger["kind"] in TRIGGERS and trigger["also_by_hand"] is True
+    if trigger["kind"] == "clock":
+        assert trigger["schedule"], "a clock trigger gives its schedule"
+    if trigger["kind"] == "webhook":
+        assert trigger["event"], "a webhook trigger names the company's arrival"
+    fields = flow["form"]
+    assert fields and all(f["kind"] in FIELD_KINDS and f["id"] and f["label"] for f in fields)
+    steps = flow["steps"] or []
+    assert all(s["kind"] in ("approval", "tool") for s in steps), "no step hands the work to an agent"
+    for step in [s for s in steps if s["kind"] == "tool"]:
+        assert step["tool"] in operator_ops and operator_ops[step["tool"]]["changes_a_record"], "a tool step is a held change"
+        assert step["tool"] not in named_operations(agent), "the agent itself never holds the held change"
+        assert any(s["kind"] == "approval" for s in steps[:steps.index(step)]), f"{step['tool']} runs only after an approval step"
+    for step in [s for s in steps if s["kind"] == "approval"]:
+        assert step["who_may_approve"] and step["shows"] and step["if_declined"]
+    used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", flow["message"])
+    assert used and set(used) <= {f["id"] for f in fields}, f"the message uses {used}"
+    assert {f["id"] for f in fields if f.get("required")} <= set(used), "a required field is not in the message"
+    assert flow["result"] == "workflow", "the result is the reply of the workflow's last Code step"
+    assert (folder / "workflow" / "README.md").is_file() and (folder / "workflow" / "step.py").is_file()
+
+
+@pytest.mark.parametrize("folder", WRAPPED_FOLDERS, ids=lambda p: p.name)
 def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder, operator_ops):
     agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
     assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
@@ -260,12 +299,12 @@ def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(
 def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
     """The wrapper hands the agent the same plain message its tests use, so the tested behaviour is what runs."""
     flow = load(folder / "workflow.yaml")
-    work = flow["steps"][0]
-    pattern = re.escape(work["message"])
+    message = flow["message"] if fixed_steps(folder) else flow["steps"][0]["message"]
+    pattern = re.escape(message)
     pattern = re.sub(r"\\\{\\\{\s*[a-z_]+\s*\\\}\\\}", r"(.+?)", pattern)
     sent = [(t.get("input") or (t.get("turns") or [""])[0]) for t in load(folder / "tests.yaml")["tests"]]
     assert any(re.fullmatch(pattern, message.strip()) for message in sent), \
-        f"no test sends a message of the form {work['message']!r}"
+        f"no test sends a message of the form {message!r}"
 
 
 # ---- the index
