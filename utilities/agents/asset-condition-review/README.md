@@ -9,7 +9,7 @@ For an inspection round that has closed, sets out for each asset what the inspec
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's assets system: the inspection round with the condition of each asset worked out, in one read. That read carries the failures from the outage records, the open work orders and the life-support and priority customers each asset serves |
 | Changes | Saves a draft review. The draft raises no work order and leaves the round and every asset record as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 
