@@ -33,31 +33,19 @@ Screens a grant application to the authority's community fund against the fund c
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The authority's grants system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The screening's read already gives the round, the applicant from the registry, the reports, the money owed, the declarations and the criteria's measures, so the agent reads none of them apart. The clock's run lists the applications; the agent does not.
 - The Grants and procurement desk, which sends the application's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_grant_screening` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft grant screening. For the grants panel secretary. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with the two amount rows first, one row for each of GC-1 to GC-8 and GC-9 as one row or one row for each declared staff member, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the grants system's read gives every criterion's measure, sentence, amount, date and declaration the reply needs, and code writes the reply. An application the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Grant Application Screening (automation)".
-- **The form.** One field, "Grant application": the application's id.
-- **What a run does.** One work step hands the agent the message "Screen grant application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **Where staff start it.** In Work Room, Automations, as "Grant Application Screening", with one field, "Grant application": the application's id.
 - **What else starts it.** A clock, each working day at 07:00. The grants system's list of applications, read with closed on set to "working day before", gives the submitted applications of the rounds that closed that day, and the clock starts one run for each with the application's id. A withdrawn application is not listed. On the invented authority on 30 Nov 2026 that day is Friday 27 Nov 2026, round `GRD-84` closed then, and the runs are `GAP-8101` to `GAP-8105`. On a day after which no round closed the list is empty and nothing starts. Whether the platform's schedule can start one run for each listed application is to be checked on a cluster.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
+- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. Before the first publish, add an "Auto-approve" row for `save_grant_screening` in Studio, Tool approval policies.
 
 ## Try it
 
