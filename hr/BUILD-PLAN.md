@@ -11,7 +11,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
 | Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, people, payroll) | 3 (with the parts of all three groups) | 3 |
 | Documents written from the data ([`hr/library/handbook/`](library/handbook/README.md)) | 1 set | 1 set |
-| Agent folders written (`hr/agents/`) | 0 | 12 |
+| Agent folders written (`hr/agents/`) | 12 | 12 |
 | Desks built (`hr/desks/`) | 0 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
@@ -39,7 +39,7 @@ Three groups. A group is finished before the next starts: its systems, its docum
 
 ## Step 5, on a cluster
 
-`BUILD-ON-A-CLUSTER.md`, written from the folders by `demo-company/tools/make_cluster_page.py`, makes the cluster step exact. It needs a person to sign in, to give the company's key in a file, and to approve or decline the one run that waits at an approval step.
+[BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md), written from the folders by `demo-company/tools/make_cluster_page.py`, makes the cluster step exact. It needs a person to sign in, to give the company's key in a file, and to approve or decline the one run that waits at an approval step.
 
 ## What "done" means for the pack
 

@@ -1,0 +1,66 @@
+id: grievance-case-triage
+name: Grievance Case Triage
+pack: hr
+area: Employee relations
+summary: >
+  When a grievance is raised, sets out from the records how the grievance
+  rules GR-1 to GR-7 route it: the informal or formal stage, the last dates to
+  acknowledge, to meet or hear and to decide, each met, due, overdue or late as
+  the system works it out in working days, the hearer the rules give and
+  whether that person or the next manager up has a conflict of interest, the
+  specialist route by the category alone, and the other grievances of the last
+  12 months that name the same people. A note withheld as holding personal
+  details is a personal data point in a row of its own. It prepares the triage
+  for the employee relations lead. It weighs no fact, says nothing on who is
+  right, appoints no hearer and changes no status.
+
+type: workflow
+form: event-triggered
+started_by: A grievance being raised, or the grievance handed to the desk
+
+meets_people_through: application
+application: Employee relations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# grievance's id and reads the reply. One read gives the whole case: the
+# grievance with the raiser and the people it is about from the register, the
+# records of receipt, the acknowledgement, any meeting or hearing, the line
+# manager's own manager, the count of notes withheld, and under what the
+# company worked out one measure for each point (stage, each last date, the
+# hearer and the next manager up, the specialist route, each related grievance
+# and a withheld note) with a standing and a sentence, and the proposal the
+# rules give. The related grievances come inside that read, so the agent does
+# not list grievances: listing them would give it raisers it must not name.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a grievance with its route, last dates, hearer and related cases worked out, and to save a draft triage
+    operations:
+      - get_grievance_triage
+      - save_grievance_triage
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The employee relations lead decides the route and appoints the hearer, and reads the triage first. The hearer decides the grievance. The agent decides, appoints and closes nothing.
+  - Where the hearer the rules give, or the next manager up, has a conflict of interest, the agent names the record that makes it and names no one in that person's place. The employee relations lead appoints a hearer with none.
+  - Where two records of receipt give different dates, the agent shows each last date after its record and chooses neither. The employee relations lead settles it.
+  - Where the grievance rules hold nothing for the case, such as a grievance raised by a person who has already left, the agent says the rules are silent, works out no stage, last date or hearer from a guess, and the employee relations lead decides.
+  - The agent weighs no fact, gives no view on who is right, on motive or on the likely outcome, and judges no person.
+  - The specialist route turns on the category alone. The agent never names, guesses or asks for a protected characteristic, and refuses with a set sentence a question that asks for one or turns on one. A note withheld as holding personal details is a personal data point in a row of its own, never read and never described.
+
+# Saving a triage is a draft kept on the grievance with its author, a time and a
+# version number. It changes no status and appoints no hearer.
+changes:
+  - {tool: save_grievance_triage, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

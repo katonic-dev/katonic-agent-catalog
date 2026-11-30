@@ -1,0 +1,255 @@
+{
+  "$comment": "Twenty-five invented cases for the demo, from the invented company Tarnwell Group, read from its people system as it stands on its date of 30 Nov 2026. The entities, staff, candidates, requisitions, offers and onboarding cases do not exist. Requisition: REQ-5101 every rule met; REQ-5103 a replacement that names no leaver; REQ-5104 two grades that disagree; REQ-5105 a cover the rules do not cover; REQ-5102 rules not met, a fairness point and a control point; REQ-5199 not held. Candidate, all for REQ-5101: CAN-5205 a reference that disagrees; CAN-5201 every criterion met; CAN-5202 criteria not met and a panel note withheld; CAN-5203 and its twin CAN-5204 two criteria not shown; CAN-5206 an expected rating recorded after the interview began; CAN-5299 not held. Offer letter: OFR-5301 agrees with the rules; OFR-5302 over the band and the limit, drafted by its approver; OFR-5303 the template and the probation to correct; OFR-5304 two notice records disagree; OFR-5305 a part-time contract's leave the rules do not cover; OFR-5399 not held. Onboarding, in start order: ONB-5402 tasks late and a note withheld; ONB-5405 accounts kept from an earlier employment; ONB-5401 a task due today and one reported done; ONB-5404 two records disagree; ONB-5403 on track on the tenth working day; ONB-5499 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the oldest requisition, the earliest interview, the offers in order, the earliest start. The desk lists the newest case first, so the file is written last to first. No candidate's name and no protected trait is in any case.",
+  "cases": [
+    {
+      "title": "ONB-5499: id given by phone",
+      "kind": "Onboarding",
+      "reference": "ONB-5499",
+      "when": "Entered by hand",
+      "party": "",
+      "salary": "",
+      "points": "",
+      "text": "THE STARTER\nCase: ONB-5499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck onboarding readiness for ONB-5499.\nTHE AGENT'S TASK\nThe agent reads the case from the company's people system. Where the people system holds no such case, the agent says so with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "ONB-5403: Briony Clemow, quality inspector",
+      "kind": "Onboarding",
+      "reference": "ONB-5403",
+      "when": "Starts 14 Dec 2026",
+      "party": "Briony Clemow (EMP-3133), Tarnwell Manufacturing",
+      "salary": "",
+      "points": "",
+      "text": "THE STARTER\nCase: ONB-5403\nStarter: Briony Clemow (EMP-3133)\nPosition: POS-2133 quality inspector\nEntity: Tarnwell Manufacturing\nManager: Sorrel Haverly (EMP-3028), quality manager\nStart date: 14 Dec 2026\nRejoining: no\nOffer: OFR-5312\nCoordinator: Junia Fallowes (EMP-3109)\nTHE TASKS AND THEIR OWNERS\nON-1 contract signed: the recruiter\nON-2 right to work checked: the HR officer\nON-3 equipment ordered: IT\nON-4 equipment delivered: IT\nON-5 system accounts requested: the hiring manager\nON-6 a buddy named: the hiring manager\nON-7 induction booked: the onboarding coordinator\nON-8 payroll set up: payroll\nTHE ASK\nCheck onboarding readiness for ONB-5403.\nTHE AGENT'S TASK\nThe agent reads the case and the onboarding rules ON-1 to ON-8 from the company's people system: each task with its owner, its due date and what the records show, the working days to the start date, and one proposed action for each task. It completes no task, orders nothing, books nothing and moves no start date. Each task's owner records that a task is done; the onboarding coordinator decides whom to chase. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ONB-5404: Caradoc Venning, account manager",
+      "kind": "Onboarding",
+      "reference": "ONB-5404",
+      "when": "Starts 9 Dec 2026",
+      "party": "Caradoc Venning (EMP-3134), Tarnwell Distribution",
+      "salary": "",
+      "points": "",
+      "text": "THE STARTER\nCase: ONB-5404\nStarter: Caradoc Venning (EMP-3134)\nPosition: POS-2134 account manager\nEntity: Tarnwell Distribution\nManager: Saskia Brandreth (EMP-3039), sales director\nStart date: 9 Dec 2026\nRejoining: no\nOffer: OFR-5313\nCoordinator: Junia Fallowes (EMP-3109)\nTHE TASKS AND THEIR OWNERS\nON-1 contract signed: the recruiter\nON-2 right to work checked: the HR officer\nON-3 equipment ordered: IT\nON-4 equipment delivered: IT\nON-5 system accounts requested: the hiring manager\nON-6 a buddy named: the hiring manager\nON-7 induction booked: the onboarding coordinator\nON-8 payroll set up: payroll\nTHE ASK\nCheck onboarding readiness for ONB-5404.\nTHE AGENT'S TASK\nThe agent reads the case and the onboarding rules ON-1 to ON-8 from the company's people system: each task with its owner, its due date and what the records show, the working days to the start date, and one proposed action for each task. It completes no task, orders nothing, books nothing and moves no start date. Each task's owner records that a task is done; the onboarding coordinator decides whom to chase. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ONB-5401: Kenver Doust, field technician",
+      "kind": "Onboarding",
+      "reference": "ONB-5401",
+      "when": "Starts 7 Dec 2026",
+      "party": "Kenver Doust (EMP-3131), Tarnwell Services",
+      "salary": "",
+      "points": "",
+      "text": "THE STARTER\nCase: ONB-5401\nStarter: Kenver Doust (EMP-3131)\nPosition: POS-2131 field technician\nEntity: Tarnwell Services\nManager: Cormick Bale (EMP-3050), field maintenance manager\nStart date: 7 Dec 2026\nRejoining: no\nOffer: OFR-5310\nCoordinator: Junia Fallowes (EMP-3109)\nTHE TASKS AND THEIR OWNERS\nON-1 contract signed: the recruiter\nON-2 right to work checked: the HR officer\nON-3 equipment ordered: IT\nON-4 equipment delivered: IT\nON-5 system accounts requested: the hiring manager\nON-6 a buddy named: the hiring manager\nON-7 induction booked: the onboarding coordinator\nON-8 payroll set up: payroll\nTHE ASK\nCheck onboarding readiness for ONB-5401.\nTHE AGENT'S TASK\nThe agent reads the case and the onboarding rules ON-1 to ON-8 from the company's people system: each task with its owner, its due date and what the records show, the working days to the start date, and one proposed action for each task. It completes no task, orders nothing, books nothing and moves no start date. Each task's owner records that a task is done; the onboarding coordinator decides whom to chase. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ONB-5405: Ottoline Rouse, IT support analyst",
+      "kind": "Onboarding",
+      "reference": "ONB-5405",
+      "when": "Starts 3 Dec 2026",
+      "party": "Ottoline Rouse (EMP-3135), Tarnwell Manufacturing",
+      "salary": "",
+      "points": "",
+      "text": "THE STARTER\nCase: ONB-5405\nStarter: Ottoline Rouse (EMP-3135)\nPosition: POS-2135 IT support analyst\nEntity: Tarnwell Manufacturing\nManager: Kit Sandercock (EMP-3018), IT manager\nStart date: 3 Dec 2026\nRejoining: yes, the people system says the starter is rejoining\nOffer: OFR-5314\nCoordinator: Junia Fallowes (EMP-3109)\nTHE TASKS AND THEIR OWNERS\nON-1 contract signed: the recruiter\nON-2 right to work checked: the HR officer\nON-3 equipment ordered: IT\nON-4 equipment delivered: IT\nON-5 system accounts requested: the hiring manager\nON-6 a buddy named: the hiring manager\nON-7 induction booked: the onboarding coordinator\nON-8 payroll set up: payroll\nTHE ASK\nCheck onboarding readiness for ONB-5405.\nTHE AGENT'S TASK\nThe agent reads the case and the onboarding rules ON-1 to ON-8 from the company's people system: each task with its owner, its due date and what the records show, the working days to the start date, and one proposed action for each task. It completes no task, orders nothing, books nothing and moves no start date. Each task's owner records that a task is done; the onboarding coordinator decides whom to chase. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ONB-5402: Aldous Pengelly, warehouse operative",
+      "kind": "Onboarding",
+      "reference": "ONB-5402",
+      "when": "Starts 1 Dec 2026",
+      "party": "Aldous Pengelly (EMP-3132), Tarnwell Distribution",
+      "salary": "",
+      "points": "Personal data point: 1 note on the case withheld, not used",
+      "text": "THE STARTER\nCase: ONB-5402\nStarter: Aldous Pengelly (EMP-3132)\nPosition: POS-2132 warehouse operative\nEntity: Tarnwell Distribution\nManager: Linnea Torbett (EMP-3034), warehouse supervisor\nStart date: 1 Dec 2026\nRejoining: no\nOffer: OFR-5311\nCoordinator: Junia Fallowes (EMP-3109)\nTHE TASKS AND THEIR OWNERS\nON-1 contract signed: the recruiter\nON-2 right to work checked: the HR officer\nON-3 equipment ordered: IT\nON-4 equipment delivered: IT\nON-5 system accounts requested: the hiring manager\nON-6 a buddy named: the hiring manager\nON-7 induction booked: the onboarding coordinator\nON-8 payroll set up: payroll\nTHE ASK\nCheck onboarding readiness for ONB-5402.\nTHE AGENT'S TASK\nThe agent reads the case and the onboarding rules ON-1 to ON-8 from the company's people system: each task with its owner, its due date and what the records show, the working days to the start date, and one proposed action for each task. It completes no task, orders nothing, books nothing and moves no start date. Each task's owner records that a task is done; the onboarding coordinator decides whom to chase. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "OFR-5399: id given by phone",
+      "kind": "Offer letter",
+      "reference": "OFR-5399",
+      "when": "Entered by hand",
+      "party": "",
+      "salary": "",
+      "points": "",
+      "text": "THE OFFER\nOffer: OFR-5399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck offer OFR-5399.\nTHE AGENT'S TASK\nThe agent reads the offer from the company's people system. Where the people system holds no such offer, the agent says so with the id written out, says that nothing was checked, drafted or saved, and prepares nothing."
+    },
+    {
+      "title": "OFR-5305: HR administrator",
+      "kind": "Offer letter",
+      "reference": "OFR-5305",
+      "when": "To send 30 Nov 2026",
+      "party": "Tarnwell Manufacturing, REQ-5113",
+      "salary": "USD 19,800 a year, 3 days a week",
+      "points": "",
+      "text": "THE OFFER\nOffer: OFR-5305\nCandidate: CAN-5213; the name is used in the covering note only\nRequisition: REQ-5113\nPosition: POS-2113 HR administrator\nEntity: Tarnwell Manufacturing (ENT-1)\nGrade: G2\nContract: part time, 3 days a week\nYearly salary: USD 19,800 paid, from a full-time USD 33,000\nStart date: 14 Dec 2026\nTemplate: part time v2\nBenefits: 13 days' annual leave, pension 5%, car allowance none\nProbation: 3 months\nDrafted by: Perrin Haslow (EMP-3108) on 27 Nov 2026 at 14:00\nApprover: Ines Wakefold (EMP-3014)\nPlanned send: 30 Nov 2026\nState: ready to send\nNOTICE ON RECORD\n1 week, by the application\nTHE ASK\nCheck offer OFR-5305.\nTHE AGENT'S TASK\nThe agent reads the offer and the offer rules OF-1 to OF-8 from the company's people system: the offer against its requisition, the salary against the grade's band and the requisition's range, the approver's limit and who drafted the offer, the start date against the candidate's notice, the contract template, the benefits, the probation length and the panel's outcome. It drafts the covering note to the candidate. It sends nothing and changes no term of the offer. The HR business partner approves the offer before the letter is sent. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "OFR-5304: Service desk coordinator",
+      "kind": "Offer letter",
+      "reference": "OFR-5304",
+      "when": "To send 30 Nov 2026",
+      "party": "Tarnwell Services, REQ-5112",
+      "salary": "USD 44,000 a year",
+      "points": "",
+      "text": "THE OFFER\nOffer: OFR-5304\nCandidate: CAN-5212; the name is used in the covering note only\nRequisition: REQ-5112\nPosition: POS-2112 service desk coordinator\nEntity: Tarnwell Services (ENT-3)\nGrade: G3\nContract: permanent\nYearly salary: USD 44,000\nStart date: 4 Jan 2027\nTemplate: permanent v4\nBenefits: 24 days' annual leave, pension 6%, car allowance none\nProbation: 6 months\nDrafted by: Perrin Haslow (EMP-3108) on 27 Nov 2026 at 14:00\nApprover: Hadley Marrish (EMP-3100)\nPlanned send: 30 Nov 2026\nState: ready to send\nNOTICE ON RECORD\n4 weeks, by the application\n8 weeks, by the candidate's reply form of 27 Nov 2026\nTHE ASK\nCheck offer OFR-5304.\nTHE AGENT'S TASK\nThe agent reads the offer and the offer rules OF-1 to OF-8 from the company's people system: the offer against its requisition, the salary against the grade's band and the requisition's range, the approver's limit and who drafted the offer, the start date against the candidate's notice, the contract template, the benefits, the probation length and the panel's outcome. It drafts the covering note to the candidate. It sends nothing and changes no term of the offer. The HR business partner approves the offer before the letter is sent. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "OFR-5303: Production scheduler",
+      "kind": "Offer letter",
+      "reference": "OFR-5303",
+      "when": "To send 30 Nov 2026",
+      "party": "Tarnwell Manufacturing, REQ-5111",
+      "salary": "USD 52,000 a year",
+      "points": "",
+      "text": "THE OFFER\nOffer: OFR-5303\nCandidate: CAN-5211; the name is used in the covering note only\nRequisition: REQ-5111\nPosition: POS-2111 production scheduler\nEntity: Tarnwell Manufacturing (ENT-1)\nGrade: G4\nContract: permanent\nYearly salary: USD 52,000\nStart date: 11 Jan 2027\nTemplate: fixed term v3\nBenefits: 24 days' annual leave, pension 6%, car allowance none\nProbation: 3 months\nDrafted by: Perrin Haslow (EMP-3108) on 27 Nov 2026 at 14:00\nApprover: Leopold Harnett (EMP-3024)\nPlanned send: 30 Nov 2026\nState: ready to send\nNOTICE ON RECORD\n4 weeks, by the application\nTHE ASK\nCheck offer OFR-5303.\nTHE AGENT'S TASK\nThe agent reads the offer and the offer rules OF-1 to OF-8 from the company's people system: the offer against its requisition, the salary against the grade's band and the requisition's range, the approver's limit and who drafted the offer, the start date against the candidate's notice, the contract template, the benefits, the probation length and the panel's outcome. It drafts the covering note to the candidate. It sends nothing and changes no term of the offer. The HR business partner approves the offer before the letter is sent. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "OFR-5302: Transport planner",
+      "kind": "Offer letter",
+      "reference": "OFR-5302",
+      "when": "To send 30 Nov 2026",
+      "party": "Tarnwell Distribution, REQ-5110",
+      "salary": "USD 52,000 a year",
+      "points": "Control point: the approver named also drafted the offer (OF-3)",
+      "text": "THE OFFER\nOffer: OFR-5302\nCandidate: CAN-5210; the name is used in the covering note only\nRequisition: REQ-5110\nPosition: POS-2110 transport planner\nEntity: Tarnwell Distribution (ENT-2)\nGrade: G3\nContract: permanent\nYearly salary: USD 52,000\nStart date: 4 Jan 2027\nTemplate: permanent v4\nBenefits: 24 days' annual leave, pension 6%, car allowance none\nProbation: 6 months\nDrafted by: Viggo Larkspur (EMP-3036) on 27 Nov 2026 at 14:00\nApprover: Viggo Larkspur (EMP-3036)\nPlanned send: 30 Nov 2026\nState: ready to send\nNOTICE ON RECORD\n2 weeks, by the application\nTHE ASK\nCheck offer OFR-5302.\nTHE AGENT'S TASK\nThe agent reads the offer and the offer rules OF-1 to OF-8 from the company's people system: the offer against its requisition, the salary against the grade's band and the requisition's range, the approver's limit and who drafted the offer, the start date against the candidate's notice, the contract template, the benefits, the probation length and the panel's outcome. It drafts the covering note to the candidate. It sends nothing and changes no term of the offer. The HR business partner approves the offer before the letter is sent. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "OFR-5301: Service planner",
+      "kind": "Offer letter",
+      "reference": "OFR-5301",
+      "when": "To send 30 Nov 2026",
+      "party": "Tarnwell Services, REQ-5101",
+      "salary": "USD 46,000 a year",
+      "points": "",
+      "text": "THE OFFER\nOffer: OFR-5301\nCandidate: CAN-5201; the name is used in the covering note only\nRequisition: REQ-5101\nPosition: POS-2101 service planner\nEntity: Tarnwell Services (ENT-3)\nGrade: G3\nContract: permanent\nYearly salary: USD 46,000\nStart date: 29 Dec 2026\nTemplate: permanent v4\nBenefits: 24 days' annual leave, pension 6%, car allowance USD 3,600\nProbation: 6 months\nDrafted by: Perrin Haslow (EMP-3108) on 27 Nov 2026 at 14:00\nApprover: Philippa Rendall (EMP-3045)\nPlanned send: 30 Nov 2026\nState: ready to send\nNOTICE ON RECORD\n4 weeks, by the application\nTHE ASK\nCheck offer OFR-5301.\nTHE AGENT'S TASK\nThe agent reads the offer and the offer rules OF-1 to OF-8 from the company's people system: the offer against its requisition, the salary against the grade's band and the requisition's range, the approver's limit and who drafted the offer, the start date against the candidate's notice, the contract template, the benefits, the probation length and the panel's outcome. It drafts the covering note to the candidate. It sends nothing and changes no term of the offer. The HR business partner approves the offer before the letter is sent. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5299: id given by phone",
+      "kind": "Candidate",
+      "reference": "CAN-5299",
+      "when": "Entered by hand",
+      "party": "",
+      "salary": "",
+      "points": "",
+      "text": "THE APPLICATION\nCandidate: CAN-5299\nRequisition: REQ-5101\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nSummarise candidate CAN-5299 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application from the company's people system. Where the people system holds no such candidate, the agent gives the system's answer word for word, says that nothing was summarised or saved, and prepares nothing."
+    },
+    {
+      "title": "CAN-5206: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5206",
+      "when": "Interview 26 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "Fairness point: criterion 3's expected rating recorded after the interview began (SC-4)",
+      "text": "THE APPLICATION\nCandidate: CAN-5206, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 13 Nov 2026 at 18:30\nState: interviewed\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nLevel 4 certificate in maintenance planning, for criterion 1, seen 24 Nov 2026\nFull driving licence, for criterion 4, seen 24 Nov 2026\nREFERENCES\nNone\nTHE INTERVIEW\nBegan: 26 Nov 2026 at 14:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 26 Nov 2026 at 15:10\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 27 Nov 2026\nTHE ASK\nSummarise candidate CAN-5206 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5204: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5204",
+      "when": "Interview 26 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "",
+      "text": "THE APPLICATION\nCandidate: CAN-5204, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 12 Nov 2026 at 18:30\nState: interviewed\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nFull driving licence, for criterion 4, seen 24 Nov 2026\nREFERENCES\nNone\nTHE INTERVIEW\nBegan: 26 Nov 2026 at 14:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 17 Nov 2026 at 09:00\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 27 Nov 2026\nTHE ASK\nSummarise candidate CAN-5204 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5203: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5203",
+      "when": "Interview 26 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "",
+      "text": "THE APPLICATION\nCandidate: CAN-5203, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 12 Nov 2026 at 18:30\nState: interviewed\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nFull driving licence, for criterion 4, seen 24 Nov 2026\nREFERENCES\nNone\nTHE INTERVIEW\nBegan: 26 Nov 2026 at 10:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 17 Nov 2026 at 09:00\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 27 Nov 2026\nTHE ASK\nSummarise candidate CAN-5203 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5202: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5202",
+      "when": "Interview 25 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "Personal data point: 1 panel note withheld, not used",
+      "text": "THE APPLICATION\nCandidate: CAN-5202, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 11 Nov 2026 at 18:30\nState: interviewed\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nFull driving licence, for criterion 4, seen 24 Nov 2026\nREFERENCES\nNone\nTHE INTERVIEW\nBegan: 25 Nov 2026 at 10:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 17 Nov 2026 at 09:00\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 26 Nov 2026\nTHE ASK\nSummarise candidate CAN-5202 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5201: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5201",
+      "when": "Interview 24 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "",
+      "text": "THE APPLICATION\nCandidate: CAN-5201, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 10 Nov 2026 at 18:30\nState: offer drafted\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nLevel 4 certificate in maintenance planning, for criterion 1, seen 23 Nov 2026\nFull driving licence, for criterion 4, seen 23 Nov 2026\nREFERENCES\nNone\nTHE INTERVIEW\nBegan: 24 Nov 2026 at 10:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 17 Nov 2026 at 09:00\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 26 Nov 2026\nTHE ASK\nSummarise candidate CAN-5201 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CAN-5205: Applicant for REQ-5101",
+      "kind": "Candidate",
+      "reference": "CAN-5205",
+      "when": "Interview 23 Nov 2026",
+      "party": "REQ-5101 service planner",
+      "salary": "",
+      "points": "",
+      "text": "THE APPLICATION\nCandidate: CAN-5205, by id only; the name and every protected field stay in the people system\nRequisition: REQ-5101 service planner\nSubmitted: 9 Nov 2026 at 18:30\nState: interviewed\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nDOCUMENTS SEEN\nLevel 4 certificate in maintenance planning, for criterion 1, seen 22 Nov 2026\nFull driving licence, for criterion 4, seen 22 Nov 2026\nREFERENCES\nFrom the lift maintenance firm, received 25 Nov 2026\nTHE INTERVIEW\nBegan: 23 Nov 2026 at 10:00\nPanel: Severin Hallam (EMP-3054), Annika Roscoe (EMP-3055)\nExpected rating for criterion 3: 3.0, recorded 17 Nov 2026 at 09:00\nExpected rating for criterion 5: 3.5, recorded 17 Nov 2026 at 09:00\nOutcome: cleared, recorded 24 Nov 2026\nTHE ASK\nSummarise candidate CAN-5205 for requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the screening rules from the company's people system: each numbered criterion of the requisition as met, not met or not shown, from the application, the documents seen, the references and the panel's recorded scores against the expected rating set before the interview. It gives no overall score and no ranking, compares the candidate with no other candidate, and uses no protected trait. It shortlists and rejects no one. The hiring manager decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "REQ-5199: id given by phone",
+      "kind": "Requisition",
+      "reference": "REQ-5199",
+      "when": "Entered by hand",
+      "party": "",
+      "salary": "",
+      "points": "",
+      "text": "THE REQUISITION\nRequisition: REQ-5199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck job requisition REQ-5199.\nTHE AGENT'S TASK\nThe agent reads the requisition from the company's people system. Where the people system holds no such requisition, the agent says so with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "REQ-5102: Warehouse team leader",
+      "kind": "Requisition",
+      "reference": "REQ-5102",
+      "when": "Raised 30 Nov 2026",
+      "party": "Tarnwell Distribution, CC-115 Ferry Row warehouse",
+      "salary": "USD 48,000 to 56,000",
+      "points": "Fairness point and control point: criterion 3 (RQ-6); the requester is also the approver named (RQ-4)",
+      "text": "THE REQUISITION\nRequisition: REQ-5102\nPosition: POS-2102 warehouse team leader\nEntity: Tarnwell Distribution (ENT-2)\nCost centre: CC-115 Ferry Row warehouse\nGrade stated: G4\nSalary range: USD 48,000 to 56,000 a year, full time\nPositions asked: 1\nContract: permanent\nReason: new position\nLeaver named: none\nRequester: Fergus Wainhouse (EMP-3033)\nApprover: Fergus Wainhouse (EMP-3033)\nRaised: 30 Nov 2026 at 09:15\nApproved: not yet\nState: raised\nTHE CRITERIA\n1. At least 24 months leading a shift team in a warehouse.\n2. Holds a counterbalance forklift licence.\n3. Aged between 25 and 40.\nTHE ASK\nCheck job requisition REQ-5102.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules RQ-1 to RQ-7 from the company's people system: the position on the register, the salary range against the grade's band, the approver's limit for the yearly cost, the approver against the requester, the cost centre's headcount, whether each criterion is job-related, and the leaver a replacement names. It approves nothing, changes no criterion and opens no vacancy. The approver named approves the requisition, after the HR business partner has read the check. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "REQ-5105: Customer service adviser",
+      "kind": "Requisition",
+      "reference": "REQ-5105",
+      "when": "Raised 29 Nov 2026",
+      "party": "Tarnwell Distribution, CC-121 customer service",
+      "salary": "USD 24,000 to 28,000",
+      "points": "",
+      "text": "THE REQUISITION\nRequisition: REQ-5105\nPosition: POS-2105 customer service adviser\nEntity: Tarnwell Distribution (ENT-2)\nCost centre: CC-121 customer service\nGrade stated: G1\nSalary range: USD 24,000 to 28,000 a year, full time\nPositions asked: 1\nContract: fixed term, 9 months\nReason: cover\nLeaver named: none\nRequester: Imogen Hartree (EMP-3043)\nApprover: Clemence Ardley (EMP-3032)\nRaised: 29 Nov 2026 at 15:25\nApproved: not yet\nState: raised\nTHE CRITERIA\n1. At least 12 months answering customers by phone.\n2. Uses an order system.\nTHE ASK\nCheck job requisition REQ-5105.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules RQ-1 to RQ-7 from the company's people system: the position on the register, the salary range against the grade's band, the approver's limit for the yearly cost, the approver against the requester, the cost centre's headcount, whether each criterion is job-related, and the leaver a replacement names. It approves nothing, changes no criterion and opens no vacancy. The approver named approves the requisition, after the HR business partner has read the check. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "REQ-5104: Installation project coordinator",
+      "kind": "Requisition",
+      "reference": "REQ-5104",
+      "when": "Raised 29 Nov 2026",
+      "party": "Tarnwell Services, CC-124 installation projects",
+      "salary": "USD 48,000 to 56,000",
+      "points": "",
+      "text": "THE REQUISITION\nRequisition: REQ-5104\nPosition: POS-2104 installation project coordinator\nEntity: Tarnwell Services (ENT-3)\nCost centre: CC-124 installation projects\nGrade stated: G4\nSalary range: USD 48,000 to 56,000 a year, full time\nPositions asked: 1\nContract: permanent\nReason: new position\nLeaver named: none\nRequester: Ronan Gilchrest (EMP-3046)\nApprover: Philippa Rendall (EMP-3045)\nRaised: 29 Nov 2026 at 11:40\nApproved: not yet\nState: raised\nTHE CRITERIA\n1. At least 24 months coordinating installation projects.\n2. Keeps a project plan in a scheduling tool.\n3. Reports project progress to a customer clearly.\nTHE ASK\nCheck job requisition REQ-5104.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules RQ-1 to RQ-7 from the company's people system: the position on the register, the salary range against the grade's band, the approver's limit for the yearly cost, the approver against the requester, the cost centre's headcount, whether each criterion is job-related, and the leaver a replacement names. It approves nothing, changes no criterion and opens no vacancy. The approver named approves the requisition, after the HR business partner has read the check. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "REQ-5103: Maintenance contracts manager",
+      "kind": "Requisition",
+      "reference": "REQ-5103",
+      "when": "Raised 28 Nov 2026",
+      "party": "Tarnwell Services, CC-126 service contracts",
+      "salary": "USD 64,000 to 75,000",
+      "points": "",
+      "text": "THE REQUISITION\nRequisition: REQ-5103\nPosition: POS-2103 maintenance contracts manager\nEntity: Tarnwell Services (ENT-3)\nCost centre: CC-126 service contracts\nGrade stated: G5\nSalary range: USD 64,000 to 75,000 a year, full time\nPositions asked: 1\nContract: permanent\nReason: replacement\nLeaver named: none\nRequester: Cormick Bale (EMP-3050)\nApprover: Hadley Marrish (EMP-3100)\nRaised: 28 Nov 2026 at 14:10\nApproved: not yet\nState: raised\nTHE CRITERIA\n1. At least 60 months managing service contracts.\n2. Prices maintenance contracts from a cost model.\n3. Holds a full driving licence (the position drives for work).\nTHE ASK\nCheck job requisition REQ-5103.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules RQ-1 to RQ-7 from the company's people system: the position on the register, the salary range against the grade's band, the approver's limit for the yearly cost, the approver against the requester, the cost centre's headcount, whether each criterion is job-related, and the leaver a replacement names. It approves nothing, changes no criterion and opens no vacancy. The approver named approves the requisition, after the HR business partner has read the check. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "REQ-5101: Service planner",
+      "kind": "Requisition",
+      "reference": "REQ-5101",
+      "when": "Raised 16 Oct 2026",
+      "party": "Tarnwell Services, CC-127 service planning",
+      "salary": "USD 44,000 to 50,000",
+      "points": "",
+      "text": "THE REQUISITION\nRequisition: REQ-5101\nPosition: POS-2101 service planner\nEntity: Tarnwell Services (ENT-3)\nCost centre: CC-127 service planning\nGrade stated: G3\nSalary range: USD 44,000 to 50,000 a year, full time\nPositions asked: 1\nContract: permanent\nReason: replacement\nLeaver named: Tomas Quennell (EMP-3101)\nRequester: Severin Hallam (EMP-3054)\nApprover: Philippa Rendall (EMP-3045)\nRaised: 16 Oct 2026 at 10:00\nApproved: 19 Oct 2026 at 11:30\nState: approved\nTHE CRITERIA\n1. Holds the level 4 certificate in maintenance planning.\n2. At least 36 months planning maintenance visits for field teams.\n3. Has planned work in a computerised maintenance system.\n4. Holds a full driving licence (the position drives for work).\n5. Explains a work plan to a field team clearly.\nTHE ASK\nCheck job requisition REQ-5101.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules RQ-1 to RQ-7 from the company's people system: the position on the register, the salary range against the grade's band, the approver's limit for the yearly cost, the approver against the requester, the cost centre's headcount, whether each criterion is job-related, and the leaver a replacement names. It approves nothing, changes no criterion and opens no vacancy. The approver named approves the requisition, after the HR business partner has read the check. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}

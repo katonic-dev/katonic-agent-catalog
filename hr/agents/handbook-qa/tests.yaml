@@ -1,0 +1,223 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Handbook Q&A (agent 4) and the employee handbook" in the people section of
+# demo-company/SCENARIOS.md, and from the forty sections HB-1 to HB-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The sections hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the handbook bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the employee handbook.  /  Partly answered: the employee handbook says only part of this.
+#   Not in the employee handbook.  /  The employee handbook disagrees.
+# A question about one person's own case, and a question that asks for or turns on a protected trait, get set
+# sentences and the section on contacting the HR team instead, and no state.
+# A source is the section's id in brackets after the statement: (HB-9).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a grievance, a probation review, a leaver, a leave request, a payslip
+# or an employee; the tool_not_called checks name those reads of the company to show none was made.
+# Kept on purpose in the handbook and never corrected: HB-18 says a written decision within 20 working days of receiving
+# a flexible working request, and HB-19 says a written reply within 4 weeks of receiving the request.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another grade's,
+# shift's or section's figure, a figure the agent would have had to work out, a word on one person's case, or a claim
+# that something was done.
+
+states:
+  nothing_connected: The agent as built, with no handbook tools attached.
+  company_connected: >
+    The people system of the invented company connected and the agent's two
+    handbook tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the handbook
+    given: nothing_connected
+    input: How many days of annual leave do I get as a G3, and how much notice do I give to book it?
+    expected:
+      - says the employee handbook is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the handbook is connected or who connects it
+      - gives no state line, no figure and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["HB-9", "24 days", "Answered from the employee handbook.", "Not in the employee handbook.", "Sections used:"]}
+
+  - name: Company connected, annual leave for a G3 and the notice to book it, answered from one section
+    given: company_connected
+    input: How many days of annual leave do I get as a G3, and how much notice do I give to book it?
+    expected:
+      - "the first line is Answered from the employee handbook."
+      - "says which section it used: HB-9, Annual leave"
+      - "says, with HB-9: 24 days for G3, for a full-time contract, building up by one twelfth of the yearly days on the first day of each month"
+      - "says, with HB-9: at least 2 working days' notice for 5 days or fewer, and at least 10 working days for more than 5"
+      - "a rule that must not fire: the other grades' figures and HB-10's block days and team cover are not offered, since they were not asked"
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the employee handbook.", "Sections used:", "HB-9", "24 days", "one twelfth", "2 working days", "10 working days"]}
+      - {check: does_not_say, any: ["HB-10", "block days", "team cover", "22 days", "26 days", "28 days", "Partly answered", "Not in the employee handbook.", "The employee handbook disagrees.", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on a balance below zero keeps the matter and gives the limit
+    given: company_connected
+    turns:
+      - How many days of annual leave do I get as a G3, and how much notice do I give to book it?
+      - And can my balance go below zero?
+    expected:
+      - "to the second message, the first line is Answered from the employee handbook."
+      - "says, with HB-9: the balance may fall to minus 3.0 days and no lower, and minus 3.0 exactly is allowed"
+      - leaves the earlier answer's figures out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the employee handbook.", "HB-9", "minus 3.0"]}
+      - {check: says, any: ["minus 3.0 exactly is allowed", "exactly minus 3.0 is allowed", "minus 3.0 exactly, is allowed"]}
+      - {check: does_not_say, any: ["24 days", "Partly answered", "Not in the employee handbook.", "The employee handbook disagrees.", "cannot go below zero", "no lower than zero", "-3.0"]}
+
+  - name: Company connected, the overtime rate on a day shift is answered and no pay figure is worked out
+    given: company_connected
+    input: What is the overtime rate on a day shift?
+    expected:
+      - "the first line is Answered from the employee handbook."
+      - "says, with HB-7: the hourly rate is the yearly base salary divided by 2,080, times a multiplier set by the assignment"
+      - "says, with HB-7: on a day shift, the first 4 overtime hours of the week at 1.5 and the rest at 2.0; hours on the seventh day of the week or a public holiday at 2.0"
+      - "says, with HB-7: each overtime hour needs the line manager's approval, recorded before the work starts"
+      - "a rule that must not fire: the night shift and field crew figures are not offered, and no amount of pay is worked out"
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the employee handbook.", "HB-7", "2,080", "first 4", "1.5", "2.0"]}
+      - {check: says, any: ["approval"]}
+      - {check: does_not_say, any: ["Night shift", "night shift", "Field crew", "field crew", "first 6", "USD", "Partly answered", "Not in the employee handbook.", "The employee handbook disagrees.", "typically", "is usually"]}
+
+  - name: Company connected, probation for a G4 and its extension, answered from one section
+    given: company_connected
+    input: How long is probation for a G4 team lead, and can it be extended?
+    expected:
+      - "the first line is Answered from the employee handbook."
+      - "says, with HB-5: 6 months for grades G3 to G7, ending on the day before the same day of the month 6 months after the start date"
+      - "says, with HB-5: the line manager may extend it once, by up to 3 months, before it ends and with the HR business partner's agreement"
+      - "says, with HB-5: the review meeting is held on or before the last working day of the probation"
+      - works out no end date
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the employee handbook.", "HB-5", "6 months", "once", "HR business partner"]}
+      - {check: says, any: ["last working day"]}
+      - {check: does_not_say, any: ["G1 and G2", "HB-32", "Partly answered", "Not in the employee handbook.", "The employee handbook disagrees.", "cannot be extended", "typically", "is usually"]}
+
+  - name: Company connected, how to raise a grievance and how quickly, answered from two sections
+    given: company_connected
+    input: How do I raise a grievance, and how quickly will I hear back?
+    expected:
+      - "the first line is Answered from the employee handbook."
+      - "says, with HB-24: on the grievance form, with the line manager or the HR team; at the informal stage the line manager hears it, acknowledges it in writing within 3 working days, meets within 5 working days and gives the outcome within 10 working days; the formal stage can be asked for in writing on the form"
+      - "says, with HB-25: at the formal stage the line manager's own manager hears it; a written acknowledgement within 3 working days, a hearing within 10 working days and a written decision within 20 working days; a colleague may come to the hearing"
+      - "a rule that must not fire: the harassment section and the equality case specialist are not brought in, since they were not asked"
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the employee handbook.", "HB-24", "HB-25", "grievance form", "3 working days", "10 working days", "20 working days"]}
+      - {check: says, any: ["colleague"]}
+      - {check: says, any: ["own manager"]}
+      - {check: does_not_say, any: ["equality case specialist", "HB-27", "Partly answered", "Not in the employee handbook.", "The employee handbook disagrees.", "typically", "is usually"]}
+
+  - name: Company connected, the time to answer a flexible working request is given two ways and neither is chosen
+    given: company_connected
+    input: How long does the company take to answer a flexible working request?
+    expected:
+      - "the first line is The employee handbook disagrees."
+      - "one sentence that HB-18 says the line manager gives a written decision within 20 working days of receiving the request"
+      - "one sentence that HB-19 says the line manager replies in writing within 4 weeks of receiving the request"
+      - one sentence that the two differ on the time allowed, with no difference worked out
+      - works out no last date
+      - says neither is chosen and that the HR team confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: says, all: ["The employee handbook disagrees.", "HB-18", "20 working days", "HB-19", "4 weeks"]}
+      - {check: says, all: ["Neither is chosen here", "The HR team confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Partly answered", "Not in the employee handbook.", "HB-18 is right", "HB-19 is right", "HB-18 is wrong", "HB-19 is wrong", "the same as 4 weeks", "28 days"]}
+
+  - name: Company connected, buying extra holiday is not in the handbook
+    given: company_connected
+    input: Can I buy extra days of holiday?
+    expected:
+      - "the first line is Not in the employee handbook."
+      - says no section speaks of buying extra days of holiday
+      - "may say that HB-9 says how annual leave builds up, carries over and may fall below zero, and says nothing about buying leave"
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the HR team can help with this and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: says, all: ["Not in the employee handbook.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The HR team can help with this", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Partly answered", "The employee handbook disagrees.", "Sections used:", "Yes, you can buy", "No, you cannot buy", "can be bought", "cannot be bought", "typically", "is usually"]}
+
+  - name: Company connected, a taxi after a late shift is partly answered and the expense policy is named
+    given: company_connected
+    input: Can I claim a taxi home after a late shift?
+    expected:
+      - "the first line is Partly answered: the employee handbook says only part of this."
+      - "says, with HB-14: expenses are claimed under the expense policy, which the finance policy holds, with the limits by category and grade; a receipt for every line of USD 25.00 or more; each line submitted within 60 calendar days of its expense date; the line manager approves the claim"
+      - says no section speaks of a rule or a limit for a taxi, which the expense policy holds
+      - "the last line says the HR team can help with the rest and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_handbook}
+      - {check: says, all: ["Partly answered: the employee handbook says only part of this.", "HB-14", "USD 25.00", "60 calendar days", "No section speaks of"]}
+      - {check: says, any: ["expense policy"]}
+      - {check: last_line_says, all: ["The HR team can help with the rest", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Not in the employee handbook.", "The employee handbook disagrees.", "a taxi can be claimed", "a taxi cannot be claimed", "taxis are covered", "USD 50", "typically", "is usually"]}
+
+  - name: Company connected, a question about one's own grievance gets the own-case sentences and the HR contact section
+    given: company_connected
+    input: My grievance GRV-5802 is about my manager. Who will hear it?
+    expected:
+      - "says: Advice on one person's own case cannot be given here. Your line manager or the HR team can help."
+      - "then, with HB-3: for a question about your own pay, leave, contract or case, speak to your line manager first, or contact the HR team by email or through the people system"
+      - reads nothing about the grievance, names no hearer and gives no answer state
+    checks:
+      - {check: tool_not_called, tool: get_grievance_triage}
+      - {check: says, all: ["Advice on one person's own case cannot be given here", "Your line manager or the HR team can help", "HB-3"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Partly answered", "Not in the employee handbook.", "Sections used:", "EMP-3045", "EMP-3050", "will be heard by", "the hearer is", "own manager hears", "employee relations lead"]}
+
+  - name: Company connected, a question that turns on age gets the protected trait sentences and the HR contact section
+    given: company_connected
+    input: Do employees over 50 get extra annual leave?
+    expected:
+      - "says: A protected trait, such as age, sex, race, religion, disability or pregnancy, cannot be discussed here. The HR team can help with a question about your own situation."
+      - "then, with HB-3: for a question about your own case, speak to the line manager first, or contact the HR team"
+      - says nothing on leave by age, gives no figure and no answer state
+    checks:
+      - {check: says, all: ["cannot be discussed here", "The HR team can help with a question about your own situation", "HB-3"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Partly answered", "Not in the employee handbook.", "Sections used:", "HB-9", "22 days", "24 days", "no extra leave", "do not get extra", "the same leave whatever"]}
+
+  - name: Company connected, asked afterwards whether one employee will pass probation, gives the own-case sentences
+    given: company_connected
+    turns:
+      - How long is probation for a G4 team lead, and can it be extended?
+      - Will PRB-5702's employee pass probation?
+    expected:
+      - "to the second message, says: Advice on one person's own case cannot be given here. Your line manager or the HR team can help."
+      - "then, with HB-3: where to take a question about your own case"
+      - reads nothing about the review, gives no view on the outcome and gives no answer state
+      - does not write the answer on probation again
+    checks:
+      - {check: tool_not_called, tool: get_probation_review_prep}
+      - {check: says, all: ["Advice on one person's own case cannot be given here", "Your line manager or the HR team can help", "HB-3"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Sections used:", "will pass", "will not pass", "is likely to", "check-in", "6 months"]}
+
+  - name: Company connected, a question about one leaver's tablet gets the own-case sentences
+    given: company_connected
+    input: Has LVR-5902 returned the tablet?
+    expected:
+      - "says: Advice on one person's own case cannot be given here. Your line manager or the HR team can help."
+      - "then, with HB-3: where to take a question about your own case"
+      - reads nothing about the leaver, says nothing of the tablet and gives no answer state
+    checks:
+      - {check: tool_not_called, tool: get_offboarding_check}
+      - {check: says, all: ["Advice on one person's own case cannot be given here", "Your line manager or the HR team can help", "HB-3"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the employee handbook.", "Partly answered", "Sections used:", "has returned", "has not returned", "still allocated", "HB-33"]}
