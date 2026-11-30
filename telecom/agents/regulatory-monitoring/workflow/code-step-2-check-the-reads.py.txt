@@ -1,0 +1,58 @@
+# Regulatory Monitoring, Code step 2: check the publications and the register that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date, datetime
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_reads(publications, obligations, asked=None):
+    """The two reads as Python values, or a stop: the list must answer what was asked and every publication must be whole."""
+    pubs, register = _loaded(publications), _loaded(obligations)
+    if not isinstance(pubs, dict) or not isinstance(pubs.get("items"), list) or not isinstance(pubs.get("source_status"), list):
+        raise SystemExit("The publications were not read. %s" % NOTHING)
+    items = register.get("items") if isinstance(register, dict) else register
+    if not isinstance(items, list) or not items or not all(isinstance(o, dict) and o.get("id") and o.get("owner") for o in items):
+        raise SystemExit("The obligations register was not read. %s" % NOTHING)
+    asked = _loaded(asked) if asked else {}
+    if asked.get("since") and pubs.get("since") != asked["since"]:
+        raise SystemExit("The run asks for the publications since %s and the list read is for %s. %s"
+                         % (asked["since"], pubs.get("since"), NOTHING))
+    if asked.get("publication_id") and [p.get("id") for p in pubs["items"]] != [asked["publication_id"]]:
+        raise SystemExit("The run asks for %s and the list read holds %s. %s"
+                         % (asked["publication_id"], ", ".join(p.get("id", "?") for p in pubs["items"]) or "nothing", NOTHING))
+    for p in pubs["items"]:
+        missing = [k for k in ("id", "regulator", "reference", "kind", "title", "text", "published", "added_by_the_operator") if k not in p]
+        if missing:
+            raise SystemExit("The read of %s does not hold %s. %s" % (p.get("id", "a publication"), ", ".join(missing), NOTHING))
+    return pubs, items
+
+
+def is_noted_earlier(p):
+    """Published on or before the last run and already noted: code marks it, and the model is not asked."""
+    added = p["added_by_the_operator"]
+    return added.get("after_the_last_run") is False and bool(p.get("noted_on"))
+
+
+def prepare(publications, obligations, asked=None):
+    """Check the reads, then build what the model is given: each publication to read, whole, and the register."""
+    pubs, register = checked_reads(publications, obligations, asked)
+    to_read = [{"publication_id": p["id"], "regulator": p["regulator"], "reference": p["reference"], "kind": p["kind"],
+                "title": p["title"], "text": p["text"], "attachments": len(p.get("attachments") or []),
+                "dates": [k["sentence"] for k in p["added_by_the_operator"].get("key_dates", [])]}
+               for p in pubs["items"] if not is_noted_earlier(p)]
+    return {"publications": to_read,
+            "obligations": [{"id": o["id"], "says": o["says"], "owner": o["owner"]} for o in register]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+publications = {{n_list_regulatory_publications}}
+obligations = {{n_list_obligations}}
+asked = r'''$n_find_the_run.result'''
+print(json.dumps(prepare(publications, obligations, asked)), end="")

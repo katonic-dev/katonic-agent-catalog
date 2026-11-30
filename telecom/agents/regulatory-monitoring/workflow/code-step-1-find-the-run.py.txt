@@ -1,0 +1,33 @@
+# Regulatory Monitoring, Code step 1: the date of the last run, or one publication's id, from the message. The same text as find_run in step.py.
+import json
+import re
+from datetime import date, datetime
+
+PUB_ID = r"\bPUB-\d{4}\b"
+ISO_DAY = r"\b(\d{4}-\d{2}-\d{2})\b"
+LONG_DAY = r"\b(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})\b"
+NOTHING = "Nothing was saved."
+
+
+def find_run(message):
+    """The date of the last run, or one publication's id, from the message. A message with neither, or with two ids, stops the run."""
+    text = message or ""
+    ids = sorted(set(re.findall(PUB_ID, text)))
+    if len(ids) > 1:
+        raise SystemExit("The message must name one publication or none. It names %s. %s" % (", ".join(ids), NOTHING))
+    since = ""
+    found = re.findall(ISO_DAY, text)
+    if found:
+        since = found[0]
+    else:
+        long = re.findall(LONG_DAY, text)
+        if long:
+            since = datetime.strptime(long[0], "%d %b %Y").date().isoformat()
+    if not since and not ids:
+        raise SystemExit("The message must give the date of the last run, for example 21 Nov 2026, or one publication by its "
+                         "id, for example PUB-5701. It gives neither. %s" % NOTHING)
+    return {"since": since, "publication_id": ids[0] if ids else ""}
+
+
+message = r'''$trigger.message'''
+print(json.dumps(find_run(message)), end="")

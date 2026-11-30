@@ -1,0 +1,57 @@
+id: regulatory-monitoring
+name: Regulatory Monitoring
+pack: telecom
+area: Regulatory and compliance
+summary: >
+  Each week reads what the operator's two regulators have published since the
+  last run, sets each publication beside the obligations register, and drafts
+  an impact note for the compliance officer: which obligation a publication
+  bears on, what its text changes and when, which is a consultation only,
+  which no obligation covers, and which feed could not be read. It changes no
+  obligation and no procedure, and tells no owner.
+
+type: workflow
+form: scheduled
+started_by: A weekly clock, with the date of the last run
+
+meets_people_through: application
+application: Regulatory change desk (the desk the catalog already has; see the README)
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The run sends the date of the last run, or one publication's id. One read gives every publication of the last 30
+# days whole, each marked as published after the last run or on or before it, with every date of its text and the
+# days from the operator date, and whether each regulator's feed was read. A second read gives the obligations
+# register. The system maps nothing: which obligation a publication bears on is the reading.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The operator's compliance system, to read the regulators' publications and the obligations register and to save a draft impact note
+    operations:
+      - list_regulatory_publications
+      - get_regulatory_publication
+      - list_obligations
+      - save_regulatory_impact_note
+
+demo_operator_systems: [compliance]
+
+stops_for_a_person:
+  - The compliance officer decides what each publication means for the operator and whether an obligation or a procedure changes. The agent says which obligation a publication bears on and what its text changes, and decides nothing.
+  - The compliance officer decides whether a requirement that no obligation covers needs a new obligation.
+  - Where a publication points to something it does not hold, the agent says what it changes cannot be told and guesses no figure. The compliance officer finds out.
+  - Where a regulator's feed could not be read, the agent says so and does not say the regulator published nothing. A person reads the regulator's publications another way.
+  - The compliance officer records a publication as noted. The agent records nothing and tells no owner.
+
+# Saving an impact note is a draft kept with its author, a time and a version number. It notes no publication and
+# changes no obligation.
+changes:
+  - {tool: save_regulatory_impact_note, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
