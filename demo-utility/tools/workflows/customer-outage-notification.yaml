@@ -3,9 +3,10 @@
 # the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
 #
 # Customer Outage Notification is the pack's one workflow with an approval: the duty manager approves, and only then
-# does the Tool step that records the notices as sent run. The approval step's config is the best reading of the
-# telecom pack's Planned Work Notification; its settings are set on the canvas by hand and are not yet checked on a
-# cluster. The name of the person who approved, $n_approve.approved_by, is a guess at the field: see the README.
+# does the Tool step that records the notices as sent run. On a development cluster on 1 December 2026 the builder
+# kept this config as written and read none of it: the Approve step's own settings (reviewer group, channel, timeout,
+# what happens on timeout) are set by hand on the canvas, as the README says. The step hands on the name of the person
+# who decided as $n_approve.decided_by.
 
 name: Customer Outage Notification
 connection: outage
@@ -61,15 +62,13 @@ nodes:
       saved = {{n_save_outage_notices}}
       print(json.dumps(version_to_send(case, saved)), end="")
   - id: n_approve
-    kind: approval
+    kind: approve
     title: Approve
     config:
-      who_may_approve: The duty manager
+      set_by_hand: "Reviewer group demo-team (the duty managers' team); channel Email; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
       shows: $n_write_the_reply.result
-      if_declined: Nothing is sent and the send step does not run. The draft stays on file at the utility with its version.
-      runs_only_when: $n_take_the_version.json.notice_count is more than 0
   - id: n_send_outage_notices
     kind: tool
     title: Record the notices as sent
     args: {outage_id: $n_find_the_outage.result, draft_version: $n_take_the_version.json.draft_version,
-           sent_by: $n_approve.approved_by}
+           sent_by: $n_approve.decided_by}
