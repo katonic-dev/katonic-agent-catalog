@@ -52,7 +52,17 @@ changes:
   - {tool: save_contact_summary, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft from a blank chat agent (Reasoning tier,
+    served by gpt-4.1) with get_transcript and save_contact_summary from the customer system, imported from its
+    OpenAPI file. Run in Studio's Test tab: tests 1, 2, 4, 7 and 9 passed five runs in a row. Tests 3, 5, 6 and
+    8 passed none, each failing the same way every run, against a rule the instructions give: test 3 left out
+    of the promise's row the date the customer then planned by (31 Dec 2026, turn 15); test 5 marked a price
+    that was only quoted as agreed and gave no row that nothing was agreed on the Roam Pass; test 6 marked a
+    call back with no time said as agreed in place of not agreed; test 8 marked an answer to a question as
+    agreed. The transcripts read from the operator hold what the tests expect, so nothing was changed. Every
+    saved draft read back from the operator held the marks and the proposal the reply gave. Tests 10, 11 and
+    12 have two messages and the Test tab sends no history: not run. Not published; the workflow is not built.
