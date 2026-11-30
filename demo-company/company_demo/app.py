@@ -122,6 +122,8 @@ def create_app(env: dict | None = None) -> FastAPI:
             return RedirectResponse(target)
 
         sub.add_route("/", to_docs, methods=["GET"], include_in_schema=False)
+        # A plain POST at the system's address without a trailing slash is an MCP call too (some platforms send it there).
+        app.add_route(f"/{mod.KEY}", sub.state.mcp_rpc, methods=["POST"], include_in_schema=False)
         app.mount(f"/{mod.KEY}", sub, name=mod.KEY)
         subs.append((mod, sub))
 
