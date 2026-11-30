@@ -1,0 +1,102 @@
+# Business Licence Application Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Business Licence Application Check (workflow form)"
+SILENT = "for the licensing manager, the rules do not cover it"
+DISAGREE = "for the licensing officer, the records disagree"
+DOCUMENTS = "back to the applicant for documents"
+NOT_MET = "for the licensing officer to decide, a rule not met"
+ALL_MET = "for the licensing officer to decide, every rule met"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def check_rows(case):
+    """One row for each rule, LR-1 to LR-9 in order: the rule's id and title, the system's sentence, source and standing."""
+    return [{"rule": _plain("%s %s" % (m["rule"], m["title"])), "what_the_application_shows": _plain(m["sentence"]) or "-",
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in case["added_by_the_authority"]["rule_measures"]]
+
+
+def proposal(case):
+    """The first of the instructions' list that holds."""
+    standing = {m["rule"]: m["standing"] for m in case["added_by_the_authority"]["rule_measures"]}
+    marks = list(standing.values())
+    if "rules silent" in marks:
+        return SILENT
+    if "disagree" in marks:
+        return DISAGREE
+    not_met = [rule for rule, mark in standing.items() if mark == "not met"]
+    if not_met == ["LR-1"]:
+        return DOCUMENTS
+    if not_met:
+        return NOT_MET
+    return ALL_MET
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    applicant = case["applicant_resident_id"]
+    owner = worked["owner"] or {}
+    named = "%s %s" % (applicant, owner["name"]) if owner.get("id") == applicant else applicant
+    lines = ["%s, %s %s, applicant %s, a %s for a %s, submitted %s, %s." % (
+        case["id"], worked["business"]["id"], worked["business"]["trading_name"], named, case["licence_kind"],
+        case["activity"], worked["submitted_written_out"], case["status"])]
+    if case["premises_id"]:
+        premises = worked["premises_sentence"]
+    else:
+        premises = "The registry holds no premises; the applicant means to trade at %s." % (case["premises_described"] or "no place given")
+    area = ("The application form gives %s square metres" % case["floor_area_sqm"] if case["floor_area_sqm"] is not None
+            else "The application form gives no floor area")
+    lines.append("%s %s; fee paid USD %s." % (premises, area, "{:,}".format(case["fee_paid_usd"]) if case["fee_paid_usd"] is not None else "none"))
+    open_rules = [m for m in worked["rule_measures"] if m["standing"] != "met"]
+    lines.append(" ".join("%s %s: %s" % (m["rule"], m["standing"], m["sentence"]) for m in open_rules) or "Every rule is met.")
+    lines.append({SILENT: "The licensing manager decides how the application is dealt with, where the rules do not cover it.",
+                  DISAGREE: "The licensing officer settles with the applicant which record holds, and decides on the application.",
+                  DOCUMENTS: "The licensing officer decides whether to ask the applicant for the documents.",
+                  NOT_MET: "The licensing officer decides on the application.",
+                  ALL_MET: "The licensing officer decides on the application."}[proposal(case)])
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_licence_application_check, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"application_id": case["id"], "rows": check_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the check that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("drafted_by", "application_id")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
+                         "Read the checks on the application before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the check is saved as a draft. The application is unchanged." % draft["version"],
+        "", "Draft licence application check. For the licensing officer. Not issued.", "",
+        "| # | Rule | What the application shows | Source | Mark |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_application_shows"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_licence_application_check}}
+saved = {{n_save_licence_application_check}}
+print(render_reply(case, saved), end="")

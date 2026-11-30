@@ -1,41 +1,36 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it on the first working day of each
-# month and the licensing officer can start it from Work Room, Automations. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
-name: Licence Renewal and Lapse Check (automation)
-wraps: licence-renewal-and-lapse-check
+# The workflow of this agent, so that a clock starts it on the first working day of each month and the licensing
+# officer can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the month's renewal list, Code steps write every row from the licensing
+# system's fields and sentences and save the draft. The system already gives every finding, so there is no model step.
+# It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Licence Renewal and Lapse Check
+agent: licence-renewal-and-lapse-check
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run lists the licences due for renewal in one month, or in the month of the day of the check, with the licences already expired and not renewed, saves the renewal list as a draft and returns it for the licensing officer at the licensing desk.
 trigger:
   kind: clock
   also_by_hand: true         # the licensing officer starts it from Work Room, Automations with the form
   event: null                # the authority has no arrival for a renewal list
   schedule:
-    in_words: On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check.
+    in_words: On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it carries the fixed value "this month" in the form's field, and each run asks for the list of the month of the day of the check.
     cron: "0 7 1 * *"        # 07:00 on the first day of the month; cron alone cannot skip to the first working day
 form:
-  # Not required. Left empty, it means the month of the day of the check: the clock leaves it empty. The
-  # licensing officer fills it in, as a month and year such as March 2027, to have another month listed.
-  - {id: month, label: Month (leave empty for the month of the day of the check), kind: text, required: false, example: March 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: licence-renewal-and-lapse-check
-    tier: reasoning
-    # With the field filled in, the message is, for example, "Check the licences due for renewal in March
-    # 2027." With the field left empty, nothing stands in its place and the message is exactly "Check the
-    # licences due for renewal in ." The agent then reads the list of the month of the day of the check.
-    message: "Check the licences due for renewal in {{month}}."
-  # No approval step and no tool step. Nothing in a run renews a licence, records a lapse, sends a reminder
-  # or books an inspection: the licensing officer does each, and no operation of the authority does it.
-result: work                 # the workflow's result is the work step's text
+  # Required, so that no run has an empty field: on the utilities pack's cluster a field left empty gave the run no
+  # variable at all, and the first Code step failed before it ran. "this month" means the month of the day of the
+  # check; the clock carries it. The licensing officer types a month and year, such as March 2027, for another month.
+  - {id: month, label: "Month: a month and year such as March 2027, or this month", kind: text, required: true, example: this month}
+message: "Check the licences due for renewal in {{month}}."   # what the Request step receives: the message the month tests send
+steps: []                    # no change waits for a person: the only save is a draft. Nothing in a run renews a licence, records a lapse, sends a reminder or books an inspection.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each month test of tests.yaml (December 2026, January 2027, and the field left empty, which on 30 Nov 2026 lists November 2026). A run passes when its result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the renewal lists saved for a month, and no licence is renewed and no lapse recorded.
-  - The single-licence tests (LIC-5203, LIC-5299) send another message, "Check the renewal of licence" with the id, which the licensing officer types in a chat or the desk sends. The workflow does not build it.
-  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
-  - The cron line fires on the first day of the month, which is not always a working day. Record whether the platform's schedule can start on the first working day instead, or that it cannot.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
-  - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule.
+  - Started five times for each month test of tests.yaml it answers - December 2026, January 2027, and "this month", which on 30 Nov 2026 lists November 2026 as the test of the clock's message does. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the renewal lists saved for a month, and no licence is renewed and no lapse recorded. The last Code step writes the reply only when the saved draft is the list that was built.
+  - Started with "the winter". The run ends at the step that reads the month's list, with the system's own words, and nothing is saved.
+  - Record what the Tool step sends when step 2 prints an empty text for "this month" (no month, or an empty month: both read the month of the authority date). If the platform refuses an empty argument, record what it said and stop for a decision.
+  - The single-licence tests (LIC-5203, LIC-5299) send another message, "Check the renewal of licence" with the id, which the licensing officer types in a chat. The workflow does not answer it, and step 2 stops a run that names a licence.
+  - The cron line fires on the first day of the month, which is not always a working day. Record whether the platform's schedule can start on the first working day instead, or that it cannot. Record whether the schedule can carry the fixed value "this month" in the form's field.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record when it started and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the licensing desk, or that it did not. The table has seven columns. Record whether the desk shows every cell of every row.

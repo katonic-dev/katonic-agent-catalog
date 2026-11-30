@@ -32,31 +32,19 @@ Sets the figures of a building permit application's drawings against the authori
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The review's read already gives the zone limits, the premises from the registry and each objector's vulnerability flag, so the agent reads neither the building rules nor the registry apart.
 - The Licensing desk, which sends the application's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_building_permit_review` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft building permit review. For the building control officer. Not issued.", a six-column table (the first column is # and the sixth is called Mark; the Rule cell gives the rule's id and title) with one row for each rule the system measures and a row of its own for each vulnerable objector, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the licensing system's read gives every rule measured, every sentence, figure and date the reply needs, and code writes the reply. An application the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Building Permit Review (automation)".
-- **The form.** One field, "Building permit application": the application's id.
-- **What a run does.** One work step hands the agent the message "Review building permit application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
+- **Where staff start it.** In Work Room, Automations, as "Building Permit Review", with one field, "Building permit application": the application's id.
 - **What else starts it.** A webhook. When a building permit application is submitted, the arrival `building-permit-application` calls the workflow's webhook with the application's id. On the invented authority, `POST /admin/simulate/building-permit-application` makes one arrive, numbered from `BPA-5351`. Its neighbour notice is sent 28 days before it arrives, so its comment period has ended. The garden room and the loft conversion meet every rule; the rear extension fails BR-1 and BR-4.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. Before the first publish, add an "Auto-approve" row for `save_building_permit_review` in Studio, Tool approval policies.
 
 ## Try it
 

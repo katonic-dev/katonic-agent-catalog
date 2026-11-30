@@ -38,25 +38,14 @@ For a month, lists the licences that expire in it and the licences already expir
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_renewal_list` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft renewal list. For the licensing officer. Not issued.", a seven-column table (the first column is # and the seventh is called Mark and holds the action) with one row for each licence, and a last line that starts "Proposal:".
-5. The ten tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the licensing system's read of a month's renewal list gives every licence's last days, lapse, late fee, conditions, money owed, inspection, action and sentences, and code writes the reply. A month the system cannot read ends the run at its read step, with the system's own words, and nothing is saved. The tests of one licence, and the tests that need a second message or an agent with nothing connected, are not this workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Licence Renewal and Lapse Check (automation)".
-- **The form.** One field, "Month", not required: a month and year such as March 2027, or left empty for the month of the day of the check.
-- **What a run does.** One work step hands the agent the message "Check the licences due for renewal in" with the month. It is the same message the month tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word. A single licence is asked in a chat with "Check the renewal of licence" and its id.
-- **What else starts it.** A clock, on the first working day of each month at 07:00. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the field empty. The licensing system reads the month's list with no month as the month of the authority date, and names the month it read.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each month test, the draft the authority holds after each, and one real start by the clock.
+- **Where staff start it.** In Work Room, Automations, as "Licence Renewal and Lapse Check", with one field, "Month", which is required: a month and year such as March 2027, or "this month" for the month of the day of the check.
+- **What else starts it.** A clock, on the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it carries "this month" in the field, and the licensing system reads the month of the authority date and names it. The field is never left empty: on the utilities pack's cluster an empty field gave the run no variable, and the first step failed. Whether a schedule can carry the value is to be checked on a cluster.
+- **One licence.** "Check the renewal of licence" and its id is another read, and a workflow with no Branch step cannot pick it; the licensing officer asks it in a chat. This workflow stops a run that names a licence.
+- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. Before the first publish, add an "Auto-approve" row for `save_renewal_list` in Studio, Tool approval policies.
 
 ## Try it
 

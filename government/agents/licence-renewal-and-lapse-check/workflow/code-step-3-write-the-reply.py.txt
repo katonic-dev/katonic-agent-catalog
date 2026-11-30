@@ -1,0 +1,105 @@
+# Licence Renewal and Lapse Check, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Licence Renewal and Lapse Check (workflow form)"
+SETTLE = "records disagree"
+LAPSED = "the licence has lapsed, for the licensing officer"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _records_show(worked):
+    """The system's sentences for the licence, whole; and where the system gives a late fee, a last sentence on it."""
+    text = _plain(worked["what_the_records_show"])
+    fee = worked.get("late_fee_usd") or 0
+    if fee > 0:
+        text += " A renewal now bears the late fee of USD {:,}.".format(fee)
+    return text
+
+
+def renewal_rows(listing):
+    """One row for each licence the system gives, in its order, each written from the system's fields and sentences."""
+    rows = []
+    for x in listing["items"]:
+        w = x["added_by_the_authority"]
+        rows.append({"licence": x["id"],
+                     "holder_and_kind": _plain("%s %s; %s %s; %s" % (x["holder_resident_id"], x["holder_name"],
+                                                                    x["business_id"], w["business_name"], x["kind"])),
+                     "expires": _plain(w["expires_written_out"]),
+                     "last_day_of_grace": _plain(w["grace_period_last_day_written_out"]),
+                     "what_the_records_show": _records_show(w),
+                     "proposed_action": _plain(w["action_worked_out"])})
+    return rows
+
+
+def proposal(listing):
+    """A record to settle first when any licence's action is records disagree; otherwise every licence has an action."""
+    if any(x["added_by_the_authority"]["action_worked_out"] == SETTLE for x in listing["items"]):
+        return "for the licensing officer, a record to settle first"
+    return "for the licensing officer, every licence has an action"
+
+
+def summary_lines(listing):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    lines = ["%s, checked on %s." % (listing["month"], listing["day_of_the_check"]), listing["sentence"]]
+    found, settle = [], []
+    for x in listing["items"]:
+        w = x["added_by_the_authority"]
+        if w["action_worked_out"] == SETTLE:
+            owner = w["registry_owner"] or {}
+            found.append("%s to settle first: the licence names the holder %s %s; the registry names the owner %s %s"
+                         % (x["id"], x["holder_resident_id"], x["holder_name"], owner.get("id"), owner.get("name")))
+            settle.append(x["id"])
+        elif w["action_worked_out"] == LAPSED:
+            found.append("%s has lapsed from %s" % (x["id"], w["lapsed_from_written_out"]))
+    lines.append("; ".join(found) + "." if found else "Every licence has an action.")
+    lines.append("The licensing officer decides each action, sends the reminders and records any lapse"
+                 + ("; %s to be settled first." % " and ".join(settle) if settle else "."))
+    return [_plain(line) for line in lines]
+
+
+def save_body(listing):
+    """The fields of save_renewal_list, each given to the Tool step as its own argument. The month is the one the
+    system read and named."""
+    listing = _loaded(listing)
+    return {"month": listing["month"], "rows": renewal_rows(listing), "proposal": proposal(listing),
+            "summary": "\n".join(summary_lines(listing)), "drafted_by": AUTHOR}
+
+
+def render_reply(listing, saved):
+    """The reply in the shape the instructions set, written only when the system says the list that was built was saved."""
+    listing, saved = _loaded(listing), _loaded(saved)
+    body = save_body(listing)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the renewal list of %s was saved. No reply was written. %s"
+                         % (listing["month"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved renewal list of %s, version %s, does not hold the list that was built. No reply was "
+                         "written. Read the renewal lists saved for the month before relying on any of them."
+                         % (listing["month"], draft["version"]))
+    out = ["Summary"] + summary_lines(listing) + [
+        "Saved: version %s of the renewal list is saved as a draft. No licence was renewed and no lapse recorded."
+        % draft["version"], "", "Draft renewal list. For the licensing officer. Not issued.", "",
+        "| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |",
+        "|---|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s | %s |" % (n, r["licence"], r["holder_and_kind"], r["expires"],
+                                                   r["last_day_of_grace"], r["what_the_records_show"], r["proposed_action"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_licences_for_renewal}}
+saved = {{n_save_renewal_list}}
+print(render_reply(listing, saved), end="")
