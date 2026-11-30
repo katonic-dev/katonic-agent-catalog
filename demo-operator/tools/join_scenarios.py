@@ -14,13 +14,14 @@ PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["inventory", "assurance", "performance", "change", "customer", "fraud", "catalogue", "care", "billing", "orders", "field",
          "business"]
-ORDER.append("wholesale")
+ORDER += ["wholesale", "compliance"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES = {"inventory": ["inventory", "inventory-network", "inventory-field", "inventory-serviceability"],
               "assurance": ["assurance", "assurance-security", "assurance-tests", "assurance-contracts"],
               "performance": ["performance", "performance-equipment"],
               "customer": ["customer", "customer-contacts", "customer-leaving"],
-              "fraud": ["fraud-patterns", "fraud-swaps", "fraud-scams"]}
+              "fraud": ["fraud-patterns", "fraud-swaps", "fraud-scams"],
+              "compliance": ["compliance-regulatory", "compliance-privacy", "compliance-policies"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 

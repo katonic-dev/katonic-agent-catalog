@@ -25,6 +25,7 @@ READ_CALLS = {
     "orders": ("get_order", {"order_id": "ORD-4401"}, "id", "ORD-4401"),
     "field": ("get_job", {"job_id": "JOB-5101"}, "id", "JOB-5101"),
     "business": ("get_requirement", {"requirement_id": "REQ-4601"}, "id", "REQ-4601"),
+    "compliance": ("get_data_subject_request", {"request_id": "DSR-5601"}, "id", "DSR-5601"),
 }
 READ_CALLS["wholesale"] = ("get_agreement", {"agreement_id": "AGR-5301"}, "id", "AGR-5301")
 
