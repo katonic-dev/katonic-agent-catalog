@@ -1,0 +1,63 @@
+id: budget-variance-commentary
+name: Budget Variance Commentary
+pack: finance
+area: Receivables and planning
+summary: >
+  For a cost centre and a closed month, sets out each account line's budget,
+  actual, variance and percent as the receivables system works them out,
+  which lines the threshold names, the explanations on record with their
+  parts added up by the system, and what is left unexplained, then writes a
+  short commentary from those records only. A stop line over budget is named
+  as a control point in a row of its own, accusing no one. It prepares the
+  commentary for the finance business partner. It adds no reason of its own,
+  changes no budget and posts nothing.
+
+type: workflow
+form: scheduled
+started_by: The clock on the sixth working day of each month, for the month before, or the finance business partner naming a cost centre and a month
+
+meets_people_through: application
+application: Receivables and planning desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# cost centre and the month and reads the reply. One read gives the month whole:
+# the budget line with the cost centre from the register and the budget holder;
+# each account line with its budget, its budget action, its actual, each
+# explanation part with its kind, amount and record, any stop override and any
+# revision memo; any account with an actual and no budget line; and under what
+# the company worked out one measure for each line and the cost centre total,
+# each with a standing and a sentence, the figures of each commented line, and
+# the proposal the rules give. So the agent holds no other read.
+needs:
+  - id: receivables-system
+    kind: api
+    required: true
+    label: The company's receivables system, to read a cost centre's closed month with every budget rule worked out, and to save a draft variance commentary
+    operations:
+      - get_variance_commentary
+      - save_variance_commentary
+
+demo_company_systems: [receivables]
+
+stops_for_a_person:
+  - The finance business partner decides what goes to the cost centre's budget holder. The agent changes no budget, enters no revision and posts nothing.
+  - Where a budget revision memo is held and not entered on the budget line, the agent sets out the line and the totals by each and chooses neither. The finance business partner settles it.
+  - Where an account holds an actual and no budget line, which the rules do not cover, the agent says the rules are silent. The finance business partner decides.
+  - A stop line over budget is a control point in a row of its own, naming the override held or that none is held. The agent names no motive and judges no person.
+  - The commentary gives the explanations on record only. The agent adds no reason of its own for any variance.
+
+# Saving a commentary is a draft kept on the budget line with its author, a time
+# and a version number, the table and the commentary. It changes no budget and
+# posts nothing.
+changes:
+  - {tool: save_variance_commentary, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

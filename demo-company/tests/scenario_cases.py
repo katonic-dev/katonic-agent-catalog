@@ -18,8 +18,17 @@ CASES: list[str] = [
     'Tarnwell Manufacturing (ENT-1), 30 Nov 2026', 'Tarnwell Distribution (ENT-2), 23 Nov 2026', '7 Dec 2026', 'DUN-9240',
     'BUD-CC-115-2026-10', 'BUD-CC-117-2026-10', 'BUD-CC-109-2026-10', 'BUD-CC-123-2026-10', 'BUD-CC-105-2026-10',
     'BUD-CC-199-2026-10', 'FP-8', 'FP-9', 'FP-10', 'FP-12', 'FP-16', 'FP-22', 'FP-26', 'FP-28',
+    # HR group 1, people: hiring and onboarding (hr/spec/01-hiring-and-onboarding.md)
+    'REQ-5101', 'REQ-5102', 'REQ-5103', 'REQ-5104', 'REQ-5105', 'REQ-5199', 'CAN-5201', 'CAN-5202', 'CAN-5203',
+    'CAN-5204', 'CAN-5205', 'CAN-5206', 'CAN-5299', 'OFR-5301', 'OFR-5302', 'OFR-5303', 'OFR-5304', 'OFR-5305',
+    'OFR-5399', 'ONB-5401', 'ONB-5402', 'ONB-5403', 'ONB-5404', 'ONB-5405', 'ONB-5499',
+    # HR group 3, people: employee relations and the handbook (hr/spec/03-employee-relations.md)
+    'GRV-5801', 'GRV-5802', 'GRV-5803', 'GRV-5804', 'GRV-5805', 'GRV-5806', 'GRV-5899', 'PRB-5701', 'PRB-5702',
+    'PRB-5703', 'PRB-5704', 'PRB-5705', 'PRB-5799', 'LVR-5901', 'LVR-5902', 'LVR-5903', 'LVR-5904', 'LVR-5905',
+    'LVR-5999', 'HB-3', 'HB-5', 'HB-7', 'HB-9', 'HB-14', 'HB-18', 'HB-19', 'HB-24', 'HB-25',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
 BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-and-controls.md",
-                         "finance/spec/03-receivables-and-planning.md"]
+                         "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
+                         "hr/spec/03-employee-relations.md"]

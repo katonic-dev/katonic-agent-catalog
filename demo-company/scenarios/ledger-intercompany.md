@@ -1,6 +1,6 @@
 ### Intercompany Reconciliation
 
-`get_intercompany_reconciliation` (parameter `month`: October 2026 or 2026-10; empty, today or a hyphen is the company's month) gives every pair of a month whole; `save_intercompany_reconciliation` saves the reconciliation as a draft and `list_intercompany_reconciliations` lists the drafts; `get_intercompany_balance` reads one record IC-<period>-<pair>. Pairs: 12 is ENT-1 and ENT-2, 13 is ENT-1 and ENT-3, 23 is ENT-2 and ENT-3; the first entity holds the receivable on 1200, the second the payable on 2200. Records are held for each pair from May 2026 to October 2026.
+`get_intercompany_reconciliation` (parameter `month`: October 2026 or 2026-10; empty, today or a hyphen is the last month ended, October 2026 on 30 Nov 2026) gives every pair of a month whole; `save_intercompany_reconciliation` saves the reconciliation as a draft and `list_intercompany_reconciliations` lists the drafts; `get_intercompany_balance` reads one record IC-<period>-<pair>. Pairs: 12 is ENT-1 and ENT-2, 13 is ENT-1 and ENT-3, 23 is ENT-2 and ENT-3; the first entity holds the receivable on 1200, the second the payable on 2200. Records are held for each pair from May 2026 to October 2026.
 
 #### The intercompany rules
 

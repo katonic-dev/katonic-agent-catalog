@@ -105,7 +105,7 @@ def test_what_is_not_held_and_the_five_accounts(client):
         "The chart holds no bank account 1099.")
     assert get(client, "/bank-accounts/1010/reconciliation?statement_date=28 Nov 2026", 404)["detail"].startswith(
         "No statement is held for account 1010 on 28 Nov 2026.")
-    assert "30 Nov 2026" in get(client, "/bank-accounts/1010/reconciliation?statement_date=today", 404)["detail"]
+    assert "30 Nov 2026" in get(client, "/bank-accounts/1010/reconciliation?statement_date=30 Nov 2026", 404)["detail"]
     accounts = get(client, "/bank-accounts")
     assert [x["id"] for x in accounts["items"]] == ["1010", "1015", "1030", "1035", "1040"]
     assert all(x["latest_statement_written_out"] == "27 Nov 2026" for x in accounts["items"])
@@ -133,3 +133,11 @@ def test_a_review_is_a_draft_and_changes_nothing(client, store):
     assert get(client, "/bank-accounts/1010/reviews")["count"] == 2
     post(client, "/bank-accounts/1010/reviews", {**body, "proposal": "match it"}, 422)
     post(client, "/bank-accounts/1010/reviews", {**body, "statement_date": "28 Nov 2026"}, 404)
+
+
+def test_an_empty_date_reads_the_latest_statement_before_the_company_date(client):
+    """A clock run sends no date: the read takes the day before's statement and names it."""
+    for value in ("", "today", "-"):
+        r = client.get("/ledger/bank-accounts/1010/reconciliation", params={"statement_date": value}, headers=H)
+        assert r.status_code == 200
+        assert "27 Nov 2026" in r.json()["date_read_sentence"]

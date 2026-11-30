@@ -1,0 +1,62 @@
+id: intercompany-reconciliation
+name: Intercompany Reconciliation
+pack: finance
+area: Close and controls
+summary: >
+  For a month, sets out for each pair of the three entities the balance each
+  holds on the other at the month end, the difference the system works out,
+  and the items that explain it: a settlement in transit, a charge booked in a
+  different month by each side, and a currency difference at the system's
+  rates; then what is left unexplained, against the tolerance. A journal on an
+  intercompany account with no link to its other side is a control point in a
+  row of its own, accusing no one. It prepares the reconciliation for the
+  group reporting accountant. It posts nothing, settles nothing and asks no
+  entity to change anything.
+
+type: workflow
+form: scheduled
+started_by: A clock on the third working day of each month at 07:30, for the month before, or the group reporting accountant
+
+meets_people_through: application
+application: Close and controls desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# month and reads the reply. One read gives the whole month: for each pair its
+# record with the balance each entity holds at the month end, each journal on
+# the intercompany accounts dated in the month or linked to one dated in it,
+# with its link, its bank line and any note; and under what the company worked
+# out one measure for each pair with the difference, its side, each item with
+# its amount, the amount left unexplained against the tolerance and the cell
+# the table shows, one measure for each journal with no link, and the proposal
+# the rules give. So the agent does not read the pair records one by one.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read the intercompany balances of a month with every intercompany rule worked out, and to save a draft reconciliation
+    operations:
+      - get_intercompany_reconciliation
+      - save_intercompany_reconciliation
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - The group reporting accountant decides on any entry, any settlement and anything an entity is asked to change. The agent posts nothing, settles nothing and asks no entity to change anything.
+  - Where two records give different facts about an item, such as a settlement's journal and its bank line, the agent shows the pair worked out each way and chooses neither. The group reporting accountant settles it.
+  - Where the intercompany rules hold nothing for an item, such as a charge one entity disputes and has not booked, the agent says the rules are silent, gives the system's figures both ways and the group reporting accountant decides.
+  - A journal on an intercompany account with no link to its other side is named as a control point in a row of its own, with the record that holds it. The agent says no entity made a mistake, accuses no one and names no motive.
+
+# Saving a reconciliation is a draft kept with its author, a time and a version
+# number. It posts nothing and settles nothing.
+changes:
+  - {tool: save_intercompany_reconciliation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -203,7 +203,14 @@ def register(app, ctx: Ctx) -> None:
 
     def line_or_answer(cost_centre_id, month) -> tuple[dict | None, dict | None]:
         cc = str(cost_centre_id or "").strip().upper()
-        period, read = read_month(month, st.settings.company_today)
+        if str(month or "").strip().lower() in ("", "today", "-"):
+            # A clock run sends no month: it reads the last month ended.
+            t0 = st.settings.company_today
+            y, m = (t0.year, t0.month - 1) if t0.month > 1 else (t0.year - 1, 12)
+            period = f"{y:04d}-{m:02d}"
+            read = f"Read the last month ended, {label_of(period)}, from {str(month or '').strip() or 'an empty value'!r}."
+        else:
+            period, read = read_month(month, st.settings.company_today)
         bid = f"BUD-{cc}-{period}"
         if not closed(period):
             _, close_day = window_of(period)

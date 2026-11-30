@@ -1,0 +1,62 @@
+id: month-end-close-checklist
+name: Month-End Close Checklist
+pack: finance
+area: Close and controls
+summary: >
+  For a month, sets out each close task that is not plain done: its owner, its
+  due date worked out from its working day, whether it is done with its
+  evidence, a dependency on a task still open, whether a reconciliation named
+  as evidence ties, and the lock date, which is set last; the lock date always
+  takes a row, and the last row gives the working days of the close left. A
+  lock date set before the other tasks were done is a control point in a row
+  of its own, accusing no one. It prepares the review for the finance
+  controller. It marks nothing done, names no owner and sets no lock date.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day of the close window at 08:00, for the month whose window holds the day, or the finance controller
+
+meets_people_through: application
+application: Close and controls desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# month and reads the reply. One read gives the whole month: the close window
+# and the close day, each task with its title, owner, due working day, state,
+# who marked it done and when, its evidence and its dependencies, and the lock
+# dates; and under what the company worked out each task's due date and
+# timing, one measure for each task that is not plain done, for the lock date
+# and for the working days of the close left, each with a standing, a sentence
+# and the dependency cell, with the bank and intercompany reconciliations named
+# as evidence already checked. So the agent reads neither the bank nor the
+# intercompany reconciliation apart.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read the close checklist of a month with every close rule worked out, and to save a draft review
+    operations:
+      - get_close_checklist
+      - save_close_checklist_review
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - Each task's owner marks it done, and the finance controller names an owner where none is named, chases the tasks and sets the lock date. The agent marks nothing done, names no owner and sets no lock date.
+  - Where a task is marked done and the reconciliation named as its evidence does not tie, the agent shows both after the record that gives each and chooses neither. The finance controller settles it.
+  - Where the close rules hold nothing for a task, such as a reconciliation whose own rules are silent, the agent says the rules are silent, gives the system's sentence and the finance controller decides.
+  - A lock date set while other tasks were not done is named as a control point in a row of its own, with the tasks and the times. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept with its author, a time and a version number.
+# It marks no task done, names no owner and sets no lock date.
+changes:
+  - {tool: save_close_checklist_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -254,7 +254,13 @@ def register(app, ctx: Ctx) -> None:
 
     def month_or_answer(value) -> tuple[str, str, dict | None]:
         """The month read, its sentence, and the short answer for a month not ended (or None)."""
-        period, read = read_month(value, st.settings.company_today)
+        if str(value or "").strip().lower() in ("", "today", "-"):
+            # A clock run sends no month: it reads the last month that has ended.
+            period = month_back(st.settings.company_today, 1)
+            read = (f"Read the last month ended, {month_label(period)}, from "
+                    f"{str(value or '').strip() or 'an empty value'!r}.")
+        else:
+            period, read = read_month(value, st.settings.company_today)
         first = month_back(st.settings.company_today, FIRST_MONTH_BACK)
         if period < first:
             raise HTTPException(404, f"The intercompany records start with {month_label(first)}. {read} Nothing was looked "

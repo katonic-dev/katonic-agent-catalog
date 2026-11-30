@@ -79,7 +79,7 @@ def test_april_is_not_held_and_november_has_not_ended(client):
     nov = get(client, "/intercompany/reconciliation?month=November 2026")
     assert nov["sentence"] == ("The intercompany balances for November 2026 are reconciled once the month has ended; the run "
                                "is on 3 Dec 2026.") and nov["rule_measures"] == []
-    assert get(client, "/intercompany/reconciliation")["month_ended"] is False
+    assert get(client, "/intercompany/reconciliation?month=2026-11")["month_ended"] is False
     b = get(client, "/intercompany/balances/IC-2026-10-12")
     assert b["receivable_balance_1200"] == 214350.0 and b["added_by_the_company"]["difference"] == 65560.0
     assert "IC-2026-04-12" in get(client, "/intercompany/balances/IC-2026-04-12", 404)["detail"]
@@ -96,3 +96,11 @@ def test_a_reconciliation_is_a_draft(client, store):
     post(client, "/intercompany/reconciliations", {**body, "month": "November 2026"}, 409)
     post(client, "/intercompany/reconciliations", {**body, "proposal": "post a journal"}, 422)
     assert store.data["gl_intercompany"]["IC-2026-10-12"]["payable_balance_2200"] == 148790.0
+
+
+def test_an_empty_month_reads_the_last_month_ended(client):
+    """A clock run sends no month: the read takes the last month that has ended and names it."""
+    for value in ("", "today", "-"):
+        r = client.get("/ledger/intercompany/reconciliation", params={"month": value}, headers=H)
+        assert r.status_code == 200
+        assert "October 2026" in r.json()["date_read_sentence"]

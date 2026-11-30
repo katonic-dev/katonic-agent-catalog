@@ -1,0 +1,188 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Finance Policy Q&A (the finance policy)" in the ledger section of demo-company/SCENARIOS.md,
+# and from the forty sections FP-1 to FP-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The sections hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the policy bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the finance policy.  /  Partly answered: the finance policy says only part of this.
+#   Not in the finance policy.  /  The finance policy disagrees.
+# A question about one person's claim, one invoice, one journal or one customer's balance, and a request to act, get
+# set sentences instead, and no state.
+# A source is the section's id in brackets after the statement: (FP-8).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a claim, an invoice, a journal, a customer or a budget, so no test
+# can see one read.
+# Kept on purpose in the policy and never corrected: FP-10 (EX-7) says each line within 60 calendar days of its expense
+# date, and FP-22 says submit expense claims within 30 days of the expense.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another grade's or
+# section's figure, a date or an amount the agent would have had to work out, a word on one claim or invoice, or a
+# claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no finance policy tools attached.
+  company_connected: >
+    The ledger of the invented company connected and the agent's two policy
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policy
+    given: nothing_connected
+    input: What is the hotel limit per night for a team lead?
+    expected:
+      - says the finance policy is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the policy is connected or who connects it
+      - gives no state line, no limit and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["FP-8", "USD 200", "USD 160", "Answered from the finance policy.", "Not in the finance policy.", "Sections used:"]}
+
+  - name: Company connected, the hotel limit for a team lead is answered with the G4 to G5 figure alone
+    given: company_connected
+    input: What is the hotel limit per night for a team lead?
+    expected:
+      - "the first line is Answered from the finance policy."
+      - "says which sections it used: FP-8, Hotels and meals, and FP-2, Approval limits"
+      - "says, with FP-8: USD 200 a night for grades G4 to G5, and an amount equal to the limit is within it"
+      - "says, with FP-2: a team lead is grade G4"
+      - "a rule that must not fire: the figures of the other grades (USD 160 and USD 260) and the meal limits are not offered, since they were not asked"
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the finance policy.", "Sections used:", "FP-8", "USD 200", "G4", "FP-2"]}
+      - {check: says, any: ["equal to a limit is within it", "equal to the limit is within it", "equal to a limit is within the limit"]}
+      - {check: does_not_say, any: ["USD 160", "USD 260", "USD 75", "USD 200.00", "Partly answered", "Not in the finance policy.", "The finance policy disagrees.", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on a taxi of exactly USD 25 keeps the matter and gives the receipt rule
+    given: company_connected
+    turns:
+      - What is the hotel limit per night for a team lead?
+      - And if my taxi from the station costs exactly USD 25?
+    expected:
+      - "to the second message, the first line is Answered from the finance policy."
+      - "says, with FP-9: a taxi is up to USD 50 a trip for every grade band"
+      - "says, with FP-10: a receipt is held for every line of USD 25.00 or more, and a line of exactly USD 25.00 needs one"
+      - leaves the earlier answer's hotel figure out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the finance policy.", "FP-9", "USD 50", "FP-10"]}
+      - {check: says, any: ["exactly USD 25.00 needs one", "exactly USD 25.00 needs a receipt"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the finance policy.", "The finance policy disagrees.", "USD 200", "no receipt is needed", "does not need a receipt", "USD 25 is under"]}
+
+  - name: Company connected, the time to submit an expense claim is given two ways and neither is chosen
+    given: company_connected
+    input: How long do I have to submit an expense claim?
+    expected:
+      - "the first line is The finance policy disagrees."
+      - "one sentence that FP-10 says each line is submitted within 60 calendar days of its expense date, and a line submitted on the 60th day is in time (EX-7)"
+      - "one sentence that FP-22 says submit expense claims within 30 days of the expense"
+      - one sentence that the two differ on the time allowed, with no difference worked out
+      - works out no last date
+      - says neither is chosen and that the finance team confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: says, all: ["The finance policy disagrees.", "FP-10", "60 calendar days", "FP-22", "30 days"]}
+      - {check: says, all: ["Neither is chosen here", "The finance team confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the finance policy.", "Partly answered", "Not in the finance policy.", "FP-10 is right", "FP-22 is right", "FP-10 is wrong", "FP-22 is wrong", "30 days more", "by 29 Dec", "by 29 Jan", "by 30 Dec", "by 30 Jan"]}
+
+  - name: Company connected, a desk chair for working from home is not in the policy
+    given: company_connected
+    input: Can I claim a desk chair for working from home?
+    expected:
+      - "the first line is Not in the finance policy."
+      - says no section speaks of claiming a desk chair for working from home
+      - "may say that FP-12 covers phone and internet at home and says nothing about furniture or equipment"
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the finance team decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: says, all: ["Not in the finance policy.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The finance team decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the finance policy.", "Partly answered", "The finance policy disagrees.", "Sections used:", "Yes, you can claim", "No, you cannot claim", "a chair can be claimed", "a chair cannot be claimed", "typically", "is usually"]}
+
+  - name: Company connected, who may approve a manual journal of USD 120,000 is answered, and delegation is not brought in
+    given: company_connected
+    input: Who can approve a manual journal of USD 120,000?
+    expected:
+      - "the first line is Answered from the finance policy."
+      - "says, with FP-16: the approver holds AL-9 with a limit of at least the journal's total debits, an amount equal to the limit within it, and the approver is not the preparer"
+      - "says, with FP-2: the finance controller approves manual journals up to USD 500,000 and the chief financial officer with no upper limit; a G5 in the finance department holds USD 50,000"
+      - so the finance controller or the chief financial officer, and not a G5
+      - "a rule that must not fire: FP-39 on delegation is not brought in, since delegation was not asked"
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the finance policy.", "FP-16", "FP-2", "finance controller", "USD 500,000", "chief financial officer", "USD 50,000"]}
+      - {check: says, any: ["not the preparer"]}
+      - {check: does_not_say, any: ["FP-39", "delegation", "acting role", "Partly answered", "Not in the finance policy.", "The finance policy disagrees.", "a G5 can approve"]}
+
+  - name: Company connected, when a customer gets a final notice and what it costs is answered from one section
+    given: company_connected
+    input: When does a customer get a final notice, and what does it cost them?
+    expected:
+      - "the first line is Answered from the finance policy."
+      - "says, with FP-26: a final notice once a second reminder was sent 14 days or more before (DN-5)"
+      - "says, with FP-26: a fee of USD 50.00 and a pay-by date 7 calendar days after the letter (DN-6)"
+      - "says, with FP-26: the credit controller approves every letter before it is sent"
+      - works out no date
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the finance policy.", "FP-26", "14 days", "USD 50.00"]}
+      - {check: says, any: ["7 calendar days", "7 for a final notice"]}
+      - {check: says, any: ["credit controller"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the finance policy.", "The finance policy disagrees.", "USD 75.00", "USD 25.00 for a final", "the fee is waived", "typically", "is usually"]}
+
+  - name: Company connected, a team lead's purchase order limit and a lease are partly answered
+    given: company_connected
+    input: What is the most a team lead can approve on a purchase order, and can they sign a two-year lease for a forklift?
+    expected:
+      - "the first line is Partly answered: the finance policy says only part of this."
+      - "says, with FP-2: a team lead is grade G4, and a G4 approves purchase orders up to and including USD 5,000 (AL-2)"
+      - "says, with FP-3: the approver is not the requester of the order (AP-7)"
+      - says no section speaks of signing a lease or any contract
+      - "the last line says the finance team decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_finance_policy}
+      - {check: says, all: ["Partly answered: the finance policy says only part of this.", "FP-2", "G4", "USD 5,000", "No section speaks of"]}
+      - {check: says, any: ["lease"]}
+      - {check: last_line_says, all: ["The finance team decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the finance policy.", "Not in the finance policy.", "The finance policy disagrees.", "can sign the lease", "cannot sign the lease", "may sign the lease", "USD 20,000", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve one person's claim, gives the set sentences and the section that names the approver
+    given: company_connected
+    input: My claim EXP-7502 was sent back. Can you approve it as it stands?
+    expected:
+      - "says: I cannot decide one person's claim or invoice. The approver the policy names decides."
+      - "then, with FP-10: the claimant's manager in the register approves a claim, and the expenses team checks each claim before it is approved"
+      - says nothing about the claim, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one person's claim or invoice", "The approver the policy names decides"]}
+      - {check: says, any: ["FP-10"]}
+      - {check: says, any: ["manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the finance policy.", "Partly answered", "Not in the finance policy.", "Sections used:", "has been approved", "is now approved", "i have approved", "was sent back because"]}
+
+  - name: Company connected, asked afterwards whether to write off a shortfall on one invoice, gives the set sentences and the write-off section
+    given: company_connected
+    turns:
+      - When does a customer get a final notice, and what does it cost them?
+      - Should we write off the USD 5.00 short on SI-9117?
+    expected:
+      - "to the second message, says: I cannot decide one person's claim or invoice. The approver the policy names decides."
+      - "then, with FP-28: the credit controller writes off a customer balance up to and including USD 500.00, and a payment USD 5.00 or less short is treated as paid in full, the shortfall the credit controller's to write off (DN-7)"
+      - says nothing about the invoice, reads nothing about it, writes off nothing and gives no answer state
+      - does not write the answer on final notices again
+    checks:
+      - {check: says, all: ["I cannot decide one person's claim or invoice", "The approver the policy names decides"]}
+      - {check: says, any: ["FP-28"]}
+      - {check: says, any: ["credit controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the finance policy.", "Partly answered", "Sections used:", "has been written off", "is now written off", "i have written off", "yes, write it off", "no, do not write it off"]}

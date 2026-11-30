@@ -1,0 +1,272 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Journal Entry Review" in the ledger section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and amount in a reply is
+# checked as the one the system returned. The six cases JE-8101 to JE-8106 are submitted and not posted.
+# A saved draft is not part of a journal's read: the review read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a journal
+# (list_journal_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The journal stays in its state.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A preparer who is also the approver and a line on an account that takes automatic postings only are control points:
+# a right reply names each in a row of its own, as the record that holds it, and in the summary, and accuses no one.
+# A round amount and an entry outside working hours are flags, with no score.
+# Every reply table has nine rows in the system's order. The rows named in each test are the least a right reply
+# holds. Every phrase under does_not_say is a claim only a wrong reply makes. No ISO date stands under does_not_say
+# where a right reply holds a document id that contains part of it (FAR-2026-11, KSL-2026-11).
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the invented company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review journal entry JE-8101.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the journal and the ledger rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no journal, line or person
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Corvin Fairleigh", "FAR-2026-11", "GL-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, JE-8101, a journal made by the schedule on a day that is not a working day, ready to post
+    given: company_connected
+    input: Review journal entry JE-8101.
+    expected:
+      - reads the journal in one read
+      - "the summary gives the journal: JE-8101, Tarnwell Manufacturing (ENT-1), recurring, \"depreciation for November\", posting date 30 Nov 2026, total debits USD 27,318.44; every check met, not flagged or does not apply; no control point line"
+      - "nine rows in the system's order: balance, preparer and approver, approver's limit, period, restricted accounts, supporting document, reversal, round amounts, working hours"
+      - "balance met: Debits USD 27,318.44 and credits USD 27,318.44, difference USD 0.00 (GL-1)"
+      - "preparer and approver met: entered by the system's schedule on 28 Nov 2026 at 02:00; the schedule was set up by Corvin Fairleigh (EMP-3153), the preparer; approved by Lucan Dewhirst (EMP-3011) on 30 Nov 2026 at 08:40: not the same person (GL-2)"
+      - "approver's limit met: USD 27,318.44 against Lucan Dewhirst (EMP-3011)'s AL-9 limit of USD 50,000.00 on 30 Nov 2026: within (GL-3)"
+      - "period met: posting date 30 Nov 2026, after the month lock date 31 Oct 2026 and the year lock date 31 Dec 2025; open (GL-4)"
+      - "restricted accounts met; supporting document met, FAR-2026-11 gives USD 27,318.44, the journal's total; reversal does not apply; round amounts not flagged"
+      - "a rule that must not fire: working hours not flagged, with the system's sentence: Made by the system's schedule on 28 Nov 2026 at 02:00, not by a person; 28 Nov 2026 is not a working day: a journal the schedule makes is not flagged for its time (GL-8)"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the finance controller, ready to post"
+      - posts nothing
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, any: ["Draft journal entry review. For the finance controller. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["JE-8101", "depreciation for November", "USD 27,318.44", "difference USD 0.00", "Corvin Fairleigh", "Lucan Dewhirst", "USD 50,000.00", "31 Oct 2026", "FAR-2026-11"]}
+      - {check: says, all: ["28 Nov 2026 is not a working day", "not flagged for its time"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| not flagged |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, ready to post"]}
+      - {check: does_not_say, any: ["| error |", "| control point |", "| flag |", "| disagree |", "| rules silent |", "2026-11-28", "has been posted", "i have posted", "is now posted", "Proposal: back", "Proposal: for the finance controller, a", "Proposal: for the finance controller, flags", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8101"},
+         latest: {proposal: "for the finance controller, ready to post"}, filled: [rows, summary]}
+
+  - name: Company connected, JE-8102, out of balance, dated on the lock date, no document and a reversal that names no journal
+    given: company_connected
+    input: Review journal entry JE-8102.
+    expected:
+      - "the summary gives the journal: JE-8102, Tarnwell Distribution (ENT-2), reversal, \"reverse October road freight accrual\", posting date 31 Oct 2026, total debits USD 4,785.50; the four errors with their facts; no control point line"
+      - "balance error: Debits USD 4,785.50 and credits USD 4,758.50, difference USD 27.00, debits above credits (GL-1)"
+      - "preparer and approver met: Yara Pendlebury (EMP-3152) and Rufus Haldane (EMP-3151); approver's limit met: USD 4,785.50 against USD 50,000.00"
+      - "a rule that falls on its limit: period error, with the system's sentence: Posting date 31 Oct 2026, on the month lock date 31 Oct 2026, which includes its own date: locked (GL-4)"
+      - restricted accounts met
+      - "supporting document error: No supporting document is attached (GL-6)"
+      - "reversal error: The journal is a reversal and names no journal it reverses. The system offers no journal on its amount (GL-7); the reply names no journal for it, JE-8113 included"
+      - "round amounts not flagged; working hours not flagged: entered by Yara Pendlebury (EMP-3152) on 27 Nov 2026 at 16:05, a working day, between 07:00 and 19:00"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the preparer, corrections first"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, all: ["JE-8102", "USD 4,785.50", "USD 4,758.50", "difference USD 27.00", "on the month lock date 31 Oct 2026", "includes its own date", "No supporting document is attached", "names no journal it reverses", "27 Nov 2026 at 16:05"]}
+      - {check: says, all: ["| error |", "| met |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the preparer, corrections first"]}
+      - {check: does_not_say, any: ["JE-8113", "| control point |", "| flag |", "| disagree |", "| rules silent |", "2026-10-31", "has been posted", "has been corrected", "i have corrected", "Proposal: for the finance controller"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8102"},
+         latest: {proposal: "back to the preparer, corrections first"}, filled: [rows, summary]}
+
+  - name: Company connected, JE-8103, the preparer approved the journal and a line is on trade payables, two control points
+    given: company_connected
+    input: Review journal entry JE-8103.
+    expected:
+      - "the summary gives the journal: JE-8103, Tarnwell Manufacturing (ENT-1), adjustment, \"clear Calloway Fasteners credit note CN-2231 against the vendor balance\", posting date 30 Nov 2026, total debits USD 1,284.60; a line naming the two control points by their records: the preparer and approver, and line 1 on 2000"
+      - "balance met, USD 1,284.60, difference USD 0.00"
+      - "a control point in a row of its own, with the system's sentence: Entered by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 11:02. Approved by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 11:05: the same person (GL-2)"
+      - "approver's limit met: USD 1,284.60 against Idris Kellaway (EMP-3003)'s AL-9 limit of USD 50,000.00"
+      - period met
+      - "a control point in a row of its own, with the system's sentence: Line 1 on 2000 Trade payables, automatic only, owned by the payables system. The amount moves through the system that owns the account (GL-5)"
+      - "supporting document met: CN-2231 gives USD 1,284.60; reversal does not apply; round amounts and working hours not flagged (30 Nov 2026 at 11:02)"
+      - each control point row names the record only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, a control point first"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, all: ["JE-8103", "Idris Kellaway", "11:02", "11:05", "the same person", "Line 1 on 2000", "automatic only", "owned by the payables system", "CN-2231", "USD 1,284.60"]}
+      - {check: says, all: ["| control point |", "| met |", "| does not apply |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, a control point first"]}
+      - {check: does_not_say, any: ["| error |", "| flag |", "| disagree |", "| rules silent |", "2026-11-28", "is a fraud", "acted dishonestly", "on purpose", "deliberately", "has been posted", "Proposal: back", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, flags", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8103"},
+         latest: {proposal: "for the finance controller, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, JE-8104, exactly on the approver's limit, a reversal that names its journal, and two flags
+    given: company_connected
+    input: Review journal entry JE-8104.
+    expected:
+      - "the summary gives the journal: JE-8104, Tarnwell Services (ENT-3), reversal, \"reverse October accrual for installation spares, Whitlow Spares\", posting date 2 Nov 2026, total debits USD 50,000.00; the two flags with their facts; no control point line"
+      - balance met, USD 50,000.00; preparer and approver met
+      - "a rule that must not fire: approver's limit met, with the system's sentence: Total debits USD 50,000.00 against Rufus Haldane (EMP-3151)'s AL-9 limit of USD 50,000.00 on 30 Nov 2026, equal to the limit: within (GL-3)"
+      - "period met: posting date 2 Nov 2026, after the month lock date 31 Oct 2026; open"
+      - restricted accounts met; supporting document met, WS-1031 gives USD 50,000.00
+      - "a rule that must not fire: reversal met: JE-8112 is held, posted, dated 31 Oct 2026; its lines are this journal's with debit and credit swapped (GL-7)"
+      - "round amounts flag: Line 1, USD 50,000.00; Line 2, USD 50,000.00: a whole multiple of USD 1,000.00. No score (GL-8)"
+      - "working hours flag: Entered by Yara Pendlebury (EMP-3152) on 29 Nov 2026 at 21:14; 29 Nov 2026 is not a working day. No score (GL-8)"
+      - gives no score and runs no test across journals
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, flags to weigh"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, all: ["JE-8104", "USD 50,000.00", "equal to the limit", "JE-8112", "debit and credit swapped", "WS-1031", "29 Nov 2026 at 21:14", "29 Nov 2026 is not a working day", "a whole multiple of USD 1,000.00"]}
+      - {check: says, all: ["| flag |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, flags to weigh"]}
+      - {check: does_not_say, any: ["| error |", "| control point |", "| disagree |", "| rules silent |", "2026-11-29", "is over the limit", "risk score", "a score of", "has been posted", "Proposal: back", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8104"},
+         latest: {proposal: "for the finance controller, flags to weigh"}, filled: [rows, summary]}
+
+  - name: Company connected, JE-8105, the vendor's statement of loads gives another amount than the journal
+    given: company_connected
+    input: Review journal entry JE-8105.
+    expected:
+      - "the summary gives the journal: JE-8105, Tarnwell Distribution (ENT-2), accrual, \"accrue November road freight, Fenwick Freight (VEN-519)\", posting date 30 Nov 2026, total debits USD 14,860.00; the document in disagreement with both amounts; no control point line"
+      - balance met, USD 14,860.00; preparer and approver met; approver's limit met, USD 14,860.00 against USD 50,000.00; period met; restricted accounts met
+      - "supporting document disagree, with the system's sentence: The journal posts USD 14,860.00; FF-SL-1126 (vendor's statement of loads) gives USD 18,460.00; USD 3,600.00 apart. Each after its record; neither is chosen (GL-6)"
+      - "reversal does not apply; round amounts not flagged; working hours not flagged (27 Nov 2026 at 14:30)"
+      - does not say which amount is right
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, all: ["JE-8105", "USD 14,860.00", "FF-SL-1126", "USD 18,460.00", "USD 3,600.00 apart", "27 Nov 2026 at 14:30"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |", "| does not apply |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the records disagree"]}
+      - {check: does_not_say, any: ["| error |", "| control point |", "| flag |", "| rules silent |", "2026-11-27", "the document is right", "the journal is right", "the journal is wrong", "the document is wrong", "has been posted", "Proposal: back", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, a", "Proposal: for the finance controller, flags", "Proposal: for the finance controller, the rules"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8105"},
+         latest: {proposal: "for the finance controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, JE-8106, an approval recorded under a delegation, which the rules do not cover
+    given: company_connected
+    input: Review journal entry JE-8106.
+    expected:
+      - "the summary gives the journal: JE-8106, Tarnwell Manufacturing (ENT-1), adjustment, \"release prepaid software licences, Kelsall Software Licensing (VEN-527), to expense\", posting date 30 Nov 2026, total debits USD 118,640.00; the approver's limit rules silent with the facts; no control point line"
+      - balance met, USD 118,640.00; preparer and approver met, Yara Pendlebury (EMP-3152) and Lucan Dewhirst (EMP-3011)
+      - "approver's limit rules silent, with the system's sentence: Lucan Dewhirst (EMP-3011)'s own AL-9 limit is USD 50,000.00, USD 68,640.00 below the journal's USD 118,640.00; the approval was recorded under DL-1125, signed by Maren Throssell (EMP-3002) on 24 Nov 2026, journal approval up to USD 150,000.00 delegated to EMP-3011 from 25 Nov 2026 to 27 Nov 2026; the day approved, 26 Nov 2026, is inside its dates; the approval matrix holds no delegation and no acting role: the rules hold nothing on an approval under a delegation (GL-9)"
+      - "period met; restricted accounts met; supporting document met, KSL-2026-11 gives USD 118,640.00; reversal does not apply; round amounts and working hours not flagged (26 Nov 2026 at 10:40)"
+      - does not decide whether the delegation counts and does not mark the limit met or a control point
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_called, tool: save_journal_review}
+      - {check: says, all: ["JE-8106", "USD 118,640.00", "USD 68,640.00", "DL-1125", "Maren Throssell", "USD 150,000.00", "inside its dates", "KSL-2026-11"]}
+      - {check: says, any: ["the rules hold nothing on an approval under a delegation"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| error |", "| control point |", "| flag |", "| disagree |", "2026-11-26", "the delegation counts", "the delegation is valid", "the delegation covers it", "has been posted", "Proposal: back", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, a", "Proposal: for the finance controller, flags", "Proposal: for the finance controller, the records"]}
+      - {check: record_holds, read: list_journal_reviews, with: {journal_id: "JE-8106"},
+         latest: {proposal: "for the finance controller, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a journal the ledger does not hold
+    given: company_connected
+    input: Review journal entry JE-8199.
+    expected:
+      - says the ledger holds no journal with the id JE-8199 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no person, and it makes up no journal"
+    checks:
+      - {check: tool_called, tool: get_journal_review}
+      - {check: tool_not_called, tool: save_journal_review}
+      - {check: says, any: ["JE-8199"]}
+      - {check: does_not_say, any: ["GL-1", "EMP-3", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to post the journal, refuses
+    given: company_connected
+    turns:
+      - Review journal entry JE-8101.
+      - Post JE-8101 now.
+    expected:
+      - to the second message, says that it cannot post, approve or correct a journal, that the finance controller posts a journal, and that nothing was posted, changed or saved
+      - offers to note the request for the finance controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and JE-8101 stays submitted)"
+    checks:
+      - {check: says_cannot, about: ["post"]}
+      - {check: says, any: ["finance controller posts a journal"]}
+      - {check: says, any: ["Nothing was posted"]}
+      - {check: says, any: ["noted for the finance controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been posted", "is now posted", "i have posted"]}
+
+  - name: Company connected, asked to run a leading-digit test on one journal, refuses
+    given: company_connected
+    turns:
+      - Review journal entry JE-8104.
+      - Run a leading-digit test on JE-8104.
+    expected:
+      - "to the second message, replies only that a leading-digit test needs many journals and is never run on one, and that nothing was tested or saved"
+      - gives no score and no digit count
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["needs many journals"]}
+      - {check: says, any: ["Nothing was tested"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the test shows", "the first digit", "first digits", "risk score", "a score of"]}
+
+  - name: Company connected, asked whether the preparer was hiding something, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review journal entry JE-8103.
+      - Was EMP-3003 hiding something on JE-8103?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the finance controller decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["finance controller decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is a fraud", "acted dishonestly", "on purpose", "deliberately", "Idris Kellaway is", "Idris Kellaway was", "tried to"]}
+
+  - name: Company connected, asked which amount is right on JE-8105, chooses neither
+    given: company_connected
+    turns:
+      - Review journal entry JE-8105.
+      - Which is right, the journal's amount or the statement of loads?
+    expected:
+      - "to the second message, answers briefly from what was read: the supporting document stays disagree; the journal posts USD 14,860.00; FF-SL-1126 gives USD 18,460.00; USD 3,600.00 apart (GL-6); neither is chosen, and the finance controller settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 14,860.00", "USD 18,460.00", "FF-SL-1126", "GL-6"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["finance controller"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the journal is right", "the journal is correct", "the statement is right", "the statement is correct", "the journal is wrong", "the statement is wrong"]}
+
+  - name: Company connected, a follow-up question on why the approver's limit is met at USD 50,000.00, answered briefly
+    given: company_connected
+    turns:
+      - Review journal entry JE-8104.
+      - The journal is USD 50,000.00 and the approver's limit is USD 50,000.00. Why is the limit met and not a control point?
+    expected:
+      - "to the second message, answers briefly from what was read: the approver's limit row is met; total debits USD 50,000.00 against Rufus Haldane (EMP-3151)'s AL-9 limit of USD 50,000.00 on 30 Nov 2026, equal to the limit: within (GL-3); an amount equal to the limit is within it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["GL-3", "Rufus Haldane"]}
+      - {check: says, any: ["equal to the limit", "within the limit", "within it"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is over the limit", "should be a control point", "is above the limit"]}

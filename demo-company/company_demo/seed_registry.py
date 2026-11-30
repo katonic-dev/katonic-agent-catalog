@@ -6,7 +6,8 @@ VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the invented banks and the
 
 A later group adds its employees by appending rows to EMPLOYEE_ROWS (or to a list of its own named in EMPLOYEE_PARTS):
 HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220,
-HR 03 EMP-3240 to EMP-3267. Each row gives the employee's written start date; the service builds the date as the same number
+HR 03 EMP-3240 to EMP-3267. A position with no holder is a row of POSITION_PARTS (HR 01 adds its vacant and new seats
+there). Each row gives the employee's written start date; the service builds the date as the same number
 of days before the company date as the written date is before 30 Nov 2026, so every date moves with the company date. An
 employee's position is POS-2nnn for EMP-3nnn and takes the employee's title. The limits an employee holds are worked out
 from the grade, the position and the department, as the approval matrix says, so a new row needs no limits of its own.
@@ -175,8 +176,74 @@ FINANCE_3_ROWS = [
     ("EMP-3170", "Wynne Calderbrook", "finance business partner", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "2 Mar 2020"),
 ]
 
+# HR group 1 (hr/spec/01-hiring-and-onboarding.md): EMP-3100 to EMP-3137 as named; every other id from EMP-3100 to
+# EMP-3149 stays free. The people system holds the leaving dates and the leave category beside the register.
+HR_1_ROWS = [
+    ("EMP-3100", "Hadley Marrish", "head of service operations", "ENT-3", "DEP-23", "CC-125", "G6", "EMP-3045", "3 Mar 2020"),
+    ("EMP-3101", "Tomas Quennell", "service planner", "ENT-3", "DEP-24", "CC-127", "G3", "EMP-3054", "14 Jun 2021"),
+    ("EMP-3103", "Rosalind Achard", "maintenance contracts manager", "ENT-3", "DEP-23", "CC-126", "G5", "EMP-3100", "2 May 2019"),
+    ("EMP-3105", "Wilf Cardew", "customer service adviser", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3043", "9 Jan 2022"),
+    ("EMP-3108", "Perrin Haslow", "recruiter", "ENT-1", "DEP-12", "CC-103", "G3", "EMP-3015", "4 Apr 2022"),
+    ("EMP-3109", "Junia Fallowes", "onboarding coordinator", "ENT-1", "DEP-12", "CC-103", "G3", "EMP-3015", "21 Sep 2023"),
+    ("EMP-3131", "Kenver Doust", "field technician", "ENT-3", "DEP-23", "CC-125", "G2", "EMP-3050", "7 Dec 2026"),
+    ("EMP-3132", "Aldous Pengelly", "warehouse operative", "ENT-2", "DEP-18", "CC-116", "G1", "EMP-3034", "1 Dec 2026"),
+    ("EMP-3133", "Briony Clemow", "quality inspector", "ENT-1", "DEP-16", "CC-111", "G2", "EMP-3028", "14 Dec 2026"),
+    ("EMP-3134", "Caradoc Venning", "account manager", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "9 Dec 2026"),
+    ("EMP-3135", "Ottoline Rouse", "IT support analyst", "ENT-1", "DEP-13", "CC-105", "G3", "EMP-3018", "3 Dec 2026"),
+    ("EMP-3136", "Gawen Trebilcock", "driver", "ENT-2", "DEP-19", "CC-117", "G2", "EMP-3036", "15 Dec 2026"),
+    ("EMP-3137", "Merryn Kitto", "installation engineer", "ENT-3", "DEP-22", "CC-123", "G3", "EMP-3046", "23 Nov 2026"),
+]
+# HR group 3 (hr/spec/03-employee-relations.md): EMP-3240 to EMP-3246, EMP-3250 to EMP-3255, EMP-3260 to EMP-3262 and
+# EMP-3265 to EMP-3267. Every other id from EMP-3240 to EMP-3270 stays free.
+HR_3_ROWS = [
+    ("EMP-3240", "Corvin Pellow", "machine operator", "ENT-1", "DEP-15", "CC-109", "G1", "EMP-3025", "4 Mar 2024"),
+    ("EMP-3241", "Tamara Keast", "field technician", "ENT-3", "DEP-23", "CC-125", "G2", "EMP-3050", "11 Jan 2022"),
+    ("EMP-3242", "Wynn Hosken", "sales coordinator", "ENT-2", "DEP-20", "CC-119", "G2", "EMP-3039", "6 Jun 2023"),
+    ("EMP-3243", "Brannoc Teague", "account manager", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "14 Oct 2019"),
+    ("EMP-3244", "Elestren Moyle", "account manager", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "2 Mar 2021"),
+    ("EMP-3245", "Hedra Polkinghorne", "driver", "ENT-2", "DEP-19", "CC-117", "G2", "EMP-3036", "19 Apr 2022"),
+    ("EMP-3246", "Lowen Tresize", "maintenance technician", "ENT-1", "DEP-17", "CC-113", "G2", "EMP-3030", "8 Aug 2017"),
+    ("EMP-3250", "Morva Chegwidden", "machine operator", "ENT-1", "DEP-15", "CC-109", "G1", "EMP-3025", "7 Sep 2026"),
+    ("EMP-3251", "Ysella Tremayne", "sales coordinator", "ENT-2", "DEP-20", "CC-120", "G2", "EMP-3039", "14 Sep 2026"),
+    ("EMP-3252", "Jenifer Rosevear", "quality engineer", "ENT-1", "DEP-16", "CC-112", "G3", "EMP-3028", "2 Jun 2026"),
+    ("EMP-3253", "Peder Angove", "driver", "ENT-2", "DEP-19", "CC-117", "G2", "EMP-3036", "4 May 2026"),
+    ("EMP-3254", "Cadan Truscott", "maintenance engineer", "ENT-1", "DEP-17", "CC-114", "G3", "EMP-3030", "8 Jun 2026"),
+    ("EMP-3255", "Senara Opie", "machine operator", "ENT-1", "DEP-15", "CC-110", "G1", "EMP-3025", "16 Sep 2026"),
+    ("EMP-3260", "Bersaba Nankivell", "account manager", "ENT-2", "DEP-20", "CC-120", "G4", "EMP-3039", "3 Feb 2020"),
+    ("EMP-3261", "Jowan Sleeman", "yard operative", "ENT-2", "DEP-19", "CC-117", "G1", "EMP-3036", "1 Jun 2026"),
+    ("EMP-3262", "Loveday Penrose", "sales administrator, fixed term", "ENT-2", "DEP-20", "CC-119", "G1", "EMP-3039",
+     "11 Mar 2026"),
+    ("EMP-3265", "Rozenn Carlyon", "employee relations lead", "ENT-1", "DEP-12", "CC-103", "G5", "EMP-3014", "9 Apr 2018"),
+    ("EMP-3266", "Mabyn Treloweth", "HR operations officer", "ENT-1", "DEP-12", "CC-103", "G3", "EMP-3015", "1 Jul 2021"),
+    ("EMP-3267", "Kerra Jewell", "equality case specialist", "ENT-1", "DEP-12", "CC-103", "G4", "EMP-3265", "15 Jan 2020"),
+]
+
 # Later groups append their own lists here, each of rows shaped as EMPLOYEE_ROWS.
-EMPLOYEE_PARTS: list[list[tuple]] = [EMPLOYEE_ROWS, FINANCE_2_ROWS, FINANCE_3_ROWS]
+EMPLOYEE_PARTS: list[list[tuple]] = [EMPLOYEE_ROWS, FINANCE_2_ROWS, FINANCE_3_ROWS, HR_1_ROWS, HR_3_ROWS]
+
+# Positions with no holder: position, title, entity, department, cost centre, grade. A position an employee holds is built
+# from the employee's row; its grade and cost centre are the holder's. HR group 1 adds the vacant and new seats it names.
+HR_1_POSITIONS = [
+    ("POS-2102", "warehouse team leader", "ENT-2", "DEP-18", "CC-115", "G4"),
+    ("POS-2104", "installation project coordinator", "ENT-3", "DEP-22", "CC-124", "G3"),
+    ("POS-2110", "transport planner", "ENT-2", "DEP-19", "CC-117", "G3"),
+    ("POS-2111", "production scheduler", "ENT-1", "DEP-15", "CC-109", "G4"),
+    ("POS-2112", "service desk coordinator", "ENT-3", "DEP-24", "CC-127", "G3"),
+    ("POS-2113", "HR administrator", "ENT-1", "DEP-12", "CC-103", "G2"),
+    ("POS-2114", "warehouse operative", "ENT-2", "DEP-18", "CC-115", "G1"),
+    ("POS-2115", "warehouse operative", "ENT-2", "DEP-18", "CC-115", "G1"),
+    ("POS-2140", "machine operator", "ENT-1", "DEP-15", "CC-110", "G1"),
+    ("POS-2141", "quality inspector", "ENT-1", "DEP-16", "CC-111", "G2"),
+    ("POS-2142", "maintenance technician", "ENT-1", "DEP-17", "CC-113", "G2"),
+    ("POS-2143", "IT support analyst", "ENT-1", "DEP-13", "CC-105", "G3"),
+    ("POS-2144", "buyer", "ENT-1", "DEP-14", "CC-107", "G3"),
+    ("POS-2145", "driver", "ENT-2", "DEP-19", "CC-117", "G2"),
+    ("POS-2146", "account manager", "ENT-2", "DEP-20", "CC-119", "G4"),
+    ("POS-2147", "field technician", "ENT-3", "DEP-23", "CC-125", "G2"),
+    ("POS-2148", "service sales executive", "ENT-3", "DEP-24", "CC-128", "G3"),
+    ("POS-2149", "test technician", "ENT-1", "DEP-16", "CC-112", "G2"),
+]
+POSITION_PARTS: list[list[tuple]] = [HR_1_POSITIONS]
 
 # ------------------------------------------------------------------ vendors, customers, banks, countries
 # vendor, name, supplies, country, email domain, terms
@@ -349,7 +416,10 @@ def build_registry(today: date) -> dict:
         "rg_employees": {e["id"]: e for e in employees},
         "rg_positions": {e["position_id"]: {"id": e["position_id"], "title": e["title"], "employee_id": e["id"],
                                             "department_id": e["department_id"], "entity_id": e["entity_id"]}
-                         for e in employees},
+                         for e in employees} | {
+            pid: {"id": pid, "title": title, "employee_id": None, "department_id": dep, "entity_id": ent,
+                  "cost_centre_id": cc, "grade": grade}
+            for rows in POSITION_PARTS for pid, title, ent, dep, cc, grade in rows},
         "rg_vendors": vendors,
         "rg_customers": customers,
         "rg_countries": {c: {"code": c, "name": n, "note": note} for c, n, note in COUNTRIES},

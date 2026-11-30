@@ -1,0 +1,67 @@
+id: bank-reconciliation-exceptions
+name: Bank Reconciliation Exceptions
+pack: finance
+area: Close and controls
+summary: >
+  For one bank account and one statement date, sets out each bank line the
+  system did not match and each ledger item not yet on the statement: the one
+  candidate with an identical reference and the differences, a bank fee with
+  no entry, an unknown receipt, a timing difference within its days or
+  overdue, a transfer between the company's own accounts seen on one side
+  only, a match a person made between amounts that differ, and the
+  unexplained difference the system works out, which must be USD 0.00 before
+  the account is reconciled. A transfer on one side only is a control point in
+  a row of its own, accusing no one. It prepares the review for the treasury
+  accountant. It matches nothing, enters nothing and says whose a receipt is
+  to no one.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day at 07:00, one run for each of the five bank accounts, for the statement of the working day before, or the treasury accountant
+
+meets_people_through: application
+application: Close and controls desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# account and the statement date and reads the reply. One read gives the whole
+# case: the account with its entity, bank and last four digits; the statement
+# with its opening balance, its lines and its printed closing balance; the
+# ledger's balance at the end of the day; every ledger item not yet matched;
+# every match a person made that holds a difference; the statements held after
+# the date; and under what the company worked out one measure for each
+# unmatched line, each open item, each transfer's other side, each match by a
+# person, the closing balance where the two figures differ and the unexplained
+# difference, each with a standing and a sentence, and the count of lines the
+# system matched. So the agent does not list the accounts or the statements
+# apart.
+needs:
+  - id: ledger
+    kind: api
+    required: true
+    label: The company's ledger, to read the reconciliation of one bank account on one statement date with every bank rule worked out, and to save a draft review
+    operations:
+      - get_bank_reconciliation
+      - save_bank_reconciliation_review
+
+demo_company_systems: [ledger]
+
+stops_for_a_person:
+  - The treasury accountant matches and enters items, finds whose an unknown receipt is and decides when an account is reconciled. The agent matches nothing, enters nothing and says whose a receipt is to no one.
+  - Where the printed closing balance and the opening balance plus the lines differ, the agent shows both, with the unexplained difference worked out each way, and chooses neither. The treasury accountant settles it.
+  - Where the bank rules hold nothing for a line, such as a payment the bank returned, the agent says the rules are silent, gives the system's sentence and the treasury accountant decides.
+  - A transfer between the company's own accounts whose other side shows no bank line by its last day is named as a control point in a row of its own, and a match a person made between amounts that differ is named with both amounts. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept on that day's statement with its author, a
+# time and a version number. It matches nothing and enters nothing.
+changes:
+  - {tool: save_bank_reconciliation_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

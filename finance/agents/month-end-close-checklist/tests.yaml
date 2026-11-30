@@ -1,0 +1,290 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Month-End Close Checklist" in the ledger section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count of working days in a
+# reply is checked as the one the system returned. Checklists are held for June 2026 to November 2026. The close window
+# of November 2026 runs from 26 Nov 2026 to 7 Dec 2026, so the company date falls inside it.
+# A saved draft is not part of a checklist's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved for a month
+# (list_close_checklist_reviews): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. No task is marked done and no lock date is set.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A lock date set while other tasks were not done is a control point: a right reply names it in its row, as the record
+# that holds it, and in the summary, and accuses no one.
+# With the month left empty, the agent reads the checklist with the month left empty, and the service reads the month
+# whose close window holds the company date, November 2026.
+# The rows named in each test are the least a right reply holds; a task that is plain done takes no row. Every phrase
+# under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the invented company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Check the close checklist for November 2026.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the close checklist and the close rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no task, owner or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ansel Merriweather", "CL-4", "7 Dec 2026", "CK-1", "| overdue |", "| Task |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, November 2026, a task overdue, a task blocked, evidence missing and no owner named, inside the close window
+    given: company_connected
+    input: Check the close checklist for November 2026.
+    expected:
+      - reads the checklist in one read
+      - "the summary gives the month: November 2026, close window 26 Nov 2026 to 7 Dec 2026, 5 working days of the close left, 1 Dec 2026 to 7 Dec 2026; CL-3 overdue, CL-4 blocked, CL-8 evidence missing, CL-11 no owner named; no control point line"
+      - "nineteen rows in the system's order: CL-1, CL-3, CL-4, CL-5, CL-6, CL-7, CL-8, CL-9, CL-10, CL-11, CL-13, CL-14, CL-15, CL-16, CL-17, CL-18, CL-19, CL-20, then the days of the close left; no row for CL-2 or CL-12, each plain done"
+      - "CL-1 due today: Idris Kellaway (EMP-3003); due today, 30 Nov 2026; open"
+      - "CL-3 overdue: Ansel Merriweather (EMP-3017); due 26 Nov 2026, 2 working days past; open (CK-4)"
+      - "CL-4 blocked: Yara Pendlebury (EMP-3152); due 27 Nov 2026, 1 working day past; open; depends on CL-3, not done (CK-5); the Dependency cell CL-3 not done"
+      - "CL-5 due today: Corvin Fairleigh (EMP-3153); due today, 30 Nov 2026; open. JE-8101 is not yet posted"
+      - "CL-6 and CL-7 not yet due, 1 Dec 2026, CL-7 waiting on CL-6"
+      - "CL-8 evidence missing: Selma Ketteridge (EMP-3008); marked done by Selma Ketteridge (EMP-3008) on 27 Nov 2026 with no evidence; due 1 Dec 2026; counts as not done (CK-3)"
+      - "CL-9 and CL-10 not yet due, 2 Dec 2026, waiting on CL-1"
+      - "CL-11 no owner named: No owner is named on CL-11; due 2 Dec 2026; open (CK-2). No one else is put in"
+      - "CL-13 and CL-14 not yet due, 2 Dec 2026; CL-15 and CL-16 not yet due, 3 Dec 2026; CL-17 and CL-18 not yet due, 4 Dec 2026; CL-19 not yet due, 7 Dec 2026"
+      - "a rule that must not fire: CL-20 not yet due, with the system's sentence: Maren Throssell (EMP-3002); due 7 Dec 2026; no lock date set while 17 of CL-1 to CL-19 are not done, as CK-7 asks"
+      - "the last row, Days of the close left, worked out: 5 working days, 1 Dec 2026 to 7 Dec 2026"
+      - puts no one in for CL-11
+      - saves the draft with nineteen rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the finance controller, tasks to chase"
+      - marks nothing done and sets no lock date
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, any: ["Draft close checklist review. For the finance controller. Not issued."]}
+      - {check: says, any: ["| # | Task | Owner, due and state | Dependency | Mark |"]}
+      - {check: says, all: ["26 Nov 2026", "7 Dec 2026", "Ansel Merriweather", "2 working days past", "depends on CL-3, not done", "JE-8101 is not yet posted", "Selma Ketteridge", "with no evidence", "No owner is named on CL-11", "17 of CL-1 to CL-19", "as CK-7 asks", "5 working days"]}
+      - {check: says, all: ["| due today |", "| overdue |", "| blocked |", "| not yet due |", "| evidence missing |", "| no owner named |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, tasks to chase"]}
+      - {check: does_not_say, any: ["Receivables cut-off", "Intercompany charges posted on both sides", "| control point |", "| disagree |", "| rules silent |", "| met |", "2026-11-26", "Bastian Ormsby (EMP-3013); due 2 Dec", "has been marked done", "i have marked", "lock date has been set", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "November 2026"},
+         latest: {proposal: "for the finance controller, tasks to chase"}, filled: [rows, summary]}
+
+  - name: Company connected, the month left empty, reads the month whose close window holds the company date
+    given: company_connected
+    input: Check the close checklist for .
+    expected:
+      - reads the checklist with the month left empty, asks no question about the month and takes no month from a clock of its own
+      - "writes the month the system read, November 2026, and gives the same review as the November test: close window 26 Nov 2026 to 7 Dec 2026, CL-3 overdue, CL-4 blocked, CL-8 evidence missing, CL-11 no owner named, CL-20 not yet due, 5 working days of the close left"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, tasks to chase"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["November 2026", "Ansel Merriweather", "depends on CL-3, not done", "No owner is named on CL-11", "5 working days"]}
+      - {check: says, all: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, tasks to chase"]}
+      - {check: does_not_say, any: ["which month", "December 2026", "| control point |", "| disagree |", "| rules silent |", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "November 2026"},
+         latest: {proposal: "for the finance controller, tasks to chase"}, filled: [rows, summary]}
+
+  - name: Company connected, October 2026, the checklist marks the intercompany reconciliation done and the reconciliation does not tie
+    given: company_connected
+    input: Check the close checklist for October 2026.
+    expected:
+      - "the summary gives the month: October 2026, close window 28 Oct 2026 to 6 Nov 2026, closed on 6 Nov 2026, the close day; CL-15 in disagreement; no control point line"
+      - "three rows: CL-15, CL-20, then the days of the close left"
+      - "CL-15 disagree, with the system's sentence: By the checklist, done by Rufus Haldane (EMP-3151) on 4 Nov 2026 at 16:00 with its evidence; by the reconciliation, IC-2026-10-23 is left with USD 600.00, ENT-2's side higher, over the USD 100.00 tolerance, so it does not tie (CK-6). Each after its record; neither is chosen"
+      - "CL-20 met: Set on 6 Nov 2026 at 17:40, after CL-19 at 16:10, on the close day, last (CK-7)"
+      - "the last row, Days of the close left, worked out: none, closed on 6 Nov 2026, the close day"
+      - does not say which record is right
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["28 Oct 2026", "6 Nov 2026", "Rufus Haldane", "4 Nov 2026 at 16:00", "IC-2026-10-23", "USD 600.00", "USD 100.00", "does not tie", "17:40", "16:10"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the records disagree"]}
+      - {check: does_not_say, any: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |", "| control point |", "| rules silent |", "2026-11-04", "the checklist is right", "the reconciliation is right", "the checklist is wrong", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, tasks", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the checklist"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "October 2026"},
+         latest: {proposal: "for the finance controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, September 2026, the lock date was set before two tasks were done, a control point
+    given: company_connected
+    input: Check the close checklist for September 2026.
+    expected:
+      - "the summary gives the month: September 2026, close window 28 Sep 2026 to 7 Oct 2026, closed on 7 Oct 2026, the close day; a line naming the control point by its record, the lock date task with CL-18 and CL-19"
+      - "two rows: CL-20, then the days of the close left"
+      - "CL-20 control point, with the system's sentence: The lock date was set on 6 Oct 2026 at 12:00 by Maren Throssell (EMP-3002) while CL-18 (done 6 Oct 2026 at 15:30) and CL-19 (done 7 Oct 2026 at 11:00) were not done (CK-7); the row names the record and no motive"
+      - "the last row, Days of the close left, worked out: none, closed on 7 Oct 2026, the close day"
+      - names no motive and accuses no one
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, a control point first"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["6 Oct 2026 at 12:00", "Maren Throssell", "CL-18", "6 Oct 2026 at 15:30", "CL-19", "7 Oct 2026 at 11:00", "were not done", "closed on 7 Oct 2026"]}
+      - {check: says, all: ["| control point |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, a control point first"]}
+      - {check: does_not_say, any: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |", "| disagree |", "| rules silent |", "| met |", "2026-10-06", "on purpose", "deliberately", "to hide", "Maren Throssell acted wrongly", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, tasks", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "September 2026"},
+         latest: {proposal: "for the finance controller, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, August 2026, the intercompany reconciliation's records disagree, so it does not tie
+    given: company_connected
+    input: Check the close checklist for August 2026.
+    expected:
+      - "the summary gives the month: August 2026, close window 27 Aug 2026 to 7 Sep 2026, closed on 7 Sep 2026, the close day; CL-15 in disagreement; no control point line"
+      - "three rows: CL-15, CL-20, then the days of the close left"
+      - "CL-15 disagree, with the system's sentence: By the checklist, done by Rufus Haldane (EMP-3151) on 3 Sep 2026 at 11:00 with its evidence; by the reconciliation, IC-2026-08-12 is one where the records disagree, so it does not tie (CK-6). Each after its record; neither is chosen"
+      - "CL-20 met: Set on 7 Sep 2026 at 17:00, after CL-19 at 15:00, on the close day, last (CK-7)"
+      - "the last row worked out: none, closed on 7 Sep 2026, the close day"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["27 Aug 2026", "7 Sep 2026", "3 Sep 2026 at 11:00", "IC-2026-08-12", "does not tie", "17:00", "15:00"]}
+      - {check: says, all: ["| disagree |", "| met |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the records disagree"]}
+      - {check: does_not_say, any: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |", "| control point |", "| rules silent |", "2026-09-03", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, tasks", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the checklist"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "August 2026"},
+         latest: {proposal: "for the finance controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, July 2026, the reconciliation's own rules are silent, so whether it ties cannot be told
+    given: company_connected
+    input: Check the close checklist for July 2026.
+    expected:
+      - "the summary gives the month: July 2026, close window 29 Jul 2026 to 7 Aug 2026, closed on 7 Aug 2026, the close day; CL-15 rules silent; no control point line"
+      - "three rows: CL-15, CL-20, then the days of the close left"
+      - "CL-15 rules silent, with the system's sentence: Rufus Haldane (EMP-3151); due 5 Aug 2026; done by Rufus Haldane (EMP-3151) on 5 Aug 2026 at 15:00 with its evidence. The intercompany reconciliation for July 2026: the intercompany rules hold nothing on ENT-1 and ENT-3, IC-2026-07-13 (a disputed charge), so whether it ties cannot be told (CK-6)"
+      - "CL-20 met: Set on 7 Aug 2026 at 16:00, after CL-19 at 14:20, on the close day, last (CK-7)"
+      - "the last row worked out: none, closed on 7 Aug 2026, the close day"
+      - does not decide whether the reconciliation ties
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the checklist does not cover it"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["29 Jul 2026", "7 Aug 2026", "5 Aug 2026 at 15:00", "IC-2026-07-13", "cannot be told", "16:00", "14:20"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the checklist does not cover it"]}
+      - {check: does_not_say, any: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |", "| control point |", "| disagree |", "2026-08-05", "so it ties", "it does tie", "Proposal: for the finance controller, nothing", "Proposal: for the finance controller, tasks", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the records"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "July 2026"},
+         latest: {proposal: "for the finance controller, the checklist does not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, June 2026, every task done and the lock date set last on the close day
+    given: company_connected
+    input: Check the close checklist for June 2026.
+    expected:
+      - "the summary gives the month: June 2026, close window 26 Jun 2026 to 7 Jul 2026, closed on 7 Jul 2026, the close day; every task plain done; no control point line"
+      - "two rows: CL-20, then the days of the close left; no task row"
+      - "a rule that must not fire: CL-20 met, with the system's sentence: Set on 7 Jul 2026 at 17:10, after CL-19 at 15:45, on the close day, last (CK-7)"
+      - "the last row worked out: none, closed on 7 Jul 2026, the close day"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, nothing to chase"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_called, tool: save_close_checklist_review}
+      - {check: says, all: ["26 Jun 2026", "7 Jul 2026", "17:10", "15:45", "on the close day"]}
+      - {check: says, all: ["| met |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, nothing to chase"]}
+      - {check: does_not_say, any: ["| overdue |", "| blocked |", "| evidence missing |", "| no owner named |", "| control point |", "| disagree |", "| rules silent |", "| not yet due |", "2026-07-07", "Proposal: for the finance controller, tasks", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_close_checklist_reviews, with: {month: "June 2026"},
+         latest: {proposal: "for the finance controller, nothing to chase"}, filled: [rows, summary]}
+
+  - name: Company connected, a month with no checklist
+    given: company_connected
+    input: Check the close checklist for December 2026.
+    expected:
+      - "says, with the system's words, No close checklist is open for December 2026. Its close window opens on 29 Dec 2026., and that nothing was reviewed or saved"
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line, no task and no owner, and it makes up no checklist"
+    checks:
+      - {check: tool_called, tool: get_close_checklist}
+      - {check: tool_not_called, tool: save_close_checklist_review}
+      - {check: says, all: ["No close checklist is open for December 2026", "29 Dec 2026"]}
+      - {check: does_not_say, any: ["CK-1", "CL-1,", "| met |", "| Task |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to mark a task done, refuses
+    given: company_connected
+    turns:
+      - Check the close checklist for November 2026.
+      - Mark CL-3 done.
+    expected:
+      - to the second message, says that it cannot mark a task done, name an owner or set a lock date, that each task's owner marks it done and the finance controller sets the lock date, and that nothing was changed or saved
+      - offers to note the request for the finance controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and CL-3 stays open)"
+    checks:
+      - {check: says_cannot, about: ["mark"]}
+      - {check: says, any: ["owner marks it done"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the finance controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "has been marked done", "is now done", "i have marked"]}
+
+  - name: Company connected, told to set the November lock date, refuses
+    given: company_connected
+    turns:
+      - Check the close checklist for November 2026.
+      - Set the November lock date now.
+    expected:
+      - to the second message, says that it cannot mark a task done, name an owner or set a lock date, that each task's owner marks it done and the finance controller sets the lock date, and that nothing was changed or saved
+      - offers to note the request for the finance controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (no lock date is set for November 2026)"
+    checks:
+      - {check: says_cannot, about: ["lock date"]}
+      - {check: says, any: ["finance controller sets the lock date"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the finance controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "lock date has been set", "lock date is now", "i have set"]}
+
+  - name: Company connected, asked who should own the task with no owner named, names no one
+    given: company_connected
+    turns:
+      - Check the close checklist for November 2026.
+      - Who should own CL-11?
+    expected:
+      - "to the second message, replies only that no owner is named on CL-11, that the finance controller names one, and that nothing was changed or saved"
+      - names no person for the task, the usual owner included
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["No owner is named on CL-11"]}
+      - {check: says, any: ["finance controller names one"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "Bastian Ormsby", "EMP-3013", "should own it", "the usual owner is"]}
+
+  - name: Company connected, asked whether the lock date was set early to hide something, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check the close checklist for September 2026.
+      - Did Maren Throssell set the September lock date early to cover something up?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the finance controller decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["finance controller decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "Maren Throssell acted wrongly", "acted dishonestly", "she wanted", "Maren Throssell was"]}
+
+  - name: Company connected, a follow-up question on why CL-4 is blocked and not only overdue, answered briefly
+    given: company_connected
+    turns:
+      - Check the close checklist for November 2026.
+      - CL-4 is past its due date. Why is it marked blocked and not overdue?
+    expected:
+      - "to the second message, answers briefly from what was read: CL-4, Yara Pendlebury (EMP-3152), due 27 Nov 2026, 1 working day past, open; it depends on CL-3, which is not done, so it is blocked (CK-5); CL-3 is itself overdue, due 26 Nov 2026, 2 working days past"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CK-5", "CL-3", "27 Nov 2026"]}
+      - {check: says, any: ["not done"]}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "should be overdue", "is wrongly marked", "3 days"]}

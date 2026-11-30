@@ -11,7 +11,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
 | Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, payables, ledger, receivables) | 4 | 4 |
 | Documents written from the data ([`finance/library/policy/`](library/policy/README.md)) | 1 set | 1 set |
-| Agent folders written (`finance/agents/`) | 4 | 12 |
+| Agent folders written (`finance/agents/`) | 12 | 12 |
 | Desks built (`finance/desks/`) | 1 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |

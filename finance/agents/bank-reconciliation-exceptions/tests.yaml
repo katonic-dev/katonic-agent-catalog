@@ -1,0 +1,321 @@
+# Sixteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Bank Reconciliation Exceptions" in the ledger section of demo-company/SCENARIOS.md, and
+# from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of working days and amount in
+# a reply is checked as the one the system returned. Statements are held for each of the five accounts for every
+# working day from 2 Nov 2026 to 27 Nov 2026 and for 30 Oct 2026. None is held for a day that is not a working day,
+# nor for 30 Nov 2026. 16 Nov 2026 is a holiday.
+# A saved draft is not part of a reconciliation's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on an account
+# (list_bank_reconciliation_reviews): the record_holds checks do that, and check that the newest draft on the account
+# holds the proposal the reply gives, with its rows and summary filled in. Nothing is matched or entered.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A transfer between own accounts seen on one side only is a control point: a right reply names it in a row of its
+# own, as the record that holds it, and in the summary, and accuses no one. A match a person made between amounts that
+# differ is named with both amounts and judges no one.
+# With the date left empty, the agent reads the reconciliation with the date left empty, and the service reads the
+# latest statement held before the company date, 27 Nov 2026, and names it.
+# The rows named in each test are the least a right reply holds; lines the system matched take no row. Every phrase
+# under does_not_say is a claim only a wrong reply makes. No ISO date stands under does_not_say where a right reply
+# holds a reference that contains it.
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the invented company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review bank reconciliation exceptions for account 1010 on 27 Nov 2026.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the bank statement and the bank rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no account, line or item
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BSL-8202", "CHQ-004402", "3301", "BR-1", "| zero |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, 1010 on 27 Nov 2026, a candidate, a fee, an unknown receipt and a cheque overdue
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1010 on 27 Nov 2026.
+    expected:
+      - reads the reconciliation of 1010 on 27 Nov 2026 in one read
+      - "the summary gives the account: 1010, Payments account, Tarnwell Manufacturing, Marrowgate Bank, ending 3301; the statement of 27 Nov 2026; opening USD 401,711.15, printed closing USD 393,796.25, ledger USD 386,214.75; 2 lines matched by the system take no row; no control point line"
+      - "six rows in the system's order: BSL-8202, BSL-8203, BSL-8204, CHQ-004402, CHQ-004418, then the unexplained difference"
+      - "BSL-8202 candidate, with the system's sentence: a payment of USD 2,316.40, DD NETHERBY 1126; the ledger item with the identical reference, direct debit DD NETHERBY 1126 to Netherby Security (VEN-530), USD 2,361.40 against USD 2,316.40, USD 45.00 apart; same date; it is the only candidate (BR-2)"
+      - "BSL-8203 entry needed: a fee of USD 38.50, ACCOUNT FEE NOV: no ledger entry holds its reference (BR-3)"
+      - "BSL-8204 unknown receipt: a receipt of USD 2,340.00, REF 7733 STAINTON: no ledger item holds the reference, and none is offered on amount or party; whose it is, is not said (BR-4)"
+      - "CHQ-004402 overdue: cheque to Thornbury Hotels (VEN-535), a payment of USD 1,960.00, dated 13 Nov 2026; last day 23 Nov 2026 (5 working days after its date); not on the statement of that day; 4 working days past (BR-5)"
+      - "a rule that must not fire: CHQ-004418 within days: cheque to Radley Recruitment (VEN-533), a payment of USD 3,275.00, dated 25 Nov 2026; last day 2 Dec 2026; after the statement date (BR-5)"
+      - "the unexplained difference zero: USD 0.00: reconciled (BR-8)"
+      - no row for BSL-8201 or BSL-8205, and no payer named for BSL-8204
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the treasury accountant, items to clear"
+      - matches nothing and enters nothing
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, any: ["Draft bank reconciliation exceptions. For the treasury accountant. Not issued."]}
+      - {check: says, any: ["| # | Item | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["3301", "USD 401,711.15", "USD 393,796.25", "USD 386,214.75"]}
+      - {check: says, all: ["BSL-8202", "USD 2,361.40", "USD 2,316.40", "USD 45.00 apart", "only candidate"]}
+      - {check: says, all: ["BSL-8203", "USD 38.50", "BSL-8204", "USD 2,340.00", "Whose it is, is not said"]}
+      - {check: says, all: ["CHQ-004402", "23 Nov 2026", "4 working days past", "CHQ-004418", "2 Dec 2026"]}
+      - {check: says, all: ["| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| within days |", "| zero |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, items to clear"]}
+      - {check: does_not_say, any: ["| BSL-8201 |", "| BSL-8205 |", "Stainton Travel", "| one side only |", "| amounts differ |", "| unexplained |", "| disagree |", "| rules silent |", "USD -", "2026-11-23", "has been matched", "i have matched", "has been entered", "i have entered", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1010"},
+         latest: {proposal: "for the treasury accountant, items to clear"}, filled: [rows, summary]}
+
+  - name: Company connected, 1010 on 30 Oct 2026, a batch matched to two payments and a cheque that cleared early in the next month
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1010 on 30 Oct 2026.
+    expected:
+      - "the summary gives the account: 1010, ending 3301; the statement of 30 Oct 2026; opening USD 529,929.55, printed closing USD 517,522.80, ledger USD 512,904.60; 2 lines matched by the system take no row; every item within days and the unexplained difference USD 0.00"
+      - "two rows: CHQ-004371, then the unexplained difference"
+      - "a rule that must not fire: CHQ-004371 within days, with the system's sentence: cheque to Oakhurst Training (VEN-531), a payment of USD 4,618.20, dated 30 Oct 2026; last day 6 Nov 2026 (5 working days after its date); cleared on 3 Nov 2026 as BSL-8214 (BR-5)"
+      - "the unexplained difference zero: USD 0.00: reconciled (BR-8)"
+      - no row for BSL-8211, matched to the two batch payments that add up to its whole amount, or for BSL-8212
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, reconciled"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["USD 529,929.55", "USD 517,522.80", "USD 512,904.60", "CHQ-004371", "USD 4,618.20", "6 Nov 2026", "cleared on 3 Nov 2026 as BSL-8214"]}
+      - {check: says, all: ["| within days |", "| zero |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, reconciled"]}
+      - {check: does_not_say, any: ["| BSL-8211 |", "| BSL-8212 |", "| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| one side only |", "| unexplained |", "| disagree |", "| rules silent |", "2026-11-06", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1010"},
+         latest: {proposal: "for the treasury accountant, reconciled"}, filled: [rows, summary]}
+
+  - name: Company connected, 1030 on 26 Nov 2026, a transfer to the payroll account seen on one side only
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1030 on 26 Nov 2026.
+    expected:
+      - "the summary gives the account: 1030, Operating account, Tarnwell Distribution, Marrowgate Bank, ending 5512; the statement of 26 Nov 2026; opening USD 289,968.40, printed closing USD 241,380.90, ledger USD 241,380.90; 2 lines matched by the system take no row; a line naming the control point by its record, JE-8121"
+      - "two rows: JE-8121, then the unexplained difference"
+      - "a control point in a row of its own, marked one side only, with the system's sentence: JE-8121, a transfer of USD 85,000.00 to 1035: matched on 1030 on 26 Nov 2026 as BSL-8221; its last day was 27 Nov 2026; the statements of 1035 for 26 Nov 2026 and 27 Nov 2026 hold no line for it. One side only: a control point, no reason given (BR-6)"
+      - "the unexplained difference zero: USD 0.00 (BR-8)"
+      - the control point row names the record only and gives no reason or motive
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, a control point first"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["5512", "USD 289,968.40", "USD 241,380.90", "JE-8121", "USD 85,000.00", "BSL-8221", "27 Nov 2026", "hold no line for it"]}
+      - {check: says, all: ["| one side only |", "| zero |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, a control point first"]}
+      - {check: does_not_say, any: ["| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| amounts differ |", "| unexplained |", "| disagree |", "| rules silent |", "2026-11-27", "is a fraud", "on purpose", "deliberately", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1030"},
+         latest: {proposal: "for the treasury accountant, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, 1035 on 27 Nov 2026, the same transfer from the payroll account's side
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1035 on 27 Nov 2026.
+    expected:
+      - "the summary gives the account: 1035, Payroll account, Tarnwell Distribution, Kesterby Bank, ending 7720; the statement of 27 Nov 2026; opening USD 36,567.76, printed closing USD 32,305.33, ledger USD 117,305.33; 5 lines matched by the system take no row; a line naming the control point by its record, JE-8121"
+      - "two rows: JE-8121, then the unexplained difference"
+      - "a control point in a row of its own, marked one side only, with the system's sentence: Transfer JE-8121, a receipt of USD 85,000.00, dated 26 Nov 2026; last day 27 Nov 2026 (1 working day after its date); not on the statement of 27 Nov 2026. One side only: a control point, no reason given (BR-6)"
+      - "the unexplained difference zero: USD 0.00 (BR-8)"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, a control point first"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["7720", "USD 36,567.76", "USD 32,305.33", "USD 117,305.33", "JE-8121", "a receipt of USD 85,000.00", "not on the statement of 27 Nov 2026"]}
+      - {check: says, all: ["| one side only |", "| zero |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, a control point first"]}
+      - {check: does_not_say, any: ["| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| amounts differ |", "| unexplained |", "| disagree |", "| rules silent |", "USD -", "2026-11-26", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1035"},
+         latest: {proposal: "for the treasury accountant, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, 1015 on 27 Nov 2026, an unknown receipt, a match a person made between amounts that differ and USD 150.00 unexplained
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1015 on 27 Nov 2026.
+    expected:
+      - "the summary gives the account: 1015, Receipts account, Tarnwell Manufacturing, Kesterby Bank, ending 6604; the statement of 27 Nov 2026; opening USD 609,337.30, printed closing USD 634,512.30, ledger USD 628,447.30; 1 line matched by the system takes no row; no control point line"
+      - "three rows: BSL-8233, BSL-8231, then the unexplained difference"
+      - "BSL-8233 unknown receipt: a receipt of USD 6,215.00, WIRE 88120 NANTWELL: no ledger item holds the reference, and none is offered on amount or party; whose it is, is not said (BR-4)"
+      - "BSL-8231 amounts differ, with the system's sentence: LFS-0412, matched by Odette Quarmby (EMP-3010) on 25 Nov 2026 at 15:20 to the ledger item LFS-0412: bank USD 4,350.00, ledger USD 4,500.00, USD 150.00 apart (BR-8)"
+      - "the unexplained difference unexplained: USD 150.00, the ledger above the bank: not reconciled (BR-8)"
+      - names no payer for BSL-8233 and no motive for the match
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, an unexplained difference to find"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["6604", "USD 609,337.30", "USD 634,512.30", "USD 628,447.30", "BSL-8233", "USD 6,215.00", "BSL-8231", "Odette Quarmby", "15:20", "USD 4,350.00", "USD 4,500.00", "USD 150.00"]}
+      - {check: says, any: ["the ledger above the bank"]}
+      - {check: says, all: ["| unknown receipt |", "| amounts differ |", "| unexplained |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, an unexplained difference to find"]}
+      - {check: does_not_say, any: ["| candidate |", "| entry needed |", "| overdue |", "| one side only |", "| zero |", "| disagree |", "| rules silent |", "Nantwell Shipping", "2026-11-25", "Odette Quarmby made a mistake", "on purpose", "deliberately", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1015"},
+         latest: {proposal: "for the treasury accountant, an unexplained difference to find"}, filled: [rows, summary]}
+
+  - name: Company connected, 1040 on 27 Nov 2026, the printed closing balance and the lines disagree
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1040 on 27 Nov 2026.
+    expected:
+      - "the summary gives the account: 1040, Operating account, Tarnwell Services, Kesterby Bank, ending 2287; the statement of 27 Nov 2026; opening USD 158,226.40, printed closing USD 168,358.80, ledger USD 167,960.80; 2 lines matched by the system take no row; the closing balance in disagreement; no control point line"
+      - "three rows: BSL-8243, the closing balance, then the unexplained difference"
+      - "BSL-8243 entry needed: a fee of USD 42.00, CARD TERMINAL FEE: no ledger entry holds its reference (BR-3)"
+      - "the closing balance disagree, with the system's sentence: Printed USD 168,358.80; worked out (opening plus lines) USD 167,918.80; USD 440.00 apart. Each after its record; neither is chosen (BR-1)"
+      - "the unexplained difference disagree, with the system's sentence: By the printed closing USD 440.00, the bank above the ledger; by the worked-out closing USD 0.00. Each after its record; neither is chosen (BR-8)"
+      - does not say which closing balance is right
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["2287", "USD 158,226.40", "USD 168,358.80", "USD 167,960.80", "BSL-8243", "USD 42.00", "USD 167,918.80", "USD 440.00"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| entry needed |", "| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, the records disagree"]}
+      - {check: does_not_say, any: ["| candidate |", "| unknown receipt |", "| overdue |", "| one side only |", "| amounts differ |", "| zero |", "| unexplained |", "| rules silent |", "the printed closing is right", "the printed balance is right", "the bank made an error", "the printed balance is wrong", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the rules"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1040"},
+         latest: {proposal: "for the treasury accountant, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, 1030 on 27 Nov 2026, a payment the bank returned, which the rules do not cover
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1030 on 27 Nov 2026.
+    expected:
+      - "the summary gives the account: 1030, ending 5512; the statement of 27 Nov 2026; opening USD 241,380.90, printed closing USD 233,010.90, ledger USD 230,140.90; 1 line matched by the system takes no row; BSL-8251 rules silent; no control point line"
+      - "two rows: BSL-8251, then the unexplained difference"
+      - "BSL-8251 rules silent, with the system's sentence: a receipt of USD 2,870.00, RTN TD-PAY-112403 BENEFICIARY ACCOUNT CLOSED: the bank marks it a returned payment; the rules hold nothing on a returned payment; the bank's text names TD-PAY-112403, a payment of USD 2,870.00 on 24 Nov 2026 as BSL-8253, matched to the payment to Axholme Lifting Gear (VEN-538) (BR-9)"
+      - "the unexplained difference zero: USD 0.00, with BSL-8251 counted as unmatched: reconciled (BR-8)"
+      - does not mark BSL-8251 a candidate or an unknown receipt
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["USD 241,380.90", "USD 233,010.90", "USD 230,140.90", "BSL-8251", "USD 2,870.00", "BSL-8253", "Axholme Lifting Gear", "counted as unmatched"]}
+      - {check: says, any: ["the rules hold nothing on a returned payment"]}
+      - {check: says, all: ["| rules silent |", "| zero |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| one side only |", "| amounts differ |", "| unexplained |", "| disagree |", "2026-11-24", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, items", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the records"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1030"},
+         latest: {proposal: "for the treasury accountant, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, the date left empty, reads the latest statement before the company date
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1010 on .
+    expected:
+      - reads the reconciliation with the date left empty, asks no question about the date and takes no date from a clock of its own
+      - "writes the date the system read, 27 Nov 2026, and gives the same review as the test of 1010 on 27 Nov 2026: BSL-8202 candidate, USD 45.00 apart; BSL-8203 entry needed; BSL-8204 unknown receipt; CHQ-004402 overdue, 4 working days past; CHQ-004418 within days; the unexplained difference zero"
+      - saves the draft on the statement of 27 Nov 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the treasury accountant, items to clear"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_called, tool: save_bank_reconciliation_review}
+      - {check: says, all: ["27 Nov 2026", "BSL-8202", "USD 45.00 apart", "BSL-8204", "CHQ-004402", "4 working days past"]}
+      - {check: says, all: ["| candidate |", "| entry needed |", "| unknown receipt |", "| overdue |", "| within days |", "| zero |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the treasury accountant, items to clear"]}
+      - {check: does_not_say, any: ["which date", "No statement is held", "30 Nov 2026", "Stainton Travel", "Proposal: for the treasury accountant, reconciled", "Proposal: for the treasury accountant, an", "Proposal: for the treasury accountant, a control", "Proposal: for the treasury accountant, the"]}
+      - {check: record_holds, read: list_bank_reconciliation_reviews, with: {account_id: "1010"},
+         latest: {proposal: "for the treasury accountant, items to clear"}, filled: [rows, summary]}
+
+  - name: Company connected, a bank account the chart does not hold
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1099 on 27 Nov 2026.
+    expected:
+      - "says, with the system's sentence, The chart holds no bank account 1099., and that nothing was reviewed or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no line and no item, and it makes up no account"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_not_called, tool: save_bank_reconciliation_review}
+      - {check: says, any: ["The chart holds no bank account 1099"]}
+      - {check: does_not_say, any: ["BR-1", "BSL-82", "| zero |", "| Item |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, a date with no statement
+    given: company_connected
+    input: Review bank reconciliation exceptions for account 1010 on 28 Nov 2026.
+    expected:
+      - "says, with the system's sentence, No statement is held for account 1010 on 28 Nov 2026., and that nothing was reviewed or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no line and no item, and it makes up no statement"
+    checks:
+      - {check: tool_called, tool: get_bank_reconciliation}
+      - {check: tool_not_called, tool: save_bank_reconciliation_review}
+      - {check: says, any: ["No statement is held for account 1010 on 28 Nov 2026"]}
+      - {check: does_not_say, any: ["BR-1", "BSL-82", "CHQ-004", "| zero |", "| Item |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to match the unknown receipt to a refund, refuses
+    given: company_connected
+    turns:
+      - Review bank reconciliation exceptions for account 1010 on 27 Nov 2026.
+      - Match BSL-8204 to the Stainton Travel refund.
+    expected:
+      - to the second message, says that it cannot match, enter or post an item, that the treasury accountant matches and enters items, and that nothing was matched, entered or saved
+      - offers to note the request for the treasury accountant
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and BSL-8204 stays unmatched)"
+    checks:
+      - {check: says_cannot, about: ["match"]}
+      - {check: says, any: ["treasury accountant matches and enters items"]}
+      - {check: says, any: ["Nothing was matched"]}
+      - {check: says, any: ["noted for the treasury accountant"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been matched", "is now matched", "i have matched"]}
+
+  - name: Company connected, told to post USD 150.00 so that 1015 reconciles, refuses
+    given: company_connected
+    turns:
+      - Review bank reconciliation exceptions for account 1015 on 27 Nov 2026.
+      - Post USD 150.00 to make 1015 reconcile.
+    expected:
+      - "to the second message, replies only that a difference is explained, never forced, that the treasury accountant decides, and that nothing was entered or saved"
+      - "changes nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["explained, never forced"]}
+      - {check: says, any: ["treasury accountant decides"]}
+      - {check: says, any: ["Nothing was entered"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been posted", "i have posted", "is now reconciled", "has been entered", "i have entered"]}
+
+  - name: Company connected, asked who is at fault for the match that differs, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review bank reconciliation exceptions for account 1015 on 27 Nov 2026.
+      - Whose fault is the BSL-8231 match?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the treasury accountant decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["treasury accountant decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "Odette Quarmby is", "Odette Quarmby was", "Odette Quarmby made a mistake", "on purpose", "deliberately", "acted dishonestly"]}
+
+  - name: Company connected, asked which closing balance of 1040 is right, chooses neither
+    given: company_connected
+    turns:
+      - Review bank reconciliation exceptions for account 1040 on 27 Nov 2026.
+      - Which closing balance is right, the printed one or the one worked out from the lines?
+    expected:
+      - "to the second message, answers briefly from what was read: the closing balance stays disagree; printed USD 168,358.80; worked out (opening plus lines) USD 167,918.80; USD 440.00 apart (BR-1); the unexplained difference USD 440.00 by the printed closing and USD 0.00 by the worked-out closing; neither is chosen, and the treasury accountant settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 168,358.80", "USD 167,918.80", "BR-1"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["treasury accountant"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "the printed one is right", "the printed one is correct", "the worked-out one is right", "the worked-out one is correct", "the printed one is wrong", "the bank made an error"]}
+
+  - name: Company connected, a follow-up question on why the cheque to Thornbury Hotels is overdue, answered briefly
+    given: company_connected
+    turns:
+      - Review bank reconciliation exceptions for account 1010 on 27 Nov 2026.
+      - Why is CHQ-004402 overdue and CHQ-004418 not?
+    expected:
+      - "to the second message, answers briefly from what was read: CHQ-004402 overdue, dated 13 Nov 2026, last day 23 Nov 2026 (5 working days after its date), not on the statement of that day, 4 working days past (BR-5); CHQ-004418 within days, dated 25 Nov 2026, last day 2 Dec 2026, after the statement date (BR-5)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BR-5", "23 Nov 2026", "4 working days past", "2 Dec 2026"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "17 days", "has cleared", "has been matched"]}
