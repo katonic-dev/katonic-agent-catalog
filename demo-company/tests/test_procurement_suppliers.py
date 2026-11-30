@@ -243,6 +243,41 @@ def test_sco_ven_599_not_held_and_an_incomplete_quarter(client):
     get(client, "/supplier-scorecards/VEN-504?quarter=someday", 422)
 
 
+def test_sco_a_score_that_cannot_be_told_names_no_band(client):
+    """VEN-504 in 2026-Q4: no receipt line with a promised date, so the on-time rate and the score cannot be told. The
+    rules give a band for a score only: the proposal names no band, and the rules do not cover it."""
+    a = sco(client, "VEN-504", "2026-Q4")
+    assert a["figures"]["score"] is None and a["figures"]["band"] is None
+    assert marks(a) == [("On-time delivery", "nothing found"), ("Quality", "on target"), ("Invoice accuracy", "on target"),
+                        ("Weighted score", "rules silent"), ("Receipt check", "nothing found")]
+    score = rows(a)["Weighted score"]["sentence"]
+    assert score.startswith("The score cannot be told: a rate it needs cannot be told.") and "no band is given" in score
+    assert a["proposal_the_rules_give"] == "for the category manager, the rules do not cover it"
+    assert not any(b in a["proposal_the_rules_give"] for b in ("keep as approved", "review with", "improvement plan"))
+    assert a["rules_silent_sentence"] == score
+
+
+def test_sco_the_list_gives_each_version_with_its_proposal(client):
+    one = {"what_the_records_show": "as the system gave it", "rule": "-"}
+    for proposal in ("for the category manager, review with the supplier", "for the category manager, keep as approved"):
+        post(client, "/supplier-scorecards/VEN-504", {"quarter": "2026-Q3", "rows": [
+            {**one, "measure_or_check": "Weighted score", "mark": "keep as approved"}], "proposal": proposal,
+            "summary": "the summary"})
+    post(client, "/supplier-scorecards/VEN-507", {"quarter": "2026-Q3", "rows": [
+        {**one, "measure_or_check": "Weighted score", "mark": "review"}],
+        "proposal": "for the category manager, review with the supplier"})
+    got = get(client, "/supplier-scorecards?vendor_id=VEN-504&quarter=2026-Q3")
+    assert got["count"] == 2 and [x["version"] for x in got["items"]] == [1, 2]
+    newest = got["items"][-1]
+    assert (newest["id"], newest["vendor_id"], newest["quarter"]) == ("SCO-VEN-504-2026-Q3", "VEN-504", "2026-Q3")
+    assert newest["proposal"] == "for the category manager, keep as approved" and newest["rows"] and newest["summary"]
+    assert "score_drafts" not in newest
+    every = get(client, "/supplier-scorecards")["items"]
+    assert [(x["id"], x["version"]) for x in every] == [("SCO-VEN-504-2026-Q3", 1), ("SCO-VEN-504-2026-Q3", 2),
+                                                         ("SCO-VEN-507-2026-Q3", 1)]
+    assert get(client, "/supplier-scorecards?vendor_id=VEN-511")["items"] == []
+
+
 # ---------------------------------------------------------------- agent 3, Supplier Risk Review
 def test_srr_ven_504_no_action_exactly_on_two_limits(client):
     a = srr(client, "VEN-504")
@@ -356,6 +391,8 @@ def test_cpc_ven_540_an_expired_line_and_one_not_in_the_catalogue(client):
     r = rows(a)
     e = r["PO-7148 line 1, digital caliper 150 mm"]
     assert e["standing"] == "expired" and "CPL-8506 ended on 31 Oct 2026" in e["sentence"]
+    # like every other line's row, it gives the line's quantity and unit price, and the last price it is set against
+    assert e["sentence"].startswith("4 at USD 118.00 against CPL-8506's USD 112.00, the last price line of CAT-8406: ")
     assert (e["facts"]["against"]["difference_percent"], e["facts"]["against"]["difference_on_the_line"]) == (5.4, 24.0)
     n = r["PO-7148 line 2, thread gauge set"]
     assert n["standing"] == "not in catalogue" and n["facts"]["line_value"] == 190.0
@@ -418,6 +455,42 @@ def test_cpc_ven_599_not_held_the_month_and_the_catalogue(client):
     assert [x["id"] for x in items] == ["CAT-8408", "CAT-8409", "CAT-8441"]  # CAT-8441 is group 1's, with no price line
     assert [p["id"] for p in items[0]["price_lines"]] == ["CPL-8508", "CPL-8509"]
     assert items[0]["price_lines"][0]["valid_to_changes"][0]["valid_to_after"] == "2026-10-15"
+
+
+def test_cpc_last_month_is_the_month_before_for_the_clock(client):
+    """A schedule carries fixed values and cannot carry a month's name, so the clock's run for the month before sends a
+    word. Empty, today and a hyphen keep the current month."""
+    for word in ("last month", "Last Month", "the month before", "previous month"):
+        got = get(client, f"/catalogue-price-checks/VEN-525?month={word}")
+        assert got["month"] == "October 2026" and got["id"] == "CPC-VEN-525-2026-10", word
+        assert got["month_read_sentence"] == f"Read the month before the company's date, October 2026, from {word!r}."
+    assert get(client, "/catalogue-price-checks/VEN-525?month=last month")["added_by_the_company"] == \
+        get(client, "/catalogue-price-checks/VEN-525?month=October 2026")["added_by_the_company"]
+    for now in ("", "-", "today"):
+        assert get(client, f"/catalogue-price-checks/VEN-525?month={now}")["month"] == "November 2026", now
+    assert "last month" in get(client, "/catalogue-price-checks/VEN-525?month=someday", 422)["detail"]
+    # in January the month before is December of the year before
+    c = TestClient(create_app(make_env(COMPANY_TODAY="2027-01-05")))
+    assert get(c, "/catalogue-price-checks/VEN-525?month=last month")["month"] == "December 2026"
+    # the save reads the word the same way
+    saved = post(client, "/catalogue-price-checks/VEN-525", {"month": "last month", "rows": [
+        {"line": "Overcharge in the month", "what_the_records_show": "x", "rule": "-", "mark": "within tolerance"}],
+        "proposal": "for the buyer, prices as contracted"})
+    assert saved["check_id"] == "CPC-VEN-525-2026-10"
+    assert get(client, "/catalogue-price-checks?month=last month")["items"][0]["id"] == "CPC-VEN-525-2026-10"
+
+
+def test_cpc_the_list_gives_each_version_with_its_proposal(client):
+    one = {"line": "Overcharge in the month", "what_the_records_show": "x", "rule": "-", "mark": "over tolerance"}
+    for proposal in ("for the buyer, prices as contracted", "for the buyer, a price query for the supplier"):
+        post(client, "/catalogue-price-checks/VEN-538", {"month": "November 2026", "rows": [one], "proposal": proposal,
+                                                         "summary": "the summary"})
+    got = get(client, "/catalogue-price-checks?vendor_id=VEN-538&month=November 2026")
+    assert got["count"] == 2 and [x["version"] for x in got["items"]] == [1, 2]
+    newest = got["items"][-1]
+    assert (newest["id"], newest["vendor_id"], newest["month"]) == ("CPC-VEN-538-2026-11", "VEN-538", "2026-11")
+    assert newest["proposal"] == "for the buyer, a price query for the supplier" and newest["rows"] and newest["summary"]
+    assert "check_drafts" not in newest
 
 
 # ---------------------------------------------------------------- drafts, reset, rules

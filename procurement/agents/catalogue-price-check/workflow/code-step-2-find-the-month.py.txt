@@ -8,12 +8,14 @@ NOTHING = "Nothing was checked or saved."
 
 def find_month(message):
     """The month the message names after "for", as written, for the system to read. Nothing there gives an empty value,
-    which the system reads as the current month. A message without "for" after the vendor, or with other signs than
-    letters, digits, spaces and hyphens there, stops the run."""
+    which the system reads as the current month; "last month", as a schedule sends it, the system reads as the month
+    before. A message without "for" after the vendor, or with other signs than letters, digits, spaces and hyphens
+    there, stops the run."""
     found = re.search(AFTER_THE_VENDOR, message or "")
     if not found or not re.match(PERIOD_WORDS, found.group(1)):
         raise SystemExit("The message must name one vendor and then a month, for example \"Check catalogue prices for "
-                         "VEN-525 for November 2026.\", or end in \"for .\" for the current month. %s" % NOTHING)
+                         "VEN-525 for November 2026.\", or end in \"for last month.\" for the month before or \"for .\" for the "
+                         "current month. %s" % NOTHING)
     return found.group(1)
 
 

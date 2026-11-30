@@ -7,7 +7,8 @@ each sentence in full and to give the system's proposal. So nothing is left for 
 rest:
 
 find_vendor_id(message)        the one vendor id in the message
-find_month(message)            the month the message names after the vendor, or empty for the current month
+find_month(message)            the month the message names after the vendor (last month for the month before), or
+                               empty for the current month
 checked_rows(read, asked_for)  holds the system's rows to the lines that were read and to the rules' order, or stops
 save_body(read, asked_for)     the body of save_catalogue_price_check
 render_reply(read, saved)      the reply, in the shape the chat form's instructions set
@@ -59,12 +60,14 @@ def find_vendor_id(message):
 
 def find_month(message):
     """The month the message names after "for", as written, for the system to read. Nothing there gives an empty value,
-    which the system reads as the current month. A message without "for" after the vendor, or with other signs than
-    letters, digits, spaces and hyphens there, stops the run."""
+    which the system reads as the current month; "last month", as a schedule sends it, the system reads as the month
+    before. A message without "for" after the vendor, or with other signs than letters, digits, spaces and hyphens
+    there, stops the run."""
     found = re.search(AFTER_THE_VENDOR, message or "")
     if not found or not re.match(PERIOD_WORDS, found.group(1)):
         raise SystemExit("The message must name one vendor and then a month, for example \"Check catalogue prices for "
-                         "VEN-525 for November 2026.\", or end in \"for .\" for the current month. %s" % NOTHING)
+                         "VEN-525 for November 2026.\", or end in \"for last month.\" for the month before or \"for .\" for the "
+                         "current month. %s" % NOTHING)
     return found.group(1)
 
 

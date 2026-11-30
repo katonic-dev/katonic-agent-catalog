@@ -212,11 +212,9 @@ def read_case(client, agent, case, status=200):
 
 
 def saved_listing(client, agent, case) -> list:
+    """Every version saved for the case, oldest first: each list gives one item for each version."""
     path, params = KINDS[agent]["listed"](*case)
-    listed = get(client, path, params)["items"]
-    if agent in ("supplier-performance-scorecard", "catalogue-price-check"):
-        return [d for x in listed for d in x.get("score_drafts", x.get("check_drafts", []))]
-    return listed
+    return get(client, path, params)["items"]
 
 
 def save(client, agent, case, body, status=200):
@@ -348,6 +346,59 @@ def test_the_period_after_the_vendor_is_taken_as_written_and_an_empty_one_reads_
     named = read_case(client, agent, case)
     assert empty["added_by_the_company"]["rule_measures"] == named["added_by_the_company"]["rule_measures"]
     assert s.save_body(empty, case[0]) == s.save_body(named, case[0])
+
+
+def test_catalogue_last_month_as_a_schedule_sends_it_reads_the_month_before(client):
+    """Each schedule carries the words last month: step 3 hands them on as written, the system reads October 2026 on
+    the company date, and the body is the one for October 2026 named, saved as CPC-VEN-525-2026-10."""
+    agent = "catalogue-price-check"
+    s, k = step(agent), KINDS[agent]
+    ask = k["ask"]("VEN-525", "last month")
+    assert ask == "Check catalogue prices for VEN-525 for last month."
+    assert s.find_vendor_id(ask) == "VEN-525" and s.find_month(ask) == "last month"
+    word = read_case(client, agent, ("VEN-525", "last month"))
+    named = read_case(client, agent, ("VEN-525", "October 2026"))
+    assert word["month"] == "October 2026" and "the month before" in word["month_read_sentence"]
+    body = s.save_body(word, "VEN-525")
+    assert body == s.save_body(named, "VEN-525") and body["month"] == "October 2026"
+    assert body["proposal"] == "for the buyer, price lines to renew or add"
+    saved = save(client, agent, ("VEN-525", "last month"), body)
+    assert saved["check_id"] == "CPC-VEN-525-2026-10"
+    newest = saved_listing(client, agent, ("VEN-525", "October 2026"))[-1]
+    assert newest["id"] == "CPC-VEN-525-2026-10" and newest["proposal"] == body["proposal"]
+    assert s.render_reply(word, saved).splitlines()[-1] == "Proposal: for the buyer, price lines to renew or add"
+
+
+def test_scorecard_a_score_that_cannot_be_told_is_saved_with_no_band(client):
+    """VEN-504 in 2026-Q4: the score cannot be told, the system marks the weighted score rules silent and names no
+    band, so the marks give the proposal and the code saves it; before, the system named a band the marks did not
+    give and the code refused the read."""
+    agent = "supplier-performance-scorecard"
+    s = step(agent)
+    got = read_case(client, agent, ("VEN-504", "2026-Q4"))
+    body = s.save_body(got, "VEN-504")
+    assert body["proposal"] == "for the category manager, the rules do not cover it"
+    assert [(r["measure_or_check"], r["mark"]) for r in body["rows"]][3] == ("Weighted score", "rules silent")
+    saved = save(client, agent, ("VEN-504", "2026-Q4"), body)
+    assert saved["scorecard_id"] == "SCO-VEN-504-2026-Q4"
+    newest = saved_listing(client, agent, ("VEN-504", "2026-Q4"))[-1]
+    assert newest["id"] == "SCO-VEN-504-2026-Q4" and newest["proposal"] == body["proposal"]
+    reply = s.render_reply(got, saved)
+    assert "after settling: Weighted score" in reply
+    assert not any(b in reply.splitlines()[-1] for b in ("keep as approved", "review with", "improvement plan"))
+
+
+def test_the_record_checks_of_the_tests_files_read_the_newest_versions_proposal(client):
+    """Each record_holds check of the four folders names the proposal its test's last line gives, and the list it reads
+    gives versions as items, so the newest version's proposal can be read."""
+    for agent in FORMS:
+        for test in load(AGENTS / agent / "tests.yaml")["tests"]:
+            last = [c for c in test["checks"] if c.get("check") == "last_line_says"]
+            for check in test["checks"]:
+                if check.get("check") != "record_holds":
+                    continue
+                assert last and check["latest"]["proposal"] in last[0]["all"], (agent, test["name"])
+                assert set(check["filled"]) == {"rows", "summary"}, (agent, test["name"])
 
 
 def broken_reads(got: dict) -> dict:
