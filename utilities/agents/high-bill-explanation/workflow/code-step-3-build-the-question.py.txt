@@ -1,0 +1,67 @@
+# High Bill Explanation, Code step 3: check the section and build the question for the model. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("explained", "worth a look", "disagree", "cannot be told")
+POINTS = ("days in the period", "the reads", "the use", "the rates", "the meter", "the same period a year before")
+READ_KEYS = ("id", "account_id", "usage_point_id", "meter_id", "service", "tariff_section_id", "total_usd", "enquiries",
+             "added_by_the_utility")
+WORKED_KEYS = ("this_bill", "against_the_bill_before", "against_the_same_period_a_year_before", "estimated_reads", "rates",
+               "meter_flags", "points_worked_out", "overall_standing", "points_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the bill's comparison, held to the bill asked for and to the parts the explanation is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the bill did not come back as one bill. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the bill that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the explanation is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    worked = case["added_by_the_utility"]
+    wrong = ["%s (%s)" % (p.get("what_changed"), p.get("standing")) for p in worked["points_worked_out"]
+             if p.get("what_changed") not in POINTS or p.get("standing") not in MARKS or not p.get("sentence")]
+    if wrong or worked["overall_standing"] not in MARKS or not _point(case, "the use"):
+        raise SystemExit("The read of %s gives a point the explanation cannot be written from: %s. %s"
+                         % (case["id"], ", ".join(wrong) or "the overall standing or the use", NOTHING))
+    return case
+
+
+def checked_section(case, section):
+    """The read of the tariff section, held to the section the bill names."""
+    section = _loaded(section)
+    if not isinstance(section, dict) or section.get("id") != case["tariff_section_id"] or not _plain(section.get("text")):
+        raise SystemExit("The tariff section that was read is not %s, the section %s names, or holds no text. %s"
+                         % (case["tariff_section_id"], case["id"], NOTHING))
+    return section
+
+
+def prepare(case, section):
+    """Check both reads, then build what the model is given: the bill's id and its tariff section with its id, its
+    title and its text. It is given nothing else: every row and the whole letter are written by code."""
+    case = checked_read(case)
+    section = checked_section(case, section)
+    return {"bill_id": case["id"], "section": {"section_id": section["id"], "title": section.get("title", ""), "text": section["text"]}}
+
+
+def _point(case, what):
+    return next((p for p in case["added_by_the_utility"]["points_worked_out"] if p.get("what_changed") == what), None)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_bill_comparison}}
+section = {{n_get_tariff_section}}
+print(json.dumps(prepare(case, section)), end="")
