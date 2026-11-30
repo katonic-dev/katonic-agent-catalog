@@ -197,14 +197,14 @@ def test_every_code_step_holds_the_functions_of_the_step_file_unchanged(agent):
 @pytest.mark.parametrize("agent", FORMS)
 def test_the_code_steps_and_the_canvas_are_the_ones_the_script_writes(agent):
     """tools/make_workflow_files.py writes each Code step file and workflow.canvas.yaml from step.py and
-    tools/workflows.yaml. A file edited by hand, or a step.py changed without running the script, fails here."""
+    tools/workflows/<agent>.yaml. A file edited by hand, or a step.py changed without running the script, fails here."""
     sys.path.insert(0, str(TOOLS))
     try:
         import make_workflow_files as maker
     finally:
         sys.path.remove(str(TOOLS))
     spec = maker.load_spec()
-    assert agent in spec, "tools/workflows.yaml has no entry for %s" % agent
+    assert agent in spec, "tools/workflows/%s.yaml is missing" % agent
     for path, text in maker.wanted_files(agent, spec[agent]).items():
         assert path.is_file(), "%s is not written: run tools/make_workflow_files.py %s" % (path.name, agent)
         assert path.read_text(encoding="utf-8") == text, "%s is not what the script writes: run it again" % path.name
@@ -248,7 +248,7 @@ def test_the_readme_lists_the_tests_it_answers_and_the_ones_it_leaves_out(agent)
 
 @pytest.mark.parametrize("agent", FORMS)
 def test_the_readme_prompt_is_the_prompt_of_the_canvas(agent):
-    """Where a workflow has a model step, the prompt in README.md is the one workflows.yaml gives the canvas."""
+    """Where a workflow has a model step, the prompt in README.md is the one tools/workflows/<agent>.yaml gives the canvas."""
     sys.path.insert(0, str(TOOLS))
     try:
         import make_workflow_files as maker
