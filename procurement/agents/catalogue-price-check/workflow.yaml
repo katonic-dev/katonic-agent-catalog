@@ -1,0 +1,42 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each month for each vendor with a catalogue
+# and staff can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Catalogue Price Check (automation)
+wraps: catalogue-price-check
+summary: A run checks one vendor's lines for one month against the catalogue price rules CP-1 to CP-9, saves the check as a draft and returns it for the buyer at the supplier desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a month's end
+  schedule:
+    in_words: Each month on the third working day at 07:00, for the month before, once for each vendor with a catalogue. A schedule carries fixed values and cannot find the vendors itself, so the clock is one schedule for each vendor, each carrying its vendor in the form. On the invented company the vendors with a catalogue are VEN-508, VEN-512, VEN-517, VEN-518, VEN-525, VEN-537, VEN-538, VEN-539 and VEN-540. A schedule also cannot carry the month before, and the procurement system reads an empty month as the current month, not the month before. Until the system reads a word for the month before, a schedule that leaves the month empty checks the month the run falls in, so on the third working day it checks the first days of the new month and not the month that ended. Do not switch the clock on until that is settled; start the run by hand with the month named. A cron line cannot name the third working day either, so the cron below starts on the 3rd of each month; in a month whose 3rd is not the third working day, move that run by hand.
+    cron: "0 7 3 * *"
+form:
+  - {id: vendor_id, label: Vendor, kind: text, required: true, example: VEN-000}
+  # Not required. Left empty, it means the current month. Staff fill it in, as the month's name and the year such as
+  # March 2027, to have a month checked; a run for the month before names it.
+  - {id: month, label: Month (leave empty for the current month), kind: text, required: false, example: March 2027}
+steps:
+  - id: work
+    kind: agent
+    agent: catalogue-price-check
+    tier: reasoning
+    # With the month filled in, the message is, for example, "Check catalogue prices for VEN-000 for March 2027." With
+    # the month left empty, nothing stands in its place and the message is exactly "Check catalogue prices for VEN-000
+    # for ." The agent then passes the month empty and the system reads the current month. One test sends that message.
+    message: "Check catalogue prices for {{vendor_id}} for {{month}}."
+  # No approval step and no tool step. Nothing in a run changes a price, raises a query or writes to a supplier: the
+  # buyer does each in the procurement system, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (VEN-525, VEN-538, VEN-540, VEN-537, VEN-518 and VEN-512 for November 2026, and VEN-525 with the month left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the catalogue price checks saved, as CPC-<vendor>-2026-11, and no price line changed. The draft of VEN-537 holds one row marked control point.
+  - Started once with VEN-599 for November 2026. The result is the two sentences of the test, and nothing is saved.
+  - Record what the work step's message looks like when the month is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "for ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The clock is not switched on while an empty month reads the current month (see the schedule). Once the system reads the month before, one real start by the clock, the nine schedules together. Record when each started, the vendor and the month each result names and the run each made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the supplier desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

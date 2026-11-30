@@ -1,0 +1,64 @@
+id: supplier-risk-review
+name: Supplier Risk Review
+pack: procurement
+area: Suppliers
+summary: >
+  For one vendor, sets out its risk entries and the records around them: each
+  certificate or insurance entry near or past expiry, its share of its
+  category's spend, a change of payment terms asked or applied and a bank
+  detail change applied, each open quality incident, the latest credit rating
+  as the rating service recorded it, and an entry of a kind the rules do not
+  cover, each with the level the procurement system gives it (act, watch or
+  clear), then the band the levels give. An open bank change request is named
+  as a control point in a row of its own, accusing no one. It prepares the
+  review for the procurement lead. It blocks no supplier, changes no terms and
+  writes to no one.
+
+type: workflow
+form: scheduled
+started_by: A clock each month, on the first working day, once for each vendor with an open risk entry, or the vendor handed to the desk
+
+meets_people_through: application
+application: Supplier desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the vendor's id and reads
+# the reply. One read gives the whole case: the vendor with its terms, every
+# risk entry open and closed with its documents, the vendor's bank details and
+# bank change requests from payables, its category and spend rows; and under
+# what the company worked out each expiry's days and level by each record, the
+# share and its level, the changes in the 90 days up to today, the open
+# incidents with their days open, the latest rating and its level, the open
+# requests, the band or the band each way, and one measure for each risk and
+# check with a standing and a sentence, then the proposal the rules give. So
+# the agent holds no operation of payables or of the register.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a vendor's risk record with every supplier risk rule worked out, and to save a draft risk review
+    operations:
+      - get_supplier_risk_review
+      - save_supplier_risk_review
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides the supplier risk action, and records it on the supplier risk register (none, watch or act now). The agent blocks no supplier, stops no payment, changes no terms and writes to no one.
+  - Where two records give one entry different figures, such as the certificate on file and the insurer's letter, the agent gives the level and the band each way and chooses neither. The procurement lead settles it.
+  - Where an entry is of a kind the rules do not cover, such as a change of owner, the agent marks it rules silent, judges neither the supplier nor its owners, and the procurement lead decides.
+  - A bank change request for the vendor that is received and not yet decided is named as a control point in a row of its own, with the record that holds it. The agent says nothing of who sent it, accuses no one and names no motive.
+
+# Saving a review is a draft kept on the vendor's risk record with its author,
+# a time and a version number. It blocks no supplier and changes no terms.
+changes:
+  - {tool: save_supplier_risk_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

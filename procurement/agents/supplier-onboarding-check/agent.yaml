@@ -1,0 +1,66 @@
+id: supplier-onboarding-check
+name: Supplier Onboarding Check
+pack: procurement
+area: Suppliers
+summary: >
+  Checks a prospective supplier's onboarding check when it is submitted, one
+  row for each check: the documents held and their expiry dates, the
+  insurance cover, the screening record as the screening service recorded it,
+  the bank's letter confirming the account, any vendor or other prospective
+  supplier already holding the same account, any declaration of interest that
+  names an owner or the registered address, and the country of registration.
+  A screening result other than no match, a shared account and a matching
+  declaration are each named as a control point in a row of its own, accusing
+  no one. It prepares the check for the procurement lead. It onboards no
+  supplier, blocks none and asks the supplier for nothing.
+
+type: workflow
+form: event-triggered
+started_by: An onboarding check being submitted (the arrival supplier-onboarding), or the check handed to the desk
+
+meets_people_through: application
+application: Supplier desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the check's id and reads
+# the reply. One read gives the whole case: the check with who submitted it and
+# when, the prospective supplier with its owners, address and the bank account
+# on the form (last four digits only), each document with its expiry and cover,
+# the screening record and the bank's letter; and under what the company worked
+# out each expiry against the 30th day, the cover against the limit, the
+# screening record's age, the letter against the form, every vendor or other
+# prospective supplier holding the same account, every declaration naming an
+# owner or the address, the country, and one measure for each check with a
+# standing and a sentence, then the proposal the rules give. So the agent holds
+# no operation of the register, of payables or of the declarations apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a supplier onboarding check with every onboarding rule worked out, and to save a draft check
+    operations:
+      - get_onboarding_check
+      - save_onboarding_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides on the supplier's onboarding, and onboards or refuses it in the procurement system. The agent onboards no supplier, blocks none and asks the supplier for nothing.
+  - Where the onboarding form, the registration extract or the bank's letter give different details, the agent shows each after its record and chooses neither. The procurement lead settles it.
+  - Where the supplier is registered in a country the onboarding rules do not cover, the agent marks the row rules silent, and the procurement lead decides.
+  - A screening result other than no match is quoted in the service's words and not weighed. An account already held by a vendor or another prospective supplier, and a declaration of interest naming an owner or the address, are each named as a control point in a row of its own, with the record that holds it. The agent accuses no one, says nothing of an employee beyond the declaration, and names no motive.
+
+# Saving a check is a draft kept on the onboarding check with its author, a
+# time and a version number. It onboards no supplier and leaves the check in
+# its state.
+changes:
+  - {tool: save_onboarding_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

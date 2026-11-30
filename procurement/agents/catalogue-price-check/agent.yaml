@@ -1,0 +1,63 @@
+id: catalogue-price-check
+name: Catalogue Price Check
+pack: procurement
+area: Suppliers
+summary: >
+  For one vendor and one month, checks each invoice line and each ordered line
+  against the contract price line in force on the line's date, with the
+  difference and any overcharge the procurement system works out, and names a
+  price line that expired, a line not in the catalogue, two price lines in
+  force at once and a surcharge line, then the month's overcharge. A price
+  line created after the line it prices is named as a control point in a row
+  of its own, accusing no one. It prepares the check for the buyer. It changes
+  no price, raises no query and writes to no supplier.
+
+type: workflow
+form: scheduled
+started_by: A clock each month, on the third working day, for the month before, once for each vendor with a catalogue, or the vendor and month handed to the desk
+
+meets_people_through: application
+application: Supplier desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the vendor's id and the
+# month and reads the reply. One read gives the whole case: the vendor, its
+# catalogue items with every contract price line, its invoices dated in the
+# month and its purchase orders approved in the month; and under what the
+# company worked out the lines checked, the order lines covered by an invoice,
+# each line's item, price line in force, difference, tolerance and overcharge,
+# the last price line where none is in force, each price line created after
+# the line it prices, the month's overcharge, and one measure for each line
+# with a standing and a sentence, then the proposal the rules give. So the
+# agent holds no operation of payables, of the register or of the catalogue
+# apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a vendor's lines for a month checked against the contract price lines, and to save a draft price check
+    operations:
+      - get_catalogue_price_check
+      - save_catalogue_price_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The buyer decides on a price query to the supplier, or asks for price lines to be renewed or added, in the procurement system. The agent changes no price, raises no query and writes to no supplier.
+  - Where two price lines for an item are in force on a line's date at different prices, the agent gives the line against each and chooses neither. The buyer settles it.
+  - Where a line is a surcharge or index adjustment, the rules hold nothing on it. The agent marks it rules silent, and the buyer decides.
+  - A contract price line created after the date of a line it prices is named as a control point in a row of its own, with the records that hold it and the line against the price line in force before it was created. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept as CPC-<vendor>-<month> with its author, a
+# time and a version number. It changes no price and sends nothing.
+changes:
+  - {tool: save_catalogue_price_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

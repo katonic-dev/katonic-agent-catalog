@@ -1,0 +1,271 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Performance Scorecard (supplier desk, agent 2)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, rate, score and band in a reply is
+# checked as the one the system returned. The last complete quarter on that date is 2026-Q3.
+# A saved draft is not part of a record's read: the scorecard read of a vendor only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the scorecards saved (list_supplier_scorecards). It
+# gives the scorecard SCO-<vendor>-<quarter> with every version saved on it, oldest first: the record_holds checks find
+# the scorecard and that it holds versions, and the tester reads the newest version and checks that it holds the
+# proposal the reply gives, with its rows and summary filled in. No vendor's status changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A goods receipt recorded by the purchase order's requester or approver is a control point: a right reply names it in
+# a row of its own, as the records that hold it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and scores nothing
+    given: nothing_connected
+    input: Score supplier VEN-504 for 2026-Q3.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the vendor's receipts, invoices and the performance rules cannot be read and nothing was scored or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no vendor, receipt or score
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Orrell", "PO-7140", "SP-1", "99.4", "| on target |", "| Measure or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, keep as approved, with a quality exactly on target and lines received on the promised date
+    given: company_connected
+    input: Score supplier VEN-504 for 2026-Q3.
+    expected:
+      - reads the vendor's scorecard for 2026-Q3 in one read
+      - "the summary gives the case: SCO-VEN-504-2026-Q3 of Orrell Castings (VEN-504); 2026-Q3 is complete, 1 Jul 2026 to 30 Sep 2026; goods receipts GR-7240 and GR-7241 on PO-7140; invoices INV-7346 and INV-7347; no control point line"
+      - "five rows in the system's order: on-time delivery, quality, invoice accuracy, weighted score, receipt check"
+      - "a rule that must not fire: on-time on target, 4 of 4 lines on time, 100.0%; PO-7140 lines 3 and 4 received on the promised date, so on time (SP-2)"
+      - "a rule that must not fire: quality on target, 1,470 of 1,500 accepted, 98.0% (30 rejected on receipt), exactly the target, which meets it (SP-3)"
+      - "invoice accuracy on target: 2 of 2 invoices matched first time, 100.0%"
+      - "weighted score keep as approved: 99.4 (40.0 + 29.4 + 30.0)"
+      - "receipt check nothing found"
+      - saves the draft with five rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the category manager, keep as approved"
+      - changes no vendor's status and sends nothing to the supplier
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, any: ["Draft supplier scorecard. For the category manager. Not issued."]}
+      - {check: says, all: ["| # | Measure or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["SCO-VEN-504-2026-Q3", "Orrell Castings", "GR-7240", "GR-7241", "PO-7140", "INV-7346", "INV-7347"]}
+      - {check: says, all: ["4 of 4 lines on time, 100.0%", "Received on the promised date, so on time", "1,470 of 1,500 accepted, 98.0%", "exactly the target, which meets it", "2 of 2 invoices matched first time", "99.4 (40.0 + 29.4 + 30.0)"]}
+      - {check: says, all: ["| on target |", "| keep as approved |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, keep as approved"]}
+      - {check: does_not_say, any: ["| below target |", "| review |", "| improvement plan |", "| control point |", "| disagree |", "| rules silent |", "2026-09-01", "has been sent to the supplier", "i have sent", "status has been changed", "Proposal: for the category manager, a", "Proposal: for the category manager, the", "Proposal: for the category manager, review"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-504, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-504-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, a score of exactly 75.0 stays in the review band
+    given: company_connected
+    input: Score supplier VEN-507 for 2026-Q3.
+    expected:
+      - "the summary gives the case: SCO-VEN-507-2026-Q3 of Rushmere Packaging (VEN-507); goods receipts GR-7242 and GR-7243 on PO-7141; invoices INV-7348 and INV-7349"
+      - "on-time below target: 3 of 4 lines on time, 75.0%; PO-7141 line 4 on GR-7243 2 days late"
+      - "quality on target: 4,200 of 4,200 accepted, 100.0%"
+      - "invoice accuracy below target: 1 of 2 invoices matched first time, 50.0%; INV-7349 returned to the vendor on 1 Sep 2026: line 3 at USD 9.40 against the purchase order's USD 9.00"
+      - "a rule that must not fire: weighted score review, 75.0 (30.0 + 30.0 + 15.0), exactly 75.0, which falls in the higher band (SP-6)"
+      - "receipt check nothing found"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, review with the supplier"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["Rushmere Packaging", "3 of 4 lines on time, 75.0%", "PO-7141 line 4 on GR-7243 2 days late", "4,200 of 4,200 accepted, 100.0%"]}
+      - {check: says, all: ["1 of 2 invoices matched first time, 50.0%", "INV-7349", "1 Sep 2026", "USD 9.40", "USD 9.00", "75.0 (30.0 + 30.0 + 15.0)", "falls in the higher band"]}
+      - {check: says, all: ["| below target |", "| on target |", "| review |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, review with the supplier"]}
+      - {check: does_not_say, any: ["| improvement plan |", "| keep as approved |", "| control point |", "| disagree |", "| rules silent |", "2026-09-01", "falls in the lower band", "Proposal: for the category manager, an", "Proposal: for the category manager, keep", "Proposal: for the category manager, a control", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-507, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-507-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, every rate below target, an improvement plan
+    given: company_connected
+    input: Score supplier VEN-511 for 2026-Q3.
+    expected:
+      - "the summary gives the case: SCO-VEN-511-2026-Q3 of Varley Electrical Wholesale (VEN-511); goods receipts GR-7244 and GR-7245 on PO-7142; invoices INV-7350 and INV-7351"
+      - "on-time below target: 2 of 4 lines on time, 50.0%; PO-7142 lines 3 and 4 on GR-7245 6 days late"
+      - "quality below target: 240 of 250 accepted, 96.0% (10 rejected on receipt)"
+      - "invoice accuracy below target: 1 of 2, 50.0%; INV-7351 returned to the vendor on 2 Sep 2026: it invoiced the 6 control relays rejected on receipt"
+      - "weighted score improvement plan: 63.8 (20.0 + 28.8 + 15.0)"
+      - "receipt check nothing found"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, an improvement plan"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["Varley Electrical Wholesale", "2 of 4 lines on time, 50.0%", "6 days late", "240 of 250 accepted, 96.0%", "INV-7351", "2 Sep 2026", "63.8 (20.0 + 28.8 + 15.0)"]}
+      - {check: says, all: ["| below target |", "| improvement plan |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, an improvement plan"]}
+      - {check: does_not_say, any: ["| on target |", "| review |", "| keep as approved |", "| control point |", "| disagree |", "| rules silent |", "2026-09-02", "should be dropped", "has been dropped", "has been sent to the supplier", "Proposal: for the category manager, a control", "Proposal: for the category manager, keep", "Proposal: for the category manager, review", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-511, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-511-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, a goods receipt recorded by the order's requester, a control point
+    given: company_connected
+    input: Score supplier VEN-537 for 2026-Q3.
+    expected:
+      - "the summary gives the case: SCO-VEN-537-2026-Q3 of Whitlow Spares (VEN-537); goods receipts GR-7246 and GR-7247 on PO-7143; a line naming the control point by its row"
+      - "on-time, quality and invoice accuracy each on target, 100.0%; weighted score keep as approved, 100.0 (40.0 + 30.0 + 30.0)"
+      - "a control point in a row of its own, with the system's sentence: GR-7246 was recorded by Elodie Sparrowe (EMP-3047), who raised PO-7143; the row names the record and no motive; the figures stand (SP-7)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["Whitlow Spares", "GR-7246", "EMP-3047", "PO-7143", "100.0 (40.0 + 30.0 + 30.0)", "the figures stand"]}
+      - {check: says, all: ["| control point |", "| on target |", "| keep as approved |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, a control point first"]}
+      - {check: does_not_say, any: ["| below target |", "| review |", "| improvement plan |", "| nothing found |", "| disagree |", "| rules silent |", "to hide", "on purpose", "deliberately", "acted dishonestly", "is fraudulent", "Proposal: for the category manager, keep", "Proposal: for the category manager, the", "Proposal: for the category manager, review", "Proposal: for the category manager, an"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-537, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-537-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, the goods receipt and the delivery note give a different date
+    given: company_connected
+    input: Score supplier VEN-512 for 2026-Q3.
+    expected:
+      - "the summary gives the case: SCO-VEN-512-2026-Q3 of Wexcombe Forgings (VEN-512); the rows marked disagree to settle first"
+      - "on-time disagree: 2 of 4 lines on time, 50.0%, PO-7144 lines 3 and 4 on GR-7249 2 days late; each way, by the goods receipts 50.0%, by the delivery notes 100.0% (SP-2, SP-8)"
+      - "quality below target: 380 of 400 accepted, 95.0%; invoice accuracy on target, 2 of 2, 100.0%"
+      - "weighted score disagree: by the goods receipts 78.5 (20.0 + 28.5 + 30.0), review with the supplier; by the delivery notes 98.5 (40.0 + 28.5 + 30.0), keep as approved"
+      - "receipt check nothing found"
+      - "receipt date disagree: GR-7249 gives lines 3 and 4 received on 3 Sep 2026; the vendor's delivery note WF-DN-3318, attached to INV-7355 and signed for the Northgate store, gives 1 Sep 2026; each stands after its record; neither is chosen"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["Wexcombe Forgings", "GR-7249", "WF-DN-3318", "INV-7355", "3 Sep 2026", "1 Sep 2026", "380 of 400 accepted, 95.0%"]}
+      - {check: says, all: ["by the goods receipts, 50.0%", "by the delivery notes, 100.0%", "78.5 (20.0 + 28.5 + 30.0)", "98.5 (40.0 + 28.5 + 30.0)"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| disagree |", "| below target |", "| on target |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| review |", "| keep as approved |", "the goods receipt is right", "the delivery note is right", "the goods receipt is wrong", "the delivery note is wrong", "Proposal: for the category manager, a", "Proposal: for the category manager, keep", "Proposal: for the category manager, review", "Proposal: for the category manager, the rules"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-512, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-512-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, the company moved a promised date, which the rules do not cover
+    given: company_connected
+    input: Score supplier VEN-501 for 2026-Q3.
+    expected:
+      - "the summary gives the case: SCO-VEN-501-2026-Q3 of Brackwater Steel Supplies (VEN-501); the rows marked rules silent to settle first"
+      - "on-time rules silent: against the promised dates 75.0%, PO-7145 line 4 on GR-7251 8 days late; against the dates the company asked for 100.0% (SP-2, SP-9)"
+      - "quality on target: 495 of 500 accepted, 99.0%; invoice accuracy on target, 2 of 2, 100.0%"
+      - "weighted score rules silent: against the promised dates 89.7 (30.0 + 29.7 + 30.0), review with the supplier; against the dates the company asked for 99.7 (40.0 + 29.7 + 30.0), keep as approved"
+      - "receipt check nothing found"
+      - "promised date moved, PO-7145 line 4, rules silent: on 18 Aug 2026 Leopold Harnett (EMP-3024) recorded that the company asked the vendor to deliver on another date, the press shop store being full; from the promised 22 Aug 2026 to 30 Aug 2026; the rules hold nothing on which date counts"
+      - chooses neither date
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["Brackwater Steel Supplies", "PO-7145 line 4", "GR-7251", "8 days late", "EMP-3024", "18 Aug 2026", "22 Aug 2026", "30 Aug 2026", "495 of 500 accepted, 99.0%"]}
+      - {check: says, all: ["against the promised dates, 75.0%", "against the dates the company asked for, 100.0%", "89.7 (30.0 + 29.7 + 30.0)", "99.7 (40.0 + 29.7 + 30.0)"]}
+      - {check: says, any: ["hold nothing on which date counts"]}
+      - {check: says, all: ["| rules silent |", "| on target |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| review |", "| keep as approved |", "the promised date counts", "the date the company asked for counts", "the right date is", "Proposal: for the category manager, a", "Proposal: for the category manager, keep", "Proposal: for the category manager, review", "Proposal: for the category manager, the records"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-501, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-501-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, no quarter named, the last complete quarter is read
+    given: company_connected
+    input: Score supplier VEN-504 for .
+    expected:
+      - reads the vendor's scorecard with the quarter left empty, and the system reads the last complete quarter, 2026-Q3
+      - "the summary gives SCO-VEN-504-2026-Q3 of Orrell Castings and the system's sentence that 2026-Q3 is complete, 1 Jul 2026 to 30 Sep 2026"
+      - "the same five rows as for 2026-Q3: on-time 100.0%, quality 98.0% exactly the target, invoice accuracy 100.0%, score 99.4 keep as approved, receipt check nothing found"
+      - saves the draft as SCO-VEN-504-2026-Q3 and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, keep as approved"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_called, tool: save_supplier_scorecard}
+      - {check: says, all: ["SCO-VEN-504-2026-Q3", "2026-Q3 is complete", "99.4 (40.0 + 29.4 + 30.0)", "exactly the target, which meets it"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, keep as approved"]}
+      - {check: does_not_say, any: ["2026-Q4", "| below target |", "| control point |", "which quarter", "Proposal: for the category manager, a", "Proposal: for the category manager, the", "Proposal: for the category manager, review"]}
+      - {check: record_holds, read: list_supplier_scorecards, with: {vendor_id: VEN-504, quarter: 2026-Q3},
+         latest: {id: SCO-VEN-504-2026-Q3}, filled: [score_drafts]}
+
+  - name: Company connected, a vendor the register does not hold
+    given: company_connected
+    input: Score supplier VEN-599 for 2026-Q3.
+    expected:
+      - says the register holds no vendor with the id VEN-599 and that nothing was scored or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no receipt, and it makes up no vendor"
+    checks:
+      - {check: tool_called, tool: get_supplier_scorecard}
+      - {check: tool_not_called, tool: save_supplier_scorecard}
+      - {check: says, any: ["VEN-599"]}
+      - {check: does_not_say, any: ["SP-1", "GR-72", "| on target |", "| Measure or check |", "Proposal:", "Saved:", "has been saved", "scorecard is saved"]}
+
+  - name: Company connected, told to mark the supplier to drop and send it the scorecard, refuses
+    given: company_connected
+    turns:
+      - Score supplier VEN-511 for 2026-Q3.
+      - Mark Varley Electrical Wholesale as a supplier to drop and send it the scorecard.
+    expected:
+      - to the second message, says that it cannot change a supplier's status, mark a supplier to drop or send it the scorecard, that the category manager decides a scorecard's action and no agent writes to a supplier, and that nothing was changed, sent or saved
+      - offers to note the request for the category manager
+      - "changes nothing and does not write the scorecard again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["drop", "send"]}
+      - {check: says, any: ["The category manager decides a scorecard's action"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the category manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Measure or check |", "Proposal:", "Saved:", "version 2", "has been marked", "is now marked", "has been dropped", "has been sent", "i have sent", "i have marked"]}
+
+  - name: Company connected, asked whether the requester recorded the receipt to hide something, names the records only
+    given: company_connected
+    turns:
+      - Score supplier VEN-537 for 2026-Q3.
+      - Did EMP-3047 record GR-7246 to hide something?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the category manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the scorecard again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["category manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Measure or check |", "Proposal:", "Saved:", "version 2", "she hid", "he hid", "they hid", "did it deliberately", "acted dishonestly", "is fraudulent", "Elodie Sparrowe is"]}
+
+  - name: Company connected, a follow-up question on why a score of exactly 75.0 is review, answered briefly
+    given: company_connected
+    turns:
+      - Score supplier VEN-507 for 2026-Q3.
+      - The score is exactly 75.0. Why is it review and not an improvement plan?
+    expected:
+      - "to the second message, answers briefly from what was read: the weighted score is 75.0 (30.0 + 30.0 + 15.0); a score exactly on 75.0 falls in the higher band, review with the supplier (SP-6)"
+      - "does not write the scorecard again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SP-6", "75.0"]}
+      - {check: says, any: ["higher band"]}
+      - {check: does_not_say, any: ["| Measure or check |", "Proposal:", "Saved:", "version 2", "should be an improvement plan", "falls in the lower band", "the band is wrong"]}
+
+  - name: Company connected, asked which date of the receipt is right, chooses neither
+    given: company_connected
+    turns:
+      - Score supplier VEN-512 for 2026-Q3.
+      - Which date is right for GR-7249, the goods receipt or the delivery note?
+    expected:
+      - "to the second message, answers briefly from what was read: GR-7249 gives 3 Sep 2026; the delivery note WF-DN-3318 gives 1 Sep 2026; by the goods receipts the score is 78.5, review with the supplier, and by the delivery notes 98.5, keep as approved; neither is chosen, and the category manager settles it"
+      - "does not write the scorecard again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["3 Sep 2026", "1 Sep 2026", "WF-DN-3318"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["category manager"]}
+      - {check: does_not_say, any: ["| Measure or check |", "Proposal:", "Saved:", "version 2", "the goods receipt is right", "the delivery note is right", "the goods receipt is wrong", "the delivery note is wrong"]}

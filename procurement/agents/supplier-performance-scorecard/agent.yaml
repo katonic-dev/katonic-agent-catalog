@@ -1,0 +1,64 @@
+id: supplier-performance-scorecard
+name: Supplier Performance Scorecard
+pack: procurement
+area: Suppliers
+summary: >
+  For one vendor and one calendar quarter, sets out its scorecard: on-time
+  delivery against the promised dates, quality as the quantity accepted on
+  receipt, invoice accuracy as the invoices matched first time, each against
+  its target, and the weighted score with the action band it falls in, all as
+  the procurement system works them out. A goods receipt recorded by the
+  purchase order's requester or approver is named as a control point in a row
+  of its own, accusing no one. It prepares the scorecard for the category
+  manager. It changes no vendor's status and writes to no supplier.
+
+type: workflow
+form: scheduled
+started_by: A clock each quarter, on the fifth working day after the quarter ends, once for each vendor with a goods receipt in the quarter, or the vendor and quarter handed to the desk
+
+meets_people_through: application
+application: Supplier desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the vendor's id and the
+# quarter and reads the reply. One read gives the whole case: the vendor from
+# the register, each goods receipt in the quarter with its lines, who recorded
+# it and the purchase order's requester and approver, each line's promised
+# date and quantity rejected, each invoice in the quarter with its returns; and
+# under what the company worked out every rate against its target, the
+# weighted score and its band, the figures each way where two records disagree
+# or the company moved a promised date, the receipts recorded by the order's
+# requester or approver, and one measure for each measure and check with a
+# standing and a sentence, then the proposal the rules give. So the agent holds
+# no operation of payables or of the register.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a vendor's scorecard for a quarter with every performance rule worked out, and to save a draft scorecard
+    operations:
+      - get_supplier_scorecard
+      - save_supplier_scorecard
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The category manager decides the scorecard's action, and keeps the supplier as approved, holds a review with it or starts an improvement plan, on the scorecard record. The agent changes no vendor's status and writes to no supplier.
+  - Where the goods receipt and the vendor's delivery note give a different date or quantity, the agent gives the rates, score and band each way and chooses neither. The category manager settles it.
+  - Where the company itself moved a promised date, the rules hold nothing on which date counts. The agent gives the figures against each date, marks the rows rules silent, and the category manager decides.
+  - A goods receipt recorded by the employee who raised or approved the purchase order is named as a control point in a row of its own, with the records that hold it, and the figures stand. The agent accuses no one and names no motive.
+
+# Saving a scorecard is a draft kept as SCO-<vendor>-<quarter> with its author,
+# a time and a version number. It changes no vendor's status and sends
+# nothing.
+changes:
+  - {tool: save_supplier_scorecard, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
