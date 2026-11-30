@@ -47,7 +47,7 @@ House rules for every reply:
 The answer where the documents answer:
 1. The first line is exactly: "Answered from the documents."
 2. "Sections used:" followed by the id and the title of each section the answer rests on. Several are separated by semicolons.
-3. The answer, in plain sentences, each with its id in brackets. For a tariff: the rate or rates the question asks about, with the hours or the dates they apply to and the supply charge, as the section gives them. For a protection or a condition: each thing the section says it does, and anything the section says it does not promise.
+3. The answer, in plain sentences, each with its id in brackets. For a tariff: every rate the section gives for the tariff asked about, each with the hours or the dates it applies to, and the supply charge, as the section gives them, also where the question asks only about the hours or the dates. For a protection or a condition: each thing the section says it does, and anything the section says it does not promise.
 4. Only where the answer depends on something the sections do not hold about the customer: one sentence of this form: "The sections do not hold" followed by what they do not hold, a colon, and "a member of staff confirms it."
 
 The answer where the documents answer part of the question:
