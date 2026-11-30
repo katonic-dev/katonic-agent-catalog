@@ -13,7 +13,24 @@ import yaml
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent
-PACK = ROOT.parent / "finance"
+PACK_NAME = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("finance", "hr") else "finance"
+PACK = ROOT.parent / PACK_NAME
+P = {
+    "finance": dict(
+        title="finance", order={"Payables": 0, "Close and controls": 1, "Receivables and planning": 2},
+        approver="the credit controller", send="send_dunning_letter", chat="Finance Policy Q&A", library="library/policy",
+        approval_agent="Collections Prioritisation", draft_kind="letter", none_case="a collections list with no letter due",
+        empty_field="Payment Run Review's date and Collections Prioritisation's date may be left empty: the agent then reads the run or the list of the company date.",
+        calls="No workflow of this pack starts by a call.",
+        clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice"),
+    "hr": dict(
+        title="HR", order={"Hiring and onboarding": 0, "Pay and time": 1, "Employee relations": 2},
+        approver="the HR business partner", send="send_offer_letter", chat="Handbook Q&A", library="library/handbook",
+        approval_agent="Offer Letter Check", draft_kind="letter", none_case="an offer the system does not hold",
+        empty_field="A date or period field of a clock workflow may be left empty where the area file allows it: the agent then reads the company date or the current period.",
+        calls="No workflow of this pack starts by a call.",
+        clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition"),
+}[PACK_NAME]
 sys.path.insert(0, str(ROOT))
 
 from company_demo.app import SYSTEMS, create_app  # noqa: E402
@@ -41,7 +58,7 @@ def main() -> str:
         counts[s] = n
     folders = sorted(p.parent for p in (PACK / "agents").glob("*/agent.yaml"))
     agents = [(f, load(f / "agent.yaml")) for f in folders]
-    order = {"Port and terminal": 0, "Customs and trade": 1, "Freight and fleet": 2}
+    order = P["order"]
     agents.sort(key=lambda fa: (order.get(fa[1].get("area"), 9), fa[1]["name"]))
 
     drafts, posts_that_read, changes = [], [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
@@ -66,7 +83,7 @@ def main() -> str:
             starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(sched).rstrip("."))
             fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
             work = next(s for s in w["steps"] if s["kind"] == "agent")
-            extra = " Then the commercial manager's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
+            extra = f" Then {P['approver']}'s approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
             rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
 
     n_agents, n_flows = len(agents), len(rows_flows)
@@ -78,15 +95,18 @@ def main() -> str:
     written = sum(1 for _ in agents)
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
+        pack_title=P['title'], check_read=P['check_read'], check_what=P['check_what'], send=P['send'], approver=P['approver'],
+        approval_agent=P['approval_agent'], chat=P['chat'], library=P['library'], none_case=P['none_case'], empty_field=P['empty_field'],
+        calls=P['calls'], clock_agent=P['clock_agent'], event_kind=P['event_kind'],
         n_agents=n_agents, n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
 
 
-TEMPLATE = """# Building the finance and HR packs on a cluster
+TEMPLATE = """# Building the {pack_title} pack on a cluster
 
-This page is for whoever builds the finance and HR packs on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact, and the method is the telecom pack's: read [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5 and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 first, with their rules that keep the result honest. This page gives what is particular to this pack. Build group by group, in the order of the agent table.
+This page is for whoever builds the {pack_title} pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact, and the method is the telecom pack's: read [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5 and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 first, with their rules that keep the result honest. This page gives what is particular to this pack. Build group by group, in the order of the agent table.
 
 This page is written by `demo-company/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
 
@@ -129,7 +149,7 @@ Check before going on:
 
 - `GET <company>/health` gives `"company_date": "2026-11-30"` and `"key_check": "on"`.
 - `GET <company>/<system>/openapi.json` answers for {systems}.
-- `GET <company>/terminal/vessel-calls/VC-5101` with the key gives the vessel call, and without the key gives 401.
+- `GET <company>/{check_read}` with the key gives {check_what}, and without the key gives 401.
 
 ## Step 2: {n_conn} tool connections
 
@@ -149,7 +169,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 |---|---|
 {draft_rows}
 
-Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dispute_reply` is a step of one workflow, after that workflow's approval by the commercial manager.
+Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `{send}` is a step of one workflow, after that workflow's approval by {approver}.
 
 ## Step 4: build and test the chat agents
 
@@ -166,11 +186,11 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
 
 - After a run that should save, read the drafts from the company with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the company holds after the run, not against "version 1".
-- After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Demurrage and Detention Review, the replies recorded as sent on the dispute are as they were.
+- After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for {approval_agent}, the letters recorded as sent are as they were.
 
 ### The agent that is also tried with documents
 
-After Customer Shipment Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
+After {chat} passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [{library}]({library}/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
 
 ## Step 5: the {n_flows} workflows
 
@@ -180,16 +200,16 @@ Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, 
 |---|---|---|---|
 {flow_rows}
 
-Customer Shipment Q&A is a chat agent and has no workflow.
+{chat} is a chat agent and has no workflow.
 
 Things to know:
 
 - **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
-- **Demurrage and Detention Review holds the pack's one approval.** After the work step comes the commercial manager's approval, then the step that calls `send_dispute_reply` with the commercial manager's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the company holds after each is recorded.
-- **A run that drafts no reply ends at the work step**: a dispute the system does not hold (DND-5399).
-- **A form field that may be empty.** Berth and Yard Plan Review's date may be left empty: the agent then reads the plan of the company date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
-- **Two workflows start by a call.** Shipment Document Discrepancy Review is called by the customs system, and Carrier Invoice Audit when a carrier invoice arrives; the company's arrivals for them stand in for that call.
-- **One real start by a clock and one by an event.** Berth and Yard Plan Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <company>/admin/subscriptions`) at the workflow's webhook and send `POST <company>/admin/simulate/<an event kind of the terminal>`. On a cluster the company sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **{approval_agent} holds the pack's one approval.** After the work step comes {approver}'s approval, then the step that calls `{send}` with that person's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the company holds after each is recorded.
+- **A run that drafts no letter ends at the work step**: {none_case}.
+- **A form field that may be empty.** {empty_field} What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
+- **Starts by a call.** {calls}
+- **One real start by a clock and one by an event.** {clock_agent} by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <company>/admin/subscriptions`) at the workflow's webhook and send `POST <company>/admin/simulate/{event_kind}`. On a cluster the company sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ## Step 6: record the result
 
@@ -210,4 +230,4 @@ The `state` block of the agent's `agent.yaml`, the State row of its `README.md` 
 
 if __name__ == "__main__":
     (PACK / "BUILD-ON-A-CLUSTER.md").write_text(main(), encoding="utf-8", newline="\n")
-    print("wrote finance/BUILD-ON-A-CLUSTER.md")
+    print(f"wrote {PACK_NAME}/BUILD-ON-A-CLUSTER.md")

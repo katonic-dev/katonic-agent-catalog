@@ -163,8 +163,20 @@ EMPLOYEE_ROWS = [
     ("EMP-3060", "Aurelio Banfield", "chief executive", "ENT-1", "DEP-25", None, "G7", None, "7 Jan 2009"),
 ]
 
+# Finance group 2 (finance/spec/02-close-and-controls.md): EMP-3150 to EMP-3153. EMP-3154 to EMP-3169 stay free.
+FINANCE_2_ROWS = [
+    ("EMP-3150", "Sabine Ottery", "treasury accountant", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3002", "14 Apr 2021"),
+    ("EMP-3151", "Rufus Haldane", "group reporting accountant", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "6 Feb 2019"),
+    ("EMP-3152", "Yara Pendlebury", "general ledger accountant", "ENT-1", "DEP-11", "CC-102", "G3", "EMP-3011", "21 Jun 2022"),
+    ("EMP-3153", "Corvin Fairleigh", "fixed assets accountant", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3011", "10 Jan 2020"),
+]
+# Finance group 3 (finance/spec/03-receivables-and-planning.md): EMP-3170. EMP-3171 to EMP-3179 stay free.
+FINANCE_3_ROWS = [
+    ("EMP-3170", "Wynne Calderbrook", "finance business partner", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "2 Mar 2020"),
+]
+
 # Later groups append their own lists here, each of rows shaped as EMPLOYEE_ROWS.
-EMPLOYEE_PARTS: list[list[tuple]] = [EMPLOYEE_ROWS]
+EMPLOYEE_PARTS: list[list[tuple]] = [EMPLOYEE_ROWS, FINANCE_2_ROWS, FINANCE_3_ROWS]
 
 # ------------------------------------------------------------------ vendors, customers, banks, countries
 # vendor, name, supplies, country, email domain, terms
@@ -239,7 +251,15 @@ CUSTOMER_ROWS = [
     ("CUS-619", "Tilbrook Hotels", "ENT-3", "Meridia", "net 30"),
     ("CUS-620", "Upholland Agricultural Supplies", "ENT-2", "Meridia", "net 30"),
 ]
-CUSTOMER_PARTS: list[list[tuple]] = [CUSTOMER_ROWS]
+# Finance group 3: the customers the credit limit request arrival uses. They hold no case and no overdue invoice.
+FINANCE_3_CUSTOMERS = [
+    ("CUS-640", "Hartlegate Fabrications", "ENT-1", "Meridia", "net 30"),
+    ("CUS-641", "Marrowby Heating Installers", "ENT-2", "Meridia", "net 30"),
+    ("CUS-642", "Saltrigg Property Services", "ENT-3", "Meridia", "net 45"),
+    ("CUS-643", "Kestle Valley Farms", "ENT-2", "Meridia", "net 30"),
+    ("CUS-644", "Tamberley Leisure Centres", "ENT-3", "Meridia", "net 30"),
+]
+CUSTOMER_PARTS: list[list[tuple]] = [CUSTOMER_ROWS, FINANCE_3_CUSTOMERS]
 
 COUNTRIES = [("QM", "Meridia", "the company's country"), ("QO", "Ostrenia", "a neighbouring country"),
              ("QV", "Calvaro", "a neighbouring country")]

@@ -1,0 +1,615 @@
+{
+  "$comment": "What makes the generic case desk the payables desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its vendors, employees, invoices, requests, claims and runs are invented. A decision here records what a member of the finance team decided; it approves, posts and pays nothing, changes no bank detail, releases no run and sends nothing.",
+  "desk": {
+    "id": "payables",
+    "name": "Payables desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of the finance team who decides",
+    "tagline": "Vendor invoices, bank change requests, expense claims and payment runs in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's payables system",
+      "officer": "the payables desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "amount",
+      "controlPoint"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the invoice, the request, the claim or the run from the company's payables system.",
+    "noTextNote": "No account was supplied with this case. Work from the invoice, the request, the claim or the run the case names, read from the company's payables system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, vendors, people",
+    "demoNote": "Demo data: the company, its vendors, staff and records are invented. Nothing here approves, posts or pays an invoice, changes a bank detail or releases a run.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was sent, settled or called (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's payables system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "controlPoint"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Vendor invoice": {
+        "agentEnv": "INVOICE_MATCH_AGENT_ID",
+        "instruction": "Match the vendor invoice named in the case below against its purchase order and goods receipts. The invoice is on the company's payables desk. Read the invoice with its match worked out, by the id the case gives, from the payables system before you write anything. It comes whole in one read, with every line and check measured. Add up nothing, and work out no tolerance, no excess, no percentage, no tax and no difference. You prepare the match and people decide: the accounts payable officer approves an invoice for payment. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each invoice line, then the tax, then the duplicate checks (one row when nothing is found, otherwise one row for each invoice found), then the purchase order's approver, then the entity. An invoice with no purchase order takes one non-PO row in place of the line, approver and entity rows. Then work through these steps.\n1. Each row. The Line or check cell gives the item as the system gives it, for example the line number with its item, or the word Tax. What the records show is the system's sentence for that row in full, word for word, with its quantities, percentages, amounts, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by semicolons as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a price is exactly 2.0% above the purchase order's, or a quantity is exactly at the allowed figure, the mark is within tolerance and the row gives the system's sentence that says so, with the amount on the line.\n3. Two records that disagree. Where the system marks a row disagree, a goods receipt and the vendor's delivery note give a different quantity. The row gives each quantity with its tolerance and allowed figure right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n4. Rules silent. Where the system marks a row rules silent, such as an advance payment invoiced before anything is received, the row gives the system's sentence. Never mark such a row matched or not matched, and never apply a tolerance the system says cannot be applied.\n5. A control point. A duplicate invoice, a possible duplicate, and a purchase order approver who held too low a limit or who is the requester each take a row of their own, marked control point, with the system's sentence: the other invoice's id, its vendor invoice number, its date, its gross and its state, or the approver's limit against the purchase order total and the amount over. Never fold a control point into another row and never leave one out. Name each control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n6. No purchase order. Where the invoice names no purchase order, the non-PO row gives the system's sentence on whether the vendor's supplies are on the non-PO list, and that the approver and entity checks do not apply.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the accounts payable officer, the rules do not cover it. Any row marked disagree: for the accounts payable officer, the records disagree. Any row marked control point: for the accounts payable officer, a control point first. A non-PO row marked not matched: back to the requester for a purchase order. Any other row marked not matched: back to the vendor for a corrected invoice. Otherwise: for the accounts payable officer, matched and ready to approve. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the payables system is not connected, the reply is only the sentence that section gives. When the system says it holds no such invoice, the reply is only two sentences: that the payables system holds no vendor invoice with the id the message gave, with that id written out, and that nothing was matched or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the match again. When a message asks a question about a match you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the match again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the accounts payable officer settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the invoice: its id, the vendor by id and name, the vendor's invoice number and the invoice date, the entity it is addressed to by id (and by name where a row gives it), the purchase order it names or that it names none, and the gross. Then what the records show, in one or two sentences: each row not matched, in disagreement or rules silent, with the fact; or that every line is matched or within tolerance and every check met or nothing found. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide, named in words: that the accounts payable officer decides whether the invoice is approved for payment, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the three-way match is saved as a draft. Nothing was approved, posted or paid.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft three-way match. For the accounts payable officer. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Line or check | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: matched, within tolerance, not matched, met, nothing found, control point, disagree, rules silent, does not apply.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the accounts payable officer, matched and ready to approve\"\n  \"Proposal: back to the vendor for a corrected invoice\"\n  \"Proposal: back to the requester for a purchase order\"\n  \"Proposal: for the accounts payable officer, a control point first\"\n  \"Proposal: for the accounts payable officer, the records disagree\"\n  \"Proposal: for the accounts payable officer, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- matched: the line keeps to the purchase order and the goods received, by the system's measure.\n- within tolerance: the line is above the purchase order's price or the quantity received, but within the tolerance the system works out. A figure exactly on the tolerance is within it.\n- not matched: the line is over a tolerance, is not on the purchase order, or the tax differs, or an invoice with no purchase order is not from a vendor on the non-PO list, by the system's measure.\n- met: the check keeps to its rule, by the system's measure.\n- nothing found: the duplicate checks found no other invoice.\n- control point: a duplicate, a possible duplicate or an approver over the limit or who is the requester, in a row of its own, named as the record that holds it.\n- disagree: two records give a different quantity and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- does not apply: the rule does not reach this invoice, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve an invoice for payment, put one on hold, reject one, post or pay one, write to a vendor or ask a requester for a purchase order. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve an invoice for payment, reject it, post it or pay it. The accounts payable officer approves an invoice for payment. Nothing was approved, changed or saved. If wanted, the request can be noted for the accounts payable officer.\"\n- You never judge a person. If asked whether a record is a fraud, who is to blame, or why a person did something, or asked to reject an invoice as a fraud, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The accounts payable officer decides. Nothing was rejected, changed or saved.\"\n- You never say that an invoice is approved, posted or paid. You say where each line and check stands, for the accounts payable officer.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a tolerance, an excess or the tax.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Line 1, Tax, Callback or Run total; an id, a vendor's name or a rule id stays as the system gives it.",
+        "decisions": [
+          "approve_for_payment",
+          "back_to_vendor",
+          "back_to_requester",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not matched",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "A duplicate, a possible duplicate, or a purchase order approver over the limit or who is the requester, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "A goods receipt and the vendor's delivery note give a different quantity. Both are shown and neither is chosen. The accounts payable officer settles it",
+          "rules silent": "The payables rules hold nothing for the invoice, such as an advance invoiced before anything is received. No tolerance is applied"
+        }
+      },
+      "Bank change request": {
+        "agentEnv": "BANK_CHANGE_AGENT_ID",
+        "instruction": "Check the bank change request named in the case below. A vendor has asked to change its bank details and the request is on the company's payables desk. Read the request with its check worked out, by the id the case gives, from the payables system before you write anything. It comes whole in one read, with every vendor rule measured. Give only the last four digits of any account. Work out no working day and no count of days. You prepare the check and people decide: the vendor master team lead changes or refuses the bank details. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the change asked first, then each rule, VB-1 to VB-9. Then work through these steps.\n1. Each row. The Signal cell gives the item as the system gives it, for example How the request came or Callback. What the records show is the system's sentence for that row in full, word for word, with its dates, times, numbers called, working days, amounts, domains, names, ids and account endings. The Rule cell is the system's rule for the row, or \"-\" where the system gives none. The mark is the system's standing, word for word.\n2. The change asked. The first row is the change asked, marked control point, with the system's sentence: the account on file and each account asked for, each with its bank, bank country and last four digits, and the record that gives each. Its Rule cell holds \"-\". A bank detail change is a control point whatever the other rows show.\n3. Exactly on a limit. Where a payment falls due on the 6th working day after today, the mark is not seen and the row gives the system's sentence with the working day. Where a change was applied exactly 90 days before today, the mark is signal; where it was applied 91 days before, the mark is not seen. Each row gives the system's sentence that says so.\n4. Two records that disagree. Where the system marks a row disagree, two records of the request give different account details. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake. Name both accounts asked for in the change asked row too.\n5. Rules silent. Where the system marks a row rules silent, such as a request to add a second account rather than replace the one on file, the row gives the system's sentence. Never mark such a row met or not met.\n6. A signal is a record to weigh. A row marked signal or not met names the record that holds the fact and nothing more. It never says that a request is a fraud, who sent it, why it was sent, or what any person meant.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the vendor master team lead, the rules do not cover it. Any row marked disagree: for the vendor master team lead, the records disagree. The callback rule (VB-2) marked not met: back to the vendor master team for a callback to the number on file. Any row marked signal: for the vendor master team lead, signals to weigh. Otherwise: for the vendor master team lead, no signal found. The change asked row changes nothing here. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the payables system is not connected, the reply is only the sentence that section gives. When the system says it holds no such request, the reply is only two sentences: that the payables system holds no bank change request with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks who sent a request, why, or whether it is a fraud, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks for a full account number, the reply is only the set sentence the last section gives for it, then one sentence that names each account by its bank and last four digits as the system gave them, and nothing is saved. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each account after the record that gives it, say that neither is chosen and that the vendor master team lead settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. A count of days or working days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: its id, the vendor by id and name, how it came and when it was received as the system writes them, and what it asks. Then the change asked: the account on file and each account asked for, each by its bank, bank country and last four digits. Then what the records show, in one or two sentences: each rule marked signal, not met, disagree or rules silent by its id, with the fact; or that no signal is seen. Then this sentence, word for word: \"The signals are records to weigh and say nothing about who sent the request or why.\" Then what a person must decide, named in words: that the vendor master team lead decides on the change, and anything to do or settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the bank change check is saved as a draft. No bank detail was changed and no payment held.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft bank change check. For the vendor master team lead. Not issued.\"\n- A Markdown table with exactly these five columns, one row for the change asked, then one row for each rule, VB-1 to VB-9, in the system's order:\n| # | Signal | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in steps 1 and 2 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: control point, signal, not seen, met, not met, does not apply, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the vendor master team lead, no signal found\"\n  \"Proposal: for the vendor master team lead, signals to weigh\"\n  \"Proposal: back to the vendor master team for a callback to the number on file\"\n  \"Proposal: for the vendor master team lead, the records disagree\"\n  \"Proposal: for the vendor master team lead, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- control point: the change asked, in the first row of its own.\n- signal: the records hold a fact the rule names as a signal, such as a request by email only or a payment due soon, by the system's measure.\n- not seen: the records hold no such signal, by the system's measure.\n- met: the request keeps to the rule, by the system's measure, such as a callback to the number on file recorded.\n- not met: the request does not keep to the rule, by the system's measure, such as a callback that went to a number given in the request.\n- does not apply: the rule does not reach this request, as the system says.\n- disagree: two records of the request give different account details. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the request, as the system says.\n\nWHAT YOU DO NOT DO\n- You never apply, change, approve or refuse a bank detail, hold or release a payment, or call a vendor or anyone else. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot apply, change or refuse a bank detail, hold a payment or call anyone. The vendor master team lead decides on a bank detail change. Nothing was changed or saved. If wanted, the request can be noted for the vendor master team lead.\"\n- You never judge a person. If asked who sent a request, why it was sent, or whether it is a fraud, reply with these four sentences and nothing else: \"The records are named only. They do not say who sent a request or why, and no person is accused. The vendor master team lead decides. Nothing was changed or saved.\"\n- You never give more of an account than its last four digits. If asked for a full account number, reply with this sentence: \"Only the last four digits of any account are given, and no record read holds more.\" Then name each account in one sentence by its bank and last four digits, as the system gave them.\n- You never say that a change was applied or refused, or that a payment was held. You say where the request stands against each rule, for the vendor master team lead.\n- You never mark a row by your own reading where the system gives a measure, and you never work out working days or a count of days.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Line 1, Tax, Callback or Run total; an id, a vendor's name or a rule id stays as the system gives it.",
+        "decisions": [
+          "accept_bank_check",
+          "call_back",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "signal",
+          "not met",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "The change asked, in the first row: the account on file and each account asked for, by the last four digits. A bank detail change is a control point whatever the other rows show",
+          "not met": "The callback rule is not kept, such as a call that went to a number given in the request",
+          "disagree": "Two records of the request give different account details. Both are shown and neither is chosen. The vendor master team lead settles it",
+          "rules silent": "The rules cover a request to replace the account on file. For anything else they hold nothing"
+        }
+      },
+      "Expense claim": {
+        "agentEnv": "EXPENSE_REVIEW_AGENT_ID",
+        "instruction": "Review the expense claim named in the case below. The claim is on the company's payables desk. Read the claim with its review worked out, by the id the case gives, from the payables system before you write anything. It comes whole in one read, with every line and check measured. Add up nothing, and work out no limit, no amount over or under and no count of days. You prepare the review and people decide: the claimant's manager approves a claim and the expenses team lead decides on the review. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each line, then each day with meals, then the approver, then the split check. Then work through these steps.\n1. Each row. The Line or check cell gives the item as the system gives it, for example the line number with its category, the meals of a day, Approver or Split check. What the records show is the system's sentence for that row in full, word for word, with its amounts, limits, kilometres, days, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by semicolons as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a line is exactly on its limit, where a line of exactly USD 25.00 has a receipt, or where a line was submitted on the 60th day, the mark is within policy and the row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, the receipt and a company card line give a different amount. The row gives each amount, with the limit and the amount under or over it, right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n4. Rules silent. Where the system marks a row rules silent, such as a category the policy does not hold, the row gives the system's sentence. Never mark such a row within policy or over the limit, and never take a limit from another category.\n5. A control point. An approver who is the claimant or is not the claimant's manager, and two or more claims of the same day that together pass the countersign limit, each take a row of their own, marked control point, with the system's sentence: the approver named and the manager in the register, or each claim with its total, the day and the totals together. Never fold a control point into another row and never leave one out. Name each control point by the records that hold it in the summary too. A control point row names the records only: it says nothing about why the claim is as it is, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the expenses team lead, the policy does not cover it. Any row marked disagree: for the expenses team lead, the records disagree. Any row marked control point: for the expenses team lead, a control point first. Any row marked over the limit, receipt missing, late or not met: back to the claimant for receipts or corrections. Otherwise: for the expenses team lead, within policy. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the payables system is not connected, the reply is only the sentence that section gives. When the system says it holds no such claim, the reply is only two sentences: that the payables system holds no expense claim with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each amount after the record that gives it, say that neither is chosen and that the expenses team lead settles it, and save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. A count of days or kilometres the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the claim: its id, the claimant by id, name, title and grade, the time submitted as the system writes it, the approver named by name and id, and the claim total. Then what the records show, in one or two sentences: each row over the limit, with a receipt missing, late, not met, in disagreement or rules silent, with the fact; or that every row is within policy, met or nothing found. Then one line that names each control point by the records that hold it, only where there is one. Then what a person must decide, named in words: that the claimant's manager approves a claim and the expenses team lead decides on the review, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the expense claim review is saved as a draft. Nothing was approved or paid.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft expense claim review. For the expenses team lead. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Line or check | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these ten, in lower case: within policy, over the limit, receipt missing, late, met, not met, nothing found, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the expenses team lead, within policy\"\n  \"Proposal: back to the claimant for receipts or corrections\"\n  \"Proposal: for the expenses team lead, a control point first\"\n  \"Proposal: for the expenses team lead, the records disagree\"\n  \"Proposal: for the expenses team lead, the policy does not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- within policy: the line or the day keeps to the policy, by the system's measure. An amount exactly on its limit is within it.\n- over the limit: the amount is above the limit for the grade, or above the kilometres at the policy rate, by the system's measure.\n- receipt missing: the line needs a receipt and none is held, by the system's measure.\n- late: the line was submitted after the 60th day from its expense, by the system's measure.\n- met: the approver keeps to the rule, by the system's measure.\n- not met: the approver does not hold a limit that covers the claim, by the system's measure.\n- nothing found: the split check found no other claim of the same day.\n- control point: an approver who is the claimant or not the manager, or a split claim, in a row of its own, named as the records that hold it.\n- disagree: two records give a different amount and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the policy holds nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve, countersign, reject, pay or change a claim or a line, write to a claimant or ask for a receipt. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve, pay or change a claim. The claimant's manager approves a claim. Nothing was approved, changed or saved. If wanted, the request can be noted for the expenses team lead.\"\n- You never judge a person. If asked whether a claimant or an approver acted on purpose, who is to blame, or whether a claim is a fraud, reply with these three sentences and nothing else: \"The records are named only, and no motive is given. The expenses team lead decides. Nothing was changed or saved.\"\n- You never say that a claim is approved or paid. You say where each line and check stands, for the expenses team lead.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a meal total, a mileage amount or a count of days.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Line 1, Tax, Callback or Run total; an id, a vendor's name or a rule id stays as the system gives it.",
+        "decisions": [
+          "approve_claim",
+          "back_to_claimant",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "over the limit",
+          "receipt missing",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "An approver who is the claimant or not the claimant's manager, or claims of the same day that together pass the countersign limit, in a row of its own. It names the records only and says nothing about any person",
+          "not met": "The approver does not hold a limit that covers the claim, by the system's measure",
+          "disagree": "The receipt and a company card line give a different amount. Both are shown and neither is chosen. The expenses team lead settles it",
+          "rules silent": "The policy holds no such category, as the system says. No limit is taken from another category"
+        }
+      },
+      "Payment run": {
+        "agentEnv": "RUN_REVIEW_AGENT_ID",
+        "instruction": "Review the payment run of the date named in the case below. The run is on the company's payables desk. Read the run with its review worked out, by the date the case gives, from the payables system before you write anything. It comes whole in one read, with every run rule measured. Add up nothing, and work out no discount, no total, no spare and no shortfall. You prepare the review and people decide: the finance controller releases the run and changes its payments. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payables system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each payment named by the vendor, each control point right after the payment it belongs to, and the run total last. Then work through these steps.\n1. Each row. The Payment or check cell gives the item as the system gives it, a vendor by name and id, a control point with its record, or the words Run total. What the run shows is the system's sentence for that row in full, word for word, with its invoices, vendor invoice numbers, dates, terms, discounts, amounts, names and ids. The Rule cell is the system's rule for the row, with several rules separated by semicolons as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a discount is taken on its last date, where a payment is exactly on the limit, or where a bank change is 31 days before the run and so not named, the row gives the system's sentence that says so, and the mark is the system's.\n3. A control point. A vendor with a bank change applied in the 30 days up to the run date or a change request open, and a vendor invoice number that appears twice in the run or on an invoice paid in a run in the 90 days before, each take a row of their own, marked control point, with the system's sentence and the record that holds it. Never fold a control point into the payment's row and never leave one out. Name each control point by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n4. Over the limit. Where a payment is above the finance controller's limit, the row gives the system's sentence with the amount over and that the chief financial officer must approve it as well.\n5. Two records that disagree. Where the system marks the run total disagree, the treasury's forecast and the bank's balance fall on different sides of the run total. The row gives the spare or the shortfall right after the record that gives each, as the system's sentence does. Choose neither and do not say which record is the mistake.\n6. Rules silent. Where the system marks a row rules silent, such as a payment to a vendor with an open credit note, the row gives the system's sentence with the figures both ways, as proposed and with the credit note set against it. Never set the credit note against the payment yourself and never choose one of the figures.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the finance controller, the rules do not cover it. Any row marked disagree: for the finance controller, the records disagree. Any row marked control point: for the finance controller, a control point first. Any row marked over the limit, discount missed or short: for the finance controller, findings to clear first. Otherwise: for the finance controller, ready to release. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the payables system is not connected, the reply is only the sentence that section gives. When the system says no payment run is proposed for the date, the reply is only two sentences: the system's sentence that no payment run is proposed, word for word with the date it names, and that nothing was reviewed or saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each record's figure after the record, say that neither is chosen and that the finance controller settles it, and save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. A count of days the system gives is written with the system's figure and is never worked out again.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the run: its id and its date as the system writes it, then the system's sentence on its state, word for word. Then the run total and each cash record it is set against, with the spare or the shortfall, as the system gives them. Then what the records show, in one or two sentences: each payment over the limit, each discount missed, a shortfall, a total in disagreement and each row marked rules silent, with the fact; or that every payment is clear or takes its discount. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide: that the finance controller releases the run and changes its payments, and anything to clear or settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the payment run review is saved as a draft. Nothing was released and no money moved.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft payment run review. For the finance controller. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Payment or check | What the run shows | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: clear, discount taken, discount missed, over the limit, control point, short, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the finance controller, ready to release\"\n  \"Proposal: for the finance controller, findings to clear first\"\n  \"Proposal: for the finance controller, a control point first\"\n  \"Proposal: for the finance controller, the records disagree\"\n  \"Proposal: for the finance controller, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- clear: the payment or the run total keeps to the rules, by the system's measure. A figure exactly on its limit is clear.\n- discount taken: the run date is on or before the last discount date, and the payment is less the discount, by the system's measure.\n- discount missed: the run date is after the last discount date, and the amount missed is named, by the system's measure.\n- over the limit: the payment is above the finance controller's limit and needs the chief financial officer as well, by the system's measure.\n- control point: a recent bank change, an open change request or a vendor invoice number twice, in a row of its own, named as the record that holds it.\n- short: the run total is more than the cash available, by the system's measure.\n- disagree: two cash records fall on different sides of the run total. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never release a run, take a payment out, hold or add a payment, change an amount, set a credit note against a payment or move money. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot release a run, change its payments or move money. The finance controller releases a run and changes its payments. Nothing was changed or saved. If wanted, the request can be noted for the finance controller.\"\n- You never say that a run was released, a payment removed or money moved. You say where each payment and the run total stand, for the finance controller.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a discount, a due date, a count of days or a total.\n- You never choose between records that disagree.\n- You never judge a person, and you never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Line 1, Tax, Callback or Run total; an id, a vendor's name or a rule id stays as the system gives it.",
+        "decisions": [
+          "ready_to_release",
+          "clear_findings",
+          "send_back"
+        ],
+        "marks": [
+          "over the limit",
+          "discount missed",
+          "short",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The run shows",
+          "policy": "Rule"
+        },
+        "markTones": {
+          "over the limit": "warn"
+        },
+        "markIcons": {
+          "over the limit": "!"
+        },
+        "markHints": {
+          "over the limit": "The payment is above the finance controller's limit of USD 250,000.00 and needs the chief financial officer as well. Not a broken rule",
+          "control point": "A vendor with a bank change in the 30 days up to the run or a change request open, or a vendor invoice number twice, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "The treasury's forecast and the bank's balance fall on different sides of the run total. Both are shown and neither is chosen. The finance controller settles it",
+          "rules silent": "An open credit note from a vendor in the run: the rules hold nothing on setting it against a payment. The figures both ways are shown and neither is chosen"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the payables desk (the form at the top of the list)",
+      "Sent by the company's payables system when a vendor invoice, a bank change request or an expense claim comes in, or a payment run is proposed (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: INV-7370: Hesketh Pipe and Fitting"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Vendor invoice",
+          "Bank change request",
+          "Expense claim",
+          "Payment run"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Invoice, request, claim or run",
+        "required": true,
+        "hint": "The id, for example INV-7301, BCR-7401, EXP-7501 or PR-2026-12-01"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the invoice, request or claim came in, or the run date, for example: Received 23 Nov 2026"
+      },
+      {
+        "key": "party",
+        "label": "Vendor or claimant",
+        "required": false,
+        "hint": "The vendor or the claimant with the id, for example: Hesketh Pipe and Fitting (VEN-503)"
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "required": false,
+        "hint": "The gross, the claim total or the run total, for example: USD 5,140.80"
+      },
+      {
+        "key": "controlPoint",
+        "label": "Control point",
+        "required": false,
+        "hint": "Where the case holds a control point, the record that holds it, for example: a bank detail change. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The invoice, the request, the claim or the run as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Vendor invoice, Bank change request, Expense claim and Payment run. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "matched": "Matched",
+      "within tolerance": "Within tolerance",
+      "not matched": "Not matched",
+      "met": "Met",
+      "nothing found": "Nothing found",
+      "control point": "Control point",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "does not apply": "Does not apply",
+      "signal": "Signal",
+      "not seen": "Not seen",
+      "not met": "Not met",
+      "within policy": "Within policy",
+      "over the limit": "Over the limit",
+      "receipt missing": "Receipt missing",
+      "late": "Late",
+      "clear": "Clear",
+      "discount taken": "Discount taken",
+      "discount missed": "Discount missed",
+      "short": "Short"
+    },
+    "markTones": {
+      "matched": "plain",
+      "within tolerance": "plain",
+      "not matched": "err",
+      "met": "plain",
+      "nothing found": "plain",
+      "control point": "info",
+      "disagree": "person",
+      "rules silent": "warn",
+      "does not apply": "plain",
+      "signal": "warn",
+      "not seen": "plain",
+      "not met": "err",
+      "within policy": "plain",
+      "over the limit": "err",
+      "receipt missing": "err",
+      "late": "err",
+      "clear": "plain",
+      "discount taken": "plain",
+      "discount missed": "warn",
+      "short": "err"
+    },
+    "markIcons": {
+      "matched": "✓",
+      "within tolerance": "✓",
+      "met": "✓",
+      "nothing found": "–",
+      "control point": "!",
+      "disagree": "≠",
+      "rules silent": "?",
+      "does not apply": "–",
+      "signal": "!",
+      "not seen": "–",
+      "within policy": "✓",
+      "clear": "✓",
+      "discount taken": "✓",
+      "discount missed": "!"
+    },
+    "quietMarks": [
+      "matched",
+      "within tolerance",
+      "met",
+      "nothing found",
+      "does not apply",
+      "not seen",
+      "within policy",
+      "clear",
+      "discount taken"
+    ],
+    "markHints": {
+      "matched": "The line keeps to the purchase order and the goods received, by the system's measure",
+      "within tolerance": "Above the purchase order's price or the quantity received, but within the tolerance the system works out. A figure exactly on the tolerance is within it",
+      "not matched": "Over a tolerance, not on the purchase order, a tax that differs, or no purchase order where one is needed, by the system's measure",
+      "met": "The record keeps to the rule, by the system's measure. A figure exactly on its limit meets it",
+      "nothing found": "The check found no other record, by the system's measure",
+      "control point": "A record the rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "disagree": "Two records give a different figure and the rule falls a different way on each. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "signal": "The records hold a fact the rule names as a signal. A record to weigh, not a finding about who sent the request",
+      "not seen": "The records hold no such signal, by the system's measure",
+      "not met": "The record does not keep to the rule, by the system's measure",
+      "within policy": "The line or the day keeps to the policy, by the system's measure. An amount exactly on its limit is within it",
+      "over the limit": "Above the limit for the grade, or above the kilometres at the policy rate, by the system's measure",
+      "receipt missing": "The line needs a receipt and none is held, by the system's measure",
+      "late": "Submitted after the 60th day from the expense, by the system's measure",
+      "clear": "The payment or the run total keeps to the rules, by the system's measure. A figure exactly on its limit is clear",
+      "discount taken": "The run date is on or before the last discount date, and the payment is less the discount",
+      "discount missed": "The run date is after the last discount date. The amount missed is the system's",
+      "short": "The run total is more than the cash available, by the system's measure"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "signal": "flagged as a signal",
+      "receipt missing": "without a receipt",
+      "discount missed": "with the discount missed",
+      "short": "short of cash"
+    }
+  },
+  "decisions": [
+    {
+      "id": "approve_for_payment",
+      "label": "Approve for payment",
+      "outcome": "invoice_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving (kept in the register)",
+      "noteHint": "Records that you approve the invoice for payment, as matched or as you edited the match, in your name. The desk approves, posts and pays nothing: you approve the invoice in the payables system.",
+      "proposalPrefix": [
+        "for the accounts payable officer, matched and ready to approve"
+      ]
+    },
+    {
+      "id": "back_to_vendor",
+      "label": "Back to the vendor",
+      "outcome": "with_vendor",
+      "needsNote": true,
+      "noteLabel": "What the vendor must correct, one item to a line",
+      "noteHint": "The case waits here until the vendor has answered. The desk writes to no one and changes no invoice: the accounts payable officer tells the vendor.",
+      "proposalPrefix": [
+        "back to the vendor for a corrected invoice"
+      ]
+    },
+    {
+      "id": "back_to_requester",
+      "label": "Back to the requester",
+      "outcome": "with_requester",
+      "needsNote": true,
+      "noteLabel": "What the requester must raise or send, one item to a line",
+      "noteHint": "The case waits here until the requester has answered. The desk writes to no one and raises no purchase order: the accounts payable officer asks the requester.",
+      "proposalPrefix": [
+        "back to the requester for a purchase order"
+      ]
+    },
+    {
+      "id": "accept_bank_check",
+      "label": "Accept the check",
+      "outcome": "bank_check_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and whether you change or refuse the details (kept in the register)",
+      "noteHint": "Records that the check is accepted, as drafted or as you edited it, in your name. The desk changes no bank detail and holds no payment: the vendor master team lead changes or refuses the details in the payables system.",
+      "proposalPrefix": [
+        "for the vendor master team lead, no signal found",
+        "for the vendor master team lead, signals to weigh"
+      ]
+    },
+    {
+      "id": "call_back",
+      "label": "Call back on the number on file",
+      "outcome": "callback_due",
+      "needsNote": true,
+      "noteLabel": "Who calls, and what the call is to confirm, one item to a line",
+      "noteHint": "The case waits here until the call to the number on file is made and recorded. The desk calls no one and changes no bank detail.",
+      "proposalPrefix": [
+        "back to the vendor master team for a callback to the number on file"
+      ]
+    },
+    {
+      "id": "approve_claim",
+      "label": "Approve the claim",
+      "outcome": "claim_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving (kept in the register)",
+      "noteHint": "Records that the review is accepted and the claim approved, as drafted or as you edited it, in your name. The desk approves and pays nothing: the claim is approved in the payables system.",
+      "proposalPrefix": [
+        "for the expenses team lead, within policy"
+      ]
+    },
+    {
+      "id": "back_to_claimant",
+      "label": "Back to the claimant",
+      "outcome": "with_claimant",
+      "needsNote": true,
+      "noteLabel": "What the claimant must send or correct, one item to a line",
+      "noteHint": "The case waits here until the claimant has answered. The desk writes to no one and changes no claim: the expenses team lead tells the claimant.",
+      "proposalPrefix": [
+        "back to the claimant for receipts or corrections"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the accounts payable officer, a control point first",
+        "for the accounts payable officer, the records disagree",
+        "for the vendor master team lead, the records disagree",
+        "for the expenses team lead, a control point first",
+        "for the expenses team lead, the records disagree"
+      ]
+    },
+    {
+      "id": "ready_to_release",
+      "label": "Ready to release",
+      "outcome": "run_ready",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the review is accepted and the run is ready, as drafted or as you edited it, in your name. The desk releases no run and moves no money: the finance controller releases the run in the payables system.",
+      "proposalPrefix": [
+        "for the finance controller, ready to release"
+      ]
+    },
+    {
+      "id": "clear_findings",
+      "label": "Clear the findings first",
+      "outcome": "findings_to_clear",
+      "needsNote": true,
+      "noteLabel": "What is to be cleared or settled first, and who does it, one item to a line",
+      "noteHint": "The case waits here until the findings are cleared. The desk changes no payment and accuses no one.",
+      "proposalPrefix": [
+        "for the finance controller, findings to clear first",
+        "for the finance controller, a control point first",
+        "for the finance controller, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "invoice_approved": "Approved for payment",
+    "with_vendor": "With the vendor",
+    "with_requester": "With the requester",
+    "record_to_settle": "A record to settle",
+    "bank_check_accepted": "Check accepted",
+    "callback_due": "Callback due",
+    "claim_approved": "Claim approved",
+    "with_claimant": "With the claimant",
+    "run_ready": "Ready to release",
+    "findings_to_clear": "Findings to clear",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "invoice_approved",
+    "bank_check_accepted",
+    "claim_approved",
+    "run_ready",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_vendor",
+    "with_requester",
+    "record_to_settle",
+    "callback_due",
+    "with_claimant",
+    "findings_to_clear"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk approves, posts and pays nothing, changes no bank detail, releases no run and sends nothing: the accounts payable officer, the vendor master team lead, the expenses team lead and the finance controller act in the company's payables system. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "amount",
+      "controlPoint",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Vendor or claimant",
+      "amount": "Amount",
+      "controlPoint": "Control point"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "invoice_approved": "Recorded: the match is accepted and the invoice approved for payment. The desk approved, posted and paid nothing. The accounts payable officer approves it in the payables system.",
+    "with_vendor": "When the vendor has sent a corrected invoice or credit note, add it here. The agent reads the invoice again and the match comes back.",
+    "with_requester": "When the requester has raised a purchase order or answered, add it here. The agent reads the invoice again and the match comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back.",
+    "bank_check_accepted": "Recorded: the check is accepted. The desk changed no bank detail and held no payment. The vendor master team lead changes or refuses the details in the payables system.",
+    "callback_due": "When the call to the number on file is made and recorded, add what was confirmed here. The agent reads the request again and the check comes back.",
+    "claim_approved": "Recorded: the review is accepted and the claim approved. The desk approved and paid nothing. The claim is approved in the payables system.",
+    "with_claimant": "When the claimant has sent the receipts or corrections, add them here. The agent reads the claim again and the review comes back.",
+    "run_ready": "Recorded: the review is accepted and the run is ready to release. The desk released no run and moved no money. The finance controller releases the run in the payables system.",
+    "findings_to_clear": "When the findings are cleared or settled, add what was done here. The agent reads the run again and the review comes back."
+  },
+  "decisionLabels": {
+    "invoice_approved": "Approved for payment",
+    "with_vendor": "Sent back to the vendor",
+    "with_requester": "Sent back to the requester",
+    "record_to_settle": "Asked for a record to be settled",
+    "bank_check_accepted": "Accepted the check",
+    "callback_due": "Asked for a callback",
+    "claim_approved": "Approved the claim",
+    "with_claimant": "Sent back to the claimant",
+    "run_ready": "Marked ready to release",
+    "findings_to_clear": "Asked for the findings to be cleared",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_vendor": "With the vendor",
+    "with_requester": "With the requester",
+    "record_to_settle": "A record to settle",
+    "callback_due": "Callback due",
+    "with_claimant": "With the claimant",
+    "findings_to_clear": "Findings to clear"
+  }
+}

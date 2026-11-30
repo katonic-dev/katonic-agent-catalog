@@ -14,8 +14,10 @@ Licence: Apache-2.0.
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 60 employees (EMP-3001 to EMP-3060) with their positions, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 20 customers (CUS-601 to CUS-620), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
+| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 65 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170) with their positions, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
 | payables | `/payables` | Purchase orders, goods receipts, vendor invoices and credit notes with delivery notes and AP-1 to AP-9; vendor bank details (last four digits only) and bank change requests with callbacks and VB-1 to VB-9; expense claims with receipts, company card lines and the expense policy EX-1 to EX-8; payment runs with the treasury's cash records and RN-1 to RN-7 | 24 |
+| ledger | `/ledger` | The chart of accounts, the three lock dates and the OSM rates; manual journals with their lines, approvals and documents and GL-1 to GL-9; the five bank accounts with statements, statement lines, ledger items, matches and BR-1 to BR-9 (last four digits only); intercompany balances by pair and month with IR-1 to IR-7; the close checklist CL-1 to CL-20 of each month with CK-1 to CK-8; the finance policy FP-1 to FP-40 | 23 |
+| receivables | `/receivables` | Customer invoices and credit notes with disputes and promises, receipts, sales orders, payment history, credit records and credit limit requests with CR-1 to CR-9; dunning letters with DN-1 to DN-9; budget lines by cost centre with actuals, explanations, overrides and revision memos and BV-1 to BV-7 | 16 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -43,6 +45,24 @@ Where a public standard has words for the records, the systems use them: the wor
 - An invoice with the same vendor invoice number as the one read is left out of the quantity already invoiced on the PO line and named under AP-5, so a duplicate entry does not also show as an over-invoiced quantity.
 - Working days (VB-4) leave out Saturdays, Sundays and the holidays of Meridia and run forward from the company date.
 - A date filter on a list (invoice date, date received, date submitted) is left out for every date; today or a hyphen is the company date.
+
+### Ledger
+
+- Four reads give a whole case each: `get_journal_review` (by journal), `get_bank_reconciliation` (by account and statement date), `get_intercompany_reconciliation` (by month) and `get_close_checklist` (by month). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`. A date or a month sent empty, as today or as a hyphen is the company's date or month, and the answer names what was read.
+- Four saves are drafts (`save_journal_review`, `save_bank_reconciliation_review`, `save_intercompany_reconciliation`, `save_close_checklist_review`). Nothing posts, matches, enters, settles, marks a task done or sets a lock date.
+- Bank account numbers are held in full and every read gives only `account_ending`. A statement lists the lines the cases name; the other lines the system matched are summed in `other_lines_matched`, so each closing balance follows from its opening balance, and the ledger's balance at the end of each day is a held figure.
+- The close checklist checks CL-7 and CL-15 against the ledger's own bank and intercompany reads, so the close answer moves with them.
+- The finance policy (`search_finance_policy`, `get_policy_section`) restates rules of the systems word for word, and the same texts are the documents in `finance/library/policy/`, written by `tools/make_policy_documents.py`.
+- Arrival: `manual-journal` adds JE-8170 upward, never posted, touching no bank account, intercompany account or close task.
+
+### Receivables
+
+- Three reads give a whole case each: `get_credit_limit_review` (by customer), `get_collections_list` (by day and, if named, entity, worked out from the records as they stood at 08:00 that day; no list is stored) and `get_variance_commentary` (by cost centre and month). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`.
+- Three saves are drafts (`save_credit_limit_review`, `save_collections_list` with the letter, `save_variance_commentary`). One change, for a named person: `send_dunning_letter` with `sent_by`, which records the letter of the latest saved draft as a new DUN- letter; refused with 409 when no draft holds a letter, the day is not today, the first account has no stage due, or the same stage went to the same customer today.
+- The collections read gives the figures of the letter (`letter`) for the account first in the order when its stage is due and its row is neither disagree nor rules silent.
+- A variance commentary covers a month whose ledger close task CL-20 is done; the budget holder recorded on the line is the manager the commentary goes to.
+- Days past due, days since a letter and days to pay count calendar days; percentages and days sales outstanding are to one decimal, rounded half up.
+- Arrival: `credit-limit-request` adds a request for the next of CUS-640 to CUS-644 (CLR-9540 upward) with an order (SO-9370 upward), replacing that customer's earlier arrival request.
 
 ## Quick start
 
@@ -89,7 +109,9 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/bank-change-request` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "bank-change-request", "item_id": "...", "system": "payables", "demo_data": true}`.
+- `POST /admin/simulate/credit-limit-request` makes one new item arrive in the receivables system and tells every subscriber: `{"message": "...", "event_type": "credit-limit-request", "item_id": "...", "system": "receivables", "demo_data": true}`.
 - `POST /admin/simulate/expense-claim` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "expense-claim", "item_id": "...", "system": "payables", "demo_data": true}`.
+- `POST /admin/simulate/manual-journal` makes one new item arrive in the ledger system and tells every subscriber: `{"message": "...", "event_type": "manual-journal", "item_id": "...", "system": "ledger", "demo_data": true}`.
 - `POST /admin/simulate/vendor-invoice` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "vendor-invoice", "item_id": "...", "system": "payables", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

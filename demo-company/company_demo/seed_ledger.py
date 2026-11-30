@@ -1,16 +1,39 @@
-"""Seed of the ledger system. A stub until its group builds it."""
+"""Seed of the ledger system: the chart of accounts, the lock dates, the currency rates and the manual journals with GL-1
+to GL-9 (seed_ledger_journals); the bank accounts, statements, statement lines, ledger items and matches with BR-1 to BR-9
+(seed_ledger_bank); the intercompany balances and journals with IR-1 to IR-7 (seed_ledger_intercompany); the close
+checklists with CL-1 to CL-20 and CK-1 to CK-8 (seed_ledger_close); and the finance policy FP-1 to FP-40
+(seed_ledger_policy). This file joins the parts."""
 
 from __future__ import annotations
 
+import json
 from datetime import date
+
+from . import seed_ledger_bank as bank
+from . import seed_ledger_close as close
+from . import seed_ledger_intercompany as intercompany
+from . import seed_ledger_journals as journals
+from . import seed_ledger_policy as policy
 
 
 def build_ledger(today: date) -> dict:
-    return {}
+    ic = intercompany.build_intercompany(today)
+    j = journals.build_journals(today)
+    j.update(ic.pop("journals"))
+    data = {"gl_accounts": journals.build_chart(today), "gl_journals": dict(sorted(j.items())),
+            "gl_lock_dates": journals.build_lock_dates(today), "gl_rates": journals.build_rates(today),
+            "gl_ledger_rules": {rid: {"id": rid, "text": text} for rid, text in journals.GL_RULES},
+            **bank.build_bank(today), **ic, **close.build_close(today), **policy.build_policy(today)}
+    data["gl_bank_accounts"] = {a: {"id": a, "name": x["name"], "entity_id": x["entity_id"], "bank": x["bank"],
+                                    "account_number": x["account_number"]}
+                                for a, x in data["gl_accounts"].items() if x["kind"] == "bank"}
+    return json.loads(json.dumps(data))  # no record shares an object with another
 
 
 def counts(d: dict) -> dict:
-    return {}
+    return {"journals awaiting posting": sum(1 for j in d.get("gl_journals", {}).values() if j.get("state") == "submitted"),
+            "bank statements": len(d.get("gl_statements", {})),
+            "finance policy sections": len(d.get("gl_policy", {}))}
 
 
-EVENTS: dict = {}
+EVENTS = {"manual-journal": journals.manual_journal}

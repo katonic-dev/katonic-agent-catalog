@@ -1,0 +1,63 @@
+id: expense-claim-review
+name: Expense Claim Review
+pack: finance
+area: Payables
+summary: >
+  Reviews an expense claim when it is submitted, one row for each line and
+  each check: the expense policy limit for the claimant's grade, the receipt
+  held, the daily meal limit, mileage at the policy rate, the days from the
+  expense to the claim, the approver against the register and the approval
+  matrix, and a split claim. An approver who is the claimant, or not the
+  claimant's manager, and a split claim are named as control points in rows
+  of their own, accusing no one. It prepares the review for the expenses team
+  lead. It approves nothing, pays nothing and changes no line.
+
+type: workflow
+form: event-triggered
+started_by: An expense claim being submitted, or the claim handed to the desk
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# claim's id and reads the reply. One read gives the whole case: the claim with
+# its lines, receipts and any company card line; and under what the company
+# worked out the claimant from the register with grade, manager and cost
+# centre, the meal lines of each day added up against the daily limit, the
+# claim total, the approver's limit, every other claim by the same claimant
+# submitted the same day with the totals together, and one measure for each
+# line, each day with meals, the approver and the split check, with a standing
+# and a sentence. So the agent holds no operation of the register and does not
+# read the policy apart.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read an expense claim with every policy rule worked out, and to save a draft review
+    operations:
+      - get_expense_claim_review
+      - save_expense_claim_review
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The claimant's manager approves a claim, and the expenses team lead decides on the review. The agent approves nothing, pays nothing and changes no line.
+  - Where the receipt and the company card line give a different amount, the agent shows both and chooses neither. The expenses team lead settles it.
+  - Where the expense policy holds nothing for a category, the agent says the policy is silent and the expenses team lead decides.
+  - An approver who is the claimant or not the claimant's manager, and a split claim, are named as control points in rows of their own, with the records that hold them. The agent accuses no one and names no motive.
+  - The agent writes to no claimant and asks for no receipt.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It approves nothing, pays nothing and leaves the claim as it was.
+changes:
+  - {tool: save_expense_claim_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

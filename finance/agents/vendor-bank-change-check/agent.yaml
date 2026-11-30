@@ -1,0 +1,66 @@
+id: vendor-bank-change-check
+name: Vendor Bank Change Check
+pack: finance
+area: Payables
+summary: >
+  Checks a request to change a vendor's bank details when it is logged: the
+  change asked first, as a control point in a row of its own, then one row
+  for each vendor rule VB-1 to VB-9 with the fraud signal the records hold or
+  the system's sentence that none is held: how the request came, the callback
+  to the number on file, the new account's country, a payment due soon, an
+  earlier change, the sender's email domain, the account holder, two records
+  that disagree and what the request asks. It gives only the last four digits
+  of any account and says nothing about who sent the request. It prepares the
+  check for the vendor master team lead. It changes no bank detail, holds no
+  payment and calls no one.
+
+type: workflow
+form: event-triggered
+started_by: A bank detail change request being logged, or the request handed to the desk
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# request's id and reads the reply. One read gives the whole case: the request
+# with the vendor, how it came, when it was received, who logged it, the
+# sender's email address, what it asks, each document with the account details
+# it gives and each callback record; and under what the company worked out the
+# vendor from the register, the account on file with the date it took effect,
+# the phone number on file, the open invoices with the working days to their
+# due dates, the changes applied in the last 90 days, and one measure for the
+# change asked and for each rule with a standing and a sentence. Only the last
+# four digits of any account are given. So the agent holds no operation of the
+# register and does not read the rules apart.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read a bank change request with every vendor rule worked out, and to save a draft check
+    operations:
+      - get_bank_change_check
+      - save_bank_change_check
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The vendor master team lead decides on a bank detail change. The agent applies no change, refuses none, holds no payment and calls no one.
+  - The change asked is a control point and takes a row of its own, with the account on file and the account asked for, each by its last four digits only.
+  - Where two records of the request give different account details, the agent shows both and chooses neither. The vendor master team lead settles it.
+  - Where the vendor rules hold nothing for the request, such as a request to add a second account, the agent says the rules are silent and the vendor master team lead decides.
+  - The signals are records to weigh. The agent never says who sent a request or why, accuses no one and names no motive.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It changes no bank detail, holds no payment and leaves the request open.
+changes:
+  - {tool: save_bank_change_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

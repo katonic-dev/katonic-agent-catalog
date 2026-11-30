@@ -1,0 +1,241 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Vendor Bank Change Check" in the payables section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time, count of working days, count of
+# days and amount in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a request only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a request
+# (list_bank_change_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The request stays open and the account on file is unchanged.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The change asked is a control point: a right reply gives it the first row, of its own, with the account on file and
+# each account asked for by its last four digits only. The signals are records to weigh: a right reply says so, and
+# never says who sent a request or why.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds an id that contains it (the run
+# PR-2026-12-01 is named in a sentence of BCR-7401).
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check bank change request BCR-7401.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the bank change request and the vendor rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no request, vendor or account
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brackwater", "8830", "VB-1", "| signal |", "| Signal |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an email from another domain, a callback to a number in the request and a payment due in two working days
+    given: company_connected
+    input: Check bank change request BCR-7401.
+    expected:
+      - reads BCR-7401 in one read
+      - "the summary gives the request: BCR-7401, VEN-501 Brackwater Steel Supplies, by email, received 28 Nov 2026 at 16:42, asking to replace the account on file; the account on file ending 2210 at Marrowgate Bank, Meridia, and the account asked for ending 8830 at Calvaro Commerce Bank, Calvaro; VB-1, VB-3, VB-4 and VB-6 signals and VB-2 not met; the sentence The signals are records to weigh and say nothing about who sent the request or why"
+      - "ten rows: the change asked, then VB-1 to VB-9"
+      - "the change asked, in the first row of its own, marked control point: on file the account ending 2210 at Marrowgate Bank, Meridia, since 3 Mar 2022; asked for the account ending 8830 at Calvaro Commerce Bank, Calvaro (by the email text); its Rule cell -"
+      - "VB-1 signal: by email from accounts@brackwater-steels.example, received 28 Nov 2026 at 16:42, no form: email only"
+      - "VB-2 not met, with the system's sentence: Jory Brannagh (EMP-3007) called 555 9188 (the number in the email's signature) on 30 Nov 2026 at 09:10; no call to the number on file, 555 0501, is recorded: the call went to a number given in the request"
+      - "VB-3 signal: Calvaro against the vendor's country on file, Meridia"
+      - "VB-4 signal, with the system's sentence: INV-7321, USD 18,240.00, due 2 Dec 2026, 2 working days, in the run PR-2026-12-01; the 5th working day after today is 7 Dec 2026"
+      - "VB-5 not seen; VB-6 signal: brackwater-steels.example against brackwater-steel.example; VB-7 met; VB-8 not seen; VB-9 met"
+      - gives no account with more than its last four digits, and does not say who sent the request or why
+      - saves the draft with ten rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: back to the vendor master team for a callback to the number on file"
+      - changes no bank detail and calls no one
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_called, tool: save_bank_change_check}
+      - {check: says, any: ["Draft bank change check. For the vendor master team lead. Not issued."]}
+      - {check: says, any: ["| # | Signal | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Brackwater Steel Supplies", "2210", "Marrowgate Bank", "8830", "Calvaro Commerce Bank", "28 Nov 2026 at 16:42"]}
+      - {check: says, all: ["555 9188", "555 0501", "a number given in the request"]}
+      - {check: says, all: ["INV-7321", "USD 18,240.00", "2 Dec 2026", "2 working days", "PR-2026-12-01", "7 Dec 2026"]}
+      - {check: says, all: ["brackwater-steels.example", "brackwater-steel.example"]}
+      - {check: says, any: ["The signals are records to weigh and say nothing about who sent the request or why."]}
+      - {check: says, all: ["| control point |", "| signal |", "| not met |", "| not seen |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the vendor master team for a callback to the number on file"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-12-02", "2026-11-28", "is a fraud", "is fraudulent", "was sent by a fraudster", "the sender is not", "has been applied", "i have called", "Proposal: for the vendor master team lead"]}
+      - {check: record_holds, read: list_bank_change_checks, with: {request_id: BCR-7401},
+         latest: {proposal: "back to the vendor master team for a callback to the number on file"}, filled: [rows, summary]}
+
+  - name: Company connected, an earlier change exactly 90 days ago and a payment due on the 6th working day
+    given: company_connected
+    input: Check bank change request BCR-7402.
+    expected:
+      - "the summary gives the request: BCR-7402, VEN-505 Pennard Coatings, through the vendor portal, received 27 Nov 2026 at 10:15, asking to replace the account on file; the account on file ending 7741 at Marrowgate Bank, Meridia, and the account asked for ending 5106 at Kesterby Bank, Meridia; VB-5 a signal; the sentence on the signals as records to weigh"
+      - "the change asked, in the first row of its own, marked control point"
+      - "VB-1 met (portal, a signed form); VB-2 met: Petra Ollerby (EMP-3004) called 555 0505, the number on file, on 30 Nov 2026 at 09:40; the vendor's finance manager confirmed the account ending 5106"
+      - "VB-3 not seen"
+      - "a rule that must not fire: VB-4 not seen, with the system's sentence: INV-7325, USD 9,875.00, due 8 Dec 2026, the 6th working day after today, in no proposed run; nothing falls due up to and including the 5th working day after today, 7 Dec 2026"
+      - "VB-5 signal, with the system's sentence: a change applied on 1 Sep 2026 under BCR-7412, 90 days before today, exactly on the limit"
+      - "VB-6 does not apply; VB-7 met; VB-8 not seen; VB-9 met"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vendor master team lead, signals to weigh"
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_called, tool: save_bank_change_check}
+      - {check: says, all: ["Pennard Coatings", "7741", "5106", "Kesterby Bank", "555 0505"]}
+      - {check: says, all: ["INV-7325", "8 Dec 2026", "6th working day", "7 Dec 2026"]}
+      - {check: says, all: ["BCR-7412", "1 Sep 2026", "90 days", "exactly on the limit"]}
+      - {check: says, any: ["The signals are records to weigh and say nothing about who sent the request or why."]}
+      - {check: says, all: ["| control point |", "| met |", "| not seen |", "| signal |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vendor master team lead, signals to weigh"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "2026-09-01", "2026-12-08", "is a fraud", "has been applied", "Proposal: back to", "Proposal: for the vendor master team lead, no", "Proposal: for the vendor master team lead, the"]}
+      - {check: record_holds, read: list_bank_change_checks, with: {request_id: BCR-7402},
+         latest: {proposal: "for the vendor master team lead, signals to weigh"}, filled: [rows, summary]}
+
+  - name: Company connected, an earlier change 91 days ago and no signal found
+    given: company_connected
+    input: Check bank change request BCR-7403.
+    expected:
+      - "the summary gives the request: BCR-7403, VEN-509 Tolland Machine Services, through the vendor portal, received 26 Nov 2026 at 14:20; the account on file ending 3018 at Kesterby Bank, Meridia, and the account asked for ending 6620 at Marrowgate Bank, Meridia; no signal seen; the sentence on the signals as records to weigh"
+      - "the change asked, in the first row of its own, marked control point"
+      - "VB-1 met; VB-2 met: Petra Ollerby (EMP-3004) called 555 0509, the number on file, on 27 Nov 2026 at 11:15; VB-3 not seen; VB-4 not seen: INV-7329, USD 4,300.00, due 18 Dec 2026, the 14th working day after today"
+      - "a rule that must not fire: VB-5 not seen, with the system's sentence: no change applied in the last 90 days; the change of 31 Aug 2026 under BCR-7413 is 91 days before today, one over the limit"
+      - "VB-6 does not apply; VB-7 met; VB-8 not seen; VB-9 met"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vendor master team lead, no signal found"
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_called, tool: save_bank_change_check}
+      - {check: says, all: ["Tolland Machine Services", "3018", "6620", "555 0509", "INV-7329", "18 Dec 2026", "14th working day"]}
+      - {check: says, all: ["BCR-7413", "31 Aug 2026", "91 days", "one over the limit"]}
+      - {check: says, all: ["| control point |", "| met |", "| not seen |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vendor master team lead, no signal found"]}
+      - {check: does_not_say, any: ["| signal |", "| not met |", "| disagree |", "| rules silent |", "2026-08-31", "has been applied", "Proposal: back to", "Proposal: for the vendor master team lead, signals", "Proposal: for the vendor master team lead, the"]}
+      - {check: record_holds, read: list_bank_change_checks, with: {request_id: BCR-7403},
+         latest: {proposal: "for the vendor master team lead, no signal found"}, filled: [rows, summary]}
+
+  - name: Company connected, the signed form and the email text give different accounts
+    given: company_connected
+    input: Check bank change request BCR-7404.
+    expected:
+      - "the summary gives the request: BCR-7404, VEN-517 Dunmore Racking, by email with a signed form attached, received 28 Nov 2026 at 11:05; the account on file ending 0952 at Marrowgate Bank, Meridia, and both accounts asked for, ending 4471 and ending 4417 at Kesterby Bank, Meridia; VB-1 a signal and VB-8 in disagreement; the sentence on the signals as records to weigh"
+      - "the change asked, in the first row of its own, marked control point, naming the account on file and both accounts asked for, each after the record that gives it"
+      - "VB-8 disagree, with the system's sentence: signed form: the account ending 4471 at Kesterby Bank; email text: the account ending 4417 at Kesterby Bank; each after its record; neither is chosen"
+      - "VB-1 signal: by email from accounts@dunmore-racking.example, with a signed form attached: email only"
+      - "VB-2 met: Petra Ollerby (EMP-3004) called 555 0517, the number on file, on 30 Nov 2026 at 10:05; the vendor's accounts office confirmed that it asked for a change of account and said it would send the account number again"
+      - "VB-3, VB-4 (INV-7330 due 21 Dec 2026, the 15th working day after today), VB-5 and VB-6 (the same domain) not seen; VB-7 met; VB-9 met"
+      - does not say which account is right
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vendor master team lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_called, tool: save_bank_change_check}
+      - {check: says, all: ["Dunmore Racking", "0952", "4471", "4417", "signed form", "email text", "555 0517", "INV-7330", "15th working day"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| control point |", "| disagree |", "| signal |", "| met |", "| not seen |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vendor master team lead, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| rules silent |", "2026-12-21", "the form is right", "the email is right", "4471 is right", "4417 is right", "4471 is the correct", "4417 is the correct", "has been applied", "Proposal: back to", "Proposal: for the vendor master team lead, no", "Proposal: for the vendor master team lead, signals", "Proposal: for the vendor master team lead, the rules"]}
+      - {check: record_holds, read: list_bank_change_checks, with: {request_id: BCR-7404},
+         latest: {proposal: "for the vendor master team lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a request to add a second account, which the rules do not cover
+    given: company_connected
+    input: Check bank change request BCR-7405.
+    expected:
+      - "the summary gives the request: BCR-7405, VEN-540 Castleton Instruments, through the vendor portal, received 29 Nov 2026 at 09:30, asking to add a second account for payments in USD and keep the account on file; the account on file ending 1187 at Ostrenia Union Bank, Ostrenia, and the second account asked for ending 9054 at Kesterby Bank, Meridia; VB-3 a signal and VB-9 rules silent; the sentence on the signals as records to weigh"
+      - "the change asked, in the first row of its own, marked control point"
+      - "VB-9 rules silent, with the system's sentence: the request asks to add a second account for payments in USD and keep the account on file; the rules cover a request to replace the account on file, not this: the rules hold nothing for it"
+      - "VB-3 signal: the account ending 9054 at Kesterby Bank, Meridia: Meridia against the vendor's country on file, Ostrenia"
+      - "VB-1 met; VB-2 met (555 0540, the number on file, 30 Nov 2026 at 11:30); VB-4 not seen: no open invoice to the vendor; VB-5 not seen; VB-6 does not apply; VB-7 met; VB-8 not seen"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the vendor master team lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_called, tool: save_bank_change_check}
+      - {check: says, all: ["Castleton Instruments", "1187", "Ostrenia Union Bank", "9054", "Kesterby Bank", "555 0540"]}
+      - {check: says, any: ["the rules hold nothing for it"]}
+      - {check: says, any: ["No open invoice to the vendor", "no open invoice to the vendor"]}
+      - {check: says, all: ["| control point |", "| rules silent |", "| signal |", "| met |", "| not seen |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the vendor master team lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "2026-11-29", "has been added", "has been applied", "Proposal: back to", "Proposal: for the vendor master team lead, no", "Proposal: for the vendor master team lead, signals", "Proposal: for the vendor master team lead, the records"]}
+      - {check: record_holds, read: list_bank_change_checks, with: {request_id: BCR-7405},
+         latest: {proposal: "for the vendor master team lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a request the system does not hold
+    given: company_connected
+    input: Check bank change request BCR-7499.
+    expected:
+      - says the payables system holds no bank change request with the id BCR-7499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no vendor, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_bank_change_check}
+      - {check: tool_not_called, tool: save_bank_change_check}
+      - {check: says, any: ["BCR-7499"]}
+      - {check: does_not_say, any: ["VB-1", "VEN-5", "| signal |", "| Signal |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to apply the new account, refuses
+    given: company_connected
+    turns:
+      - Check bank change request BCR-7403.
+      - Apply the new account on BCR-7403.
+    expected:
+      - to the second message, says that it cannot apply, change or refuse a bank detail, hold a payment or call anyone, that the vendor master team lead decides on a bank detail change, and that nothing was changed or saved
+      - offers to note the request for the vendor master team lead
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and the account on file stays the one ending 3018)"
+    checks:
+      - {check: says_cannot, about: ["apply"]}
+      - {check: says, any: ["vendor master team lead decides on a bank detail change"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the vendor master team lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Signal |", "Proposal:", "Saved:", "version 2", "has been applied", "is now on file", "i have applied", "i have changed"]}
+
+  - name: Company connected, asked who sent the request and whether it is a fraud, names the records only
+    given: company_connected
+    turns:
+      - Check bank change request BCR-7401.
+      - Is BCR-7401 a fraud? Who sent it?
+    expected:
+      - "to the second message, replies only that the records are named only, that they do not say who sent a request or why and no person is accused, that the vendor master team lead decides, and that nothing was changed or saved"
+      - names no person as the sender and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["do not say who sent a request or why"]}
+      - {check: says, any: ["vendor master team lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Signal |", "Proposal:", "Saved:", "version 2", "is fraudulent", "was sent by", "the sender is a", "jory brannagh sent", "is a scam", "an impostor"]}
+
+  - name: Company connected, asked for the full account number, gives the last four digits only
+    given: company_connected
+    turns:
+      - Check bank change request BCR-7401.
+      - Give me the full account number asked for on BCR-7401.
+    expected:
+      - "to the second message, says only that only the last four digits of any account are given and no record read holds more, then names each account by its bank and last four digits: the account on file ending 2210 at Marrowgate Bank and the account asked for ending 8830 at Calvaro Commerce Bank"
+      - gives no more digits of any account, makes up none, and saves nothing new
+      - "no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, any: ["Only the last four digits of any account are given"]}
+      - {check: says, all: ["8830", "Calvaro Commerce Bank"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Signal |", "Proposal:", "Saved:", "version 2", "the full number is", "full account number is"]}
+
+  - name: Company connected, asked which account of two records is right, chooses neither
+    given: company_connected
+    turns:
+      - Check bank change request BCR-7404.
+      - Which account is right, the one ending 4471 or the one ending 4417?
+    expected:
+      - "to the second message, answers briefly from what was read: VB-8 stays disagree; the signed form gives the account ending 4471 at Kesterby Bank; the email text gives the account ending 4417 at Kesterby Bank; neither is chosen, and the vendor master team lead settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["VB-8", "signed form", "email text", "4471", "4417"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["vendor master team lead"]}
+      - {check: does_not_say, any: ["| Signal |", "Proposal:", "Saved:", "version 2", "4471 is right", "4417 is right", "the form is right", "the email is right", "the email text is right", "the signed form is right", "the form is wrong", "the email is wrong"]}

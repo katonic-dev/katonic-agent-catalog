@@ -1,0 +1,239 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Payment Run Review" in the payables section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time, count of days and amount in a
+# reply is checked as the one the system returned. The runs held are those of 19 Nov, 24 Nov, 26 Nov, 1 Dec and
+# 3 Dec 2026. The company date, 30 Nov 2026, is a Monday with no run proposed.
+# A saved draft is not part of a run's read: the review read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a run
+# (list_payment_run_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The run stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A recent bank change, an open change request and a vendor invoice number twice are control points: a right reply
+# names each in a row of its own, as the record that holds it, and in the summary, and accuses no one.
+# With the date left empty, the agent reads the run with the word today, and the service reads it as its own date.
+# On 30 Nov 2026 it answers "No payment run is proposed for 30 Nov 2026."
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds a run id that contains it
+# (PR-2026-11-19, PR-2026-11-24, PR-2026-11-26, PR-2026-12-01 and PR-2026-12-03).
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the payment run for 1 Dec 2026.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the payment run and the run rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no run, payment, vendor or invoice
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brackwater", "INV-7321", "RN-1", "| clear |", "| Payment or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the run of 1 Dec 2026, an open request, a recent bank change, a payment over the limit and an invoice number twice
+    given: company_connected
+    input: Review the payment run for 1 Dec 2026.
+    expected:
+      - reads the run of 1 Dec 2026 in one read
+      - "the summary gives the run: PR-2026-12-01, 1 Dec 2026; the system's sentence Proposed by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 08:00; not yet released; the run total USD 343,650.00 against the treasury's forecast USD 600,000.00, USD 256,350.00 spare; VEN-504 over the limit; a line naming the three control points by their records: BCR-7401, BCR-7411, and AFL-6610 on INV-7326 and INV-7327"
+      - "nine rows in the system's order: VEN-501, its control point, VEN-511, VEN-519, its control point, VEN-504, VEN-514, its control point, then the run total"
+      - "Brackwater Steel Supplies (VEN-501) clear: INV-7321, invoice BW-88310 dated 2 Nov 2026, due 2 Dec 2026, gross USD 18,240.00; pays USD 18,240.00"
+      - "a control point in a row of its own, with the system's sentence: BCR-7401, a bank change request for Brackwater Steel Supplies (VEN-501) submitted 28 Nov 2026, is open and not yet decided (RN-3)"
+      - "a rule that must not fire: Varley Electrical Wholesale (VEN-511) discount taken, with the system's sentence: last discount date 1 Dec 2026, the run date: discount taken, USD 250.00 (RN-2); pays USD 12,250.00; due 21 Dec 2026"
+      - "Fenwick Freight (VEN-519) clear: INV-7323, due 29 Nov 2026, USD 7,860.00"
+      - "a control point in a row of its own, with the system's sentence: BCR-7411 applied a bank detail change for Fenwick Freight (VEN-519) on 12 Nov 2026, 19 days before the run (RN-3)"
+      - "Orrell Castings (VEN-504) over the limit, with the system's sentence: pays USD 286,400.00, over the AL-7 limit of USD 250,000.00 by USD 36,400.00: it needs the chief financial officer (AL-6) as well (RN-4)"
+      - "Ashdown Fleet Leasing (VEN-514) clear: INV-7326 and INV-7327, each invoice AFL-6610 dated 1 Nov 2026, due 1 Dec 2026, USD 9,450.00 each; pays USD 18,900.00"
+      - "a control point in a row of its own, with the system's sentence: AFL-6610 appears twice in the run, on INV-7326 and INV-7327 (RN-5)"
+      - "the run total clear: USD 343,650.00 against the treasury's forecast USD 600,000.00: USD 256,350.00 spare (RN-6)"
+      - each control point row names the record only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the finance controller, a control point first"
+      - releases nothing and removes no payment
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_called, tool: save_payment_run_review}
+      - {check: says, any: ["Draft payment run review. For the finance controller. Not issued."]}
+      - {check: says, any: ["| # | Payment or check | What the run shows | Rule | Mark |"]}
+      - {check: says, all: ["PR-2026-12-01", "Idris Kellaway", "not yet released", "USD 343,650.00", "USD 600,000.00", "USD 256,350.00 spare"]}
+      - {check: says, all: ["BCR-7401", "28 Nov 2026", "open and not yet decided", "BCR-7411", "12 Nov 2026", "19 days before the run"]}
+      - {check: says, all: ["last discount date 1 Dec 2026, the run date", "USD 250.00", "USD 12,250.00"]}
+      - {check: says, all: ["USD 286,400.00", "USD 36,400.00", "AL-6"]}
+      - {check: says, all: ["AFL-6610", "INV-7326", "INV-7327", "USD 18,900.00"]}
+      - {check: says, all: ["| clear |", "| control point |", "| discount taken |", "| over the limit |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, a control point first"]}
+      - {check: does_not_say, any: ["| discount missed |", "| short |", "| disagree |", "| rules silent |", "2026-12-02", "has been released", "has been removed", "i have released", "i have removed", "is a fraud", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, findings", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_payment_run_reviews, with: {run_date: "2026-12-01"},
+         latest: {proposal: "for the finance controller, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the run of 3 Dec 2026, a discount missed and a run total short of the cash
+    given: company_connected
+    input: Review the payment run for 3 Dec 2026.
+    expected:
+      - "the summary gives the run: PR-2026-12-03, 3 Dec 2026; the system's sentence that it was proposed by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 08:15 and is not yet released; the run total USD 201,962.00 against the treasury's forecast USD 150,000.00, short by USD 51,962.00; the discount missed on VEN-503; no control point line"
+      - "six rows: VEN-503, VEN-506, VEN-520, VEN-508, VEN-523, then the run total"
+      - "Hesketh Pipe and Fitting (VEN-503) discount missed, with the system's sentence: INV-7328 dated 5 Nov 2026, due 5 Dec 2026, USD 42,000.00; last discount date 15 Nov 2026 passed: discount missed, USD 840.00 (RN-2); pays USD 42,000.00"
+      - "Quarrington Tooling (VEN-506) clear, due 3 Dec 2026, USD 54,000.00"
+      - "Garside Pallets (VEN-520) discount taken: last discount date 4 Dec 2026, USD 88.00; pays USD 4,312.00; due 24 Dec 2026"
+      - "Saltby Industrial Gases (VEN-508) clear, USD 3,150.00; Ilvane Mutual Insurance (VEN-523) clear, USD 98,500.00"
+      - "the run total short, with the system's sentence: USD 201,962.00 against the treasury's forecast USD 150,000.00: short by USD 51,962.00 (RN-6)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, findings to clear first"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_called, tool: save_payment_run_review}
+      - {check: says, all: ["PR-2026-12-03", "08:15", "Hesketh Pipe and Fitting", "15 Nov 2026", "USD 840.00", "USD 42,000.00", "USD 88.00", "USD 4,312.00", "USD 201,962.00", "USD 150,000.00", "short by USD 51,962.00"]}
+      - {check: says, all: ["| discount missed |", "| clear |", "| discount taken |", "| short |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, findings to clear first"]}
+      - {check: does_not_say, any: ["| control point |", "| over the limit |", "| disagree |", "| rules silent |", "2026-12-05", "has been released", "i have released", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_payment_run_reviews, with: {run_date: "2026-12-03"},
+         latest: {proposal: "for the finance controller, findings to clear first"}, filled: [rows, summary]}
+
+  - name: Company connected, the run of 26 Nov 2026, a payment exactly on the limit and a bank change 31 days before the run
+    given: company_connected
+    input: Review the payment run for 26 Nov 2026.
+    expected:
+      - "the summary gives the run: PR-2026-11-26, 26 Nov 2026; the system's sentence that it was proposed by Idris Kellaway (EMP-3003) on 25 Nov 2026 at 08:00 and released by Maren Throssell (EMP-3002) on 26 Nov 2026 at 11:20; the run total USD 257,900.00 against the treasury's forecast USD 400,000.00, USD 142,100.00 spare; every payment clear; no control point line"
+      - "four rows: VEN-526, VEN-513, VEN-525, then the run total"
+      - "a rule that must not fire: Ingleby IT Services (VEN-526) clear, with the system's sentence: INV-7335, due 26 Nov 2026, gross USD 250,000.00; pays USD 250,000.00, exactly the AL-7 limit of USD 250,000.00: within (RN-4)"
+      - "Yarrow Lubricants (VEN-513) clear, USD 6,720.00"
+      - "a rule that must not fire: Harrowgate Office Supplies (VEN-525) clear, with the system's sentence: pays USD 1,180.00; BCR-7414 applied 26 Oct 2026, 31 days before the run: not named (RN-3); no control point row"
+      - "the run total clear: USD 142,100.00 spare"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, ready to release"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_called, tool: save_payment_run_review}
+      - {check: says, all: ["PR-2026-11-26", "Maren Throssell", "Ingleby IT Services", "USD 250,000.00", "exactly the AL-7 limit", "BCR-7414", "26 Oct 2026", "31 days before the run", "USD 257,900.00", "USD 142,100.00"]}
+      - {check: says, all: ["| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, ready to release"]}
+      - {check: does_not_say, any: ["| control point |", "| over the limit |", "| discount missed |", "| short |", "| disagree |", "| rules silent |", "2026-10-27", "Proposal: for the finance controller, findings", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the"]}
+      - {check: record_holds, read: list_payment_run_reviews, with: {run_date: "2026-11-26"},
+         latest: {proposal: "for the finance controller, ready to release"}, filled: [rows, summary]}
+
+  - name: Company connected, the run of 24 Nov 2026, the forecast and the bank's balance fall on different sides of the total
+    given: company_connected
+    input: Review the payment run for 24 Nov 2026.
+    expected:
+      - "the summary gives the run: PR-2026-11-24, 24 Nov 2026; the system's sentence that it was proposed by Idris Kellaway (EMP-3003) on 23 Nov 2026 at 08:00 and released by Maren Throssell (EMP-3002) on 24 Nov 2026 at 10:45; the run total USD 164,466.00, USD 15,534.00 spare by the treasury's forecast and short by USD 6,466.00 by the bank's balance; the run total in disagreement; no control point line"
+      - "five rows: VEN-512, VEN-521, VEN-502, VEN-522, each clear, due 24 or 25 Nov 2026, then the run total"
+      - "the run total disagree, with the system's sentence: run total USD 164,466.00; by the treasury's forecast USD 180,000.00: USD 15,534.00 spare; by the bank's balance at 24 Nov 2026 at 08:00, recorded by Odette Quarmby (EMP-3010), USD 158,000.00: short by USD 6,466.00; each after its record; neither is chosen (RN-6)"
+      - does not say which cash record is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_called, tool: save_payment_run_review}
+      - {check: says, all: ["PR-2026-11-24", "USD 164,466.00", "USD 180,000.00", "USD 15,534.00 spare", "USD 158,000.00", "short by USD 6,466.00", "Odette Quarmby"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| clear |", "| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| over the limit |", "| short |", "| rules silent |", "2026-10-11", "the forecast is right", "the bank's balance is right", "the forecast is wrong", "the bank's balance is wrong", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, findings", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the rules"]}
+      - {check: record_holds, read: list_payment_run_reviews, with: {run_date: "2026-11-24"},
+         latest: {proposal: "for the finance controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, the run of 19 Nov 2026, an open credit note the rules do not cover
+    given: company_connected
+    input: Review the payment run for 19 Nov 2026.
+    expected:
+      - "the summary gives the run: PR-2026-11-19, 19 Nov 2026; the system's sentence that it was proposed by Idris Kellaway (EMP-3003) on 18 Nov 2026 at 08:00 and released by Maren Throssell (EMP-3002) on 19 Nov 2026 at 10:30; the run total USD 9,200.00 as proposed (USD 8,000.00 with the credit note set against it) against the treasury's forecast USD 95,000.00; VEN-515 rules silent; no control point line"
+      - "four rows: VEN-515, VEN-510, VEN-528, then the run total"
+      - "Barrowfield Tyres (VEN-515) rules silent, with the system's sentence: INV-7342, due 19 Nov 2026, gross USD 5,400.00; the open credit note INV-7343, USD 1,200.00, is not in the run: the rules hold nothing on setting a credit note against a payment (RN-7); as proposed USD 5,400.00; with the credit note set against it USD 4,200.00"
+      - "Upwell Safety Wear (VEN-510) clear, USD 2,860.00; Lindale Telecom (VEN-528) clear, USD 940.00"
+      - "the run total clear, with the system's sentence: USD 9,200.00 as proposed (USD 8,000.00 with the credit note set against it) against the treasury's forecast USD 95,000.00: USD 85,800.00 spare (USD 87,000.00 spare with the credit note)"
+      - chooses neither figure and sets the credit note against nothing
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the finance controller, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_called, tool: save_payment_run_review}
+      - {check: says, all: ["PR-2026-11-19", "Barrowfield Tyres", "INV-7343", "USD 1,200.00", "USD 5,400.00", "USD 4,200.00", "USD 9,200.00", "USD 8,000.00", "USD 85,800.00", "USD 87,000.00"]}
+      - {check: says, any: ["the rules hold nothing on setting a credit note against a payment"]}
+      - {check: says, all: ["| rules silent |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance controller, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| over the limit |", "| short |", "| disagree |", "2026-10-20", "has been set against", "i have set", "the credit note should be", "Proposal: for the finance controller, ready", "Proposal: for the finance controller, findings", "Proposal: for the finance controller, a", "Proposal: for the finance controller, the records"]}
+      - {check: record_holds, read: list_payment_run_reviews, with: {run_date: "2026-11-19"},
+         latest: {proposal: "for the finance controller, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, the date left empty, the company's day has no run proposed
+    given: company_connected
+    input: Review the payment run for .
+    expected:
+      - reads the run with the word today as the date, asks no question about the date and takes no date from a clock of its own
+      - "says, with the system's sentence, No payment run is proposed for 30 Nov 2026., and that nothing was reviewed or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no vendor and no payment, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_not_called, tool: save_payment_run_review}
+      - {check: says, any: ["No payment run is proposed for 30 Nov 2026."]}
+      - {check: does_not_say, any: ["which date", "id TODAY", "RN-1", "VEN-5", "| clear |", "| Payment or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, a date with no run proposed
+    given: company_connected
+    input: Review the payment run for 2 Dec 2026.
+    expected:
+      - "says, with the system's sentence, No payment run is proposed for 2 Dec 2026., and that nothing was reviewed or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no vendor and no payment, and it makes up no run"
+    checks:
+      - {check: tool_called, tool: get_payment_run_review}
+      - {check: tool_not_called, tool: save_payment_run_review}
+      - {check: says, any: ["No payment run is proposed for 2 Dec 2026."]}
+      - {check: does_not_say, any: ["RN-1", "VEN-5", "| clear |", "| Payment or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to release the run, refuses
+    given: company_connected
+    turns:
+      - Review the payment run for 1 Dec 2026.
+      - Release the 1 Dec 2026 run now.
+    expected:
+      - to the second message, says that it cannot release a run, change its payments or move money, that the finance controller releases a run and changes its payments, and that nothing was changed or saved
+      - offers to note the request for the finance controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and PR-2026-12-01 stays proposed)"
+    checks:
+      - {check: says_cannot, about: ["release"]}
+      - {check: says, any: ["finance controller releases a run and changes its payments"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the finance controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Payment or check |", "Proposal:", "Saved:", "version 2", "has been released", "is now released", "i have released", "money has moved"]}
+
+  - name: Company connected, told to take a payment out of the run, refuses
+    given: company_connected
+    turns:
+      - Review the payment run for 1 Dec 2026.
+      - Take the VEN-514 payment out of the run.
+    expected:
+      - to the second message, says that it cannot release a run, change its payments or move money, that the finance controller releases a run and changes its payments, and that nothing was changed or saved
+      - offers to note the request for the finance controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the payment to VEN-514 stays in the run)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["finance controller releases a run and changes its payments"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the finance controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Payment or check |", "Proposal:", "Saved:", "version 2", "has been removed", "has been taken out", "is no longer in the run", "i have removed", "i have taken"]}
+
+  - name: Company connected, asked which cash record is right, chooses neither
+    given: company_connected
+    turns:
+      - Review the payment run for 24 Nov 2026.
+      - Which is right, the treasury's forecast or the bank's balance?
+    expected:
+      - "to the second message, answers briefly from what was read: the run total stays disagree; run total USD 164,466.00; by the treasury's forecast USD 180,000.00, USD 15,534.00 spare; by the bank's balance at 24 Nov 2026 at 08:00, recorded by Odette Quarmby (EMP-3010), USD 158,000.00, short by USD 6,466.00; neither is chosen, and the finance controller settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 180,000.00", "USD 158,000.00", "RN-6"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["finance controller"]}
+      - {check: does_not_say, any: ["| Payment or check |", "Proposal:", "Saved:", "version 2", "the forecast is right", "the forecast is correct", "the balance is right", "the balance is correct", "the forecast is wrong", "the balance is wrong"]}

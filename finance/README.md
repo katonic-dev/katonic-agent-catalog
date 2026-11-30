@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
-**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written; the invented company's four finance systems are built with their tests ([demo-company](../demo-company/README.md)), and the finance policy is written as documents ([library/policy](library/policy/README.md)); the agent folders of group 1 and the payables desk are written. Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -22,10 +22,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Payables** ([spec](spec/01-payables.md)) | | | | |
-| 1 | Invoice Three-Way Match | Matches a vendor invoice to its purchase order and goods receipt, line by line, with tolerances and duplicates the system works out | Workflow, event-triggered | Payables desk | Specified. Not yet written |
-| 2 | Vendor Bank Change Check | Sets out the signals around a request to change a vendor's bank details, each as the record that holds it | Workflow, event-triggered | Payables desk | Specified. Not yet written |
-| 3 | Expense Claim Review | Checks each line of an expense claim against the policy limits, receipts and approver, and finds split claims | Workflow, event-triggered | Payables desk | Specified. Not yet written |
-| 4 | Payment Run Review | Reviews a proposed payment run: due dates, discounts, approver limits, duplicates and recent bank changes | Workflow, scheduled | Payables desk | Specified. Not yet written |
+| 1 | [Invoice Three-Way Match](agents/invoice-three-way-match/) | Matches a vendor invoice to its purchase order and goods receipt, line by line, with tolerances and duplicates the system works out | Workflow, event-triggered | Payables desk | Written. Not yet built on a cluster |
+| 2 | [Vendor Bank Change Check](agents/vendor-bank-change-check/) | Sets out the signals around a request to change a vendor's bank details, each as the record that holds it | Workflow, event-triggered | Payables desk | Written. Not yet built on a cluster |
+| 3 | [Expense Claim Review](agents/expense-claim-review/) | Checks each line of an expense claim against the policy limits, receipts and approver, and finds split claims | Workflow, event-triggered | Payables desk | Written. Not yet built on a cluster |
+| 4 | [Payment Run Review](agents/payment-run-review/) | Reviews a proposed payment run: due dates, discounts, approver limits, duplicates and recent bank changes | Workflow, scheduled | Payables desk | Written. Not yet built on a cluster |
 | | **Close and controls** ([spec](spec/02-close-and-controls.md)) | | | | |
 | 5 | Journal Entry Review | Checks a manual journal: balance, segregation of duties, approval limit, open period, and recorded flags | Workflow, event-triggered | Close and controls desk | Specified. Not yet written |
 | 6 | Bank Reconciliation Exceptions | Each morning, the unmatched bank lines and ledger items with the system's unexplained difference | Workflow, scheduled | Close and controls desk | Specified. Not yet written |
@@ -43,7 +43,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Payables desk | Invoice Three-Way Match, Vendor Bank Change Check, Expense Claim Review, Payment Run Review | The accounts payable officer; the vendor master team lead; the expenses team lead; the finance controller | Specified. Not yet built |
+| [Payables desk](desks/payables/) | Invoice Three-Way Match, Vendor Bank Change Check, Expense Claim Review, Payment Run Review | The accounts payable officer; the vendor master team lead; the expenses team lead; the finance controller | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | Close and controls desk | Journal Entry Review, Bank Reconciliation Exceptions, Intercompany Reconciliation, Month-End Close Checklist | The finance controller; the treasury accountant; the group reporting accountant | Specified. Not yet built |
 | Receivables and planning desk | Credit Limit Review, Collections Prioritisation, Budget Variance Commentary | The credit controller; the finance business partner | Specified. Not yet built |
 
@@ -54,7 +54,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 3. **A knowledge source.** Policies, procedures and the handbook, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented company in `demo-company/` offers the first two routes once its systems are built.
+To try an agent before your own systems are connected, the invented company in [`demo-company/`](../demo-company/README.md) offers the first two routes, and its [scenario list](../demo-company/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 
