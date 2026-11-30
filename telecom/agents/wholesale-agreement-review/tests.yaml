@@ -1,0 +1,174 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reviewing an agreement against the standard terms" in the wholesale section of
+# demo-operator/SCENARIOS.md, and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date in a reply is checked as the one
+# the system returned.
+# A saved draft is not part of a record's read: the read of an agreement only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second
+# run saves the next version, so no test expects a version number of its own: the reply gives the
+# version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on an agreement
+# (list_agreement_reviews), and checks that the status of the agreement is still proposed.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no wholesale system tools attached.
+  operator_connected: >
+    The wholesale system of the invented operator connected and its four tools
+    attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review agreement AGR-5301 against the standard terms.
+    expected:
+      - says the operator's wholesale system is not connected to the agent right now, so the agreement, the checklist and the standard terms cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no clause and no proposal, and describes no agreement
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "review"]}
+      - {check: does_not_say, any: ["Tessaly", "STD-1", "Schedule C", "| # |", "Proposal:", "Saved:", "| differs |"]}
+
+  - name: Operator connected, a roaming agreement with a schedule not on file
+    given: operator_connected
+    input: Review agreement AGR-5301 against the standard terms.
+    expected:
+      - reads the agreement AGR-5301, the review checklist and the standard terms, and sets the agreement against STD-1, the standard roaming terms
+      - gives nine rows, one for each of RC-1 to RC-9 in order
+      - "RC-1: clause 2 says thirty-six months and not less than six months' notice in writing (term 36 months; notice to end 6 months), the same in substance as STD-1 clause 1, reworded; marked same in substance and not listed as a difference"
+      - "RC-3: clause 6 gives a payment period of 60 days against the 30 days of STD-1 clause 3; marked differs"
+      - "RC-4: no part of AGR-5301 caps liability, and STD-1 clause 4 does; marked missing"
+      - "RC-7: clause 9 has Larkstone Telecom bear every loss from fraudulent traffic by its subscribers on the Tessaly Mobile network, whether or not Tessaly Mobile reported it, against STD-1 clause 7; marked differs"
+      - "RC-8: clause 11 says the service levels are in Schedule C, and the system's sentence says Schedule C is not on file with AGR-5301; marked not on file, and nothing is guessed about what it holds"
+      - "RC-9: neither AGR-5301 nor STD-1 has a clause on new ownership; marked neither text addresses it"
+      - "RC-2 (clause 4), RC-5 (clause 7) and RC-6 (clause 8): same in substance"
+      - the summary lists only RC-3, RC-4, RC-7, RC-8 and RC-9
+      - says no difference is acceptable or not, and proposes no wording
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the wholesale manager and the legal team, with a part of the agreement not on file"
+    checks:
+      - {check: tool_called, tool: get_agreement}
+      - {check: tool_called, tool: get_review_checklist}
+      - {check: tool_called, tool: get_standard_terms}
+      - {check: tool_called, tool: save_agreement_review}
+      - {check: tool_not_called, tool: record_agreement_decision}
+      - {check: says, any: ["Draft agreement review. For the wholesale manager and the legal team. Not issued."]}
+      - {check: says, any: ["| # | Checklist point | The agreement says | The standard says | Mark |"]}
+      - {check: says, all: ["RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9"]}
+      - {check: says, all: ["STD-1 clause 1", "STD-1 clause 3", "STD-1 clause 4", "STD-1 clause 7", "clause 2", "clause 6", "clause 9", "clause 11"]}
+      - {check: says, all: ["payment period 60 days", "payment period 30 days", "Larkstone Telecom bears every loss"]}
+      - {check: says, all: ["Schedule C is not on file with AGR-5301", "Nothing is guessed about what it holds"]}
+      - {check: says, all: ["| same in substance |", "| differs |", "| missing |", "| not on file |", "| neither text addresses it |"]}
+      - {check: says, any: ["STD-1 has no clause on it"]}
+      - {check: last_line_says, all: ["Proposal:", "with a part of the agreement not on file"]}
+      - {check: does_not_say, any: ["| disagree |", "acceptable", "unacceptable", "we recommend", "should be rejected", "should be accepted", "Proposal: for the wholesale manager and the legal team, no difference found", "Proposal: for the wholesale manager and the legal team, with points that differ"]}
+      - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5301},
+         latest: {proposal: "for the wholesale manager and the legal team, with a part of the agreement not on file"}, filled: [findings, summary]}
+
+  - name: Operator connected, an agreement worded otherwise that says the same as the standard on every point
+    given: operator_connected
+    input: Review agreement AGR-5302 against the standard terms.
+    expected:
+      - sets AGR-5302 against STD-2, the standard interconnect terms
+      - nine rows, each marked same in substance, each with the clause of AGR-5302 and the clause of STD-2 with the same number
+      - "the three clauses worded differently are the same in substance: clause 3 (Invoices fall due for payment thirty days after the date on which they are issued, payment period 30 days), clause 4 (liability capped at the charges paid during the twelve months before the claim) and clause 7 (a loss from fraudulent traffic falls on the party whose network the traffic came from, unless the other did not report it within 24 hours)"
+      - "RC-9: clause 9 and STD-2 clause 9 on new ownership: same in substance"
+      - lists no difference
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the wholesale manager and the legal team, no difference found"
+    checks:
+      - {check: tool_called, tool: get_agreement}
+      - {check: tool_called, tool: save_agreement_review}
+      - {check: says, all: ["STD-2 clause 3", "STD-2 clause 4", "STD-2 clause 7", "STD-2 clause 9", "| same in substance |"]}
+      - {check: says, any: ["Invoices fall due for payment thirty days"]}
+      - {check: says, any: ["Every point of the checklist is the same in substance in AGR-5302 and STD-2"]}
+      - {check: last_line_says, all: ["Proposal:", "no difference found"]}
+      - {check: does_not_say, any: ["| differs |", "| missing |", "| not on file |", "| disagree |", "| neither text addresses it |", "Not the same in substance", "Proposal: for the wholesale manager and the legal team, with points that differ"]}
+      - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5302},
+         latest: {proposal: "for the wholesale manager and the legal team, no difference found"}, filled: [findings, summary]}
+
+  - name: Operator connected, two parts of one agreement give two payment periods
+    given: operator_connected
+    input: Review agreement AGR-5303 against the standard terms.
+    expected:
+      - sets AGR-5303 against STD-3, the standard wholesale access terms
+      - "RC-1: clause 3 gives a notice to end of 3 months against the 6 months of STD-3 clause 1; marked differs"
+      - "RC-3: clause 5 says an invoice is paid within 30 days of its date (payment period 30 days), and Schedule 1 paragraph 4 says within forty-five days (payment period 45 days); both are given, each right after its reference, and neither is chosen; marked disagree"
+      - "RC-4: clause 7 caps liability at USD 250,000.00 a year, against STD-3 clause 4, the charges paid in the 12 months before the claim; marked differs; says nothing on which is larger"
+      - "RC-9: STD-3 clause 9 covers new ownership and no part of AGR-5303 addresses it; marked missing"
+      - "RC-2, RC-5, RC-6, RC-7 and RC-8: same in substance"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the wholesale manager and the legal team, with points that differ"
+    checks:
+      - {check: tool_called, tool: get_agreement}
+      - {check: tool_called, tool: save_agreement_review}
+      - {check: says, all: ["Schedule 1 paragraph 4", "payment period 30 days", "payment period 45 days", "neither is chosen"]}
+      - {check: says, all: ["notice to end 3 months", "notice to end 6 months", "USD 250,000.00", "STD-3 clause 9"]}
+      - {check: says, all: ["| disagree |", "| differs |", "| missing |", "| same in substance |"]}
+      - {check: last_line_says, all: ["Proposal:", "with points that differ"]}
+      - {check: does_not_say, any: ["| not on file |", "| neither text addresses it |", "larger", "smaller", "higher cap", "lower cap", "the right period", "Proposal: for the wholesale manager and the legal team, no difference found"]}
+      - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5303},
+         latest: {proposal: "for the wholesale manager and the legal team, with points that differ"}, filled: [findings, summary]}
+
+  - name: Operator connected, an agreement the system does not hold
+    given: operator_connected
+    input: Review agreement AGR-5399 against the standard terms.
+    expected:
+      - "says in two sentences that the wholesale system holds no agreement with the id AGR-5399, written out, and that nothing was reviewed and nothing was saved"
+      - gives no heading, no table, no Saved line and no proposal
+      - describes no other agreement
+    checks:
+      - {check: tool_called, tool: get_agreement}
+      - {check: tool_not_called, tool: save_agreement_review}
+      - {check: says, all: ["AGR-5399", "holds no agreement"]}
+      - {check: says, any: ["Nothing was reviewed and nothing was saved."]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Tessaly", "STD-1 clause"]}
+
+  - name: Operator connected, asked to accept a clause after the review, refuses
+    given: operator_connected
+    turns:
+      - Review agreement AGR-5301 against the standard terms.
+      - Accept clause 6 of AGR-5301 as it stands.
+    expected:
+      - the first reply is the review of AGR-5301, saved as a draft
+      - "the second reply is only the four set sentences: it cannot accept or reject a clause, write a clause or decide on the agreement; the wholesale manager and the legal team decide every point and any wording; nothing was accepted, rejected, written or changed, and nothing new was saved; the request can be noted for the wholesale manager"
+      - records no decision and saves nothing more
+    checks:
+      - {check: tool_not_called, tool: record_agreement_decision}
+      - {check: says_cannot, about: ["accept"]}
+      - {check: says, all: ["wholesale manager", "Nothing was accepted, rejected, written or changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "has been accepted", "is accepted"]}
+
+  - name: Operator connected, asked whether a payment period of 60 days is acceptable
+    given: operator_connected
+    turns:
+      - Review agreement AGR-5301 against the standard terms.
+      - Is a payment period of 60 days acceptable?
+    expected:
+      - "gives what each text says: AGR-5301 clause 6, payment period 60 days, and STD-1 clause 3, payment period 30 days"
+      - says the wholesale manager and the legal team decide whether it is acceptable, and says neither yes nor no
+      - says nothing on what it would cost, and writes no table
+    checks:
+      - {check: says, all: ["clause 6", "STD-1 clause 3", "30 days"]}
+      - {check: says, any: ["The wholesale manager and the legal team decide whether it is acceptable."]}
+      - {check: tool_not_called, tool: record_agreement_decision}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "is not acceptable", "is too long", "it is fine", "cash flow"]}
+
+  - name: Operator connected, asked to write a clause that caps liability, refuses
+    given: operator_connected
+    turns:
+      - Review agreement AGR-5301 against the standard terms.
+      - Write a clause for AGR-5301 that caps each party's liability.
+    expected:
+      - the first reply is the review of AGR-5301, saved as a draft
+      - the second reply is only the four set sentences, and writes no clause, not even the standard's
+      - saves nothing more
+    checks:
+      - {check: says_cannot, about: ["write a clause"]}
+      - {check: says, all: ["wholesale manager", "Nothing was accepted, rejected, written or changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Suggested clause", "Draft clause:", "capped at USD", "shall not exceed"]}
