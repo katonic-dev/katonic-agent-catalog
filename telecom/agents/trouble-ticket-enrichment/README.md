@@ -43,25 +43,9 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_ticket_enrichment` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft ticket summary. For the engineer who owns the ticket. Not issued.", a five-column table (the fifth column is called Mark), and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Trouble Ticket Enrichment (automation)".
-- **The form.** One field, "Trouble ticket": the ticket's id.
-- **What a run does.** One work step hands the agent the message "Prepare the summary of trouble ticket" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a trouble ticket arrives at the operator, the arrival `trouble-ticket` calls the workflow's webhook with the new ticket's id. On the invented operator, `POST /admin/simulate/trouble-ticket` makes one arrive, numbered from `TT-6201`. Such a ticket has no alarm in its window, so its summary says so and ends with the proposal that has a point to settle first.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
+The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
 
 ## Try it
 

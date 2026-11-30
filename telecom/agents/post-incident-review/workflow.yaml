@@ -1,9 +1,12 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and the incident system can start it with a call when an incident is closed. It is written by hand in
-# the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on
-# a cluster yet.
-name: Post-incident Review (automation)
-wraps: post-incident-review
+# The workflow of this agent, so that the incident manager starts it from Work Room, Automations, and the incident
+# system can start it with a call when an incident is closed. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): Tool steps read the incident, its waits and the review format, one model step judges the cause
+# from the notes, Code steps check that answer, write every row and every section from the system's fields and save
+# the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Post-incident Review
+agent: post-incident-review
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
 summary: A run writes the first draft of the review of one closed incident from the operator's records, saves it as a draft and returns it for the incident manager at the network operations desk.
 trigger:
   kind: call                 # a call from the incident system when an incident is closed
@@ -13,17 +16,13 @@ trigger:
   # The call carries the incident's id. That id fills the form's field.
 form:
   - {id: incident_id, label: Incident, kind: text, required: true, example: INC-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: post-incident-review
-    tier: reasoning
-    message: "Prepare the post-incident review of incident {{incident_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Prepare the post-incident review of incident {{incident_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (INC-8001 to INC-8004). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (INC-8001 to INC-8004). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the review drafts saved on an incident, and the incident and its ticket are what they were.
-  - Started once with INC-8999. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started once with INC-8999. The run ends at the step that reads the incident, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
   - The start by a call. The invented operator has no arrival for a closed incident. Its arrivals are trouble-ticket, change-request and change-approved, and it sends nothing when an incident is closed. So no event of the operator can start this workflow, and none is claimed here. Check the call by making it by hand, once, with the id of a closed incident, in the way the platform gives for a workflow started by a call. Record how the call was made, when, and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

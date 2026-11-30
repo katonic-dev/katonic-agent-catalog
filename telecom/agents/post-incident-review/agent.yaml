@@ -65,4 +65,6 @@ state:
     sign-in expired): the failed runs gave the two restore times by the records' ids but did not name the
     entries behind them (INC-8004 note 3, ALM-5003), and once left out the disagree row. Every saved draft read
     back from the operator held the marks the reply gave. Tests 7, 8 and 9 have two messages and the Test tab
-    sends no history: not run. Not published; the workflow is not built.
+    sends no history: not run. Not published; the workflow is not built. Under the build plan of 30 Nov 2026
+    this agent is built as the fixed steps of its workflow/ folder, which is written and passes on a laptop
+    (demo-operator/tests/test_workflow_steps_post_incident_review.py) and is not yet built on a cluster.
