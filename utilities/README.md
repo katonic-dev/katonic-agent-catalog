@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
 
-**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented utility's systems for the first two groups are built with their tests ([demo-utility](../demo-utility/README.md)), and the tariff sections are written as documents ([library/tariffs](library/tariffs/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). On a development cluster the utility runs with its five tool connections; the eleven workflow agents are written as workflows of fixed steps that pass on a laptop, and those built on the cluster are recorded below one by one; the chat agent is built and passes nine of its eleven tests.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-utility-and-rules.md](spec/00-utility-and-rules.md). The files `01` to `03` give one group each, and [spec/04-desks.md](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
