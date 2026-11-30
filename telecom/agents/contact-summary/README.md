@@ -9,7 +9,7 @@ Reads the transcript of a call or a chat when it ends and prepares the draft cas
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's customer system: the transcript with every turn, the customer, the account with its lines, and the case |
 | Changes | Saves a draft contact summary on the transcript. The draft puts no note on the case |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 3, 5, 6 and 8 passed none of five, and tests 10, 11 and 12 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 

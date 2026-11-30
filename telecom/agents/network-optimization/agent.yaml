@@ -62,4 +62,6 @@ state:
     given no region, the agent read Port Ilvane and saved a draft for it in place of asking which region,
     which the instructions forbid. Every saved draft read back from the operator held the marks the reply gave.
     Tests 7 and 9 have two messages and the Test tab sends no history: not run. Not published; the workflow and
-    its weekly clock are not built.
+    its weekly clock are not built. Under the build plan of 30 Nov 2026 this agent is built as the fixed steps of
+    its workflow/ folder, which is written and passes on a laptop (demo-operator/tests/
+    test_workflow_steps_network_optimization.py) and is not yet built on a cluster.

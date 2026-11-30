@@ -1,8 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a new change request can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
-name: Change Request Review (automation)
-wraps: change-request-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a new change request can start
+# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the change request and
+# the change rules, code compares every id in the documents' steps with the ids the request names, one model step says
+# of each step code found whether it does work on the other equipment and reads the request's sentence on a customer
+# notice, Code steps check that answer, write every row from the system's fields and save the draft. It is not a chat
+# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
+# canvas export, and it has not been built on a cluster yet.
+name: Change Request Review
+agent: change-request-review
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
 summary: A run checks one change request against the change rules, saves the review as a draft and returns it for the change board at the change desk.
 trigger:
   kind: webhook
@@ -12,17 +17,13 @@ trigger:
   # The arrival's message carries the new request's id as its item id. That id fills the form's field.
 form:
   - {id: change_id, label: Change request, kind: text, required: true, example: CHG-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: change-request-review
-    tier: reasoning
-    message: "Check change request {{change_id}} against the change rules."
-result: work                 # the workflow's result is the work step's text
+message: "Check change request {{change_id}} against the change rules."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (CHG-9001 to CHG-9008). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CHG-9001 to CHG-9008). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a change request, and the status of the request is what it was.
-  - Started once with CHG-9999. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/change-request on the operator starts one run for the request that arrived. Record what started, when, and the run it made.
+  - Started once with CHG-9999. The run ends at the step that reads the change request, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/change-request on the operator starts one run for the request that arrived (CHG-9201 and up). Record what started, when, and the run it made.

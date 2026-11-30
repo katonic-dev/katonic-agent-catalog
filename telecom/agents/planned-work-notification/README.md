@@ -42,28 +42,9 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_planned_work_notices` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft notices of planned work. For the service manager. Not issued.", a six-column table (the sixth column is called Mark), each notice under its own heading "Notice 1", "Notice 2", and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). This is the pack's first workflow that shows a hold: the agent drafts, and nothing is recorded as sent until a person approves. None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Planned Work Notification (automation)".
-- **The form.** One field, "Change": the change's id.
-- **The work step.** It hands the agent the message "Prepare the notices of planned work for change" with that id. It is the same message the tests send, so what was tested is what runs. The agent drafts the notices and saves them, and its summary ends with the line "Saved: version" and the version the operator gave.
-- **The approval step.** It follows the work step. The service manager may approve. The page shows the work step's text: the list of who is told and each notice. If the service manager declines, nothing is sent and the draft stays on file.
-- **The send step.** It runs only after an approval. It is the operator's change `send_planned_work_notice`, which the agent itself never holds. What it needs from the work step is the saved draft's version, the number after "Saved: version". It also takes the change's id from the form and the name of the person who approved. The invented operator sends nothing real: it records which version was sent, by whom and to which parties.
-- **When there is nothing to approve.** A change that is not approved, a change the system does not hold, or a draft with no notice ends the run at the work step.
-- **The result.** The workflow's result stays the work step's text, after an approval and after a decline. It is never the approval record.
-- **What else starts it.** A webhook. When a change is approved at the operator, the arrival `change-approved` calls the workflow's webhook with the change's id. On the invented operator, `POST /admin/simulate/change-approved` makes one arrive.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is recorded as sent before a person decides; one run a person approves and one a person declines, with what the operator holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Whether the platform's steps can end a run early and read the version from the work step's text is not yet known.
+The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
 
 ## Try it
 

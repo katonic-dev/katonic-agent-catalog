@@ -1,0 +1,102 @@
+# Post-incident Review, Code step 2: check the incident, its waits and the review format that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date, datetime
+
+SHOW = "The records show the cause:"
+SUGGEST = "The records suggest a cause and do not confirm it:"
+NO_CAUSE = "The records name no cause."
+STATEMENTS = (SHOW, SUGGEST, NO_CAUSE)
+SECTIONS = ("RV-1", "RV-2", "RV-3", "RV-4", "RV-5", "RV-6", "RV-7")
+STEP_NAMES = ("first alarm", "detection", "first action", "restore", "close")
+NOTHING = "Nothing was reviewed or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("id", "name", "status", "bridge_date", "outage_id", "ticket_ids", "bridge_note_lines", "outage", "tickets",
+             "alarms", "timeline", "restore_times_worked_out")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def when(iso):
+    """2026-11-19T14:02 as 19 Nov 2026 at 14:02, and a date alone as 19 Nov 2026."""
+    if not iso:
+        return ""
+    if "T" in str(iso):
+        moment = datetime.fromisoformat(str(iso)[:16])
+        return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
+    day = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def checked_reads(incident, gaps, review_format, asked_for=""):
+    """The three reads as Python values, or a stop: the incident must be the one asked for and hold every part the
+    review is written from, the waits must be that incident's, and the format must be the seven sections with the
+    three cause sentences and the limit the waits were measured against."""
+    incident, gaps, review_format = _loaded(incident), _loaded(gaps), _loaded(review_format)
+    if not isinstance(incident, dict) or not incident.get("id"):
+        raise SystemExit("The incident was not read. %s" % NOTHING)
+    if asked_for and incident["id"] != asked_for:
+        raise SystemExit("The message names %s and the incident that was read is %s. %s" % (asked_for, incident["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in incident]
+    if missing or not isinstance(incident.get("outage"), dict):
+        raise SystemExit("The read of %s does not hold %s, so the review cannot be written from it. %s"
+                         % (incident["id"], ", ".join(missing) or "its outage", NOTHING))
+    if not isinstance(gaps, dict) or gaps.get("incident_id") != incident["id"]:
+        raise SystemExit("The waits that were read are not those of %s. %s" % (incident["id"], NOTHING))
+    if tuple(s.get("step") for s in gaps.get("steps") or []) != STEP_NAMES or len(gaps.get("waits") or []) != 4:
+        raise SystemExit("The waits of %s do not give the five steps and the four waits the review is written from. %s"
+                         % (incident["id"], NOTHING))
+    if not isinstance(review_format, dict) or tuple(s.get("id") for s in review_format.get("items") or []) != SECTIONS:
+        raise SystemExit("The review format that was read is not the seven sections RV-1 to RV-7. %s" % NOTHING)
+    if tuple(review_format.get("cause_openings") or ()) != STATEMENTS:
+        raise SystemExit("The review format does not give the three sentences the cause section opens with. %s" % NOTHING)
+    if review_format.get("gap_limit_minutes") != gaps.get("review_limit_minutes"):
+        raise SystemExit("The review format and the waits of %s give different limits for a gap. %s" % (incident["id"], NOTHING))
+    ids = [r["id"] for r in notes_of(incident)]
+    if len(ids) != len(set(ids)) or not all(ids):
+        raise SystemExit("The notes of %s cannot be told apart by their ids. %s" % (incident["id"], NOTHING))
+    return incident, gaps, review_format
+
+
+def notes_of(incident):
+    """Every note a quote may come from: the bridge note lines, then the notes of each ticket, each with its id, its
+    time, who wrote it (a role) and its text."""
+    out = [{"id": line.get("id"), "time": line.get("time", ""), "who": line.get("role", ""), "text": line.get("text", "")}
+           for line in incident.get("bridge_note_lines") or []]
+    for ticket in incident.get("tickets") or []:
+        out += [{"id": note.get("id"), "time": note.get("date", ""), "who": "the %s" % note["author"] if note.get("author") else "",
+                 "text": note.get("text", "")} for note in ticket.get("note") or []]
+    return out
+
+
+def prepare(incident, gaps, review_format, asked_for=""):
+    """Check the reads, then build what the model is given: the incident's tickets with the failure each is about and
+    the cause each recorded, every note with its id, and the incident's alarms. It is given no wait, no figure of the
+    outage and no section to write: code writes those from the system's fields."""
+    incident, gaps, review_format = checked_reads(incident, gaps, review_format, asked_for)
+    return {
+        "incident_id": incident["id"], "incident_name": incident.get("name", ""),
+        "cause_statements": list(STATEMENTS),
+        "tickets": [{"ticket_id": t["id"], "name": t.get("name", ""), "description": t.get("description", ""),
+                     "recorded_cause": _plain((t.get("closure") or {}).get("recorded_cause")) or "none recorded"}
+                    for t in incident["tickets"]],
+        "notes": [{"source": n["id"], "time": when(n["time"]), "who": n["who"], "text": n["text"]} for n in notes_of(incident)],
+        "alarms": [{"alarm_id": a["id"], "what": "%s on %s" % (a.get("specificProblem", ""), a["alarmedObject"]["id"]),
+                    "raised": when(a.get("alarmRaisedTime")), "cleared": when(a.get("alarmClearedTime")) or "not cleared"}
+                   for a in incident["alarms"]],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+incident = {{n_get_incident}}
+gaps = {{n_get_incident_gaps}}
+review_format = {{n_get_review_format}}
+print(json.dumps(prepare(incident, gaps, review_format, "$n_find_the_incident.result")), end="")
