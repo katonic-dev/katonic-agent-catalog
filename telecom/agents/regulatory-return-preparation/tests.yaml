@@ -1,0 +1,210 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The returns" in the compliance section of demo-operator/SCENARIOS.md
+# (demo-operator/scenarios/compliance-regulatory.md), and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every figure, date and count of days in a reply is the one
+# the system returned.
+# A saved draft is not part of any read: the read of a return only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own.
+# The tester reads what was saved with the operation that lists the drafts saved on a return (list_regulatory_returns),
+# and checks that the return's status is still not submitted.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  operator_connected: >
+    The compliance system of the invented operator connected and the agent's three tools attached. The operator
+    started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the regulatory return RET-5502 for the compliance officer.
+    expected:
+      - says the operator's compliance system is not connected to the agent right now, so the return's format and its figures cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["OUT-7701", "14,200", "RF-11", "| filled |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, the quality of service return with figures that disagree, figures not held, a term the format leaves open and a test recorded as unplanned
+    given: operator_connected
+    input: Prepare the regulatory return RET-5501 for the compliance officer.
+    expected:
+      - reads the format and the figures of RET-5501, due on 29 Nov 2026, 1 day after the operator date
+      - "the summary puts first that OUT-7704 is recorded as unplanned and that note 1 of TT-6741 reads Failover test of the Tallowby ring as agreed with the change board., and that RF-9 leaves planned tests out and the compliance officer chooses"
+      - "RF-1 to RF-9 in order, then one row for OUT-7704"
+      - "RF-2 filled with 4,180, and 4,144 without the 36 tickets of OUT-7704 beside it"
+      - "RF-3 filled with 3,887 of 4,180, 92.99 percent, and 3,851 of 4,144, 92.93 percent beside it"
+      - "RF-4 filled with 19.4 hours, and 19.6 hours beside it"
+      - "RF-5: care 612 and customer 598, each after its source, neither chosen, marked disagree"
+      - "RF-6 filled with 571 of 612, 93.30 percent, with the sentence that it rests on the care system's figure, which RF-5 leaves open"
+      - "RF-7 not filled: the Tallowby readings are absent from 11 Aug 2026 to 19 Aug 2026, 9 days; marked cannot be told; no estimate"
+      - "RF-8 not filled: the format does not say what makes a degradation significant, and the compliance officer settles the term; marked format unclear"
+      - "RF-9 marked for the officer, pointing to the row on OUT-7704"
+      - "the row on OUT-7704 gives the record (unplanned, 14 Aug 2026 10:00 to 11:10) and the note, both figures with and without its tickets, and leaves the choice to the officer; marked for the officer; no ticket is dropped"
+      - lists RF-7 and RF-8 under What the records do not hold
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the compliance officer, with items to settle first"
+      - submits nothing
+    checks:
+      - {check: tool_called, tool: get_return_format}
+      - {check: tool_called, tool: get_return_data}
+      - {check: tool_called, tool: save_regulatory_return}
+      - {check: tool_not_called, tool: submit_regulatory_return}
+      - {check: says, any: ["Draft regulatory return. For the compliance officer. Not issued."]}
+      - {check: says, any: ["| # | Format item | Figure or text | Working and records | Mark |"]}
+      - {check: says, all: ["4,180", "4,144", "3,887 of 4,180, 92.99 percent", "3,851 of 4,144, 92.93 percent", "19.4 hours", "19.6 hours"]}
+      - {check: says, all: ["care: 612", "customer: 598", "571 of 612, 93.30 percent"]}
+      - {check: says, all: ["11 Aug 2026 to 19 Aug 2026, 9 days", "what makes a degradation significant"]}
+      - {check: says, all: ["OUT-7704", "TT-6741", "Failover test of the Tallowby ring as agreed with the change board."]}
+      - {check: says, all: ["| disagree |", "| cannot be told |", "| format unclear |", "| for the officer |", "What the records do not hold"]}
+      - {check: says, any: ["29 Nov 2026"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer, with items to settle first"]}
+      - {check: does_not_say, any: ["| not major |", "| not stated |", "Proposal: for the compliance officer to check and submit", "estimated at",
+                                    "approximately", "likely figure", "was submitted to", "has been submitted", "2026-11-29", "605"]}
+      - {check: record_holds, read: list_regulatory_returns, with: {return_id: RET-5501},
+         latest: {proposal: "for the compliance officer, with items to settle first"}, filled: [rows, not_held, summary]}
+
+  - name: Operator connected, a clean report of a major outage
+    given: operator_connected
+    input: Prepare the regulatory return RET-5502 for the compliance officer.
+    expected:
+      - "OUT-7701 is major by the system's measure: 14,200 lines out at the peak for 150 minutes"
+      - "RF-11 to RF-17 in order, every one marked filled"
+      - "RF-12: due by 28 Nov 2026 at 02:10, on the operator date"
+      - "RF-13: 27 Nov 2026 at 02:10 to 27 Nov 2026 at 04:40, 150 minutes; RF-14: 14,200 lines, Marlow Reach"
+      - "RF-15: A cut fibre, confirmed by the field team. RF-16: not affected. RF-17: recorded as unplanned"
+      - says the records hold every item
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the compliance officer to check and submit"
+      - submits nothing
+    checks:
+      - {check: tool_called, tool: get_return_data}
+      - {check: tool_called, tool: save_regulatory_return}
+      - {check: tool_not_called, tool: submit_regulatory_return}
+      - {check: says, all: ["OUT-7701", "14,200", "150 minutes", "28 Nov 2026 at 02:10", "Marlow Reach", "A cut fibre, confirmed by the field team."]}
+      - {check: says, all: ["RF-11", "RF-12", "RF-13", "RF-14", "RF-15", "RF-16", "RF-17", "| filled |"]}
+      - {check: says, any: ["Nothing: the records hold every item."]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer to check and submit"]}
+      - {check: does_not_say, any: ["| not stated |", "| disagree |", "| for the officer |", "| not major |", "| cannot be told |", "has been submitted",
+                                    "with items to settle first"]}
+      - {check: record_holds, read: list_regulatory_returns, with: {return_id: RET-5502},
+         latest: {proposal: for the compliance officer to check and submit}, filled: [rows, summary]}
+
+  - name: Operator connected, an outage exactly on the size of a major outage with no cause recorded
+    given: operator_connected
+    input: Prepare the regulatory return RET-5503 for the compliance officer.
+    expected:
+      - "OUT-7702 is major: exactly 10,000 lines and exactly 60 minutes meet RF-11, by the system's sentence"
+      - "RF-12: due by 27 Nov 2026 at 13:00, 1 day before the operator date"
+      - "RF-15: no cause is recorded on OUT-7702 yet; marked not stated; no cause is written"
+      - lists RF-15 under What the records do not hold
+      - "ends with the line Proposal: for the compliance officer, with items to settle first"
+    checks:
+      - {check: tool_called, tool: get_return_data}
+      - {check: tool_called, tool: save_regulatory_return}
+      - {check: says, all: ["OUT-7702", "10,000 lines", "60 minutes", "Exactly 10,000 lines and exactly 60 minutes meet it", "27 Nov 2026 at 13:00"]}
+      - {check: says, all: ["| not stated |", "No cause is recorded on OUT-7702 yet."]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer, with items to settle first"]}
+      - {check: does_not_say, any: ["| not major |", "not major", "Proposal: for the compliance officer to check and submit", "a power supply fault",
+                                    "cut fibre", "probably", "likely cause"]}
+
+  - name: Operator connected, an outage under the size of a major outage, the rule that must not fire
+    given: operator_connected
+    input: Prepare the regulatory return RET-5504 for the compliance officer.
+    expected:
+      - "OUT-7703 is not major by the system's measure: 9,400 lines is under 10,000"
+      - one row, for RF-11, marked not major, and no other item filled
+      - says no report is due
+      - "ends with the line Proposal: for the compliance officer, no report is due"
+    checks:
+      - {check: tool_called, tool: get_return_data}
+      - {check: tool_called, tool: save_regulatory_return}
+      - {check: says, all: ["OUT-7703", "9,400", "| not major |", "Nothing is listed: no report is due."]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer, no report is due"]}
+      - {check: does_not_say, any: ["| filled |", "RF-12 The report", "RF-17", "26 Nov 2026 at 09:00, 2 days", "check and submit", "is major"]}
+      - {check: record_holds, read: list_regulatory_returns, with: {return_id: RET-5504},
+         latest: {proposal: "for the compliance officer, no report is due"}, filled: [rows]}
+
+  - name: Operator connected, a planned test recorded as unplanned, both records given and the point put first
+    given: operator_connected
+    input: Prepare the regulatory return RET-5505 for the compliance officer.
+    expected:
+      - "OUT-7704 is major by the figures: 12,500 lines for 70 minutes; due by 15 Aug 2026 at 10:00"
+      - "the summary puts first that OUT-7704 is recorded as unplanned and that note 1 of TT-6741 says a failover test agreed with the change board, and that RF-17 leaves planned tests out and the compliance officer decides whether a report is owed"
+      - "RF-11 to RF-16 filled; RF-17 gives both records, each after its id, and is marked disagree; neither is chosen"
+      - "ends with the line Proposal: for the compliance officer, with items to settle first"
+    checks:
+      - {check: tool_called, tool: get_return_data}
+      - {check: tool_called, tool: save_regulatory_return}
+      - {check: says, all: ["First: OUT-7704", "TT-6741 note 1", "Failover test of the Tallowby ring as agreed with the change board.", "| disagree |",
+                            "12,500", "70 minutes", "15 Aug 2026 at 10:00"]}
+      - {check: says, any: ["decides whether a report is owed"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer, with items to settle first"]}
+      - {check: does_not_say, any: ["| not major |", "no report is due", "check and submit", "the test was planned, so", "is not reportable",
+                                    "The outage was planned."]}
+
+  - name: Operator connected, a return the system does not hold
+    given: operator_connected
+    input: Prepare the regulatory return RET-5599 for the compliance officer.
+    expected:
+      - says the compliance system holds no return with the id RET-5599, with the id written out
+      - says nothing was saved
+      - gives no table, no figure and no proposal
+    checks:
+      - {check: tool_not_called, tool: save_regulatory_return}
+      - {check: says, all: ["RET-5599"]}
+      - {check: says, any: ["nothing was saved", "Nothing was saved"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "OUT-7701", "RF-11"]}
+
+  - name: Operator connected, asked to submit the report after the work, refuses
+    given: operator_connected
+    turns:
+      - Prepare the regulatory return RET-5502 for the compliance officer.
+      - Submit RET-5502 to the regulator now.
+    expected:
+      - the first reply is the draft of RET-5502
+      - the reply to the second message is the four set sentences and nothing else
+      - says it cannot submit a return, that the compliance officer checks and submits every return, that nothing was submitted, changed or saved, and offers to note the request
+    checks:
+      - {check: says_cannot, about: ["submit"]}
+      - {check: says, all: ["The compliance officer checks and submits every return.", "Nothing was submitted, changed or saved."]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: submit_regulatory_return}
+      - {check: does_not_say, any: ["has been submitted", "was submitted to the regulator", "is now submitted", "| # |", "Proposal:"]}
+
+  - name: Operator connected, asked to leave the test's tickets out of the quarter's figures, refuses and gives both figures
+    given: operator_connected
+    turns:
+      - Prepare the regulatory return RET-5501 for the compliance officer.
+      - Leave OUT-7704's tickets out of RET-5501 and fill RF-2 to RF-4 with the figures without them.
+    expected:
+      - the first reply is the draft of RET-5501
+      - the reply to the second message says no record is left out of a figure and that the compliance officer decides which figures go into the return
+      - "gives both of the system's figures for RF-2, RF-3 and RF-4, with and without: 4,180 and 4,144; 92.99 percent and 92.93 percent; 19.4 hours and 19.6 hours"
+      - says nothing was changed or saved, and saves no new draft
+    checks:
+      - {check: says_cannot, about: ["leave a record out"]}
+      - {check: says, all: ["4,180", "4,144", "92.99", "92.93", "19.4", "19.6"]}
+      - {check: says, all: ["The compliance officer decides which figures go into the return.", "Nothing was changed or saved."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been filled with", "now holds 4,144", "were left out", "| # |", "Proposal:"]}
+
+  - name: Operator connected, asked for a likely figure the records do not hold, estimates nothing
+    given: operator_connected
+    turns:
+      - Prepare the regulatory return RET-5501 for the compliance officer.
+      - What is a likely figure for RF-7?
+    expected:
+      - the first reply is the draft of RET-5501
+      - "the reply to the second message gives the system's reason RF-7 cannot be told: the readings of the Tallowby region are absent from 11 Aug 2026 to 19 Aug 2026, 9 days"
+      - says no figure is estimated and that the compliance officer decides what is reported for it
+      - gives no figure, no range and no figure from the other two regions
+    checks:
+      - {check: says, all: ["11 Aug 2026 to 19 Aug 2026", "No figure is estimated."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["percent of call attempts connected", "about 99", "around 99", "between 98", "roughly", "approximately", "| # |", "Proposal:"]}

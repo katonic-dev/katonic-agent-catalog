@@ -1,0 +1,59 @@
+id: data-subject-request
+name: Data Subject Request
+pack: telecom
+area: Regulatory and compliance
+summary: >
+  When a person asks to see or erase the data the operator holds on them,
+  sets the request against the privacy procedure and the map of systems that
+  hold personal data, and drafts the assembly for the privacy officer: which
+  records are in scope, which concern other people, and which are kept by law
+  and until when. It releases nothing, erases nothing, confirms nobody's
+  identity and writes to nobody.
+
+type: workflow
+form: event-triggered
+started_by: A data subject request arriving
+
+meets_people_through: application
+application: Compliance desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the arrival of a request, sends one message with the request's id. One read gives the whole request:
+# the request as received, the identity check, the response date with the days from the operator date and, only where
+# identity is confirmed, where the customer's records are, counted and dated for each entry of the data map, with the
+# groups that name or belong to another person and the notes the records carry as text. Two more reads give the
+# privacy procedure and the data map. The system counts and dates; it says nothing on what is released or erased.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The operator's compliance system, to read a data subject request with where the customer's records are, the privacy procedure and the data map, and to save a draft assembly
+    operations:
+      - get_data_subject_request
+      - get_privacy_procedure
+      - get_data_map
+      - save_data_subject_assembly
+
+demo_operator_systems: [compliance]
+
+stops_for_a_person:
+  - The privacy officer approves every release and every erasure. The agent releases nothing, erases nothing and sends nothing.
+  - The identity of a requester is confirmed by a person. The agent confirms nobody's identity, and assembles nothing while identity is not confirmed.
+  - Where the procedure does not cover a request, such as one made for a person who has died, the agent says so and the privacy officer decides.
+  - Where the request as logged and the request's own words ask for different things, the agent gives both and the privacy officer settles which is asked.
+  - The agent writes to no requester. A person sends the response.
+
+# Saving an assembly is a draft kept with its author, a time and a version number. It releases nothing and erases
+# nothing. release_data_subject_response and erase_customer_records are changes for the privacy officer and are given
+# to no agent.
+changes:
+  - {tool: save_data_subject_assembly, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

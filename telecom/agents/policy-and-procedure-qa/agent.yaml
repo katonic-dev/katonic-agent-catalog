@@ -1,0 +1,56 @@
+id: policy-and-procedure-qa
+name: Policy and Procedure Q&A
+pack: telecom
+area: Regulatory and compliance
+summary: >
+  Answers a member of staff's question from the operator's own staff policies
+  and procedures, with the document and the section after every statement, in
+  one of four states: answered, the policies disagree, the policies are
+  silent, or a set refusal. It decides no case: a question about the person's
+  own case or a customer's goes to the team the policy names. It fills no gap
+  from general knowledge.
+
+type: conversational
+form: answering
+started_by: A member of staff's question
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# An operator keeps its staff policies as documents in a knowledge source. Here
+# the invented operator's compliance system serves each policy as numbered
+# sections, so that the agent can be tried before any document store is
+# connected. The same texts are kept as documents in telecom/library/policies/.
+# The README says how the agent is also to be tried with them, and that this
+# has not been run.
+# The search returns each matching policy whole, with every section. The other
+# read gives one policy, or one section of it, by id.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The operator's compliance system, to search the staff policies and procedures and to read one policy or one section of it
+    operations:
+      - search_policies
+      - get_policy_section
+
+demo_operator_systems: [compliance]
+
+stops_for_a_person:
+  - It answers what the policies say. It decides no case, not whether this member of staff may do this thing and not what is done for this customer.
+  - A question about the person's own case or a customer's goes to the team that section 1.1 of the policy names. The agent names that team and decides nothing.
+  - Where two policies disagree, the agent gives both with their sections and chooses neither. The compliance team settles which one is followed, as section 1.2 of each policy says.
+  - Where no policy covers what is asked, the agent says so and adds nothing from general knowledge. The team the question belongs to decides.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
