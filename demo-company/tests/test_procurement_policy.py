@@ -141,7 +141,7 @@ def test_every_section_is_in_its_document_word_for_word_as_the_procurement_syste
 
 def test_what_is_kept_on_purpose_is_in_the_documents_as_the_data_has_it():
     assert "Each transaction is at most USD 2,500.00." in text_of("PP-16")
-    assert "A purchase of up to USD 3,000.00 may be made on a purchasing card" in text_of("PP-17")
+    assert "The most for one purchase on a purchasing card is USD 3,000.00" in text_of("PP-17")
     for sid in IDS:
         assert "deposit" not in text_of(sid).lower(), sid
 
