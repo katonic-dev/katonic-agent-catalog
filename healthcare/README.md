@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
-**Status: the design is written; the invented organisation's five systems are built with their tests ([demo-health](../demo-health/README.md)), and the patient and staff guide is written as documents ([library/guide](library/guide/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented organisation's five systems are built with their tests ([demo-health](../demo-health/README.md)), and the patient and staff guide is written as documents ([library/guide](library/guide/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-organisation-and-rules.md](spec/00-organisation-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -44,7 +44,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
 | [Patient access and flow desk](desks/patient-access-flow/) | Referral Triage, Waiting List Validation, Discharge Readiness Review, Capacity Huddle Summary | The referral coordinator and the grading clinician; the waiting list manager; the ward manager and the consultant; the site manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Revenue cycle desk | Prior Authorisation Check, Claim Denial Review, Coding Query Review, Patient Bill Explanation | The authorisation officer; the billing officer; the coding manager; the billing team leader | Specified. Not yet built |
+| [Revenue cycle desk](desks/revenue-cycle/) | Prior Authorisation Check, Claim Denial Review, Coding Query Review, Patient Bill Explanation | The authorisation officer; the billing officer; the coding manager; the billing team leader | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | [Quality and compliance desk](desks/quality-compliance/) | Incident Report Review, Clinical Audit Sample Check, Credentialing and Privileges Check | The patient safety manager; the clinical audit lead; the medical staffing officer and the credentials committee | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 
 ## How an agent reaches the organisation's systems

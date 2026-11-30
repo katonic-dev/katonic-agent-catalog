@@ -37,7 +37,7 @@ PROPOSAL = Literal["for the billing officer, appeal", "for the billing officer, 
 
 class ReviewRow(ForgivingModel):
     claim_line: str = Field(..., min_length=1, description=(
-        "The claim line, for example: line 1 HX-PE420. A hyphen for the filing limit row; the patient's id for a vulnerable "
+        "The claim line, for example: line 1 HX-PE420. Filing limit (or a hyphen) for the filing limit row; the patient's id for a vulnerable "
         "patient's row."))
     payers_reason: str = Field("-", description="The payer's reason code and words as the system gave them, for example: MHF-01 "
                                                 "no prior authorisation on file. A hyphen for a paid line or the limit row.")

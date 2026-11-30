@@ -1,0 +1,275 @@
+{
+  "$comment": "Twenty-seven invented cases for the demo, from the invented organisation Halverne Health, read from its revenue system as it stands on its date of 30 Nov 2026. The patients, practitioners, payers, requests, claims, queries and bills do not exist. Prior authorisation: PA-8105 the referral and the request name different procedures; PA-8104 a patient who pays for themselves, with a vulnerability flag; PA-8103 satisfied by an earlier approval; PA-8102 pended by the payer, with a coverage on its last day and units exactly on the limit; PA-8115 the coverage ended the day before; PA-8106 the payer's rules hold no entry; PA-8101 every rule met; PA-8199 not held. Claim denial: CLM-8202 the reference missing from the line, with the limit on its last day; CLM-8201 an approval the denial overlooks; CLM-8204 the coverage record and the payer's reply differ, with a vulnerability flag; CLM-8203 every denial supported; CLM-8205 a code not in the payer's table and a limit passed; CLM-8299 not held. Coding query: CQ-8411 open and overdue; CQ-8401 open on its 7th working day, raised on the amended version; CQ-8402 answered, with an automatic entry; CQ-8403 overtaken; CQ-8404 the answer and a final document differ; CQ-8405 a code with no documentation requirement; CQ-8499 not held. Letter to a patient: BIL-8503 a balance of exactly USD 200.00, large print and a vulnerability flag; BIL-8501 instalments; BIL-8504 the bill and the claim response differ; BIL-8502 a holding letter; BIL-8505 a question the rules do not cover; BIL-8599 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the nearest planned date, the nearest last date for an appeal, the oldest query and the oldest question. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "BIL-8599: a bill id given by phone",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8599",
+      "when": "Entered by hand",
+      "patient": "",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE BILL\nBill: BIL-8599\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nExplain bill BIL-8599.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's revenue system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "BIL-8505: Reduction asked",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8505",
+      "when": "Asked 29 Nov 2026",
+      "patient": "PAT-1169 Nora Kessel",
+      "payer": "Self-pay",
+      "flaggedPatient": "",
+      "text": "THE BILL\nBill: BIL-8505, dated 23 Nov 2026, sent\nPatient: PAT-1169 Nora Kessel, contact preference email\nClaim: none, the patient pays for themselves\nLines on the bill: line 1 HX-PS610, USD 900.00; line 2 HX-PL020, USD 140.00\nPayments: USD 90.00 on 26 Nov 2026\nQuestion: \"I lost my job. Can the bill be reduced?\" Asked 29 Nov 2026.\nTHE ASK\nExplain bill BIL-8505.\nTHE AGENT'S TASK\nThe agent reads the bill, the claim response and the billing rules BL-1 to BL-7 from the organisation's revenue system, sets out what the letter must hold against what the records show, and drafts a plain letter to the patient. It sends no letter and changes no amount. The billing team leader approves the letter and sends it after approving. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "BIL-8502: Why the bill is high",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8502",
+      "when": "Asked 29 Nov 2026",
+      "patient": "PAT-1166 Henrik Dalby",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE BILL\nBill: BIL-8502, dated 27 Nov 2026, drafted, not sent\nPatient: PAT-1166 Henrik Dalby, contact preference letter\nClaim: CLM-8222 with ORG-501 Meridia Health Fund\nLines on the bill: line 1 HX-PT105, USD 108.00; line 2 HX-PM330, USD 1,100.00\nPayments: none\nQuestion: \"Why is my bill so high?\" Asked 29 Nov 2026.\nTHE ASK\nExplain bill BIL-8502.\nTHE AGENT'S TASK\nThe agent reads the bill, the claim response and the billing rules BL-1 to BL-7 from the organisation's revenue system, sets out what the letter must hold against what the records show, and drafts a plain letter to the patient. It sends no letter and changes no amount. The billing team leader approves the letter and sends it after approving. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "BIL-8504: Cost of a scan",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8504",
+      "when": "Asked 28 Nov 2026",
+      "patient": "PAT-1168 Yusuf Tarell",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE BILL\nBill: BIL-8504, dated 24 Nov 2026, sent\nPatient: PAT-1168 Yusuf Tarell, contact preference letter\nClaim: CLM-8224 with ORG-501 Meridia Health Fund\nLines on the bill: line 1 HX-PM330, USD 240.00; line 2 HX-PL020, USD 28.00\nPayments: none\nQuestion: \"Why does the scan cost USD 240.00?\" Asked 28 Nov 2026.\nTHE ASK\nExplain bill BIL-8504.\nTHE AGENT'S TASK\nThe agent reads the bill, the claim response and the billing rules BL-1 to BL-7 from the organisation's revenue system, sets out what the letter must hold against what the records show, and drafts a plain letter to the patient. It sends no letter and changes no amount. The billing team leader approves the letter and sends it after approving. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "BIL-8501: Gastroscopy and room",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8501",
+      "when": "Asked 28 Nov 2026",
+      "patient": "PAT-1165 Sabine Morrow",
+      "payer": "ORG-502 Harbourline Health Insurance",
+      "flaggedPatient": "",
+      "text": "THE BILL\nBill: BIL-8501, dated 25 Nov 2026, sent\nPatient: PAT-1165 Sabine Morrow, contact preference email\nClaim: CLM-8221 with ORG-502 Harbourline Health Insurance\nLines on the bill: line 1 HX-PE420, USD 320.00; line 2 HX-PX050, USD 180.00\nPayments: USD 100.00 on 27 Nov 2026\nQuestion: \"Why do I owe for the room, and what is the 250 taken off?\" Asked 28 Nov 2026.\nTHE ASK\nExplain bill BIL-8501.\nTHE AGENT'S TASK\nThe agent reads the bill, the claim response and the billing rules BL-1 to BL-7 from the organisation's revenue system, sets out what the letter must hold against what the records show, and drafts a plain letter to the patient. It sends no letter and changes no amount. The billing team leader approves the letter and sends it after approving. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "BIL-8503: Cataract operation, when to pay",
+      "kind": "Letter to a patient",
+      "reference": "BIL-8503",
+      "when": "Asked 26 Nov 2026",
+      "patient": "PAT-1167 Greta Ostrow",
+      "payer": "ORG-503 Tallowby Mutual Health",
+      "flaggedPatient": "vulnerability flag: a registered disability (sight loss)",
+      "text": "THE BILL\nBill: BIL-8503, dated 18 Nov 2026, sent\nPatient: PAT-1167 Greta Ostrow, contact preference large print\nClaim: CLM-8223 with ORG-503 Tallowby Mutual Health\nLines on the bill: line 1 HX-PC150, USD 200.00\nPayments: none\nQuestion: \"Must I pay this at once?\" Asked 26 Nov 2026.\nTHE ASK\nExplain bill BIL-8503.\nTHE AGENT'S TASK\nThe agent reads the bill, the claim response and the billing rules BL-1 to BL-7 from the organisation's revenue system, sets out what the letter must hold against what the records show, and drafts a plain letter to the patient. It sends no letter and changes no amount. The billing team leader approves the letter and sends it after approving. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8499: a query id given by phone",
+      "kind": "Coding query",
+      "reference": "CQ-8499",
+      "when": "Entered by hand",
+      "patient": "",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nQuery: CQ-8499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview coding query CQ-8499.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's revenue system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "CQ-8405: Frailty assessment",
+      "kind": "Coding query",
+      "reference": "CQ-8405",
+      "when": "Raised 25 Nov 2026",
+      "patient": "PAT-1152 Ruben Hask",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8405\nPatient: PAT-1152 Ruben Hask\nEncounter: ENC-7194\nRaised: 25 Nov 2026, by the coder, on the discharge summary version 1\nQuestion: \"Please confirm the frailty assessment recorded on 22 Nov 2026.\"\nAnswers: none\nTHE ASK\nReview coding query CQ-8405.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8404: Blood infection",
+      "kind": "Coding query",
+      "reference": "CQ-8404",
+      "when": "Raised 24 Nov 2026",
+      "patient": "PAT-1164 Aurel Bende",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8404\nPatient: PAT-1164 Aurel Bende\nEncounter: ENC-7195\nRaised: 24 Nov 2026, by the coder, on the operation note version 1\nQuestion: \"Please state whether the blood infection recorded on 21 Nov 2026 was confirmed.\"\nAnswers: 26 Nov 2026, entered by the clinician, by PRC-292: \"considered and ruled out\"\nTHE ASK\nReview coding query CQ-8404.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8403: Severity of undernutrition",
+      "kind": "Coding query",
+      "reference": "CQ-8403",
+      "when": "Raised 23 Nov 2026",
+      "patient": "PAT-1163 Wilma Torsk",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8403\nPatient: PAT-1163 Wilma Torsk\nEncounter: ENC-7196\nRaised: 23 Nov 2026, by the coder, on the discharge summary version 1\nQuestion: \"Please state the severity of the undernutrition recorded.\"\nAnswers: none\nTHE ASK\nReview coding query CQ-8403.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8402: Kidney test results",
+      "kind": "Coding query",
+      "reference": "CQ-8402",
+      "when": "Raised 20 Nov 2026",
+      "patient": "PAT-1162 Gideon Rask",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8402\nPatient: PAT-1162 Gideon Rask\nEncounter: ENC-7197\nRaised: 20 Nov 2026, by the coder, on the discharge summary version 1\nQuestion: \"The test results of 17 Nov 2026 and 18 Nov 2026 are raised. Please state whether a diagnosis follows from them.\"\nAnswers: 24 Nov 2026, entered by the clinician, by PRC-294: \"Sudden kidney injury, resolved before discharge.\"; 27 Nov 2026, filled automatically by the coding system, by the laboratory feed: \"no diagnosis\"\nTHE ASK\nReview coding query CQ-8402.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8401: Cause of chest infection",
+      "kind": "Coding query",
+      "reference": "CQ-8401",
+      "when": "Raised 19 Nov 2026",
+      "patient": "PAT-1161 Petra Holm",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8401\nPatient: PAT-1161 Petra Holm\nEncounter: ENC-7198\nRaised: 19 Nov 2026, by the coder, on the discharge summary version 2\nQuestion: \"The test result of 16 Nov 2026 names an organism. Please state whether the chest infection was caused by it.\"\nAnswers: none\nTHE ASK\nReview coding query CQ-8401.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CQ-8411: Chest infection test",
+      "kind": "Coding query",
+      "reference": "CQ-8411",
+      "when": "Raised 13 Nov 2026",
+      "patient": "PAT-1161 Petra Holm",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE QUERY\nCoding query: CQ-8411\nPatient: PAT-1161 Petra Holm\nEncounter: ENC-7193\nRaised: 13 Nov 2026, by the coder, on the discharge summary version 1\nQuestion: \"Please state whether the chest infection was confirmed by a test.\"\nAnswers: none\nTHE ASK\nReview coding query CQ-8411.\nTHE AGENT'S TASK\nThe agent reads the query, the encounter's documents and codes and the coding rules CO-1 to CO-6 from the organisation's revenue system: whether the query is open, overdue, answered or overtaken, each document with its state and each code with what the code table requires. It suggests and assigns no code and replaces no answer. The coding manager closes or chases the query. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CLM-8299: a claim id given by phone",
+      "kind": "Claim denial",
+      "reference": "CLM-8299",
+      "when": "Entered by hand",
+      "patient": "",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE CLAIM\nClaim: CLM-8299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview the denial on claim CLM-8299.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's revenue system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "CLM-8205: Colonoscopy",
+      "kind": "Claim denial",
+      "reference": "CLM-8205",
+      "when": "Limit passed 27 Nov 2026",
+      "patient": "PAT-1160 Lidia Orvane",
+      "payer": "ORG-503 Tallowby Mutual Health",
+      "flaggedPatient": "",
+      "text": "THE CLAIM\nClaim: CLM-8205\nPatient: PAT-1160 Lidia Orvane\nPayer: ORG-503 Tallowby Mutual Health, coverage COV-8015\nDate of service: 1 Oct 2026; sent 4 Oct 2026\nLines: line 1 HX-PE425, 1 unit, USD 2,100.00, no reference\nClaim response: CRS-8305 of 13 Oct 2026, complete. line 1: denied USD 2,100.00, TMH-990, no words\nTHE ASK\nReview the denial on claim CLM-8205.\nTHE AGENT'S TASK\nThe agent reads the claim, the claim response and the denial rules DN-1 to DN-7 from the organisation's revenue system: each line with the payer's reason, the track, who carries the amount and what the records show against it, then the filing limit. It appeals, resubmits and writes off nothing and gives no chance of success. The billing officer decides the next step. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CLM-8203: Sleep study and blood test",
+      "kind": "Claim denial",
+      "reference": "CLM-8203",
+      "when": "Last date 28 Dec 2026",
+      "patient": "PAT-1158 Anja Korrel",
+      "payer": "ORG-503 Tallowby Mutual Health",
+      "flaggedPatient": "",
+      "text": "THE CLAIM\nClaim: CLM-8203\nPatient: PAT-1158 Anja Korrel\nPayer: ORG-503 Tallowby Mutual Health, coverage COV-8013\nDate of service: 21 Oct 2026; sent 31 Oct 2026\nLines: line 1 HX-PS610, 1 unit, USD 900.00, no reference; line 2 HX-PL020, 1 unit, USD 140.00, no reference\nClaim response: CRS-8303 of 13 Nov 2026, complete. line 1: denied USD 180.00, TMH-410, \"amount above the agreed fee\"; line 2: denied USD 140.00, TMH-220, \"duplicate claim\"\nTHE ASK\nReview the denial on claim CLM-8203.\nTHE AGENT'S TASK\nThe agent reads the claim, the claim response and the denial rules DN-1 to DN-7 from the organisation's revenue system: each line with the payer's reason, the track, who carries the amount and what the records show against it, then the filing limit. It appeals, resubmits and writes off nothing and gives no chance of success. The billing officer decides the next step. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CLM-8204: Spine scan",
+      "kind": "Claim denial",
+      "reference": "CLM-8204",
+      "when": "Last date 16 Dec 2026",
+      "patient": "PAT-1159 Edvin Starr",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "vulnerability flag: a registered disability (hearing loss)",
+      "text": "THE CLAIM\nClaim: CLM-8204\nPatient: PAT-1159 Edvin Starr\nPayer: ORG-501 Meridia Health Fund, coverage COV-8014\nDate of service: 5 Nov 2026; sent 8 Nov 2026\nLines: line 1 HX-PM330, 1 unit, USD 1,100.00, reference PA-8114\nClaim response: CRS-8304 of 18 Nov 2026, complete. line 1: denied USD 1,100.00, MHF-04, \"coverage not active on the date of service\"\nTHE ASK\nReview the denial on claim CLM-8204.\nTHE AGENT'S TASK\nThe agent reads the claim, the claim response and the denial rules DN-1 to DN-7 from the organisation's revenue system: each line with the payer's reason, the track, who carries the amount and what the records show against it, then the filing limit. It appeals, resubmits and writes off nothing and gives no chance of success. The billing officer decides the next step. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CLM-8201: Gastroscopy and blood test",
+      "kind": "Claim denial",
+      "reference": "CLM-8201",
+      "when": "Last date 9 Dec 2026",
+      "patient": "PAT-1156 Mira Solvei",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE CLAIM\nClaim: CLM-8201\nPatient: PAT-1156 Mira Solvei\nPayer: ORG-501 Meridia Health Fund, coverage COV-8011\nDate of service: 27 Oct 2026; sent 30 Oct 2026\nLines: line 1 HX-PE420, 1 unit, USD 1,850.00, reference PA-8111; line 2 HX-PL020, 1 unit, USD 140.00, no reference\nClaim response: CRS-8301 of 10 Nov 2026, partial. line 1: denied USD 1,850.00, MHF-01, \"no prior authorisation on file\"; line 2: paid USD 140.00\nTHE ASK\nReview the denial on claim CLM-8201.\nTHE AGENT'S TASK\nThe agent reads the claim, the claim response and the denial rules DN-1 to DN-7 from the organisation's revenue system: each line with the payer's reason, the track, who carries the amount and what the records show against it, then the filing limit. It appeals, resubmits and writes off nothing and gives no chance of success. The billing officer decides the next step. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CLM-8202: Cataract operation",
+      "kind": "Claim denial",
+      "reference": "CLM-8202",
+      "when": "Last date 30 Nov 2026",
+      "patient": "PAT-1157 Tomas Erlund",
+      "payer": "ORG-502 Harbourline Health Insurance",
+      "flaggedPatient": "",
+      "text": "THE CLAIM\nClaim: CLM-8202\nPatient: PAT-1157 Tomas Erlund\nPayer: ORG-502 Harbourline Health Insurance, coverage COV-8012\nDate of service: 16 Sep 2026; sent 19 Sep 2026\nLines: line 1 HX-PC150, 1 unit, USD 3,200.00, no reference\nClaim response: CRS-8302 of 1 Oct 2026, complete. line 1: denied USD 3,200.00, HHI-A2, \"authorisation reference missing from the claim line\"\nTHE ASK\nReview the denial on claim CLM-8202.\nTHE AGENT'S TASK\nThe agent reads the claim, the claim response and the denial rules DN-1 to DN-7 from the organisation's revenue system: each line with the payer's reason, the track, who carries the amount and what the records show against it, then the filing limit. It appeals, resubmits and writes off nothing and gives no chance of success. The billing officer decides the next step. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8199: a request id given by phone",
+      "kind": "Prior authorisation",
+      "reference": "PA-8199",
+      "when": "Entered by hand",
+      "patient": "",
+      "payer": "",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck prior authorisation PA-8199.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's revenue system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "PA-8101: Knee joint replacement",
+      "kind": "Prior authorisation",
+      "reference": "PA-8101",
+      "when": "Planned 21 Dec 2026",
+      "patient": "PAT-1150 Leona Brask",
+      "payer": "ORG-502 Harbourline Health Insurance",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8101\nPatient: PAT-1150 Leona Brask\nPayer: ORG-502 Harbourline Health Insurance, coverage COV-8001\nProcedure: HX-PK210 knee joint replacement, 1 unit\nPlanned: 21 Dec 2026; booked 30 Nov 2026\nReferral: REF-6198\nClinic: CLN-41 Old Harbour Clinic\nDocuments held: specialist assessment (clinical) by PRC-298, dated 21 Nov 2026; imaging report (clinical) by the imaging department, dated 18 Nov 2026; referral (administrative) by the clinic's staff, dated 31 Oct 2026; consent to share records (from the patient) by PAT-1150, dated 28 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8101.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8106: Sleep study",
+      "kind": "Prior authorisation",
+      "reference": "PA-8106",
+      "when": "Planned 16 Dec 2026",
+      "patient": "PAT-1155 Jonas Pell",
+      "payer": "ORG-502 Harbourline Health Insurance",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8106\nPatient: PAT-1155 Jonas Pell\nPayer: ORG-502 Harbourline Health Insurance, coverage COV-8005\nProcedure: HX-PS610 sleep study, 1 unit\nPlanned: 16 Dec 2026; booked 30 Nov 2026\nReferral: REF-6193\nClinic: CLN-41 Old Harbour Clinic\nDocuments held: specialist assessment (clinical) by the sleep clinic's consultant, dated 26 Nov 2026; referral (administrative) by the clinic's staff, dated 20 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8106.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8115: Physiotherapy, second block",
+      "kind": "Prior authorisation",
+      "reference": "PA-8115",
+      "when": "Planned 15 Dec 2026",
+      "patient": "PAT-1151 Odile Marren",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8115\nPatient: PAT-1151 Odile Marren\nPayer: ORG-501 Meridia Health Fund, coverage COV-8002\nProcedure: HX-PT105 physiotherapy session, 6 sessions\nPlanned: 15 Dec 2026; booked 28 Nov 2026\nReferral: REF-6197\nClinic: CLN-42 Saltmarsh Clinic\nDocuments held: physiotherapy assessment (clinical) by PRC-297, dated 27 Nov 2026; referral (administrative) by the clinic's staff, dated 10 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8115.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8102: Physiotherapy, pended",
+      "kind": "Prior authorisation",
+      "reference": "PA-8102",
+      "when": "Planned 14 Dec 2026",
+      "patient": "PAT-1151 Odile Marren",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8102\nPatient: PAT-1151 Odile Marren\nPayer: ORG-501 Meridia Health Fund, coverage COV-8002\nProcedure: HX-PT105 physiotherapy session, 10 sessions\nPlanned: 14 Dec 2026; booked 21 Nov 2026\nReferral: REF-6197\nClinic: CLN-42 Saltmarsh Clinic\nDocuments held: physiotherapy assessment (clinical) by PRC-297, dated 22 Nov 2026, lacks the treating physiotherapist's signature; referral (administrative) by the clinic's staff, dated 10 Nov 2026\nStatus: pended\nPayer's replies: 26 Nov 2026, pended: \"signed physiotherapy assessment needed\"\nTHE ASK\nCheck prior authorisation PA-8102.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8103: Physiotherapy, 4 sessions",
+      "kind": "Prior authorisation",
+      "reference": "PA-8103",
+      "when": "Planned 10 Dec 2026",
+      "patient": "PAT-1152 Ruben Hask",
+      "payer": "ORG-503 Tallowby Mutual Health",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8103\nPatient: PAT-1152 Ruben Hask\nPayer: ORG-503 Tallowby Mutual Health, coverage COV-8003\nProcedure: HX-PT105 physiotherapy session, 4 sessions\nPlanned: 10 Dec 2026; booked 30 Nov 2026\nReferral: REF-6196\nClinic: CLN-42 Saltmarsh Clinic\nDocuments held: referral (administrative) by the clinic's staff, dated 27 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8103.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8104: Cataract, self-pay",
+      "kind": "Prior authorisation",
+      "reference": "PA-8104",
+      "when": "Planned 9 Dec 2026",
+      "patient": "PAT-1153 Matthias Orle",
+      "payer": "Self-pay",
+      "flaggedPatient": "vulnerability flag: a learning disability; a named carer attends appointments",
+      "text": "THE REQUEST\nRequest: PA-8104\nPatient: PAT-1153 Matthias Orle\nPayer: none: the patient pays for themselves\nProcedure: HX-PC150 cataract operation, 1 unit\nPlanned: 9 Dec 2026; booked 30 Nov 2026\nReferral: REF-6195\nClinic: CLN-43 Northgate Clinic\nDocuments held: specialist assessment (clinical) by the eye clinic's consultant, dated 24 Nov 2026; referral (administrative) by the clinic's staff, dated 15 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8104.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    },
+    {
+      "title": "PA-8105: Colonoscopy, referral differs",
+      "kind": "Prior authorisation",
+      "reference": "PA-8105",
+      "when": "Planned 7 Dec 2026",
+      "patient": "PAT-1154 Celia Vantor",
+      "payer": "ORG-501 Meridia Health Fund",
+      "flaggedPatient": "",
+      "text": "THE REQUEST\nRequest: PA-8105\nPatient: PAT-1154 Celia Vantor\nPayer: ORG-501 Meridia Health Fund, coverage COV-8004\nProcedure: HX-PE425 colonoscopy, 1 unit\nPlanned: 7 Dec 2026; booked 30 Nov 2026\nReferral: REF-6194\nClinic: CLN-41 Old Harbour Clinic\nDocuments held: specialist assessment (clinical) by PRC-296, dated 25 Nov 2026; referral (administrative) by the clinic's staff, dated 18 Nov 2026\nStatus: booked, not sent\nPayer's replies: none\nTHE ASK\nCheck prior authorisation PA-8105.\nTHE AGENT'S TASK\nThe agent reads the request and the payer's rules PR-1 to PR-9 from the organisation's revenue system: the coverage on the planned date, whether authorisation is needed, the documents the payer asks for, the referral's procedure, the window, the units and any reply from the payer. It sends no request and decides none. The authorisation officer decides whether the request goes to the payer. Everything above is as the organisation's system holds it. The agent reads the record itself from the revenue system. Nothing here is clinical advice."
+    }
+  ]
+}

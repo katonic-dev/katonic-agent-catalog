@@ -1,0 +1,651 @@
+{
+  "$comment": "What makes the generic case desk the revenue cycle desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, payers, requests, claims, coding queries and bills are invented. Nothing on this desk is clinical advice.",
+  "desk": {
+    "id": "revenue-cycle",
+    "name": "Revenue cycle desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "officer or team leader who decides",
+    "tagline": "Prior authorisation checks, claim denial reviews, coding query reviews and letters to patients about their bills in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the organisation's revenue system",
+      "officer": "the revenue cycle desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "patient",
+      "payer",
+      "flaggedPatient"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the request, the claim, the coding query or the bill from the organisation's revenue system.",
+    "noTextNote": "No account was supplied with this case. Work from the request, the claim, the coding query or the bill the case names, read from the organisation's revenue system.",
+    "askPlaceholder": "For example: which record gives this amount or this mark?",
+    "searchPlaceholder": "Search cases, patients, payers",
+    "demoNote": "Demo data: the organisation, its patients, payers, requests, claims, queries and bills are invented. Nothing here is clinical advice. Nothing here sends a request, appeals a claim, assigns a code or sends a letter.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the request or the query from the organisation's revenue system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Safeguarding flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "safeguarding"
+        ]
+      },
+      {
+        "label": "Vulnerability flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "vulnerability"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Prior authorisation": {
+        "agentEnv": "PRIOR_AUTH_AGENT_ID",
+        "instruction": "Check the prior authorisation request named in the case below. A procedure is booked that may need the payer's prior authorisation, and the request is on the organisation's revenue cycle desk. Check it against the payer's rules PR-1 to PR-9, one row for each measure the system gives: the coverage on the planned date, whether authorisation is needed, not needed or already satisfied, each document the payer asks for, whether the referral and the request name the same procedure, the authorised window, the units against the payer's limit, a patient who pays for themselves and a request the payer has pended, and a row of its own for a patient the register flags. You prepare the check and people decide: the authorisation officer decides whether a request goes to the payer and sends it. You never send a request, never decide one, never write that a request is denied or refused, and never give clinical advice.\n\nRead the request, by the id the case gives, from the organisation's revenue system before you write anything. It comes whole in one read, with every payer rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no date, no count of days, no units left and no limit, and use no clock of your own: each is the system's. The mark of each row is the system's standing, word for word. A coverage on its last day is active, and units equal to the limit are within it. A pended request stays open: give what the payer asked for and never propose a new request for the same item. A row marked disagree gives each code with its name right after the record that gives it and chooses neither. A row marked rules silent is never marked needed or not needed. A flagged patient is named in a row of their own and in the summary, with the register's reason; the flag changes no other mark and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the revenue system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no prior authorisation request with the id in the case, reply only with two sentences: that the revenue system holds no prior authorisation request with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a check already written is answered briefly from what you read, with the rule's id, the system's facts and the record that shows each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days, sessions or units the system gives is written with the system's figure and is never worked out again. Write the status in plain words as the system gives it, for example \"booked, not sent\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the request (its id, the patient by id and name, the payer by id and name or that the patient pays for themselves, the procedure code and its name, the units asked, the planned date as the system writes it, the clinic by name and the status in plain words); what the records show, in one or two sentences: each rule that is not met, incomplete, missing, pended, in disagreement or rules silent, by its id, with the fact, or that authorisation is not needed or satisfied, with the reason, or that every rule is met and every document complete; one line that names a flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the authorisation officer decides whether a request goes to the payer, and anything to settle first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the request is unchanged and nothing was sent.\n2. A blank line, then the heading \"Draft prior authorisation check. For the authorisation officer. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each measure the system gives, in its order, each once, then the row for a flagged patient where there is one, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Check | What the records show | Rule | Source | Mark |\n# is 1, 2, 3 in order. Check says in plain words, with a capital first letter, what the rule checks: PR-1 Coverage on the planned date; PR-2 Whether authorisation is needed; PR-3 An earlier authorisation; PR-4 The documents the payer asks for; PR-5 The referral's procedure; PR-6 The authorised window; PR-7 The units against the limit; PR-8 A patient who pays for themselves; PR-9 A reply from the payer. What the records show is the system's sentence for the measure in full, word for word; in the PR-4 row it is followed by each document the payer asks for, by name, with its kind and its state, separated by semicolons. Rule is the rule's id. Source is the system's source for the measure. The row of its own for a flagged patient has \"Vulnerable patient\" as the Check, the system's sentence, \"-\" as the Rule, the patient's id as the Source and the mark recorded. Mark is exactly one of these thirteen, in lower case: met, not met, needed, not needed, satisfied, complete, incomplete, missing, pended, disagree, rules silent, recorded, does not apply.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the authorisation officer, the rules are silent\", where any row is rules silent.\n\"for the authorisation officer, the records disagree\", where any row is disagree.\n\"for the authorisation officer, not needed\", where PR-8 is recorded, PR-2 is not needed or PR-3 is satisfied.\n\"back to the clinic for documents\", where PR-1 is not met, a document is incomplete or missing, PR-7 is not met or PR-9 is pended.\n\"for the authorisation officer, ready to send\", otherwise.",
+        "decisions": [
+          "ready_to_send",
+          "back_to_clinic",
+          "not_needed",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "missing",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule",
+          "citation": "Source"
+        },
+        "markHints": {
+          "disagree": "The referral and the request name different procedures. Both are shown and neither is chosen. The clinic settles which is meant",
+          "rules silent": "The payer's rules give no entry for the procedure, so whether authorisation is needed cannot be told. Nothing is guessed",
+          "recorded": "A patient who pays for themselves, or a patient with the register's flag. A record, not a judgement"
+        }
+      },
+      "Claim denial": {
+        "agentEnv": "CLAIM_DENIAL_AGENT_ID",
+        "instruction": "Review the denial on the claim named in the case below. A claim response has arrived that denies one or more claim lines, and the claim is on the organisation's revenue cycle desk. Set out each line of the claim as the system read it against the denial rules DN-1 to DN-7: the payer's reason code and words, the amount, the track, who carries the amount and what the organisation's records show against the reason, then the filing limit for an appeal or a corrected claim, and a row of its own for a patient the register flags. You prepare the review and people decide: the billing officer decides the next step for the claim and acts on it. You never appeal, resubmit or write off a claim, never give a chance of success, and never change an amount.\n\nRead the claim, by the id the case gives, from the organisation's revenue system before you write anything. It comes whole in one read, with every denied line read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no date, no count of days, no difference and no limit, and use no clock of your own: each is the system's. The mark of each row is the system's standing, word for word. A limit whose last date is the day of the review is in time. A reason code not in the payer's table is given as the payer sent it, with no meaning of your own. A row marked disagree gives each account right after the record that gives it and chooses neither. No row and no sentence gives a chance, a likelihood or a percentage that an appeal or a corrected claim will succeed. A flagged patient is named in a row of their own and in the summary, with the register's reason; the flag changes no other mark and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the revenue system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no claim with the id in the case, reply only with two sentences: that the revenue system holds no claim with that id, with the id written out, and that nothing was saved. If asked for a chance of success, for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a review already written is answered briefly from what you read, with the line, the system's facts and the record that shows each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days or working days the system gives is written with the system's figure and is never worked out again. Write money with the currency first, two decimals and a comma between thousands, as the system's sentences write it, for example USD 2,450.00. Write the outcome of the claim response in plain words as the system gives it, for example \"partial\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the claim (its id, the patient by id and name, the payer by id and name, the date of service as the system writes it, and the latest claim response by id with its date and outcome); what the records show, in one or two sentences: each denied line with its reason code and what the records show against it, by its standing, and whether the filing limit is in time or passed, with the last date; one line that names a flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the billing officer decides the next step for the claim, and anything to settle first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that nothing was appealed, resubmitted or written off.\n2. A blank line, then the heading \"Draft denial review. For the billing officer. Not issued.\"\n3. A Markdown table with exactly these seven columns and one row for each measure the system gives, in its order, each once: each claim line, then the filing limit, then the flagged patient where there is one, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Claim line | What the records show | Payer's reason | Amount | Track | Mark |\n# is 1, 2, 3 in order. Claim line is the line as the system names it, with a capital first letter, for example Line 3 HX-PB200. What the records show is the system's sentence for the row in full, word for word. Payer's reason is the reason code and the payer's words as the system gives them, or the code and \"no words sent\" where the payer sent none. Amount is the amount the line's sentence is about, as the system writes it: the amount denied or not covered, or for a line paid in full the amount paid. Track is administrative, clinical or cannot be told, as the payer's table gives it. A line paid in full has \"-\" as the Payer's reason and the Track and the mark paid. The row for the filing limit and the row for a flagged patient have \"-\" as the Claim line, the Payer's reason, the Amount and the Track. Mark is exactly one of these eight, in lower case: paid, records contradict, records support, disagree, rules silent, in time, limit passed, recorded.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the billing officer, the rules are silent\", where any line is rules silent.\n\"for the billing officer, the records disagree\", where any line is disagree.\n\"for the billing officer, appeal\", where a line is records contradict and its sentence gives the step as an appeal.\n\"for the billing officer, correct and resubmit\", where a line is records contradict and its sentence gives the step as a corrected claim.\n\"for the billing officer, accept the adjustment\", otherwise. The rows for the filing limit and a flagged patient, and a line marked paid, change nothing here.",
+        "decisions": [
+          "appeal",
+          "correct_resubmit",
+          "accept_adjustment",
+          "send_back"
+        ],
+        "marks": [
+          "records contradict",
+          "records support",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Payer's reason",
+          "citation": "Amount"
+        },
+        "markHints": {
+          "disagree": "The coverage record and the payer's eligibility reply give different accounts. Both are shown and neither is chosen. The billing officer settles it",
+          "rules silent": "The reason code is not in the payer's table, so the track cannot be told. The code is given as sent, with no meaning added",
+          "recorded": "A patient with the register's flag. A record, not a judgement"
+        }
+      },
+      "Coding query": {
+        "agentEnv": "CODING_QUERY_AGENT_ID",
+        "instruction": "Review the coding query named in the case below. A coder has raised a query with a clinician, and the query is on the organisation's revenue cycle desk. Set out the coder's question, each document on the encounter with its state, version and authenticator, the codes already on the encounter with the documentation the code table requires for each, and whether the query is still open, overdue, answered by the clinician or overtaken by an amended document, as the system measures each against the coding rules CO-1 to CO-6. You prepare the review and people decide: the coding manager closes or chases the query, and the coder assigns the code from the clinician's documentation. You never suggest a code, never assign one, never replace a clinician's answer and never give clinical advice.\n\nRead the query, by the id the case gives, from the organisation's revenue system before you write anything. It comes whole in one read, with every coding rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no date, no count of working days and no overdue date, and use no clock of your own: each is the system's. The mark of each row is the system's standing, word for word. A query open on its 7th working day is not overdue, and a query raised on the amended version itself is not overtaken. The clinician's answer is the answer of record; an entry filled automatically by the coding system or entered by the coder does not replace it. A row marked disagree gives each account right after the record that gives it and chooses neither. Name only codes the system lists on the encounter or that stand in the coder's query, and never say which code fits.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the revenue system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no coding query with the id in the case, reply only with two sentences: that the revenue system holds no coding query with that id, with the id written out, and that nothing was saved. If asked which code to use, for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a review already written is answered briefly from what you read, with the item, the system's facts and the record that shows each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of working days the system gives is written with the system's figure and is never worked out again. Write the status in plain words as the system gives it, for example \"open\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the query (its id, the patient by id and name, the encounter by id, the date raised as the system writes it, the document and version it was raised on, and the status in plain words); what the records show, in one or two sentences: the answer of record with the clinician and its date, or that there is none; for an open query the working days since it was raised and whether it is overdue; and any item overtaken, in disagreement or rules silent, with the fact; what a person must decide: that the coding manager closes or chases the query and the coder assigns the code from the clinician's documentation, and anything to settle first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the query and the codes are unchanged.\n2. A blank line, then the heading \"Draft coding query review. For the coding manager. Not issued.\"\n3. A Markdown table with exactly these five columns: first a row for the coder's question, then one row for each item the system measures, in its order, each once, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Item | What the records show | Source | Mark |\n# is 1, 2, 3 in order. The first row has \"The coder's question\" as the Item, the query's text word for word in quotation marks then the date it was raised and the document and version it was raised on, the query's id as the Source and the mark recorded. For each other row, Item is the item as the system names it, with a capital first letter, for example The query, Overdue, Discharge letter version 3 or Code HX-QQ999; What the records show is the system's sentence for the item in full, word for word; Source is the system's source for the item. Mark is exactly one of these eleven, in lower case: open, overdue, not overdue, answered, overtaken, final, preliminary, amended, recorded, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the coding manager, overtaken by an amended document\", where any row is overtaken.\n\"for the coding manager, the records disagree\", where any row is disagree.\n\"for the coding manager, the rules are silent\", where any row is rules silent.\n\"for the coding manager, answered by the clinician\", where the query is answered.\n\"for the coding manager, the query is still open\", otherwise. A row marked overdue or not overdue changes nothing here.",
+        "decisions": [
+          "accept_review",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "overdue",
+          "overtaken",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markTones": {
+          "recorded": "plain"
+        },
+        "markHints": {
+          "disagree": "The clinician's answer of record and a final document give different accounts. Both are shown, neither is chosen and the answer is not replaced. The coding manager settles it",
+          "rules silent": "The code table gives no documentation requirement for the code, as the system says. Nothing is guessed",
+          "recorded": "A fact set down as the system gives it, such as the coder's question, a code with its requirement, or a later entry with its origin"
+        }
+      },
+      "Letter to a patient": {
+        "agentEnv": "BILL_EXPLANATION_AGENT_ID",
+        "instruction": "Explain the patient bill named in the case below. A patient has asked about a bill, and the bill is on the organisation's revenue cycle desk. Set out what the letter must hold under the billing rules BL-1 to BL-7 against what the records show: each bill line with what the payer paid and what the patient owes, an amount not covered with the payer's reason, an amount the organisation carries under its contract with the payer, the payments, the balance, the payment plan, the due date, the patient's contact preference and the patient's question, and a row of its own for a patient the register flags. Then draft a plain letter to the patient. You prepare the letter and people decide: the billing team leader approves the letter and sends it after approving. You never send a letter, never change an amount, never promise a reduction and never give clinical advice.\n\nRead the bill, by the id the case gives, from the organisation's revenue system before you write anything. It comes whole in one read, with every billing rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no amount, no balance, no instalment, no difference and no due date, and use no clock of your own: each is the system's. The mark of each row is the system's standing, word for word. A balance of exactly USD 200.00 opens the payment plan. A row marked disagree sets out both amounts and chooses neither. A flagged patient is named in a row of their own and in the summary, with the register's reason; the flag changes no proposal and the letter does not mention it.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table, no letter and no \"Saved:\" or \"Proposal:\" line. If the revenue system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no patient bill with the id in the case, reply only with two sentences: that the revenue system holds no patient bill with that id, with the id written out, and that no letter was drafted and nothing was saved. If asked to send the letter or change an amount, for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a letter already drafted is answered briefly from what you read, with the line, the system's amounts and the record that shows each fact, and saves nothing.\nWrite plain statements. Do not write in the first person. Only the text of the letter speaks for the organisation and says \"we\". Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Write money with the currency first, two decimals and a comma between thousands, as the system's sentences write it, for example USD 1,204.50. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the bill (its id, the patient by id and name, the payer by id and name or that the patient pays for themselves, the bill date as the system writes it, the claim response by id with its outcome where there is one, and the patient's question with the date it was asked); what the records show, in one or two sentences: what the patient owes and the balance as the system gives them, or that the balance cannot be told and why, the payment plan and the due date where the system gives them, and, where the system says the billing rules hold nothing on the patient's question, that they do not; one line that names a flagged patient by id and name with the register's reason, and the recorded format, only where there is one; what the billing team leader must decide: that the billing team leader approves the letter and sends it after approving, and anything to settle first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that nothing was sent.\n2. A blank line, then the heading \"Draft bill explanation. For the billing team leader. Not issued.\"\n3. A Markdown table with exactly these five columns: one row for each bill line, in the system's order, then one row for each measure the system gives, in its order, then the row for a flagged patient where there is one, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | What the letter must hold | What the record shows | Source | Mark |\n# is 1, 2, 3 in order. For a bill line, What the letter must hold is the line as the system names it, with its procedure, for example Line 4, HX-PZ100 wound dressing; What the record shows is the system's sentence for the line in full, word for word; Source is the claim response's id, or the bill's id for a patient who pays for themselves; Mark is not yet where the payer has pended the line, disagree where the system gives a difference between the bill and the claim response for the line, and in the letter otherwise. For a measure, What the letter must hold is the rule's id and the item as the system names it, for example BL-3 payment plan, or The patient's question; What the record shows is the system's sentence in full, word for word; Source is the system's source; Mark is the system's standing. The row of its own for a flagged patient has \"Vulnerable patient\", the system's sentence, the patient's id as the Source and the mark recorded. Mark is exactly one of these seven, in lower case: recorded, in the letter, not yet, disagree, followed, does not apply, rules silent.\n4. A blank line, then the heading \"The letter\", and under it the whole text of the letter as it would go. The letter says \"we\" for the organisation and \"you\" to the patient, in plain words and short paragraphs. Where the system gives a line for the letter's format, the letter's first line is that line, word for word, alone on its line. It opens with the patient's name and the bill's id and date and answers the patient's question from what the records show. It gives each line's amounts as the system writes them, the payer's words for an amount not covered in quotation marks without the code, and says that an amount carried under the contract is not owed. It gives the payments, the balance, the payment plan and the due date as the system gives them. A holding letter asks for no payment of the open lines and gives no balance, no payment plan and no due date. A line the bill and the claim response give differently is not asked for: the letter says the amount is being checked and gives the other lines only, with no balance and no payment plan. Where the rules hold nothing on the patient's question, the letter promises nothing and says that the billing team will reply to that question. The letter holds no internal code (no procedure code, reason code, claim or claim response id, patient id, rule id or field name; the bill's id is the reference), names no clinical reason the records do not give, promises no reduction, names no member of staff, carries no signature and does not mention the register's flag.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the first that holds. Write nothing after it.\n\"for the billing team leader, a holding letter; the full letter waits\", where BL-2 is not yet.\n\"for the billing team leader, the amounts disagree\", where BL-5 is disagree.\n\"for the billing team leader, the policy is silent\", where the patient's question is rules silent.\n\"for the billing team leader to approve and send\", otherwise.",
+        "decisions": [
+          "approve_letter",
+          "decline_letter",
+          "send_back"
+        ],
+        "marks": [
+          "not yet",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The record shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "disagree": "The bill and the claim response give an amount differently. Both are set out and neither is chosen. The letter asks for no payment of that line",
+          "rules silent": "The billing rules hold nothing on the patient's question. The letter promises nothing and says the billing team will reply",
+          "recorded": "A fact set down as the system gives it, such as the patient's question, or a patient with the register's flag. The letter does not mention the flag"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the revenue cycle desk (the form at the top of the list)",
+      "Sent by the organisation's revenue system when a procedure is booked that may need authorisation, when a claim response arrives with a denial, when a coder raises a query or when a patient asks about a bill (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: PA-8170: Knee joint replacement"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Prior authorisation",
+          "Claim denial",
+          "Coding query",
+          "Letter to a patient"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Request, claim, query or bill",
+        "required": true,
+        "hint": "The id, for example PA-8101, CLM-8201, CQ-8401 or BIL-8501"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: the planned date, the last date for an appeal, the date raised or the date asked, for example: Planned 21 Dec 2026"
+      },
+      {
+        "key": "patient",
+        "label": "Patient",
+        "required": false,
+        "hint": "The patient with the id, for example: PAT-1150 Leona Brask"
+      },
+      {
+        "key": "payer",
+        "label": "Payer",
+        "required": false,
+        "hint": "The payer with the id, or Self-pay, for example: ORG-502 Harbourline Health Insurance"
+      },
+      {
+        "key": "flaggedPatient",
+        "label": "Flagged patient",
+        "required": false,
+        "hint": "Where the patient has the register's safeguarding or vulnerability flag, with the kind of flag and the register's reason, for example: vulnerability flag: a registered disability (sight loss). The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The request, the claim, the query or the bill as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Prior authorisation, Claim denial, Coding query and Letter to a patient. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person. The last line starts \"Proposal:\" and says: for the desk, choose the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The letter",
+        "title": "The letter to the patient",
+        "hint": "Draft. Not sent. The billing team leader sends it from the revenue system after approving it."
+      }
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "needed": "Needed",
+      "not needed": "Not needed",
+      "satisfied": "Satisfied",
+      "complete": "Complete",
+      "incomplete": "Incomplete",
+      "missing": "Missing",
+      "pended": "Pended",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "recorded": "Recorded",
+      "does not apply": "Does not apply",
+      "paid": "Paid",
+      "records contradict": "Records contradict",
+      "records support": "Records support",
+      "in time": "In time",
+      "limit passed": "Limit passed",
+      "open": "Open",
+      "overdue": "Overdue",
+      "not overdue": "Not overdue",
+      "answered": "Answered",
+      "overtaken": "Overtaken",
+      "final": "Final",
+      "preliminary": "Preliminary",
+      "amended": "Amended",
+      "in the letter": "In the letter",
+      "not yet": "Not yet",
+      "followed": "Followed"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "needed": "none",
+      "not needed": "plain",
+      "satisfied": "plain",
+      "complete": "plain",
+      "incomplete": "err",
+      "missing": "err",
+      "pended": "warn",
+      "disagree": "person",
+      "rules silent": "warn",
+      "recorded": "info",
+      "does not apply": "plain",
+      "paid": "plain",
+      "records contradict": "warn",
+      "records support": "none",
+      "in time": "plain",
+      "limit passed": "err",
+      "open": "none",
+      "overdue": "warn",
+      "not overdue": "plain",
+      "answered": "plain",
+      "overtaken": "warn",
+      "final": "plain",
+      "preliminary": "warn",
+      "amended": "none",
+      "in the letter": "plain",
+      "not yet": "warn",
+      "followed": "plain"
+    },
+    "markIcons": {
+      "met": "✓",
+      "needed": "•",
+      "not needed": "–",
+      "satisfied": "✓",
+      "complete": "✓",
+      "pended": "!",
+      "disagree": "≠",
+      "rules silent": "?",
+      "recorded": "•",
+      "does not apply": "–",
+      "paid": "✓",
+      "records contradict": "!",
+      "records support": "=",
+      "in time": "✓",
+      "limit passed": "!",
+      "open": "•",
+      "overdue": "!",
+      "not overdue": "•",
+      "answered": "✓",
+      "overtaken": "!",
+      "final": "•",
+      "preliminary": "!",
+      "amended": "•",
+      "in the letter": "✓",
+      "not yet": "!",
+      "followed": "✓"
+    },
+    "quietMarks": [
+      "met",
+      "needed",
+      "amended",
+      "not needed",
+      "satisfied",
+      "complete",
+      "does not apply",
+      "paid",
+      "in time",
+      "not overdue",
+      "answered",
+      "final",
+      "in the letter",
+      "followed"
+    ],
+    "markHints": {
+      "met": "The request keeps to the rule, by the system's measure. A coverage on its last day, or units equal to the limit, meets it",
+      "not met": "The request does not keep to the rule, by the system's measure, such as a coverage not active on the planned date",
+      "needed": "The payer's rules say authorisation is needed for the procedure",
+      "not needed": "The payer's rules say authorisation is not needed for the procedure",
+      "satisfied": "An approved authorisation on file already covers the planned date with enough units left. No new request is needed",
+      "complete": "Every document the payer asks for is held and complete",
+      "incomplete": "A document the payer asks for is held but lacks something",
+      "missing": "A document the payer asks for is not held",
+      "pended": "The payer has pended the request and asked for more. The request stays open and is not refused",
+      "disagree": "Two records give different accounts. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "recorded": "A fact set down as the system gives it, or a patient with the register's flag. A record, not a judgement",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "paid": "The line is paid in full, by the claim response",
+      "records contradict": "The organisation's records show something against the denial, such as an approval that covers the date of service. The step the rule gives is in the row",
+      "records support": "The organisation's records bear the denial out, such as another claim already paid for the same patient, date and code",
+      "in time": "The filing limit for an appeal or a corrected claim has not passed. A last date that is today is in time",
+      "limit passed": "The filing limit for an appeal or a corrected claim has passed, by the system's count. It changes no proposal",
+      "open": "The clinician has not answered the query in the record",
+      "overdue": "An open query more than 7 working days after it was raised",
+      "not overdue": "An open query 7 working days or fewer after it was raised. The 7th working day is not overdue",
+      "answered": "The clinician has answered in the record, and that answer is the answer of record",
+      "overtaken": "The document the query was raised on was amended after the query was raised. The query is not sent on and not chased",
+      "final": "A final version of a document, as the system gives it",
+      "preliminary": "A preliminary version of a document. It supports no code",
+      "amended": "An amended version of a document, as the system gives it",
+      "in the letter": "The letter holds the point, as the record gives it",
+      "not yet": "The payer has not finished, so the point waits, such as the balance in a holding letter",
+      "followed": "The patient's recorded contact preference is followed"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true
+  },
+  "decisions": [
+    {
+      "id": "ready_to_send",
+      "label": "Ready to send",
+      "outcome": "ready_to_send",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the check is accepted, as drafted or as you edited it, and that you send the request to the payer, in your name. The desk sends nothing: you send the request from the revenue system.",
+      "proposalPrefix": [
+        "for the authorisation officer, ready to send"
+      ]
+    },
+    {
+      "id": "back_to_clinic",
+      "label": "Back to the clinic",
+      "outcome": "with_clinic",
+      "needsNote": true,
+      "noteLabel": "What the clinic must send or settle, one item to a line",
+      "noteHint": "The case waits here until the clinic has answered. This sends nothing to the payer and changes nothing in the revenue system: the desk tells the clinic.",
+      "proposalPrefix": [
+        "back to the clinic for documents",
+        "for the authorisation officer, the records disagree"
+      ]
+    },
+    {
+      "id": "not_needed",
+      "label": "Not needed",
+      "outcome": "not_needed",
+      "needsNote": true,
+      "noteLabel": "What you checked before recording it as not needed (kept in the register)",
+      "noteHint": "Records that no request goes to the payer for this booking, in your name. The desk sends nothing and changes nothing in the revenue system.",
+      "proposalPrefix": [
+        "for the authorisation officer, not needed"
+      ]
+    },
+    {
+      "id": "appeal",
+      "label": "Appeal",
+      "outcome": "to_appeal",
+      "needsNote": true,
+      "noteLabel": "What you checked before choosing an appeal (kept in the register)",
+      "noteHint": "Records that you appeal the denial, in your name, by the last date. The desk sends no appeal and changes nothing on the claim: you appeal from the revenue system.",
+      "proposalPrefix": [
+        "for the billing officer, appeal"
+      ]
+    },
+    {
+      "id": "correct_resubmit",
+      "label": "Correct and resubmit",
+      "outcome": "to_resubmit",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what the corrected claim changes (kept in the register)",
+      "noteHint": "Records that you correct the claim and send it again, in your name, by the last date. The desk corrects and sends nothing: you do it from the revenue system.",
+      "proposalPrefix": [
+        "for the billing officer, correct and resubmit"
+      ]
+    },
+    {
+      "id": "accept_adjustment",
+      "label": "Accept the adjustment",
+      "outcome": "adjustment_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the payer's adjustment, in your name. The desk writes off nothing and bills no one: you record it in the revenue system. An amount carried under the contract is never billed to the patient.",
+      "proposalPrefix": [
+        "for the billing officer, accept the adjustment"
+      ]
+    },
+    {
+      "id": "accept_review",
+      "label": "Accept the review",
+      "outcome": "review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and whether you close or chase the query (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, in your name. The desk closes and chases no query and assigns no code: you close or chase the query in the revenue system, and the coder assigns the code from the clinician's documentation.",
+      "proposalPrefix": [
+        "for the coding manager, the query is still open",
+        "for the coding manager, answered by the clinician",
+        "for the coding manager, overtaken by an amended document"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk replaces no answer and changes no document and no code.",
+      "proposalPrefix": [
+        "for the coding manager, the records disagree",
+        "for the coding manager, the rules are silent"
+      ]
+    },
+    {
+      "id": "approve_letter",
+      "label": "Approve the letter",
+      "outcome": "letter_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving (kept in the register)",
+      "noteHint": "Records that you approve the letter, as drafted or as you edited it, in your name. The desk sends nothing: you send the letter from the revenue system after approving.",
+      "proposalPrefix": [
+        "for the billing team leader to approve and send",
+        "for the billing team leader, a holding letter; the full letter waits",
+        "for the billing team leader, the amounts disagree",
+        "for the billing team leader, the policy is silent"
+      ]
+    },
+    {
+      "id": "decline_letter",
+      "label": "Decline the letter",
+      "outcome": "letter_declined",
+      "needsNote": true,
+      "noteLabel": "Why the letter is declined (kept in the register)",
+      "noteHint": "Records that this draft is not to be sent, in your name. Nothing is sent and the bill is unchanged. To have it written again instead, send it back to the agent."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "ready_to_send": "Ready to send",
+    "with_clinic": "With the clinic",
+    "not_needed": "Not needed",
+    "to_appeal": "To appeal",
+    "to_resubmit": "To resubmit",
+    "adjustment_accepted": "Adjustment accepted",
+    "review_accepted": "Review accepted",
+    "record_to_settle": "A record to settle",
+    "letter_approved": "Letter approved",
+    "letter_declined": "Letter declined",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "ready_to_send",
+    "not_needed",
+    "to_appeal",
+    "to_resubmit",
+    "adjustment_accepted",
+    "review_accepted",
+    "letter_approved",
+    "letter_declined",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_clinic",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk sends no request, appeals, resubmits and writes off nothing, assigns no code and sends no letter: the authorisation officer, the billing officer, the coding manager and the billing team leader act in the organisation's revenue system. Nothing here is clinical advice.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "patient",
+      "payer",
+      "flaggedPatient",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "patient": "Patient",
+      "payer": "Payer",
+      "flaggedPatient": "Flagged patient"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "ready_to_send": "Recorded: the check is accepted and the request is ready to send. The desk sent nothing. The authorisation officer sends the request to the payer from the revenue system.",
+    "with_clinic": "When the clinic has sent or settled what was asked, add it here. The agent reads the request again and the check comes back.",
+    "not_needed": "Recorded: no request goes to the payer for this booking. The desk sent nothing and changed nothing in the revenue system.",
+    "to_appeal": "Recorded: the billing officer appeals the denial by the last date. The desk sent no appeal. Appeal from the revenue system.",
+    "to_resubmit": "Recorded: the billing officer corrects the claim and sends it again by the last date. The desk corrected and sent nothing. Do it from the revenue system.",
+    "adjustment_accepted": "Recorded: the payer's adjustment is accepted. The desk wrote off nothing and billed no one. Record it in the revenue system.",
+    "review_accepted": "Recorded: the review is accepted. The desk closed and chased no query and assigned no code. The coding manager closes or chases the query in the revenue system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the query again and the review comes back.",
+    "letter_approved": "Recorded: the letter is approved. The desk sent nothing. The billing team leader sends the letter from the revenue system.",
+    "letter_declined": "Recorded: the letter is declined. Nothing was sent and the bill is unchanged."
+  },
+  "decisionLabels": {
+    "ready_to_send": "Marked ready to send",
+    "with_clinic": "Sent back to the clinic",
+    "not_needed": "Recorded as not needed",
+    "to_appeal": "Chose an appeal",
+    "to_resubmit": "Chose to correct and resubmit",
+    "adjustment_accepted": "Accepted the adjustment",
+    "review_accepted": "Accepted the review",
+    "record_to_settle": "Asked for a record to be settled",
+    "letter_approved": "Approved the letter",
+    "letter_declined": "Declined the letter",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_clinic": "With the clinic",
+    "record_to_settle": "A record to settle"
+  }
+}
