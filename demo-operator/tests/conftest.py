@@ -16,7 +16,7 @@ KEY = "test-key-123"
 TODAY = "2026-11-28"
 SYSTEMS = ["inventory", "assurance", "performance", "change", "customer", "fraud", "catalogue", "care", "billing", "orders", "field",
            "business"]
-SYSTEMS.append("wholesale")
+SYSTEMS += ["wholesale", "compliance"]
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

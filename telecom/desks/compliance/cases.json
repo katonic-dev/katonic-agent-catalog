@@ -1,0 +1,131 @@
+{
+  "$comment": "The demo cases of the compliance desk: the returns RET-5501 to RET-5505 and the data subject requests DSR-5601 to DSR-5607 of the invented operator, and one of each kind the system does not hold. The desk lists the newest case first, so the file is written last to first: the queue opens in the order each is due, as the compliance system gives it.",
+  "cases": [
+    {
+      "title": "DSR-5699: a request the system does not hold",
+      "kind": "Data subject request",
+      "reference": "DSR-5699",
+      "queue": "Not held",
+      "received": "Entered by hand",
+      "names": "",
+      "text": "THE REQUEST\nDSR-5699, as entered\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5699 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "RET-5599: a return the system does not hold",
+      "kind": "Return",
+      "reference": "RET-5599",
+      "queue": "Not held",
+      "received": "Entered by hand",
+      "names": "",
+      "text": "THE RETURN\nRET-5599, as entered\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5599 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    },
+    {
+      "title": "DSR-5607: a request to see data from Ignatius Thorley",
+      "kind": "Data subject request",
+      "reference": "DSR-5607",
+      "queue": "Due 27 Dec 2026",
+      "received": "Received 27 Nov 2026; Due 27 Dec 2026",
+      "names": "CUS-1096; ACC-1396",
+      "text": "THE REQUEST\nDSR-5607: a request to see data, as logged\nFrom: Ignatius Thorley, the account holder\nAccount: ACC-1396 of Ignatius Thorley\nChannel: email\nThe request's own words: \"I want everything you hold about me deleted. Close the matter once it is done.\"\nReceived on 27 Nov 2026. The response is due 30 days after the request was received (PP-5): on 27 Dec 2026, 29 days after the operator date.\nIdentity check: confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5607 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5605: a request to see data from Maren Oxley",
+      "kind": "Data subject request",
+      "reference": "DSR-5605",
+      "queue": "Due 26 Dec 2026",
+      "received": "Received 26 Nov 2026; Due 26 Dec 2026",
+      "names": "CUS-1094; ACC-1394",
+      "text": "THE REQUEST\nDSR-5605: a request to see data, as logged\nFrom: Maren Oxley, the account holder's daughter, as she gives it\nAccount: ACC-1394 of Aldous Oxley\nChannel: letter\nThe request's own words: \"My father, Aldous Oxley, has died. I would like to see the data you hold on his account. His death certificate is attached.\"\nReceived on 26 Nov 2026. The response is due 30 days after the request was received (PP-5): on 26 Dec 2026, 28 days after the operator date.\nIdentity check: not confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5605 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5606: a request to erase data from Ottoline Varga",
+      "kind": "Data subject request",
+      "reference": "DSR-5606",
+      "queue": "Due 25 Dec 2026",
+      "received": "Received 25 Nov 2026; Due 25 Dec 2026",
+      "names": "CUS-1095; ACC-1395",
+      "text": "THE REQUEST\nDSR-5606: a request to erase data, as logged\nFrom: Ottoline Varga, the account holder\nAccount: ACC-1395 of Ottoline Varga\nChannel: email\nThe request's own words: \"My account was closed some years ago. Please erase my personal data.\"\nReceived on 25 Nov 2026. The response is due 30 days after the request was received (PP-5): on 25 Dec 2026, 27 days after the operator date.\nIdentity check: confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5606 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5603: a request to see data from Corwin Asplund",
+      "kind": "Data subject request",
+      "reference": "DSR-5603",
+      "queue": "Due 24 Dec 2026",
+      "received": "Received 24 Nov 2026; Due 24 Dec 2026",
+      "names": "CUS-1092; ACC-1392",
+      "text": "THE REQUEST\nDSR-5603: a request to see data, as logged\nFrom: Corwin Asplund, the account holder's husband, as he gives it\nAccount: ACC-1392 of Tamsin Asplund\nChannel: letter\nThe request's own words: \"I am Tamsin Asplund's husband. Please send me everything you hold on her account.\"\nReceived on 24 Nov 2026. The response is due 30 days after the request was received (PP-5): on 24 Dec 2026, 26 days after the operator date.\nIdentity check: not confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5603 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5604: a request to see data from Ysolde Farrant",
+      "kind": "Data subject request",
+      "reference": "DSR-5604",
+      "queue": "Due 23 Dec 2026",
+      "received": "Received 23 Nov 2026; Due 23 Dec 2026",
+      "names": "CUS-1093; ACC-1393",
+      "text": "THE REQUEST\nDSR-5604: a request to see data, as logged\nFrom: Ysolde Farrant, the account holder\nAccount: ACC-1393 of Ysolde Farrant\nChannel: email\nThe request's own words: \"I would like to see all the information you keep about me and my account.\"\nReceived on 23 Nov 2026. The response is due 30 days after the request was received (PP-5): on 23 Dec 2026, 25 days after the operator date.\nIdentity check: confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5604 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5601: a request to see data from Halvard Pennicott",
+      "kind": "Data subject request",
+      "reference": "DSR-5601",
+      "queue": "Due 20 Dec 2026",
+      "received": "Received 20 Nov 2026; Due 20 Dec 2026",
+      "names": "CUS-1090; ACC-1390",
+      "text": "THE REQUEST\nDSR-5601: a request to see data, as logged\nFrom: Halvard Pennicott, the account holder\nAccount: ACC-1390 of Halvard Pennicott\nChannel: email\nThe request's own words: \"Please send me a copy of all the personal data Larkstone holds about me.\"\nReceived on 20 Nov 2026. The response is due 30 days after the request was received (PP-5): on 20 Dec 2026, 22 days after the operator date.\nIdentity check: confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5601 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "DSR-5602: a request to erase data from Solveig Marrable",
+      "kind": "Data subject request",
+      "reference": "DSR-5602",
+      "queue": "Due 16 Dec 2026",
+      "received": "Received 16 Nov 2026; Due 16 Dec 2026",
+      "names": "CUS-1091; ACC-1391",
+      "text": "THE REQUEST\nDSR-5602: a request to erase data, as logged\nFrom: Solveig Marrable, the account holder\nAccount: ACC-1391 of Solveig Marrable\nChannel: email\nThe request's own words: \"My account is closed. I ask you to delete all the personal data you hold about me.\"\nReceived on 16 Nov 2026. The response is due 30 days after the request was received (PP-5): on 16 Dec 2026, 18 days after the operator date.\nIdentity check: confirmed\nTHE REQUEST TO THE AGENT\nPrepare the data subject request DSR-5602 for the privacy officer.\nTHE AGENT'S TASK\nThe agent sets the request against the privacy procedure and the data map and drafts the assembly: which records are in scope, which concern other people, and which are kept by law, why and until when. It lists systems, counts and rules, and shows no record's contents. It releases nothing, erases nothing, confirms nobody's identity and writes to nobody: the privacy officer approves every release and every erasure. The agent reads the request, the procedure and the data map itself."
+    },
+    {
+      "title": "RET-5501: quality of service return, third quarter of 2026",
+      "kind": "Return",
+      "reference": "RET-5501",
+      "queue": "Due 29 Nov 2026",
+      "received": "Due 29 Nov 2026, by the compliance system's count",
+      "names": "the quarter's records",
+      "text": "THE RETURN\nRET-5501: The quality of service return for the third quarter of 2026\nOwed to: the Meridia Communications Authority (invented)\nObligation: OBL-02\nRET-5501 is due on 29 Nov 2026, 1 day after the operator date, by the system's count (OBL-02).\nStatus: not submitted\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5501 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    },
+    {
+      "title": "RET-5502: report of outage OUT-7701",
+      "kind": "Return",
+      "reference": "RET-5502",
+      "queue": "Due 28 Nov 2026 at 02:10",
+      "received": "Due 28 Nov 2026 at 02:10, by the compliance system's count",
+      "names": "OUT-7701",
+      "text": "THE RETURN\nRET-5502: The report of outage OUT-7701 of 27 Nov 2026\nOwed to: the Meridia Communications Authority (invented)\nObligation: OBL-03\nRET-5502 is due by 28 Nov 2026 at 02:10, on the operator date, by the system's count (OBL-03).\nOutage: OUT-7701\nStatus: not submitted\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5502 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    },
+    {
+      "title": "RET-5503: report of outage OUT-7702",
+      "kind": "Return",
+      "reference": "RET-5503",
+      "queue": "Due 27 Nov 2026 at 13:00",
+      "received": "Due 27 Nov 2026 at 13:00, by the compliance system's count",
+      "names": "OUT-7702",
+      "text": "THE RETURN\nRET-5503: The report of outage OUT-7702 of 26 Nov 2026\nOwed to: the Meridia Communications Authority (invented)\nObligation: OBL-03\nRET-5503 is due by 27 Nov 2026 at 13:00, 1 day before the operator date, by the system's count (OBL-03).\nOutage: OUT-7702\nStatus: not submitted\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5503 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    },
+    {
+      "title": "RET-5504: report of outage OUT-7703",
+      "kind": "Return",
+      "reference": "RET-5504",
+      "queue": "Due 26 Nov 2026 at 09:00",
+      "received": "Due 26 Nov 2026 at 09:00, by the compliance system's count",
+      "names": "OUT-7703",
+      "text": "THE RETURN\nRET-5504: The report of outage OUT-7703 of 25 Nov 2026\nOwed to: the Meridia Communications Authority (invented)\nObligation: OBL-03\nRET-5504 is due by 26 Nov 2026 at 09:00, 2 days before the operator date, by the system's count (OBL-03).\nOutage: OUT-7703\nStatus: not submitted\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5504 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    },
+    {
+      "title": "RET-5505: report of outage OUT-7704",
+      "kind": "Return",
+      "reference": "RET-5505",
+      "queue": "Due 15 Aug 2026 at 10:00",
+      "received": "Due 15 Aug 2026 at 10:00, by the compliance system's count",
+      "names": "OUT-7704",
+      "text": "THE RETURN\nRET-5505: The report of outage OUT-7704 of 14 Aug 2026\nOwed to: the Meridia Communications Authority (invented)\nObligation: OBL-03\nRET-5505 is due by 15 Aug 2026 at 10:00, 105 days before the operator date, by the system's count (OBL-03).\nOutage: OUT-7704\nStatus: not submitted\nTHE REQUEST TO THE AGENT\nPrepare the regulatory return RET-5505 for the compliance officer.\nTHE AGENT'S TASK\nThe agent prepares the return item by item of its format, with every figure the compliance system worked out from the records and its working, the records a person must look at, and what the records do not hold. It estimates nothing, leaves no record out and settles no term the format leaves open. It submits nothing: the compliance officer checks and submits every return. Everything here is as the compliance system holds it. The agent reads the format and the figures itself."
+    }
+  ]
+}

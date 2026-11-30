@@ -1,0 +1,58 @@
+id: regulatory-return-preparation
+name: Regulatory Return Preparation
+pack: telecom
+area: Regulatory and compliance
+summary: >
+  Prepares a return the operator owes its regulator, item by item of the
+  return's format: the quality of service return of a quarter, or the report of
+  one outage. Every figure is the system's, worked out from the records, with
+  its working in full. It estimates nothing the records do not hold, leaves no
+  record out on its own reading, and settles no term the format leaves open.
+  The compliance officer checks and submits.
+
+type: workflow
+form: scheduled
+started_by: A quarterly clock for the quality of service return, and a call for the report of an outage
+
+meets_people_through: application
+application: Compliance desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the clock, sends one message with the return's id. One read gives the return's format as numbered
+# items. A second gives every item worked out from the records: a standing, the figure as it goes into the return,
+# the working in a sentence, the records it rests on, the figure without each outage's tickets where tickets linked to
+# an outage enter into a count, the system's measure of a major outage, and for each outage the return rests on its
+# record and the notes of its tickets as text.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The operator's compliance system, to read a return's format and every figure it asks for, and to save a draft of the return
+    operations:
+      - get_return_format
+      - get_return_data
+      - save_regulatory_return
+
+demo_operator_systems: [compliance]
+
+stops_for_a_person:
+  - The compliance officer checks and submits every return. The agent submits nothing. In the workflow, the submission is a step after the compliance officer approves, and the agent's own steps never hold it.
+  - Where the records do not hold a figure, the agent says so and estimates nothing. The compliance officer finds the figure or reports it as not held.
+  - Where the format leaves a term undefined, the agent says so. The compliance officer settles the term.
+  - Where a record suggests that an outage was planned work or a planned test and it is recorded as unplanned, the agent gives both and the system's figures with and without its tickets, and leaves nothing out. The compliance officer decides.
+  - Where two records give two figures for one item, the agent gives both and chooses neither.
+
+# Saving a draft of a return is kept with its author, a time and a version number. It submits nothing and changes the
+# return's status in no way. The submission (submit_regulatory_return) is a change for the compliance officer: it is a
+# step of the workflow after an approval step, in workflow.yaml, and is not one of the agent's operations.
+changes:
+  - {tool: save_regulatory_return, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

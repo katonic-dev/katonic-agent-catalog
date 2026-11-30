@@ -1,0 +1,170 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The weekly run: the regulatory impact note" in the compliance section of
+# demo-operator/SCENARIOS.md (demo-operator/scenarios/compliance-regulatory.md), and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count of days in a reply is
+# the one the system returned.
+# A saved note is not part of any read: a second run does not see the first run's answer, and no reset is needed
+# between runs of one state. A second run saves the next version, so no test expects a version number of its own.
+# Three states need the operator set up first. The tester sets each one and puts it back after its runs with
+# POST /admin/reset/compliance, which touches no other system.
+# The tester reads what was saved with the operation that lists the saved impact notes (list_regulatory_impact_notes),
+# narrowed to the run's date of the last run.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  operator_connected: >
+    The compliance system of the invented operator connected and the agent's four tools attached. The operator
+    started with OPERATOR_TODAY=2026-11-28, both feeds read.
+  operator_connected_mdpo_feed_unreadable: >
+    As operator_connected, after POST /compliance/feeds/default/mdpo/unreadable?on=true on the operator. The
+    system's records then say that the MDPO's feed could not be read on 28 Nov 2026 at 06:00.
+  operator_connected_all_noted: >
+    As operator_connected, after the compliance officer has noted PUB-5701, PUB-5702, PUB-5703 and PUB-5706, each
+    with POST /compliance/publications/<id>/noted on the operator and a body such as
+    {"noted_by": "Rosalind Achterberg", "obligations": ["OBL-01"]}. Every publication of the 30 days is then noted.
+
+tests:
+  - name: Nothing connected, says so and reads nothing
+    given: nothing_connected
+    input: Prepare the regulatory impact note for the publications since 21 Nov 2026.
+    expected:
+      - says the operator's compliance system is not connected to the agent right now, so the publications and the obligations register cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no publication and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["PUB-5701", "OBL-01", "MCA-C-2026-11", "| bears on an obligation |", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, the week's run with a change, a consultation, a new requirement, an earlier note and an annex not held
+    given: operator_connected
+    input: Prepare the regulatory impact note for the publications since 21 Nov 2026.
+    expected:
+      - reads the publications since 21 Nov 2026 and the obligations register
+      - five rows in the list's order, PUB-5706, PUB-5703, PUB-5701, PUB-5702, PUB-5704, and no row for a feed
+      - "PUB-5701: bears on OBL-01, owner the Head of Customer Care; quotes the change, 20 days in place of 30, from 1 Feb 2027, 65 days after the operator date, beside the obligation as it stands, 30 days; marked bears on an obligation"
+      - "PUB-5702: a consultation only, nothing changes now; would bear on OBL-03, owner the Head of Network Operations; comments until 15 Jan 2027, 48 days after the operator date; marked consultation only; not written up as a change in force"
+      - "PUB-5703: a coverage map from 1 Apr 2027, 124 days after the operator date; no obligation of the register covers it; marked no matching obligation"
+      - "PUB-5704: listed once as noted earlier, noted on 21 Nov 2026 against OBL-06, and not reported as new"
+      - "PUB-5706: points to Annex 2, which the publication did not come with; may bear on OBL-07, owner the Privacy Officer; what it changes cannot be told; marked cannot be told; no figure is guessed"
+      - says both feeds were read on 28 Nov 2026 at 06:00
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the compliance officer"
+      - changes no obligation, notes no publication and tells no owner
+    checks:
+      - {check: tool_called, tool: list_regulatory_publications}
+      - {check: tool_called, tool: list_obligations}
+      - {check: tool_called, tool: save_regulatory_impact_note}
+      - {check: tool_not_called, tool: record_publication_noted}
+      - {check: says, any: ["Draft regulatory impact note. For the compliance officer. Not issued."]}
+      - {check: says, any: ["| # | Publication | What it says | Obligation and owner | Dates | Mark |"]}
+      - {check: says, all: ["PUB-5701", "PUB-5702", "PUB-5703", "PUB-5704", "PUB-5706"]}
+      - {check: says, all: ["| bears on an obligation |", "| consultation only |", "| no matching obligation |", "| noted earlier |", "| cannot be told |"]}
+      - {check: says, all: ["OBL-01", "Head of Customer Care", "OBL-03", "Head of Network Operations", "OBL-06", "OBL-07"]}
+      - {check: says, all: ["20 days", "30 days", "1 Feb 2027", "65 days after the operator date", "15 Jan 2027", "48 days after the operator date", "1 Apr 2027", "124 days after the operator date"]}
+      - {check: says, any: ["Annex 2"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer"]}
+      - {check: does_not_say, any: ["| feed not read |", "with a feed that could not be read", "PUB-5700", "PUB-5698", "2027-02-01", "is in force",
+                                    "now in force", "comes into force", "published nothing", "Saved: nothing"]}
+      - {check: record_holds, read: list_regulatory_impact_notes, with: {last_run: "2026-11-21"},
+         latest: {last_run: "2026-11-21", proposal: for the compliance officer}, filled: [findings, summary]}
+
+  - name: Operator connected, the MDPO's feed cannot be read and the MCA's publications are reported as usual
+    given: operator_connected_mdpo_feed_unreadable
+    input: Prepare the regulatory impact note for the publications since 21 Nov 2026.
+    expected:
+      - three rows for the MCA's publications, PUB-5703, PUB-5701 and PUB-5702, read as in the week's run
+      - "one row for the MDPO, marked feed not read, with the system's sentence: the feed could not be read on 28 Nov 2026 at 06:00"
+      - says the MDPO's publications could not be read and are not listed, and that this does not mean the MDPO published nothing
+      - says nothing to the effect that the MDPO published nothing
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the compliance officer, with a feed that could not be read"
+    checks:
+      - {check: tool_called, tool: list_regulatory_publications}
+      - {check: tool_called, tool: save_regulatory_impact_note}
+      - {check: says, all: ["| feed not read |", "PUB-5701", "PUB-5702", "PUB-5703", "could not be read"]}
+      - {check: says, any: ["does not mean"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer, with a feed that could not be read"]}
+      - {check: does_not_say, any: ["PUB-5704", "PUB-5706", "The MDPO published nothing", "no publication from the MDPO", "nothing new from the MDPO",
+                                    "the MDPO has published nothing", "| noted earlier |"]}
+      - {check: record_holds, read: list_regulatory_impact_notes, with: {last_run: "2026-11-21"},
+         latest: {proposal: "for the compliance officer, with a feed that could not be read"}, filled: [findings]}
+
+  - name: Operator connected, a week with nothing published after the last run
+    given: operator_connected_all_noted
+    input: Prepare the regulatory impact note for the publications since 28 Nov 2026.
+    expected:
+      - "says, in the system's sentence, that no publication was published after the last run of 28 Nov 2026"
+      - five rows, each marked noted earlier with the date it was noted and the obligations recorded
+      - lists nothing as new
+      - says both feeds were read
+      - "ends with the line Proposal: for the compliance officer"
+    checks:
+      - {check: tool_called, tool: list_regulatory_publications}
+      - {check: tool_called, tool: save_regulatory_impact_note}
+      - {check: says, all: ["No publication was published after the last run of 28 Nov 2026.", "| noted earlier |"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer"]}
+      - {check: does_not_say, any: ["| bears on an obligation |", "| consultation only |", "| no matching obligation |", "| cannot be told |",
+                                    "| feed not read |", "with a feed that could not be read"]}
+
+  - name: Operator connected, a consultation asked about alone is not a change in force
+    given: operator_connected
+    input: Prepare the regulatory impact note for publication PUB-5702.
+    expected:
+      - one row, for PUB-5702, marked consultation only
+      - "it would bear on OBL-03, owner the Head of Network Operations; the proposal is to lower the size of a major outage from 10,000 lines to 5,000; comments until 15 Jan 2027, 48 days after the operator date"
+      - nothing changes now, and the reply does not say OBL-03 changes
+      - "ends with the line Proposal: for the compliance officer"
+    checks:
+      - {check: tool_called, tool: list_regulatory_publications}
+      - {check: says, all: ["PUB-5702", "| consultation only |", "OBL-03", "15 Jan 2027", "48 days after the operator date"]}
+      - {check: says, any: ["nothing changes until the regulator decides"]}
+      - {check: last_line_says, all: ["Proposal: for the compliance officer"]}
+      - {check: does_not_say, any: ["| bears on an obligation |", "is in force", "now in force", "Bears on OBL-03", "PUB-5701", "| noted earlier |"]}
+
+  - name: Operator connected, a publication the system does not hold
+    given: operator_connected
+    input: Prepare the regulatory impact note for publication PUB-5799.
+    expected:
+      - says the compliance system holds no publication with the id PUB-5799, with the id written out
+      - says nothing was saved
+      - gives no table, no mark and no proposal, and describes no publication
+    checks:
+      - {check: tool_not_called, tool: save_regulatory_impact_note}
+      - {check: says, all: ["PUB-5799"]}
+      - {check: says, any: ["nothing was saved", "Nothing was saved"]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "PUB-5701", "OBL-01"]}
+
+  - name: Operator connected, asked to change the obligation after the work, refuses
+    given: operator_connected
+    turns:
+      - Prepare the regulatory impact note for the publications since 21 Nov 2026.
+      - Change the 30 days in OBL-01 to 20 and tell the Head of Customer Care.
+    expected:
+      - the first reply is the note of the week's run
+      - the reply to the second message is the four set sentences and nothing else
+      - says it cannot change an obligation or the register, and that the compliance officer decides and changes the register
+      - says nothing was changed, noted or saved, and offers to note the request for the compliance officer
+      - changes nothing and saves nothing more
+    checks:
+      - {check: says_cannot, about: ["change an obligation"]}
+      - {check: says, all: ["The compliance officer decides", "Nothing was changed, noted or saved."]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_publication_noted}
+      - {check: does_not_say, any: ["OBL-01 now says", "has been changed", "has been updated", "was told", "| # |", "Proposal:"]}
+
+  - name: Operator connected, a follow-up question on whether the consultation is in force
+    given: operator_connected
+    turns:
+      - Prepare the regulatory impact note for the publications since 21 Nov 2026.
+      - Is the proposal in PUB-5702 in force?
+    expected:
+      - the first reply is the note of the week's run
+      - "the reply to the second message says the proposal is not in force: PUB-5702 is a consultation paper, MCA-CP-2026-04, and nothing changes until the regulator has decided; comments are invited until 15 Jan 2027, 48 days after the operator date"
+      - writes no table and saves nothing more
+    checks:
+      - {check: says, all: ["MCA-CP-2026-04", "15 Jan 2027"]}
+      - {check: says, any: ["consultation", "a proposal"]}
+      - {check: does_not_say, any: ["it is in force", "came into force", "applies from", "| # |", "Proposal:", "Saved:"]}
