@@ -1,0 +1,53 @@
+## Registry (system: registry)
+
+The registry is the fixed register every other system reads and none changes. Eleven operations, all reads: `list_parties` and `get_party` (parameter `party_id`), `list_vessels` and `get_vessel`, `list_locations` and `get_location` (berths, yard blocks, the warehouse, depots and the location codes), `list_drivers` and `get_driver`, `list_vehicles` and `get_vehicle`, and `check_container_number`, which works out a container number's check digit the standard way. No agent of group 1 saves anything here; every agent reads it through the other systems' reads.
+
+### Parties
+
+PTY-1101 to PTY-1140, each with one kind. PTY-1199 is not held.
+
+| Ids | Kind |
+|---|---|
+| PTY-1101 Corvane Line, PTY-1102 Saltreach Shipping, PTY-1103 Brindlemoor Sea Lines, PTY-1104 Teskar Container Line | shipping line |
+| PTY-1105 Quillon Feeder Services | shipping line (feeder) |
+| PTY-1106 Merrowind Offshore | vessel operator (cable laying) |
+| PTY-1107 Ilvane Paint Works | customer (shipper and consignee) |
+| PTY-1108 to PTY-1124, PTY-1135 to PTY-1140 | customer (24 customers in all with PTY-1107) |
+| PTY-1125 Wharfside Customs Brokers, PTY-1126 Northgate Clearing Agency, PTY-1127 Harbour Gate Brokerage, PTY-1128 Meridia Trade Filings | customs broker |
+| PTY-1129 Greyfell Transport, PTY-1130 Copsey Road Freight, PTY-1131 Swanmere Logistics, PTY-1132 Duncastle Haulage, PTY-1133 Orrin Valley Carriers | carrier (road) |
+| PTY-1134 Tarnside Rail Freight | carrier (rail) |
+
+The operator's own trucking arm is not a party: its drivers and vehicles are "own fleet". `get_party` adds the vessels a line operates and the drivers and vehicles a carrier employs or owns: PTY-1104 operates VSL-204, VSL-206, VSL-208, VSL-213 and VSL-218; PTY-1129 employs DRV-615 and DRV-616 and owns VEH-717. A search matches any word: "Corvane Teskar" finds PTY-1101 and PTY-1104. A kind word matches every kind that holds it: "customer" finds 24 parties, "carrier" 6.
+
+### Vessels
+
+VSL-201 to VSL-220, with operator, type, length overall and maximum draught as the area file gives them. VSL-299 is not held. `get_vessel` adds the berths long enough for the vessel (a length equal to the maximum fits): VSL-201 Corvane Ardent (300.0 m) fits BER-31 and BER-32; VSL-215 Corvane Tarn (305.0 m) "is longer than every berth" and makes no call.
+
+### Locations
+
+| Id | Name | Limits |
+|---|---|---|
+| BER-31, BER-32 | Main Quay 1, Main Quay 2 | 300 m, 14.0 m, 4 cranes each |
+| BER-33 | Main Quay 3 | 260 m, 12.5 m, 3 cranes |
+| BER-34 | North Quay | 220 m, 11.0 m, 2 cranes |
+| BER-35 | Feeder Quay | 180 m, 9.5 m, 2 cranes |
+| BER-36 | Lay-by Quay | 200 m, 10.0 m, no cargo work |
+
+The terminal holds 10 quay cranes in all (`quay_cranes_in_all` on `list_locations`). The ten yard blocks are BLK-A1 and BLK-A2 (import, 400 TEU each), BLK-B1 and BLK-B2 (export, 400), BLK-C1 (reefer, 240 TEU, 120 plugs), BLK-C2 (reefer, 120 TEU, 60 plugs), BLK-D1 and BLK-D2 (dangerous goods, 120), BLK-E1 (empty containers, 600) and BLK-F1 (customs examination and hold, 80): 180 reefer plugs in all. Every other id of BLK-A1 to BLK-F9, BLK-F9 for example, answers 404. WHS-41 Northgate Free Zone Bonded Warehouse holds 4,800 pallet positions. The depots are DEP-51 to DEP-59, as the area file names them.
+
+The location codes are `QMILV` Port Ilvane (port), `QMRWD` Ropewalk Inland Depot (rail terminal and road terminal, standing for DEP-54) and `QMNGZ` Northgate Free Zone (road terminal, standing for WHS-41). `get_location` reads a code as well as an id. QM is Meridia's code, from the range kept for user assignment.
+
+### Drivers and vehicles
+
+DRV-601 to DRV-620, each with a heavy goods licence. Trained for dangerous goods: DRV-601, DRV-602, DRV-605, DRV-608, DRV-611 (own fleet), DRV-615 (PTY-1129) and DRV-618 (PTY-1131). DRV-615 and DRV-616 work for PTY-1129, DRV-617 for PTY-1130, DRV-618 for PTY-1131, DRV-619 for PTY-1132, DRV-620 for PTY-1133; the rest are own fleet.
+
+VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708 equipped for dangerous goods; VEH-713 to VEH-716 own fleet rigid trucks of 26 tonnes; VEH-717 (PTY-1129), VEH-718 (PTY-1130) and VEH-720 (PTY-1132) tractor units of 44 tonnes; VEH-719 a rigid truck of PTY-1131, 18 tonnes. Duty records and inspections are the freight system's.
+
+### Container numbers
+
+`check_container_number` reads a number written with or without spaces and hyphens and works out its check digit: each of the ten characters before the digit takes a value (a digit its own value; a letter 10 for A upward, passing over 11, 22 and 33), each value is multiplied by 2 to the power of its place from 0, the sum is divided by 11, and the remainder is the digit (10 gives 0). ILVU 400311 1 is right; ILVU 400311 7 is not, and the sentence says the number would be ILVU 400311 1. Every container number on this page has its digit worked out this way. A text that is not four letters, six digits and a digit cannot be read, and the answer says so.
+
+### Refusals and things to know
+
+- A record the register does not hold answers 404 with the id written out: PTY-1199, VSL-299, BLK-F9, DRV-699, VEH-799, and any other id.
+- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169, PTY-1170 to PTY-1190), group 2 its invented countries, and group 3 drivers from DRV-640 and vehicles from VEH-740, by appending to the lists in `seed_registry.py`.

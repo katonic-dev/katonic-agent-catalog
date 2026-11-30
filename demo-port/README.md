@@ -1,0 +1,96 @@
+# Ilvane Ports and Logistics (invented)
+
+Ilvane Ports and Logistics is invented, and so is every party, vessel, container, declaration, shipment, invoice and record in this service. Nothing here describes a real port, shipping line, carrier, customs authority or person. No real tariff, code set or regulation is named.
+
+This is one small service that plays the systems of a port and logistics operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the invented utility](../demo-utility/README.md).
+
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+
+Licence: Apache-2.0.
+
+**Status: work in progress.** The systems are built group by group, with the [logistics pack](../logistics/README.md): each system's row below appears once its group is built. The design is [logistics/spec](../logistics/spec/00-operator-and-rules.md).
+
+## The systems
+
+| System | Path | What it holds | Operations |
+|---|---|---|---|
+| registry | `/registry` | The fixed register every system reads: 40 parties with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 20 drivers and 20 vehicles, and a container number check | 11 |
+| terminal | `/terminal` | Vessel calls with their pre-arrival notices, documents, dangerous goods manifests and stowage plans and the berth rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; containers with their events and holds; dangerous goods declarations with the invented class table and SG-1 to SG-9; contracts, closures, demurrage and detention disputes with DD-1 to DD-9 and the reply sent | 27 |
+
+Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
+
+Where a public standard has words for the records, the systems use them: the DCSA words for port calls, transport documents and shipment events, and the UN/CEFACT and WCO words for trade and customs. The operator is not an implementation of any of them and claims no conformance.
+
+## Things to know
+
+- The operator has a pinned date and no clock. Every date and time in the data is built from `PORT_TODAY`; the right answers are written for `2026-11-30`.
+- The system does the sums: areas, percentages, setbacks, fees, working days, deadlines, thresholds and weighted scores are returned as figures, each with a sentence where a rule turns on it.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change needs a named person and is refused with 409 when its precondition fails.
+- The register (parties, vessels, locations, drivers, vehicles) is fixed: every other system reads it and none changes it.
+
+### Registry
+
+- The register is fixed: no operation writes. Later groups add their parties, countries, drivers and vehicles by appending to the lists in `seed_registry.py`; the helpers other systems import (`party_of`, `vessel_of`, `location_of`, `driver_of`, `vehicle_of`, `name_of`, `named`) read with `.get`.
+- `check_digit` and `read_container_number` in `seed_registry.py` work out a container number's check digit the standard way; `check_container_number` gives the same through the service.
+- The terminal holds 10 quay cranes; only the ten yard blocks listed are held of BLK-A1 to BLK-F9; the location codes use QM, a code kept for user assignment.
+
+### Terminal
+
+- Four reads give a whole case each: `get_vessel_call_readiness`, `get_berth_and_yard_plan` (by date: 2026-11-30, 30 Nov 2026 or PLAN-2026-11-30), `get_dangerous_goods_check` and `get_dispute_review`. Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`.
+- Four saves are drafts (`save_vessel_call_readiness`, `save_berth_and_yard_plan_review`, `save_dangerous_goods_check`, `save_dispute_review`). The one change, `send_dispute_reply`, needs `sent_by` and a saved draft, and is refused with 409 otherwise.
+- A plan is the snapshot built at 05:30 on its date; it assigns its own cranes, so the same call can carry different cranes in two plans. A dangerous goods pair takes a row of its own when it is short or exactly on the table's distance; a pair further apart is counted in a sentence.
+- Distances are straight lines between positions in metres (east and north in a yard block, along and across on board), measured by the system to one decimal place; SG-4 measures against containers in the same block and in the yard now.
+- A dispute read gives one reading per way the records can be read: each gate record where the two differ, and both ways on public holidays where the contract says nothing and a day would be taken out for a holiday alone.
+
+## Quick start
+
+```
+pip install -r requirements.txt
+python -m uvicorn main:app --port 8080
+```
+
+The first start prints a key on the terminal, because `PORT_API_KEY` was not set. Use it:
+
+```
+curl -H "X-API-Key: <key>" http://localhost:8080/terminal/vessel-calls/VC-5101
+curl -H "Authorization: Bearer <key>" http://localhost:8080/registry/parties/PTY-1101
+```
+
+For play on your own laptop only, `PORT_AUTH=off` turns the key check off. The landing page then shows a warning.
+
+Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id of a built area file is on it. `tests/test_agent_folders.py` checks every agent folder in `../logistics/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
+
+## Sign-in
+
+Data operations, the MCP addresses and the admin routes need the key, as the header `X-API-Key: <key>` or as `Authorization: Bearer <key>`. Open without a key: `/`, `/health`, `/healthz`, the docs pages and the OpenAPI documents.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `PORT_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
+| `PORT_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
+| `PORT_TODAY` | The operator date, `YYYY-MM-DD`. Default is today. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-30`. |
+| `DATA_DIR` | A writable folder. State is written there as one JSON file. |
+| `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-port-state`. |
+| `PORT_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
+| `PORT_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address; on a laptop it sends anywhere. A redirect is never followed. |
+| `PORT_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
+
+With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.
+
+## Events
+
+These routes need the key.
+
+- `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
+- `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/dd-dispute` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dd-dispute", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `POST /admin/simulate/dg-declaration` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dg-declaration", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `POST /admin/simulate/pre-arrival-notice` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "pre-arrival-notice", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `GET /admin/events` shows what was sent and the outcome.
+
+## Connecting it to a platform
+
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-port/main.py` and the settings `PORT_API_KEY` and `PORT_TODAY`. [The build plan](../logistics/BUILD-PLAN.md) says how the agents are then built and tested.
