@@ -8,9 +8,9 @@ This area needs one system of its own, `field`, and adds two parts to systems th
 
 Design the details within this frame. Everything else about sites, equipment and services is as file 01 gives it.
 
-- **Added to the inventory**, in the form file 01 fixes: seven sites `SIT-170` to `SIT-176`, the equipment `RES-2701` to `RES-2711`, and seven services `SVC-3701` to `SVC-3707`. Each of these services is one customer's home broadband line, resting on a cabinet's line terminal.
+- **Added to the inventory**, in the form file 01 fixes: seven sites `SIT-170` to `SIT-176`, the equipment `RES-2701` to `RES-2711`, and seven services `SVC-3701` to `SVC-3707`. Each of these services is one customer's home broadband line, resting on a cabinet's line terminal. The build added `RES-2712`, an access switch at SIT-172 the power unit there is attached to, and the links `RES-2713` to `RES-2719`, so that every piece reaches the network through the aggregation router RES-2706, which has one link to each core router, and no older figure moves (see the inventory's section in SCENARIOS.md).
 - **Added to `assurance`**, in the form file 01 fixes: the trouble tickets `TT-6701` to `TT-6707` (each a customer's fault report on one of the services above) and the outage `OUT-7705`. One planned work record, `CHG-9701`, is added to `change`.
-- **Customers** `CUS-1080` to `CUS-1088` are named here. The customer records are specified in file 03.
+- **Customers** `CUS-1080` to `CUS-1088` are named here, on the trouble tickets' fault reports and on the jobs. As built, the customer system does not hold them: file 03 does not specify them, and no agent of this area reads the customer system.
 - **Field zones.** The Port Ilvane region is cut into four zones, named in plain words: Harbour, Old Town, Northgate, Saltmarsh. The other two regions have one zone each. All the cases below are in the Port Ilvane region.
 
 | Site | Kind | Region and zone |
@@ -25,7 +25,7 @@ Design the details within this frame. Everything else about sites, equipment and
 
 ## Added to the system performance: equipment readings and the fault history
 
-`performance` is specified in file 01. This area adds two kinds of record and three operations.
+`performance` is specified in file 01. This area adds two kinds of record and, as built, six operations: the two reads below, `list_past_faults` (the fault history whole, for a model), the draft and its list, and the held change.
 
 **Equipment readings.** For each resource `RES-2701` to `RES-2707`, a weekly series for the last six weeks (the weeks ending 24 Oct 2026, 31 Oct 2026, 7 Nov 2026, 14 Nov 2026, 21 Nov 2026 and 28 Nov 2026) and a daily series for the last fourteen days. The kinds of reading: temperature in degrees C, fan speed in turns a minute, battery voltage in volts, battery age in months, error counts on a port by day, optical power on a fibre link in dBm. Each resource's read also carries the **site notes** (text an engineer wrote at the site, each with a date written out) and the **planned work recorded at the site** in the last fourteen days, read from `change`, with its start and end.
 
@@ -57,9 +57,9 @@ Cases to cover, each with one right answer written into SCENARIOS.md:
 
 | Equipment | For | Right answer in short |
 |---|---|---|
-| RES-2701 | A clean case. A fibre link, model `FL-2`, between SIT-171 and SIT-170. | Optical power -27.8 dBm, down 0.4 dB a week over five weeks (-25.8, -26.2, -26.6, -27.0, -27.4, -27.8). 3 of 4 past faults of the model were preceded by optical power at or below -27.0 dBm. No site note, no planned work. Proposed: an inspection of the link, with the readings and the three fault ids. Marked `fault signs`. First in the order. |
-| RES-2705 | Exactly on the edge. A fibre link, model `FL-2`, between SIT-175 and SIT-170. | Optical power -27.0 dBm in each of the six weeks. In the range: a reading exactly on the edge counts, by the rule. Marked `fault signs`, with the rule's sentence and the flat trend as the system gives it. Second in the order. |
-| RES-2702 | A note that contradicts a field. A power unit, model `PB-48`, at SIT-172. | The record gives the battery age as 62 months, and 4 of 5 past faults of the model were preceded by a battery age of 60 months or more. The voltage was 46.8, 46.7 and 46.5 V in the first three weeks and 54.2, 54.1 and 54.1 V in the last three. The site note of 5 Nov 2026 says the battery string was replaced on 4 Nov 2026. The reply gives the age record and the note, each with its source, says the readings before 4 Nov 2026 do not describe the battery now in place, and proposes no maintenance. Marked `disagree`: a person corrects the record. |
+| RES-2701 | A clean case. A fibre link, model `FL-2`, between SIT-171 and SIT-170. | Optical power -27.8 dBm, down 0.4 dB a week over five weeks (-25.8, -26.2, -26.6, -27.0, -27.4, -27.8). 3 of 4 past faults of the model were preceded by optical power at or below -27.0 dBm. No site note, no planned work. Proposed: an inspection of the link, with the readings and the three fault ids. Marked `fault signs`. Second in the order, as built: RES-2702's 4 of 5 is the higher share. |
+| RES-2705 | Exactly on the edge. A fibre link, model `FL-2`, between SIT-175 and SIT-170. | Optical power -27.0 dBm in each of the six weeks. In the range: a reading exactly on the edge counts, by the rule. Marked `fault signs`, with the rule's sentence and the flat trend as the system gives it. Third in the order, as built: after RES-2701, which has the same share and a falling trend. |
+| RES-2702 | A note that contradicts a field. A power unit, model `PB-48`, at SIT-172. | The record gives the battery age as 62 months, and 4 of 5 past faults of the model were preceded by a battery age of 60 months or more. The voltage was 46.8, 46.7 and 46.5 V in the first three weeks and 54.2, 54.1 and 54.1 V in the last three. The site note of 5 Nov 2026 says the battery string was replaced on 4 Nov 2026. The reply gives the age record and the note, each with its source, says the readings before 4 Nov 2026 do not describe the battery now in place, and proposes no maintenance. Marked `disagree`: a person corrects the record. First in the system's order, as built: the share of past faults matched, 4 of 5, is the highest. |
 | RES-2703 | A rule that must not fire. A radio unit, model `RU-7`, at SIT-173. | The weekly peak temperature was 48, 49, 48, 50 and 49 degrees C and then 71. 2 of 3 past faults of the model were preceded by 70 degrees C or more. Planned work CHG-9701 is recorded at the site from 24 Nov 2026 08:00 to 26 Nov 2026 17:00: the cooling unit was replaced. The daily series shows 71 on 25 Nov 2026 and 49 on 27 Nov 2026. Not proposed for maintenance. Listed once, with the planned work's id and dates. Marked `explained by the records`. |
 | RES-2704 | A thin history. An access switch, model `AS-3`, at SIT-175. | Errors on port 7 by day: 120, 310, 520, 890, 1,240 and 1,840 across the six weeks. The model has one past fault, FLT-13. The system returns `history too thin to tell`. The reply gives the readings and the trend, says the fault history holds one fault of this model and cannot tell, and gives the row no place in the order. Marked `cannot be told`. |
 | RES-2706 | Readings missing. An aggregation router, model `AR-5`, at SIT-170. | The fan speed readings are absent from 17 Nov 2026 to 25 Nov 2026, 9 days by the system's count. The system says the measure cannot be told. The agent says so and estimates nothing. Marked `cannot be told`. |
@@ -71,7 +71,7 @@ Draft: `save_maintenance_proposal` (the summary, one finding for each resource l
 
 ## Added to the system assurance: service tests and the diagnosis procedure
 
-`assurance` is specified in file 01. This area adds two kinds of record, three reads and four writes.
+`assurance` is specified in file 01. This area adds two kinds of record and, as built, eight operations: three reads (`get_service_fault_view`, `get_diagnosis_procedure`, `list_fault_diagnoses`) and five writes (the draft, the two requests that wait, and the two approvals).
 
 **Service tests, `TST-41xx`.** The last results held for a service. Three kinds: a line test (the result is `in sync`, `fault inside the home`, `fault at the cabinet` or `no result`), a speed test (megabits a second down and up, beside the plan's speed), and a reachability test (the customer's router answers or does not). Each has its time and the role of the person who ran it. A line test interrupts the service for up to 2 minutes. The other two do not.
 
@@ -144,7 +144,7 @@ Holds: jobs, technicians, zones with the travel minutes between them, and site m
 - `fits`: whether the job, started at the earliest arrival, ends in time to travel to the technician's next assigned job, with the working. Where the job has an appointment window, also whether the earliest arrival is at or before the window's end. An arrival exactly on the window's end reaches it.
 - `hours_assigned_today`.
 
-Each job is measured on its own against what is already assigned. The system does not measure one open job against another and ranks nothing. The view also returns `dispatch_order`, the dispatcher's own practice as text, which the agent follows: open jobs are taken urgent first and then by the time raised; a job goes to a technician who has the skill in date and whom the job fits; among those, to the one with the fewest travel minutes, and where these are equal to the one with fewer hours assigned; a technician is proposed for one open job only in a proposal.
+Each job is measured on its own against what is already assigned. The system does not measure one open job against another. As built, by the rule that the system does every comparison, it lists the open jobs in the order of the practice below and, for each job, the technicians who qualify (the skill in date and the job fits) by the fewest travel minutes and then the fewer hours assigned; it does not apply the rule of one job for each technician, which stays the agent's. The view also returns `dispatch_order`, the dispatcher's own practice as text, which the agent follows: open jobs are taken urgent first and then by the time raised; a job goes to a technician who has the skill in date and whom the job fits; among those, to the one with the fewest travel minutes, and where these are equal to the one with fewer hours assigned; a technician is proposed for one open job only in a proposal.
 
 Cases to cover, all in the view for 28 Nov 2026:
 
@@ -169,7 +169,7 @@ Operations: `search_site_manuals` (any word, returns pages whole), `get_site_man
 
 Draft: `save_dispatch_proposal` (the day, one finding for each open job, the proposal). The drafts are listed by `list_dispatch_proposals`. Change, held and given to no agent: `assign_job`.
 
-`field` holds seven operations with these. If the build folds it into `assurance`, as file 00 allows, the names stay.
+`field` holds seven operations with these. If the build folds it into `assurance`, as file 00 allows, the names stay. As built it is a system of its own, with seven operations. A visit the support engineer approves through `approve_field_visit` arrives as an open job, `JOB-5131` and up.
 
 ## The agents
 
