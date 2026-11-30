@@ -81,3 +81,19 @@ def test_a_plain_post_at_the_system_address_is_an_mcp_call(client):
         r = client.post(path, json=body, headers=H)
         assert r.status_code == 200 and r.json()["result"]["tools"], path
     assert client.post("/payables", json=body).status_code == 401
+
+
+def test_an_unknown_argument_is_refused_not_dropped(client):
+    """A guessed argument name is refused with the names the tool takes; dropped, an optional date would read as today."""
+    from conftest import H
+
+    def call(args):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "get_payment_run_review", "arguments": args}}
+        return client.post("/payables/mcp", json=body, headers=H).json()["result"]
+
+    wrong = call({"date": "1 Dec 2026"})
+    assert wrong["isError"] and "Unknown argument date" in wrong["content"][0]["text"]
+    assert "run_date" in wrong["content"][0]["text"]
+    right = call({"run_date": "1 Dec 2026"})
+    assert not right.get("isError") and "PR-2026-12-01" in right["content"][0]["text"]

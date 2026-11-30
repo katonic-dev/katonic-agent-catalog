@@ -124,6 +124,13 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         if not spec:
             raise KeyError(name)
         path = spec["path"]
+        known = [*spec["path_params"], *spec["query_params"], *spec["body_props"]]
+        unknown = [k for k in args if k not in known]
+        if unknown:
+            # A guessed name is refused, never dropped: dropped, an optional date would read as today.
+            takes = ", ".join(known) if known else "no arguments"
+            return {"isError": True, "content": [{"type": "text", "text":
+                    f"Unknown argument {', '.join(unknown)}. This tool takes {takes}."}]}
         for p in spec["path_params"]:
             if p not in args:
                 return {"isError": True, "content": [{"type": "text", "text": f"Missing argument {p}."}]}
