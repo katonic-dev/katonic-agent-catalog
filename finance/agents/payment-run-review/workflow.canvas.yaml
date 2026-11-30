@@ -1,0 +1,495 @@
+# The canvas of this workflow, in the form the workflow builder's YAML editor reads: the steps of workflow/README.md,
+# with the text of each Code step pasted whole, and each node named as the code's placeholders name it, so nothing
+# is replaced by hand. Written from the folder by a script.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there,
+# press Apply, then open each Tool step and pick its tool (get_payment_run_review, save_payment_run_review) on the connection Tarnwell demo company: payables (OpenAPI).
+type: workflow_dag
+version: 1
+canvas:
+  width: 2080
+  height: 460
+nodes:
+  - id: n_trigger
+    kind: in
+    position:
+      x: 120
+      'y': 240
+    width: null
+    title: "Request"
+    sub: ''
+    badge: null
+    config:
+      inputs:
+        - id: run_date
+          type: text
+          label: "Run date, for example 15 Jan 2027 (leave empty for today)"
+          required: false
+  - id: n_find_the_run
+    kind: code
+    position:
+      x: 380
+      'y': 240
+    width: null
+    title: "Find the run date"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Payment Run Review, Code step 1: the run date in the message or the form's field, or today when it names none. The same text as step.py, cut to what this step needs.
+        import datetime
+        import re
+
+        MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        RUN_DATE = r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b"
+        FRAME = r"review the payment run for|\btoday\b"   # the words of the message, and the word today
+        NOTHING = "Nothing was reviewed or saved."
+
+
+        def find_run_date(message):
+            """The run date the message names, as day, short month and year (1 Dec 2026). A message that names no date, such as
+            "Review the payment run for ." or one that names the date as today, asks for the run of the company's day: the read
+            is then asked for "today", and the system names the date it read. Two different dates, a date that is not a day of
+            the calendar, or other words in the place of the date stop the run."""
+            text = message or ""
+            found = []
+            for day, month, year in re.findall(RUN_DATE, text, re.I):
+                month = month[:1].upper() + month[1:3].lower()
+                try:
+                    datetime.date(int(year), MONTHS.index(month) + 1, int(day))
+                except ValueError:
+                    raise SystemExit("The message must name the run date as a day of the calendar, for example 1 Dec 2026. It names %s %s %s. %s"
+                                     % (day, month, year, NOTHING))
+                if "%d %s %s" % (int(day), month, year) not in found:
+                    found.append("%d %s %s" % (int(day), month, year))
+            if len(found) > 1:
+                raise SystemExit("The message must name one run date. It names %s. %s" % (" and ".join(found), NOTHING))
+            if found:
+                return found[0]
+            left = re.sub(FRAME, " ", text, flags=re.I).replace(".", " ").split()
+            if left:
+                raise SystemExit("The message must name the run date as day, short month and year, for example 1 Dec 2026, or name none "
+                                 "for the company's day. It names %s. %s" % (" ".join(left), NOTHING))
+            return "today"
+
+
+        # A message reaches the step as $trigger.message, the form's field as $trigger.run_date: read both.
+        message = r'''$trigger.message $trigger.run_date'''
+        print(find_run_date(message), end="")
+  - id: n_get_payment_run_review
+    kind: tool
+    position:
+      x: 640
+      'y': 240
+    width: null
+    title: "Read the run"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"run_date\": \"$n_find_the_run.result\"}"
+  - id: n_check_the_read
+    kind: code
+    position:
+      x: 900
+      'y': 240
+    width: null
+    title: "Check the read"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Payment Run Review, Code step 2: hold the system's rows to the run that was read, and build the body of the save. The same text as step.py, cut to what this step needs.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Payment Run Review (workflow)"
+        NOTHING = "Nothing was reviewed or saved."
+        MARKS = ("clear", "discount taken", "discount missed", "over the limit", "control point", "short", "disagree", "rules silent")
+        ORDER = ((("rules silent",), "for the finance controller, the rules do not cover it"),
+                 (("disagree",), "for the finance controller, the records disagree"),
+                 (("control point",), "for the finance controller, a control point first"),
+                 (("over the limit", "discount missed", "short"), "for the finance controller, findings to clear first"))
+        OTHERWISE = "for the finance controller, ready to release"
+        FIRST = ("over the limit", "discount missed", "short", "disagree", "rules silent")   # marks a person clears or settles first
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def expected_items(read):
+            """The rows the rules give for this run, in their order: each payment named by the vendor, each followed by its bank
+            changes in the 30 days and its open change requests; then any vendor invoice number twice; then the run total. A
+            vendor invoice number that appears twice in the run takes a row; a number of the run also paid in an earlier run may
+            take one, which the read does not show apart, so such a row is allowed and not required."""
+            added = read["added_by_the_company"]
+            payments = [p for p in added.get("payments") or [] if isinstance(p, dict)]
+            items = []
+            for p in payments:
+                items.append(p.get("vendor"))
+                items += ["%s, bank change %s" % (p.get("vendor"), c.get("request_id")) for c in p.get("bank_changes_in_the_30_days") or []
+                          if isinstance(c, dict)]
+                items += ["%s, open request %s" % (p.get("vendor"), r) for r in p.get("change_requests_open") or []]
+            numbers, twice = [], []
+            for p in payments:
+                seen = []
+                for x in p.get("invoices") or []:
+                    key = "%s, duplicate %s" % (p.get("vendor"), x.get("vendor_invoice_number"))
+                    if key in seen and key not in twice:
+                        twice.append(key)
+                    if key not in seen:
+                        seen.append(key)
+                numbers += seen
+            return items, numbers, twice
+
+
+        def rows_in_order(read, got):
+            """Whether the items of the rows are the ones the rules give for this run, in their order."""
+            items, numbers, twice = expected_items(read)
+            if len(got) < len(items) + 1 or got[:len(items)] != items or got[-1] != "Run total":
+                return False
+            duplicates = got[len(items):-1]
+            places = [numbers.index(g) if g in numbers else -1 for g in duplicates]
+            return -1 not in places and places == sorted(set(places)) and all(t in duplicates for t in twice)
+
+
+        def proposal_of(rows):
+            """The proposal the rules give for these rows: the first group in ORDER that is among the marks, otherwise ready to
+            release."""
+            marks = [r["standing"] for r in rows]
+            for group, proposal in ORDER:
+                if any(m in marks for m in group):
+                    return proposal
+            return OTHERWISE
+
+
+        def checked_rows(read, asked_for=""):
+            """Hold the system's rows to the run that was read. Returns the rows, one for each measure in the rules' order. Any
+            fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only
+            checks that the read hangs together."""
+            read = _loaded(read)
+            if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+                raise SystemExit("The payment run was not read. %s" % NOTHING)
+            rid, added = read["id"], read["added_by_the_company"]
+            if asked_for and asked_for != "today" and added.get("run_date_written_out") != asked_for:
+                raise SystemExit("The message names the run of %s and the run that was read is %s of %s. %s"
+                                 % (asked_for, rid, added.get("run_date_written_out"), NOTHING))
+            rows = added.get("rule_measures")
+            if not isinstance(rows, list) or not rows or not isinstance(added.get("payments"), list):
+                raise SystemExit("The system gave no rows for the payment run %s. %s" % (rid, NOTHING))
+            faults = []
+            got = [r.get("item") if isinstance(r, dict) else None for r in rows]
+            if not rows_in_order(read, got):
+                items, _, twice = expected_items(read)
+                faults.append("the rows are not %s, in that order" % "; ".join(items + twice + ["Run total"]))
+            for row in rows:
+                if not isinstance(row, dict):
+                    faults.append("a row is not a record")
+                    continue
+                name = _plain(row.get("item")) or "(no name)"
+                if row.get("standing") not in MARKS:
+                    faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+                if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+                    faults.append("the row %s has no sentence or no rule" % name)
+                if name.startswith("-"):
+                    faults.append("a row has no name")
+            if not faults and added.get("proposal_the_rules_give") != proposal_of(rows):
+                faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(rows)))
+            if faults:
+                raise SystemExit("The system's review of the payment run %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+            return rows
+
+
+        def summary_lines(read, rows):
+            """The lines of the summary above the Saved line: the run and its state, the run total against the cash, the rows by
+            mark, the control points, who decides."""
+            added = read["added_by_the_company"]
+            out = ["Payment run %s of %s. %s" % (read["id"], added.get("run_date_written_out"), _plain(added.get("state_in_words"))),
+                   _plain(rows[-1]["sentence"]),
+                   "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+            control = [r["item"] for r in rows if r["standing"] == "control point"]
+            if control:
+                out.append("Control point: %s. Each row names the record that holds it, and no person is accused." % "; ".join(control))
+            first = [r["item"] for r in rows if r["standing"] in FIRST]
+            out.append("The finance controller releases the run and changes its payments%s."
+                       % ((", after clearing or settling: " + "; ".join(first)) if first else ""))
+            return out
+
+
+        def save_body(read, asked_for=""):
+            """The body of save_payment_run_review: one row for each row the system gives, with its item, sentence, rule and mark
+            as given, the system's proposal and the summary."""
+            read = _loaded(read)
+            rows = checked_rows(read, asked_for)
+            return {"rows": [{"payment_or_check": _plain(r["item"]), "what_the_run_shows": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                              "mark": r["standing"]} for r in rows],
+                    "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+                    "summary": "\n".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        read = {{n_get_payment_run_review}}
+        print(json.dumps(save_body(read, "$n_find_the_run.result")), end="")
+  - id: n_save_payment_run_review
+    kind: tool
+    position:
+      x: 1160
+      'y': 240
+    width: null
+    title: "Save the draft"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"run_date\": \"$n_find_the_run.result\", \"rows\": \"$n_check_the_read.json.rows\", \"proposal\": \"$n_check_the_read.json.proposal\", \"summary\": \"$n_check_the_read.json.summary\", \"drafted_by\": \"$n_check_the_read.json.drafted_by\"}"
+  - id: n_write_the_reply
+    kind: code
+    position:
+      x: 1420
+      'y': 240
+    width: null
+    title: "Write the reply"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Payment Run Review, Code step 3: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Payment Run Review (workflow)"
+        NOTHING = "Nothing was reviewed or saved."
+        MARKS = ("clear", "discount taken", "discount missed", "over the limit", "control point", "short", "disagree", "rules silent")
+        ORDER = ((("rules silent",), "for the finance controller, the rules do not cover it"),
+                 (("disagree",), "for the finance controller, the records disagree"),
+                 (("control point",), "for the finance controller, a control point first"),
+                 (("over the limit", "discount missed", "short"), "for the finance controller, findings to clear first"))
+        OTHERWISE = "for the finance controller, ready to release"
+        FIRST = ("over the limit", "discount missed", "short", "disagree", "rules silent")   # marks a person clears or settles first
+        HEADING = "Draft payment run review. For the finance controller. Not issued."
+        COLUMNS = "| # | Payment or check | What the run shows | Rule | Mark |"
+        RULE_LINE = "|---|---|---|---|---|"
+        WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def expected_items(read):
+            """The rows the rules give for this run, in their order: each payment named by the vendor, each followed by its bank
+            changes in the 30 days and its open change requests; then any vendor invoice number twice; then the run total. A
+            vendor invoice number that appears twice in the run takes a row; a number of the run also paid in an earlier run may
+            take one, which the read does not show apart, so such a row is allowed and not required."""
+            added = read["added_by_the_company"]
+            payments = [p for p in added.get("payments") or [] if isinstance(p, dict)]
+            items = []
+            for p in payments:
+                items.append(p.get("vendor"))
+                items += ["%s, bank change %s" % (p.get("vendor"), c.get("request_id")) for c in p.get("bank_changes_in_the_30_days") or []
+                          if isinstance(c, dict)]
+                items += ["%s, open request %s" % (p.get("vendor"), r) for r in p.get("change_requests_open") or []]
+            numbers, twice = [], []
+            for p in payments:
+                seen = []
+                for x in p.get("invoices") or []:
+                    key = "%s, duplicate %s" % (p.get("vendor"), x.get("vendor_invoice_number"))
+                    if key in seen and key not in twice:
+                        twice.append(key)
+                    if key not in seen:
+                        seen.append(key)
+                numbers += seen
+            return items, numbers, twice
+
+
+        def rows_in_order(read, got):
+            """Whether the items of the rows are the ones the rules give for this run, in their order."""
+            items, numbers, twice = expected_items(read)
+            if len(got) < len(items) + 1 or got[:len(items)] != items or got[-1] != "Run total":
+                return False
+            duplicates = got[len(items):-1]
+            places = [numbers.index(g) if g in numbers else -1 for g in duplicates]
+            return -1 not in places and places == sorted(set(places)) and all(t in duplicates for t in twice)
+
+
+        def proposal_of(rows):
+            """The proposal the rules give for these rows: the first group in ORDER that is among the marks, otherwise ready to
+            release."""
+            marks = [r["standing"] for r in rows]
+            for group, proposal in ORDER:
+                if any(m in marks for m in group):
+                    return proposal
+            return OTHERWISE
+
+
+        def checked_rows(read, asked_for=""):
+            """Hold the system's rows to the run that was read. Returns the rows, one for each measure in the rules' order. Any
+            fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only
+            checks that the read hangs together."""
+            read = _loaded(read)
+            if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+                raise SystemExit("The payment run was not read. %s" % NOTHING)
+            rid, added = read["id"], read["added_by_the_company"]
+            if asked_for and asked_for != "today" and added.get("run_date_written_out") != asked_for:
+                raise SystemExit("The message names the run of %s and the run that was read is %s of %s. %s"
+                                 % (asked_for, rid, added.get("run_date_written_out"), NOTHING))
+            rows = added.get("rule_measures")
+            if not isinstance(rows, list) or not rows or not isinstance(added.get("payments"), list):
+                raise SystemExit("The system gave no rows for the payment run %s. %s" % (rid, NOTHING))
+            faults = []
+            got = [r.get("item") if isinstance(r, dict) else None for r in rows]
+            if not rows_in_order(read, got):
+                items, _, twice = expected_items(read)
+                faults.append("the rows are not %s, in that order" % "; ".join(items + twice + ["Run total"]))
+            for row in rows:
+                if not isinstance(row, dict):
+                    faults.append("a row is not a record")
+                    continue
+                name = _plain(row.get("item")) or "(no name)"
+                if row.get("standing") not in MARKS:
+                    faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+                if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+                    faults.append("the row %s has no sentence or no rule" % name)
+                if name.startswith("-"):
+                    faults.append("a row has no name")
+            if not faults and added.get("proposal_the_rules_give") != proposal_of(rows):
+                faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(rows)))
+            if faults:
+                raise SystemExit("The system's review of the payment run %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+            return rows
+
+
+        def summary_lines(read, rows):
+            """The lines of the summary above the Saved line: the run and its state, the run total against the cash, the rows by
+            mark, the control points, who decides."""
+            added = read["added_by_the_company"]
+            out = ["Payment run %s of %s. %s" % (read["id"], added.get("run_date_written_out"), _plain(added.get("state_in_words"))),
+                   _plain(rows[-1]["sentence"]),
+                   "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+            control = [r["item"] for r in rows if r["standing"] == "control point"]
+            if control:
+                out.append("Control point: %s. Each row names the record that holds it, and no person is accused." % "; ".join(control))
+            first = [r["item"] for r in rows if r["standing"] in FIRST]
+            out.append("The finance controller releases the run and changes its payments%s."
+                       % ((", after clearing or settling: " + "; ".join(first)) if first else ""))
+            return out
+
+
+        def save_body(read, asked_for=""):
+            """The body of save_payment_run_review: one row for each row the system gives, with its item, sentence, rule and mark
+            as given, the system's proposal and the summary."""
+            read = _loaded(read)
+            rows = checked_rows(read, asked_for)
+            return {"rows": [{"payment_or_check": _plain(r["item"]), "what_the_run_shows": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                              "mark": r["standing"]} for r in rows],
+                    "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+                    "summary": "\n".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+        def saved_line(read, saved, body):
+            """The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied
+            must hold the rows and the proposal that were sent, or no reply is written."""
+            rid = read["id"]
+            if isinstance(saved, dict) and saved.get("applied") is True and isinstance(saved.get("draft"), dict) and saved["draft"].get("version"):
+                draft = saved["draft"]
+                if draft.get("rows") != body["rows"] or draft.get("proposal") != body["proposal"]:
+                    raise SystemExit("The saved draft for the payment run %s, version %s, does not hold the rows and the proposal that were "
+                                     "checked. No reply was written. Read the reviews saved on the run before relying on any of them."
+                                     % (rid, draft["version"]))
+                return ("Saved: version %s of the payment run review is saved as a draft. Nothing was released and no money moved."
+                        % draft["version"])
+            if "approval" in json.dumps(saved).lower():
+                return WAITS
+            raise SystemExit("The payables system did not say that the review of the payment run %s was saved. No reply was written." % rid)
+
+
+        def render_reply(read, saved):
+            """The reply in the shape the agent's instructions set. Every figure and sentence is the system's, from the read."""
+            read, saved = _loaded(read), _loaded(saved)
+            body = save_body(read)
+            rows = checked_rows(read)
+            out = ["Summary"] + summary_lines(read, rows) + [saved_line(read, saved, body), "", HEADING, "", COLUMNS, RULE_LINE]
+            out += ["| %d | %s | %s | %s | %s |" % (n, _plain(r["item"]), _plain(r["sentence"]), _plain(r["rule"]), r["standing"])
+                    for n, r in enumerate(rows, start=1)]
+            out += ["", "Proposal: " + body["proposal"]]
+            return "\n".join(out)
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        read = {{n_get_payment_run_review}}
+        saved = {{n_save_payment_run_review}}
+        print(render_reply(read, saved), end="")
+  - id: n_output
+    kind: out
+    position:
+      x: 1680
+      'y': 240
+    width: null
+    title: "Result"
+    sub: ''
+    badge: null
+    config:
+      shape: "$n_write_the_reply.result"
+      sideEffect: "none"
+edges:
+  - id: e1
+    source: n_trigger
+    target: n_find_the_run
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e2
+    source: n_find_the_run
+    target: n_get_payment_run_review
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e3
+    source: n_get_payment_run_review
+    target: n_check_the_read
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e4
+    source: n_check_the_read
+    target: n_save_payment_run_review
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e5
+    source: n_save_payment_run_review
+    target: n_write_the_reply
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e6
+    source: n_write_the_reply
+    target: n_output
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null

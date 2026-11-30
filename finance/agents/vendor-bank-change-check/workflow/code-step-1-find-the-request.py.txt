@@ -1,0 +1,19 @@
+# Vendor Bank Change Check, Code step 1: the one bank change request id in the message or the form's field. The same text as step.py, cut to what this step needs.
+import re
+
+REQUEST_ID = r"\bBCR-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request_id(message):
+    """The one bank change request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one bank change request by its id, for example BCR-7401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.
+message = r'''$trigger.message $trigger.request_id'''
+print(find_request_id(message), end="")
