@@ -14,5 +14,6 @@ def find_change_id(message):
     return found[0]
 
 
-message = r'''$trigger.message'''
+# The note a person types reaches the step as $trigger.message, the form's field as $trigger.change_id: read both.
+message = r'''$trigger.message $trigger.change_id'''
 print(find_change_id(message), end="")
