@@ -32,6 +32,8 @@ CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-
          + [f"ORD-440{n}" for n in range(1, 9)] + ["ORD-4499"]
          + [f"PRT-450{n}" for n in range(1, 9)] + ["PRT-4599"]
          + [f"REC-50{n}" for n in range(1, 9)] + ["SIT-152", "RES-2511", "RES-2520", "SVC-3511", "PORT-2511-07"])
+CASES += (["AGR-5301", "AGR-5302", "AGR-5303", "AGR-5399", "AGR-5311", "AGR-5312", "AGR-5313"]   # the eighth area file: wholesale
+          + ["STM-5401", "STM-5402", "STM-5403", "STM-5405", "STM-5499", "STD-1", "STD-2", "STD-3"] + [f"RC-{n}" for n in range(1, 10)])
 
 
 def joiner():

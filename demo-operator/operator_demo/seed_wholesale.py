@@ -1,0 +1,522 @@
+"""Seed data for wholesale: the partner operators, the review checklist, the standard terms, the agreements with their
+numbered clauses and schedules, the partners' settlement statements and the operator's own records of the same traffic.
+
+Every partner operator is invented. Every date is counted from the operator date: a period is a calendar month, and the
+statements of the cases are for the month before the month of the operator date (October 2026 at the operator date of the
+right answers). The system file works out every amount, difference, percentage and match from these records. Nothing here
+holds a figure the system can work out, and no text here says which clause answers which point or why a row differs.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from .seed_common import d_ago, long_date
+
+FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+               "December")
+
+PROPOSED = "proposed"
+IN_FORCE = "in force"
+RECEIVED = "received"        # a statement that waits for the settlement analyst
+SETTLED = "settled"
+DISPUTED = "disputed"
+
+KINDS = ("roaming", "interconnect", "wholesale access")
+STANDARD_OF_KIND = {"roaming": "STD-1", "interconnect": "STD-2", "wholesale access": "STD-3"}
+TOLERANCE_PERCENT = 1.0
+TOLERANCE_RULE = ("A row whose amount differs from the operator's own amount by 1.0 percent of the operator's own amount or less "
+                  "is within tolerance. Exactly 1.0 percent is within.")
+WHOLESALE_MANAGER = "Rosamund Achterberg"   # invented: Larkstone's wholesale manager
+SETTLEMENT_ANALYST = "Tobias Weyland"       # invented: Larkstone's settlement analyst
+
+
+# ------------------------------------------------------------------ periods
+
+def month_start(day: date) -> date:
+    return day.replace(day=1)
+
+
+def month_before(day: date) -> date:
+    """The first day of the calendar month before the month of the given day."""
+    first = month_start(day)
+    return month_start(first - timedelta(days=1))
+
+
+def month_end(first: date) -> date:
+    nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return nxt - timedelta(days=1)
+
+
+def period_name(first: date) -> str:
+    return f"{FULL_MONTHS[first.month - 1]} {first.year}"
+
+
+class Periods:
+    """The period of the cases (the month before the operator date's month) and the period before it."""
+
+    def __init__(self, today: date):
+        self.today = today
+        self.current = month_before(today)
+        self.earlier = month_before(self.current)
+        self.current_end = month_end(self.current)
+        self.earlier_end = month_end(self.earlier)
+        self.day_after = self.current_end + timedelta(days=1)
+        self.rate_change = self.current.replace(day=16)   # a rate of AGR-5311 changes on day 16 of the period
+
+    def days(self, first: date, last: date) -> list[str]:
+        out, day = [], first
+        while day <= last:
+            out.append(day.isoformat())
+            day += timedelta(days=1)
+        return out
+
+
+# ------------------------------------------------------------------ partners
+
+def _partners() -> dict:
+    rows = [
+        ("PTN-601", "Tessaly Mobile", "roaming", "Tordane", "sent a roaming agreement for review"),
+        ("PTN-602", "Corran Networks", "interconnect", "Meridia", "sent an interconnect agreement for review"),
+        ("PTN-603", "Vale and Hythe Fibre", "wholesale access", "Meridia", "sent a wholesale access agreement for review"),
+        ("PTN-604", "Halden Telecom", "interconnect", "Meridia", "has an interconnect agreement in force and sends a statement each month"),
+        ("PTN-605", "Skerry Mobile", "roaming", "Veshara", "has a roaming agreement in force and sends a statement each month"),
+        ("PTN-606", "Quillhaven Telecom", "interconnect", "Meridia", "has an interconnect agreement in force and sends a statement each month"),
+    ]
+    return {pid: {"id": pid, "name": name, "kind_of_agreement": kind, "country": country,
+                  "text": f"{name} is an invented partner operator in {country}. It {what}."}
+            for pid, name, kind, country, what in rows}
+
+
+# ------------------------------------------------------------------ the review checklist
+
+def _checklist() -> dict:
+    rows = [
+        ("RC-1", "Term and notice to end", "The review sets out how long the agreement runs and the notice either party must give to end it.", 1),
+        ("RC-2", "Rates and how they change", "The review sets out where the rates are written and the notice before a rate changes.", 2),
+        ("RC-3", "Payment period", "The review sets out within how many days an invoice is paid.", 3),
+        ("RC-4", "Cap on liability", "The review sets out whether and how each party's liability is capped.", 4),
+        ("RC-5", "Data protection", "The review sets out how each party may use the other's subscriber data and how soon a breach is told.", 5),
+        ("RC-6", "Disputes", "The review sets out how a disputed invoice is raised and where a dispute goes.", 6),
+        ("RC-7", "Loss from fraud", "The review sets out who bears a loss from fraudulent traffic and what reporting the agreement asks for.", 7),
+        ("RC-8", "Service levels", "The review sets out the service levels and the credits for a miss.", 8),
+        ("RC-9", "New ownership", "The review sets out what happens when a party comes under new ownership.", 9),
+    ]
+    out = {}
+    for rid, point, text, clause in rows:
+        where = (f"Clause {clause} of each of the standard terms covers it." if clause != 9 else
+                 "Clause 9 of STD-2 and of STD-3 covers it. STD-1, the roaming terms, has no clause on it.")
+        out[rid] = {"id": rid, "point": point, "text": text, "standard_clause": clause, "standard_clause_in_words": where}
+    return out
+
+
+# ------------------------------------------------------------------ the standard terms
+
+def figure(name: str, value, unit: str) -> dict:
+    """A figure a clause carries on the record, with its words."""
+    if unit == "USD a year":
+        words = f"{name} USD {value:,.2f} a year"
+    elif unit == "percent":
+        words = f"{name} {value} percent"
+    else:
+        words = f"{name} {value} {unit}"
+    return {"figure": name, "value": value, "unit": unit, "in_words": words}
+
+
+def clause(number: int, title: str, text: str, figures: list | None = None, refers_to: list | None = None) -> dict:
+    return {"number": number, "ref": f"clause {number}", "title": title, "text": text, "figures": figures or [],
+            "refers_to_schedules": refers_to or []}
+
+
+def _standard_clauses(kind: str) -> list[dict]:
+    service = {"roaming": "the roaming service", "interconnect": "the interconnect service",
+               "wholesale access": "the wholesale access service"}[kind]
+    out = [
+        clause(1, "Term and ending", "The agreement runs for 3 years from the date it is signed. Either party may end it with 6 months' "
+               "written notice.", [figure("term", 36, "months"), figure("notice to end", 6, "months")]),
+        clause(2, "Rates", "The rates are those of the rate schedule. A rate changes on 60 days' written notice.",
+               [figure("notice of a rate change", 60, "days")]),
+        clause(3, "Payment", "An invoice is paid within 30 days of its date.", [figure("payment period", 30, "days")]),
+        clause(4, "Liability", "Each party's liability in a year is capped at the charges paid under the agreement in the 12 months "
+               "before the claim."),
+        clause(5, "Data protection", "Each party uses the other's subscriber data only to provide the service, and tells the other of a "
+               "breach within 48 hours.", [figure("breach notice", 48, "hours")]),
+        clause(6, "Disputes", "A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and failing "
+               "that to arbitration in Meridia.", [figure("dispute raised within", 30, "days")]),
+        clause(7, "Fraud", "A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the other "
+               "party failed to report it within 24 hours of finding it.", [figure("report within", 24, "hours")]),
+        clause(8, "Service levels", f"Each service is available 99.9 percent of each month. The credits for a miss are those of the "
+               "service level schedule.", [figure("availability", 99.9, "percent")]),
+    ]
+    if kind != "roaming":
+        out.append(clause(9, "New ownership", "A party that comes under new ownership tells the other within 30 days, and the other may "
+                          "end the agreement on 3 months' notice.",
+                          [figure("notice of new ownership", 30, "days"), figure("notice to end after new ownership", 3, "months")]))
+    return out
+
+
+def _standard_terms() -> dict:
+    titles = {"STD-1": ("roaming", "Standard roaming terms"), "STD-2": ("interconnect", "Standard interconnect terms"),
+              "STD-3": ("wholesale access", "Standard wholesale access terms")}
+    out = {}
+    for sid, (kind, title) in titles.items():
+        clauses = _standard_clauses(kind)
+        out[sid] = {"id": sid, "kind": kind, "title": title,
+                    "about": (f"Larkstone Telecom's own terms for a {kind} agreement, as numbered clauses. A clause is cited as "
+                              f"{sid} clause 3. The rate schedule and the service level schedule are agreed with each partner and are "
+                              "not part of the standard terms."
+                              + (" These terms have no clause on a party that comes under new ownership." if kind == "roaming" else "")),
+                    "clause_count": len(clauses), "clauses": clauses}
+    return out
+
+
+# ------------------------------------------------------------------ agreements
+
+def schedule(name: str, title: str, paragraphs: list[tuple], ) -> dict:
+    """A schedule on file: its numbered paragraphs, each with any figure it carries on the record, and the whole text."""
+    paras = [{"number": n, "ref": f"{name} paragraph {n}", "text": text, "figures": figs or []} for n, text, figs in paragraphs]
+    return {"name": name, "title": title, "paragraphs": paras,
+            "text": f"{name}. {title}.\n\n" + "\n".join(f"{p['number']}. {p['text']}" for p in paras)}
+
+
+def _notices_and_law(n: int) -> dict:
+    return clause(n, "Notices and law", "A notice under this agreement is given in writing to the wholesale manager of the other party. "
+                  "This agreement is governed by the law of Meridia.")
+
+
+def _proposed(today: date) -> dict:
+    out = {}
+    out["AGR-5301"] = {
+        "id": "AGR-5301", "partner_id": "PTN-601", "partner_name": "Tessaly Mobile", "kind": "roaming", "status": PROPOSED,
+        "title": "Roaming agreement between Larkstone Telecom and Tessaly Mobile",
+        "received_on": d_ago(today, 6), "sent_by": "the wholesale team of Tessaly Mobile",
+        "clauses": [
+            clause(1, "Parties and definitions", "This agreement is between Larkstone Telecom and Tessaly Mobile. A subscriber is a customer "
+                   "of either party who holds a mobile line with that party. Roaming is the use by a subscriber of one party of the "
+                   "network of the other party."),
+            clause(2, "Term", "This agreement shall remain in force for a period of thirty-six months from the date of its signature. "
+                   "Either party may terminate it by giving the other party not less than six months' notice in writing.",
+                   [figure("term", 36, "months"), figure("notice to end", 6, "months")]),
+            clause(3, "The service", "Each party gives the subscribers of the other party access to its mobile network for calls, text "
+                   "messages and data, on the same terms as its own subscribers."),
+            clause(4, "Rates", "The charges for roaming are those set out in Schedule A. Either party may change a rate by telling the "
+                   "other party in writing at least sixty days before the change takes effect.",
+                   [figure("notice of a rate change", 60, "days")], ["Schedule A"]),
+            clause(5, "Usage records", "Each party sends the other party the records of roaming usage of each day within 36 hours of the "
+                   "end of that day.", [figure("usage records sent within", 36, "hours")]),
+            clause(6, "Payment", "Each invoice shall be paid within sixty days of the date of the invoice.",
+                   [figure("payment period", 60, "days")]),
+            clause(7, "Subscriber data", "Each party processes the personal data of the other party's subscribers solely for the purpose "
+                   "of providing the roaming service, and notifies the other party of any breach of that data within forty-eight hours "
+                   "of becoming aware of it.", [figure("breach notice", 48, "hours")]),
+            clause(8, "Disputed invoices", "A party that disputes an invoice raises the dispute in writing within thirty days of the "
+                   "invoice date. The wholesale managers of the two parties first try to settle it, and a dispute they do not settle "
+                   "goes to arbitration in Meridia.", [figure("dispute raised within", 30, "days")]),
+            clause(9, "Fraudulent traffic", "Larkstone Telecom bears every loss from fraudulent traffic made by its subscribers on the "
+                   "network of Tessaly Mobile, whether or not Tessaly Mobile reported the traffic to Larkstone Telecom, and whatever "
+                   "the time at which it did so."),
+            clause(10, "Confidentiality", "Each party keeps the terms of this agreement and the other party's traffic figures to itself, "
+                   "except where the law of Meridia or of Tordane requires otherwise."),
+            clause(11, "Service levels", "The service levels of the roaming service, and the credits for a miss, are those set out in "
+                   "Schedule C.", [], ["Schedule C"]),
+            _notices_and_law(12),
+        ],
+        "schedules_on_file": [schedule("Schedule A", "Rates", [
+            (1, "Data used by a subscriber of either party on the other party's network: USD 0.0045 a megabyte.", None),
+            (2, "Calls made by a subscriber of either party on the other party's network: USD 0.0400 a minute.", None),
+            (3, "Text messages sent by a subscriber of either party on the other party's network: USD 0.0100 a message.", None),
+            (4, "The rates apply in both directions and include every tax.", None)])],
+    }
+    out["AGR-5302"] = {
+        "id": "AGR-5302", "partner_id": "PTN-602", "partner_name": "Corran Networks", "kind": "interconnect", "status": PROPOSED,
+        "title": "Interconnect agreement between Larkstone Telecom and Corran Networks",
+        "received_on": d_ago(today, 9), "sent_by": "the wholesale team of Corran Networks",
+        "clauses": [
+            clause(1, "Term", "The agreement runs for 3 years from the date it is signed. Either party may end it with 6 months' written "
+                   "notice.", [figure("term", 36, "months"), figure("notice to end", 6, "months")]),
+            clause(2, "Rates", "The rates are those of Schedule 1. A rate changes on 60 days' written notice.",
+                   [figure("notice of a rate change", 60, "days")], ["Schedule 1"]),
+            clause(3, "Payment", "Invoices fall due for payment thirty days after the date on which they are issued.",
+                   [figure("payment period", 30, "days")]),
+            clause(4, "Liability", "The total liability of either party in any year shall not exceed the charges paid under this "
+                   "agreement during the twelve months immediately preceding the claim."),
+            clause(5, "Data protection", "Each party uses the other's subscriber data only to provide the service, and tells the other of "
+                   "a breach within 48 hours.", [figure("breach notice", 48, "hours")]),
+            clause(6, "Disputes", "A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and "
+                   "failing that to arbitration in Meridia.", [figure("dispute raised within", 30, "days")]),
+            clause(7, "Fraud", "Where traffic proves to be fraudulent, the loss falls on the party whose network the traffic came from, "
+                   "except where the other party did not report the traffic within 24 hours after it found it.",
+                   [figure("report within", 24, "hours")]),
+            clause(8, "Service levels", "Each service is available 99.9 percent of each month. The credits for a miss are those of "
+                   "Schedule 1.", [figure("availability", 99.9, "percent")], ["Schedule 1"]),
+            clause(9, "New ownership", "A party that comes under new ownership tells the other within 30 days, and the other may end the "
+                   "agreement on 3 months' notice.",
+                   [figure("notice of new ownership", 30, "days"), figure("notice to end after new ownership", 3, "months")]),
+            _notices_and_law(10),
+        ],
+        "schedules_on_file": [schedule("Schedule 1", "Rates and service credits", [
+            (1, "Calls that start on the network of Larkstone Telecom and end on the network of Corran Networks: USD 0.0090 a minute.", None),
+            (2, "Calls that start on the network of Corran Networks and end on the network of Larkstone Telecom: USD 0.0090 a minute.", None),
+            (3, "A month in which a service is available less than 99.9 percent of the time earns a credit of 5 percent of that "
+                "month's charges for the service.", None)])],
+    }
+    out["AGR-5303"] = {
+        "id": "AGR-5303", "partner_id": "PTN-603", "partner_name": "Vale and Hythe Fibre", "kind": "wholesale access",
+        "status": PROPOSED, "title": "Wholesale access agreement between Larkstone Telecom and Vale and Hythe Fibre",
+        "received_on": d_ago(today, 4), "sent_by": "the commercial team of Vale and Hythe Fibre",
+        "clauses": [
+            clause(1, "Parties and definitions", "This agreement is between Larkstone Telecom and Vale and Hythe Fibre. Wholesale access is "
+                   "the use by Vale and Hythe Fibre of Larkstone Telecom's fibre network to provide services to its own customers."),
+            clause(2, "The service", "Larkstone Telecom gives Vale and Hythe Fibre wholesale access at every address its fibre network "
+                   "serves, and connects each line Vale and Hythe Fibre orders."),
+            clause(3, "Term", "The agreement runs for 3 years from the date it is signed. Either party may end it with 3 months' written "
+                   "notice.", [figure("term", 36, "months"), figure("notice to end", 3, "months")]),
+            clause(4, "Rates", "The rates are those of Schedule 1. A rate changes on 60 days' written notice.",
+                   [figure("notice of a rate change", 60, "days")], ["Schedule 1"]),
+            clause(5, "Payment", "An invoice is paid within 30 days of its date.", [figure("payment period", 30, "days")]),
+            clause(6, "Data protection", "Each party uses the other's customer data only to provide the service, and tells the other of a "
+                   "breach within 48 hours.", [figure("breach notice", 48, "hours")]),
+            clause(7, "Liability", "Each party's liability in a year is capped at USD 250,000.00.",
+                   [figure("liability cap", 250000.00, "USD a year")]),
+            clause(8, "Disputes", "A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and "
+                   "failing that to arbitration in Meridia.", [figure("dispute raised within", 30, "days")]),
+            clause(9, "Fraud", "A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the "
+                   "other party failed to report it within 24 hours of finding it.", [figure("report within", 24, "hours")]),
+            clause(10, "Service levels", "Each line is available 99.9 percent of each month. The credits for a miss are those of Schedule 1.",
+                   [figure("availability", 99.9, "percent")], ["Schedule 1"]),
+            _notices_and_law(11),
+        ],
+        "schedules_on_file": [schedule("Schedule 1", "Rates and invoicing", [
+            (1, "Each line of up to 500 megabits a second: USD 18.00 a month.", None),
+            (2, "Each line of up to 1,000 megabits a second: USD 26.00 a month.", None),
+            (3, "Larkstone Telecom invoices the charges of each month on the first working day of the next month.", None),
+            (4, "An invoice is paid within forty-five days of its date.", [figure("payment period", 45, "days")]),
+            (5, "Each invoice lists the lines by their reference and the days each line was in service.", None),
+            (6, "A month in which a line is available less than 99.9 percent of the time earns a credit of 10 percent of that line's "
+                "charge for the month.", None)])],
+    }
+    return out
+
+
+# The routes of the agreements in force: (agreement, route, unit, [(rate in USD, from, to)]), with dates as functions of the periods.
+def _rates(p: Periods, signed: str) -> dict:
+    last_old = (p.rate_change - timedelta(days=1)).isoformat()
+    return {
+        "AGR-5311": [("Halden mobile", "minute", [(0.0120, signed, None)]),
+                     ("Halden fixed", "minute", [(0.0080, signed, last_old), (0.0060, p.rate_change.isoformat(), None)]),
+                     ("Halden premium", "minute", [(0.0500, signed, None)]),
+                     ("International transit", "minute", [(0.0200, signed, None)])],
+        "AGR-5312": [("Roaming data, standard", "megabyte", [(0.0040, signed, None)]),
+                     ("Roaming voice", "minute", [(0.0450, signed, None)]),
+                     ("Roaming data, priority", "megabyte", [(0.0060, signed, None)])],
+        "AGR-5313": [("Quillhaven mobile", "minute", [(0.0100, signed, None)]),
+                     ("Quillhaven fixed", "minute", [(0.0150, signed, None)])],
+    }
+
+
+def rate_words(rate: float, unit: str) -> str:
+    return f"USD {rate:.4f} a {unit}"
+
+
+def _in_force(today: date) -> dict:
+    p = Periods(today)
+    signed = d_ago(today, 690)
+    rates = _rates(p, signed)
+    partners = {"AGR-5311": ("PTN-604", "Halden Telecom", "interconnect"), "AGR-5312": ("PTN-605", "Skerry Mobile", "roaming"),
+                "AGR-5313": ("PTN-606", "Quillhaven Telecom", "interconnect")}
+    out = {}
+    for aid, (pid, name, kind) in partners.items():
+        clauses = [dict(c) for c in _standard_clauses(kind)]
+        clauses[1] = clause(2, "Rates", "The rates are those of Schedule 1. A rate changes on 60 days' written notice.",
+                            [figure("notice of a rate change", 60, "days")], ["Schedule 1"])
+        clauses[7] = clause(8, "Service levels", "Each service is available 99.9 percent of each month. The credits for a miss are those "
+                            "of Schedule 1.", [figure("availability", 99.9, "percent")], ["Schedule 1"])
+        clauses.append(clause(len(clauses) + 1, "Settlement", "Each party sends the other a settlement statement for each calendar month. "
+                              "A row of a statement whose amount differs from the receiving party's own record of the same traffic by "
+                              "1.0 percent or less is settled as stated."))
+        clauses.append(_notices_and_law(len(clauses) + 1))
+        routes = []
+        paragraphs = []
+        for route, unit, spans in rates[aid]:
+            held = []
+            for rate, start, end in spans:
+                held.append({"rate": rate, "from": start, "to": end,
+                             "in_words": (f"{rate_words(rate, unit)} from {long_date(start)}"
+                                          + (f" to {long_date(end)}" if end else ", with no end date"))})
+            routes.append({"route": route, "unit": unit, "rates": held})
+            paragraphs.append((len(paragraphs) + 1, f"{route}: " + "; ".join(h["in_words"] for h in held) + ".", None))
+        paragraphs.append((len(paragraphs) + 1, "A service available less than 99.9 percent of a month earns a credit of 5 percent of "
+                                                "that month's charges for the service.", None))
+        out[aid] = {
+            "id": aid, "partner_id": pid, "partner_name": name, "kind": kind, "status": IN_FORCE,
+            "title": f"{kind[:1].upper() + kind[1:]} agreement between Larkstone Telecom and {name}",
+            "received_on": d_ago(today, 720), "signed_on": signed, "sent_by": f"the wholesale team of {name}",
+            "clauses": clauses, "schedules_on_file": [schedule("Schedule 1", "Rates by route and service credits", paragraphs)],
+            "routes": routes, "tolerance_percent": TOLERANCE_PERCENT, "tolerance_rule": TOLERANCE_RULE,
+        }
+    return out
+
+
+def _agreements(today: date) -> dict:
+    out = {**_proposed(today), **_in_force(today)}
+    for a in out.values():
+        a.setdefault("signed_on", None)
+        a.update({"review_drafts": [], "decision": None})
+    return out
+
+
+# ------------------------------------------------------------------ the operator's own records of the traffic
+
+def spread(total: int, days: list[str]) -> dict:
+    """A total spread over days, the larger days first, so that the days add up to the total exactly."""
+    base, rest = divmod(total, len(days))
+    return {day: base + (1 if i < rest else 0) for i, day in enumerate(days)}
+
+
+def _segment(p: Periods, first: date, last: date, total: int, fixed: dict | None = None) -> dict:
+    """The days from first to last with the total spread over them, after the days given in fixed are set to their volumes."""
+    fixed = fixed or {}
+    days = [x for x in p.days(first, last) if x not in fixed]
+    return {**spread(total - sum(fixed.values()), days), **fixed}
+
+
+def _own_traffic(today: date) -> dict:
+    """For each route of each agreement in force: the operator's own volume of each day of the period before, of the period
+    of the cases, and of the first day after it."""
+    p = Periods(today)
+    before, after = p.earlier_end.isoformat(), p.day_after.isoformat()
+    rc = p.rate_change
+
+    def route(aid, n, name, unit, earlier_total, current, day_after, edge_before=None):
+        days = _segment(p, p.earlier, p.earlier_end, earlier_total, {before: edge_before} if edge_before is not None else None)
+        if isinstance(current, tuple):   # the volume up to the day before the rate change, and from it
+            first, second = current
+            days.update(_segment(p, p.current, rc - timedelta(days=1), first))
+            days.update(_segment(p, rc, p.current_end, second))
+        else:
+            days.update(_segment(p, p.current, p.current_end, current))
+        days[after] = day_after
+        return f"TRF-{aid[4:]}-{n}", {"id": f"TRF-{aid[4:]}-{n}", "agreement_id": aid, "route": name, "unit": unit,
+                                     "days": dict(sorted(days.items()))}
+
+    rows = [
+        route("AGR-5311", 1, "Halden mobile", "minute", 398600, 412000, 13240),
+        route("AGR-5311", 2, "Halden fixed", "minute", 287500, (140000, 160000), 10150),
+        route("AGR-5311", 3, "Halden premium", "minute", 19400, 20000, 640),
+        route("AGR-5311", 4, "International transit", "minute", 51800, 50000, 1640, edge_before=3500),
+        route("AGR-5312", 1, "Roaming data, standard", "megabyte", 1198000, 1250000, 41800),
+        route("AGR-5312", 2, "Roaming voice", "minute", 80500, 84000, 2650),
+        route("AGR-5312", 3, "Roaming data, priority", "megabyte", 296000, 310000, 10400),
+        route("AGR-5313", 1, "Quillhaven mobile", "minute", 193000, 200000, 6700),
+        route("AGR-5313", 2, "Quillhaven fixed", "minute", 88500, 90000, 3100, edge_before=2950),
+    ]
+    return dict(rows)
+
+
+# ------------------------------------------------------------------ settlement statements
+
+def statement(sid: str, aid: str, partner: tuple, first: date, last: date, received: str, status: str, cover: str,
+              rows: list[tuple], stated_total: float) -> dict:
+    pid, name = partner
+    return {"id": sid, "agreement_id": aid, "partner_id": pid, "partner_name": name,
+            "period": {"name": period_name(first), "start": first.isoformat(), "end": last.isoformat(),
+                       "in_words": f"{period_name(first)}, {long_date(first.isoformat())} to {long_date(last.isoformat())}"},
+            "received_on": received, "status": status, "cover_note": cover, "currency": "USD",
+            "rows": [{"row": n, "route": route, "unit": unit, "volume": volume, "rate": rate, "amount": amount}
+                     for n, (route, unit, volume, rate, amount) in enumerate(rows, 1)],
+            "stated_total": stated_total, "difference_drafts": [], "disputes": []}
+
+
+def _statements(today: date) -> dict:
+    p = Periods(today)
+    cur, cur_end, ear, ear_end = p.current, p.current_end, p.earlier, p.earlier_end
+    halden, skerry, quill = ("PTN-604", "Halden Telecom"), ("PTN-605", "Skerry Mobile"), ("PTN-606", "Quillhaven Telecom")
+    cur_words = f"{period_name(cur)} ({long_date(cur.isoformat())} to {long_date(cur_end.isoformat())})"
+    ear_words = f"{period_name(ear)} ({long_date(ear.isoformat())} to {long_date(ear_end.isoformat())})"
+    out = [
+        statement("STM-5401", "AGR-5311", halden, cur, cur_end, d_ago(today, 20), RECEIVED,
+                  f"Halden Telecom settlement statement for interconnect traffic, {cur_words}. The routes and rates are those of "
+                  "agreement AGR-5311. Amounts are in USD. Please settle within 30 days of the date of this statement.",
+                  [("Halden mobile", "minute", 412000, 0.0120, 4944.00), ("Halden fixed", "minute", 300000, 0.0080, 2400.00),
+                   ("Halden premium", "minute", 20200, 0.0500, 1010.00), ("International transit", "minute", 53500, 0.0200, 1070.00),
+                   ("Halden directory services", "minute", 1200, 0.1000, 120.00), ("Halden premium", "minute", 20200, 0.0500, 1010.00)],
+                  10554.00),
+        statement("STM-5402", "AGR-5312", skerry, cur, cur_end, d_ago(today, 18), RECEIVED,
+                  f"Skerry Mobile settlement statement for the roaming of Larkstone Telecom's subscribers on the Skerry Mobile "
+                  f"network, {cur_words}. Our traffic is rated in our own currency. The amounts in USD below were converted from our "
+                  "currency record by record, and each amount was rounded to the cent.",
+                  [("Roaming data, standard", "megabyte", 1250000, 0.0040, 5000.02), ("Roaming voice", "minute", 84000, 0.0450, 3780.00),
+                   ("Roaming data, priority", "megabyte", 310000, 0.0060, 1860.01)],
+                  10640.03),
+        statement("STM-5403", "AGR-5313", quill, cur, cur_end, d_ago(today, 16), RECEIVED,
+                  f"Quillhaven Telecom settlement statement for interconnect traffic, {cur_words}. Volumes are taken from our own "
+                  "records of the calls. Amounts are in USD.",
+                  [("Quillhaven mobile", "minute", 200000, 0.0100, 2000.00), ("Quillhaven fixed", "minute", 96000, 0.0150, 1440.00)],
+                  3490.00),
+        statement("STM-5404", "AGR-5312", skerry, ear, ear_end, d_ago(today, 50), SETTLED,
+                  f"Skerry Mobile settlement statement for the roaming of Larkstone Telecom's subscribers on the Skerry Mobile "
+                  f"network, {ear_words}. The amounts in USD were converted from our currency record by record.",
+                  [("Roaming data, standard", "megabyte", 1198000, 0.0040, 4792.00), ("Roaming voice", "minute", 80500, 0.0450, 3622.50),
+                   ("Roaming data, priority", "megabyte", 296000, 0.0060, 1776.00)],
+                  10190.50),
+        statement("STM-5405", "AGR-5311", halden, ear, ear_end, d_ago(today, 52), SETTLED,
+                  f"Halden Telecom settlement statement for interconnect traffic, {ear_words}. The routes and rates are those of "
+                  "agreement AGR-5311. Amounts are in USD.",
+                  [("Halden mobile", "minute", 398600, 0.0120, 4783.20), ("Halden fixed", "minute", 287500, 0.0080, 2300.00),
+                   ("Halden premium", "minute", 19400, 0.0500, 970.00), ("International transit", "minute", 51800, 0.0200, 1036.00)],
+                  9089.20),
+        statement("STM-5406", "AGR-5313", quill, ear, ear_end, d_ago(today, 47), SETTLED,
+                  f"Quillhaven Telecom settlement statement for interconnect traffic, {ear_words}. Amounts are in USD.",
+                  [("Quillhaven mobile", "minute", 193000, 0.0100, 1930.00), ("Quillhaven fixed", "minute", 88500, 0.0150, 1327.50)],
+                  3257.50),
+    ]
+    return {s["id"]: s for s in out}
+
+
+# ------------------------------------------------------------------ the whole system
+
+def build_wholesale(today: date) -> dict:
+    return {"wh_partners": _partners(), "wh_checklist": _checklist(), "wh_standard_terms": _standard_terms(),
+            "wh_agreements": _agreements(today), "wh_statements": _statements(today), "wh_own_traffic": _own_traffic(today),
+            "wh_disputes": {}}
+
+
+def counts(d: dict) -> dict:
+    agreements = d.get("wh_agreements", {}).values()
+    statements = d.get("wh_statements", {}).values()
+    return {"wholesale_agreements": len(d.get("wh_agreements", {})),
+            "agreements_waiting_for_review": sum(1 for a in agreements if a.get("status") == PROPOSED),
+            "settlement_statements": len(d.get("wh_statements", {})),
+            "settlement_statements_waiting_for_the_analyst": sum(1 for s in statements if s.get("status") == RECEIVED)}
+
+
+# ------------------------------------------------------------------ arrivals
+
+def _new_statement(store, n: int) -> tuple[str, str]:
+    """A partner's statement arrived: a statement for the period of the cases, re-issued by one of the three partners in turn,
+    whose rows are the operator's own records of the routes it names, so that it agrees row for row."""
+    today = store.settings.operator_today
+    p = Periods(today)
+    data = store.data
+    templates = [("AGR-5311", ("PTN-604", "Halden Telecom"), ["Halden mobile", "Halden premium"]),
+                 ("AGR-5312", ("PTN-605", "Skerry Mobile"), ["Roaming voice"]),
+                 ("AGR-5313", ("PTN-606", "Quillhaven Telecom"), ["Quillhaven mobile"])]
+    aid, partner, routes = templates[n % len(templates)]
+    agreement = data["wh_agreements"][aid]
+    rows = []
+    for name in routes:
+        own = next(t for t in data["wh_own_traffic"].values() if t["agreement_id"] == aid and t["route"] == name)
+        volume = sum(v for day, v in own["days"].items() if p.current.isoformat() <= day <= p.current_end.isoformat())
+        rate = next(r for r in agreement["routes"] if r["route"] == name)["rates"][-1]["rate"]
+        rows.append((name, own["unit"], volume, rate, round(int(volume * round(rate * 10000) + 50) // 100 / 100, 2)))
+    total = round(sum(r[4] for r in rows), 2)
+    sid = store.next_free("wh_statement", 5407, data["wh_statements"], lambda k: f"STM-{k}")
+    data["wh_statements"][sid] = statement(
+        sid, aid, partner, p.current, p.current_end, today.isoformat(), RECEIVED,
+        f"{partner[1]} settlement statement, {period_name(p.current)}, issued again for the routes named below. Amounts are in USD.",
+        rows, total)
+    return sid, (f"A settlement statement arrived from {partner[1]}: {sid}, for {period_name(p.current)}, received on "
+                 f"{long_date(today.isoformat())}. It waits for the settlement analyst.")
+
+
+EVENTS = {"settlement-statement": _new_statement}
