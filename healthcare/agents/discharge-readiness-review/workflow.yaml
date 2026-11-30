@@ -1,9 +1,12 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an
-# admission whose expected date of discharge is set or moved to today or tomorrow can start it. It is written by
-# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
-# cluster yet.
-name: Discharge Readiness Review (automation)
-wraps: discharge-readiness-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an admission whose expected date
+# of discharge is set or moved to today or tomorrow can start it. It is built once, as the fixed steps of workflow/
+# (see workflow/README.md): a Tool step reads the admission with every criterion measured, Code steps write every row
+# from the system's measures and save the draft. There is no model step and no chat agent with a workflow that wraps
+# it. Written by hand in the plain form of docs/agent-folder-format.md, and not yet built on a cluster. It is not a
+# canvas export: workflow.canvas.yaml beside it is the same steps for the builder's YAML editor.
+name: Discharge Readiness Review
+agent: discharge-readiness-review
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run checks one admission against the discharge criteria DC-1 to DC-9, saves the review as a draft and returns it for the ward manager at the patient access and flow desk.
 trigger:
   kind: webhook
@@ -13,23 +16,16 @@ trigger:
   # The arrival's message carries the encounter's id as its item id. That id fills the form's field.
 form:
   - {id: encounter_id, label: Admission, kind: text, required: true, example: ENC-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: discharge-readiness-review
-    tier: reasoning
-    message: "Review discharge readiness for admission {{encounter_id}}."
-  # No approval step and no tool step. Nothing in a run discharges a patient, books transport or changes the
-  # expected date of discharge: the consultant and the ward team do each, and no operation of the organisation
-  # does it.
-result: work                  # the workflow's result is the work step's text
+message: "Review discharge readiness for admission {{encounter_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run discharges a
+                              # patient, books transport or changes the expected date of discharge: the consultant and
+                              # the ward team do each, and no operation of the organisation does it.
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (ENC-7101 to ENC-7105). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (ENC-7101 to ENC-7105). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the readiness reviews saved on an encounter, and the encounter is unchanged, still in a bed with the same expected date of discharge. The draft of ENC-7102 holds the delay row naming ORG-516 and the row of its own that names PAT-1122, marked flag on record.
-  - Started once with ENC-7199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with ENC-7199. The run ends at the step that reads the admission, with the system's own words, and nothing is saved.
+  - The workflow has no model step. Its result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/nearing-discharge on the organisation starts one run for the encounter that arrived (ENC-7170 and up). Record what started, when, and the run it made.
   - Encounters arrive from three templates in turn, each medically optimised on the organisation date. The first (PAT-1136 on Heron Ward, home, expected 30 Nov 2026) meets every criterion or does not need it and ends with the proposal for the consultant. The second (PAT-1139 on Osprey Ward, home with a care package, expected 1 Dec 2026) has the care agency not yet confirmed, so DC-4 is not met. The third (PAT-1140 on Plover Ward, home, expected 1 Dec 2026) has no discharge letter, so DC-9 is not met. The second and third end with criteria still open. Those are the right answers for those encounters, not faults of the run.
   - Record how the result reached the patient access and flow desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the rows marked delay on record and flag on record show as marks of their own.

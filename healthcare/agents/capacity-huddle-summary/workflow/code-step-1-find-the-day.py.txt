@@ -1,0 +1,59 @@
+# Capacity Huddle Summary, Code step 1: the day the message or the form asks for, or the word today. The same text as find_day in step.py.
+
+import datetime
+import re
+
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+DAY_WRITTEN = r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b"
+DAY_ISO = r"\b(?:cap-)?(\d{4})-(\d{2})-(\d{2})\b"
+LEAD = r"\bprepare\s+the\s+capacity\s+huddle\s+summary(?:\s+for)?\b"
+TODAY = "today"
+EMPTY = ("", "today", "null", "none", "undefined")
+NOTHING = "Nothing was summarised or saved."
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _written(iso):
+    """2026-11-30 as the system writes a day: 30 Nov 2026."""
+    day = datetime.date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _iso(year, month, day, as_given):
+    try:
+        return datetime.date(int(year), int(month), int(day)).isoformat()
+    except ValueError:
+        raise SystemExit("The inpatient system reads a day written as day, short month and year, for example 3 Feb 2027, "
+                         "and \"%s\" is not a day of the calendar. %s" % (_plain(as_given), NOTHING))
+
+
+def find_day(message):
+    """The day the message (or the form's field) asks for, as 2026-11-30, or the word today where it names no day, so
+    that the inpatient system reads the organisation's day and names the day it read. A message that names two
+    different days, or words in the place of the day that are not a day, such as next week, stops the run."""
+    text = message or ""
+    found = set()
+    for day, month, year in re.findall(DAY_WRITTEN, text, re.I):
+        found.add(_iso(year, MONTHS.index(month[:3].capitalize()) + 1, day, "%s %s %s" % (day, month, year)))
+    for year, month, day in re.findall(DAY_ISO, text, re.I):
+        found.add(_iso(year, month, day, "%s-%s-%s" % (year, month, day)))
+    if len(found) > 1:
+        raise SystemExit("The message must name one day. It names %s. %s"
+                         % (", ".join(_written(d) for d in sorted(found)), NOTHING))
+    if found:
+        return found.pop()
+    rest = " ".join(re.sub(LEAD, " ", text, flags=re.I).replace(".", " ").replace(",", " ").split())
+    if rest.lower() in EMPTY:
+        return TODAY
+    raise SystemExit("The inpatient system reads a day written as day, short month and year, for example 3 Feb 2027, or "
+                     "the word today, and the message gives \"%s\". %s" % (rest, NOTHING))
+
+
+# The form's field reaches the step as $trigger.day, a message typed by hand as $trigger.message: read both. The clock
+# leaves the field empty, and a day left empty is the organisation's day: the step then gives the word today.
+message = r'''$trigger.message $trigger.day'''
+print(find_day(message), end="")
