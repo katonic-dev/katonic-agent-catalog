@@ -83,10 +83,12 @@ def register(app, ctx: Ctx) -> None:
     def d() -> dict:
         return st.data
 
-    plan_p = Path(..., description="The plan's date, for example 2026-11-30, 30 Nov 2026 or PLAN-2026-11-30.")
+    plan_p = Path(..., description="The plan's date, for example 2026-11-30, 30 Nov 2026 or PLAN-2026-11-30. The word today, "
+                                   "or a date left as -, reads the operator's date.")
 
     def plan_or_404(plan_date: str) -> dict:
-        day = parse_day(plan_date)
+        raw = str(plan_date or "").strip()
+        day = st.settings.port_today.isoformat() if raw.lower() in ("", "today", ".", "-") else parse_day(raw)
         pid = f"PLAN-{day}" if day else plan_date.strip().upper()
         p = d().get("tm_plans", {}).get(pid)
         if p is None:
@@ -263,6 +265,7 @@ def register(app, ctx: Ctx) -> None:
         m = plan_case(p)
         silent = [r["sentence"] for r in m["rows"] if r["standing"] == "rules silent"]
         return {**received_only(p, DRAFTS), "added_by_the_operator": {
+            "plan_read_sentence": f"The plan read is {p['id']}, the plan of {long_date(p['plan_date'])}.",
             "plan_date_written_out": long_date(p["plan_date"]),
             "covers_written_out": window_text(p["covers_from"], p["covers_to"]),
             "built_at_written_out": at_text(p["built_at"]),
@@ -304,10 +307,12 @@ def register(app, ctx: Ctx) -> None:
         return listing(items, sentence=f"{plural(len(items), 'plan')} held." if items else "The terminal holds no plan.")
 
     @reg(app, "get", "/plans/{plan_date}", "get_berth_and_yard_plan", "Get one day's berth and yard plan with every plan rule measured",
-         "Read one day's plan whole, in one call, by its date (2026-11-30, 30 Nov 2026 or PLAN-2026-11-30). The plan is the "
+         "Read one day's plan whole, in one call, by its date (2026-11-30, 30 Nov 2026 or PLAN-2026-11-30; the word today, or a "
+         "date left as -, reads the operator's date). The plan is the "
          "snapshot built at 05:30 on its date, covering 06:00 that day to 06:00 two days later: each call with its berth, window "
          "and the cranes assigned; the TEU held in each yard block; the reefers on plug and those due with the call that brings "
-         "them; the dangerous goods containers in the yard with class, declaration and slot. Under added_by_the_operator: each "
+         "them; the dangerous goods containers in the yard with class, declaration and slot. Under added_by_the_operator: "
+         "plan_read_sentence, which names the plan read and its date; each "
          "berth with its calls and overlaps (hours and times; a call that starts at the hour another ends does not overlap); "
          "crane_periods, every period of the 48 hours with the cranes assigned, with those above the 10 and those exactly on "
          "it (exactly 10 meets PL-2); each block's occupancy in percent to one decimal and whether it is at or above 85.0% "

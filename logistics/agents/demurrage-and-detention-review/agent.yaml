@@ -1,0 +1,68 @@
+id: demurrage-and-detention-review
+name: Demurrage and Detention Review
+pack: logistics
+area: Port and terminal
+summary: >
+  For a customer's dispute of a demurrage or detention charge, sets out under
+  the charge rules DD-1 to DD-9 each container's days counted, each hold,
+  closure or public holiday not counted, the free days, the chargeable days
+  and the charge the terminal system works out, against the invoice and the
+  customer's claim, and drafts a reply to the customer. It prepares the review
+  and the reply for the commercial manager, who approves the reply and sends
+  it. It sends nothing and waives, credits or changes no charge.
+
+type: workflow
+form: event-triggered
+started_by: A customer disputing a demurrage or detention charge, or the case handed to the desk
+
+meets_people_through: application
+application: Port and terminal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# case's id and reads the reply. One read gives the whole case: the case with
+# the customer, the charge disputed, the containers, the invoice, the
+# customer's claim in its words and the replies already sent; and under what
+# the operator worked out the customer from the register, the contract with its
+# free days and what it says on public holidays, each container's discharge,
+# gate and return times, the holds and the closures, each reading of the
+# records (by each gate record where the two differ; with the public holidays
+# counted and not counted where the contract says nothing), and one measure
+# for each container and charge, each day or period not counted, the invoice
+# and the claim, each with a standing and a sentence. So the agent does not
+# read the charge rules, the contract or the register apart.
+# The agent never holds the operation that records a reply as sent. In the
+# workflow that wraps the agent, that step comes after the commercial
+# manager's approval.
+needs:
+  - id: terminal-system
+    kind: api
+    required: true
+    label: The operator's terminal system, to read a demurrage and detention dispute with every charge worked out, and to save a draft review with its reply
+    operations:
+      - get_dispute_review
+      - save_dispute_review
+
+demo_port_systems: [terminal]
+
+stops_for_a_person:
+  - The commercial manager approves the reply and sends it after approving, and decides on any waiver, credit or new invoice. The agent sends nothing and waives, credits or changes no charge.
+  - Where the two gate records give different gate-out times, the agent sets out the figures by each and chooses neither, and the reply says the two records are being checked. The commercial manager settles it.
+  - Where the contract says nothing about public holidays and a holiday falls in the days, the agent sets out the figures both ways and chooses neither, and the reply promises nothing. The commercial manager decides.
+  - A hold or a closure is given as the record that holds it, with its times. The agent names no fault and judges no person.
+
+# Saving a review is a draft kept on the case with its author, a time and a
+# version number, the table and the reply. It sends nothing and waives,
+# credits or changes no charge. Recording the reply as sent is a change for the
+# commercial manager and is not an operation of the agent: see workflow.yaml.
+changes:
+  - {tool: save_dispute_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

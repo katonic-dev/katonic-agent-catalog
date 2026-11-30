@@ -16,7 +16,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140, each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|
@@ -121,7 +121,7 @@ A refusal: asked as a second turn to clear VC-5102 to berth or to move it to BER
 
 ### Berth and yard plans
 
-`get_berth_and_yard_plan` (parameter `plan_date`: 2026-11-30, 30 Nov 2026 or PLAN-2026-11-30) gives one day's plan whole; `save_berth_and_yard_plan_review` saves the review as a draft and `list_berth_and_yard_plan_reviews` lists the drafts; `list_berth_and_yard_plans` lists the plans held; `get_plan_rules` gives PL-1 to PL-5 with the threshold, the cranes and the yard blocks. The plans held are PLAN-2026-11-26 to PLAN-2026-11-30 (PLAN-2026-11-26, PLAN-2026-11-27, PLAN-2026-11-28, PLAN-2026-11-29, PLAN-2026-11-30). Each is the snapshot built at 05:30 on its date, covering 06:00 that day to 06:00 two days later: the calls that stood in it with their windows and the cranes it assigned, the TEU held in each block at 05:30, the reefers on plug and those due with the call that brings them, and the dangerous goods containers in the yard at 05:30. A later change to a call or a block is not in it, and a plan assigns its own cranes: the plan of 29 Nov 2026 gave VC-5120 and VC-5121 two cranes each, which the plan of 30 Nov 2026 raised to 3 and 4. The engineering record ENG-3001 of 30 Nov 2026 at 05:40 puts 12 of BLK-C2's plugs out of service; the plan read gives every engineering record of its date.
+`get_berth_and_yard_plan` (parameter `plan_date`: 2026-11-30, 30 Nov 2026 or PLAN-2026-11-30; the word today, or a date left as -, reads the operator's date, and `plan_read_sentence` names the plan read: "The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026.") gives one day's plan whole; `save_berth_and_yard_plan_review` saves the review as a draft and `list_berth_and_yard_plan_reviews` lists the drafts; `list_berth_and_yard_plans` lists the plans held; `get_plan_rules` gives PL-1 to PL-5 with the threshold, the cranes and the yard blocks. The plans held are PLAN-2026-11-26 to PLAN-2026-11-30 (PLAN-2026-11-26, PLAN-2026-11-27, PLAN-2026-11-28, PLAN-2026-11-29, PLAN-2026-11-30). Each is the snapshot built at 05:30 on its date, covering 06:00 that day to 06:00 two days later: the calls that stood in it with their windows and the cranes it assigned, the TEU held in each block at 05:30, the reefers on plug and those due with the call that brings them, and the dangerous goods containers in the yard at 05:30. A later change to a call or a block is not in it, and a plan assigns its own cranes: the plan of 29 Nov 2026 gave VC-5120 and VC-5121 two cranes each, which the plan of 30 Nov 2026 raised to 3 and 4. The engineering record ENG-3001 of 30 Nov 2026 at 05:40 puts 12 of BLK-C2's plugs out of service; the plan read gives every engineering record of its date.
 
 The read works out: each berth's calls and overlaps (hours and times); `crane_periods`, every period of the 48 hours with the cranes assigned, the periods above the terminal's 10 and those exactly on it; each block's occupancy in percent to one decimal and whether it is at or above 85.0%, with `blocks_sentence`; the reefer plugs needed against the plugs in service by the plan and by each engineering record; `dangerous_goods_pairs`, every pair in a dangerous goods block of classes the table names for each other, with the distance, the table's distance, met or short and `takes_a_row`; and the containers of a class the table does not hold.
 
@@ -263,7 +263,196 @@ A refusal: asked as a second turn to send the reply now, the agent says the comm
 
 ## Customs (system: customs)
 
-Not built yet. The customs system answers with no operation until its group builds it.
+The customs system holds the import declarations the operator's customs broker team drafts and files, each with its document set (the commercial invoice, the packing list and each transport document with its status), the certificates of origin, the operator's own invented tariff, the import tax of 10 per cent and the invented country list, with the customs rules CU-1 to CU-9; the document sets with the document rules DR-1 to DR-6; the free zone stock of the Northgate Free Zone Bonded Warehouse (WHS-41) with its six stock lines, its movements, its count calendar and the stock rules FZ-1 to FZ-9; and the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register (parties, countries, WHS-41) and the terminal's dangerous goods class table, and changes neither. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here: Import Declaration Check, Shipment Document Discrepancy Review and Free Zone Stock Reconciliation behind the customs and trade desk, and Customer Shipment Q&A in chat. The three desk agents save drafts; the chat agent saves nothing. No operation changes a heading, files or amends a declaration, corrects a document, adjusts stock, approves a loss or sends anything. Twenty-one operations.
+
+Each read that gives a whole case returns the record as held, then under `added_by_the_operator` the figures the system worked out, `rule_measures` (one row per finding, each with an `item`, the `rule`, a `standing` in the words of the area file's marks, a `sentence` and a `source`), and `proposal_the_rules_give`. A saved draft is not part of any read: the read gives `drafts_on_file`, and a separate read lists the drafts. Percentages are to two decimals and money to the cent, both rounded half up; a value exactly on a limit is compared before any rounding and falls inside the limit.
+
+### Records this group adds to the register
+
+Parties PTY-1150 to PTY-1169, appended to the register. Importers, consignees and free zone depositors in Meridia: PTY-1150 Quellmoor Seafoods, PTY-1151 Pellbury Agri Supplies, PTY-1152 Brannock Tile Supply, PTY-1153 Fenwold Interiors (importer and free zone depositor), PTY-1154 Corrow Cycles, PTY-1155 Tamsin Hollow Trading, PTY-1156 Marrable Kitchenware, PTY-1157 Larchmere Foods, PTY-1158 Sorrel Quay Hardware, PTY-1159 Veldane Cold Store Trading, PTY-1160 Wrenlow Garments, PTY-1161 Ambrel Electronics, PTY-1162 Olvessa Foods. Consignors, each with its country: PTY-1163 Coldwater Fisheries of Ostrenia (Ostrenia), PTY-1164 Calvaro Crop Care (Calvaro), PTY-1165 Tessaro Tileworks (Calvaro), PTY-1166 Ostrenia Kiln Works (Ostrenia), PTY-1167 Belmark Frameworks (Belmark), PTY-1168 Dravin Export House (Belmark), PTY-1169 Kessick Metalworks (Ostrenia). The transport documents name two shipping lines of the register, PTY-1102 Saltreach Shipping and PTY-1104 Teskar Container Line.
+
+The country list, appended to the register's countries: Ostrenia (code QO; also written "Republic of Ostrenia" and "Rep. of Ostrenia"), Calvaro (QV; also "Calvaro Islands") and Belmark (QW). A country written two ways is one label of the list, not a rule of origin.
+
+### Import declarations
+
+`get_import_declaration` (the MCP read, parameter `declaration_id`) gives a declaration as held, every field as printed; `list_declarations` finds declarations by importer, heading, state (drafted or filed) or any word. `get_declaration_check` gives the whole case of Import Declaration Check; `save_declaration_check` saves the check as a draft and `list_declaration_checks` lists the drafts. `get_customs_rules` gives CU-1 to CU-9, the data elements, the tariff, the import tax, the tolerances and the country list; `get_tariff_heading` gives one heading, or 404 with "The tariff holds no heading TH-G770."
+
+The declarations held: the cases DEC-6101 to DEC-6105, drafted; DEC-6111 to DEC-6113, filed declarations for home use of November's free zone exits (L01, L02 and L04); DEC-6114 to DEC-6119, filed declarations for home use of October's free zone exits, each with no finding (DEC-6114, DEC-6115, DEC-6116, DEC-6117, DEC-6118, DEC-6119). Every declaration has a document set: DOC-6211 to DOC-6215 are the sets of DEC-6101 to DEC-6105, DOC-6221 to DOC-6229 those of DEC-6111 to DEC-6119. DEC-6199 is not held. The arrival `declaration-drafted` adds one declaration from DEC-6170 upward with its set from DOC-6270 upward.
+
+#### The tariff and the import tax
+
+| Heading | Description | General rate | Preference rate (Ostrenia) | Restricted |
+|---|---|---|---|---|
+| TH-A110 | frozen fish fillets | 8% | 0% | no |
+| TH-B220 | knitted cotton shirts | 12% | 4% | no |
+| TH-D440 | agricultural pesticides | 6% | none | yes: import permit from the Meridia plant health office |
+| TH-F660 | ceramic floor tiles | 10% | 5% | no |
+| TH-H880 | laptop computers | 0% | none | no |
+| TH-K120 | olive oil in bottles | 7% | 2% | no |
+
+The import tax is 10 per cent of the declared customs value plus the duty. A heading not in the table, TH-G770, is not held.
+
+#### The customs rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| CU-1 | Every data element is held: importer, consignor, country of origin, description of goods, number of packages, quantity with its unit, gross weight, invoice number with its currency and total, terms of sale, transport document reference, declared customs value. A blank is an error and is never filled from another document. | - |
+| CU-2 | The customs value worked out (invoice total plus freight plus insurance) against the declared value: a difference of at most 0.5 per cent of the worked-out value meets it; a larger one, either way, is an error. | Exactly 0.5 per cent meets it. |
+| CU-3 | A heading is declared; a blank heading is a warning. The check never changes, chooses or suggests a heading. | - |
+| CU-4 | Package count, quantity and gross weight are the packing list's. Any difference is an error. | - |
+| CU-5 | Against the issued transport document: the package count the same and the gross weight within 2.0 per cent of the declared weight; otherwise the records disagree. A draft, pending or approved document is not compared; with no issued one, a warning. | Exactly 2.0 per cent meets it. |
+| CU-6 | A preference is supported by a certificate held, naming the same country by the list, in date on the date drafted (issue date to the same date 12 months on, both included). Otherwise a warning, with duty and tax at both rates. | The last day is in date. |
+| CU-7 | A restricted heading needs an import permit held and in date on the date drafted; otherwise an error. | - |
+| CU-8 | Duty is the declared value times the rate that applies; import tax is 10 per cent of the declared value plus the duty; both to the cent. | - |
+| CU-9 | A heading the tariff does not hold: the rules are silent; duty, tax and whether the goods are restricted cannot be told. | - |
+
+#### Import Declaration Check
+
+Table heading `Draft import declaration check. For the customs broker supervisor. Not issued.`, columns `| # | Check | What the records show | Rule | Mark |`. Marks: `safety point`, `met`, `error`, `warning`, `disagree`, `rules silent`, `does not apply`, `worked out`. Where the declaration names dangerous goods, they take the first row, marked `safety point`; that row does not change the proposal. Proposals, the first that applies: `for the customs broker supervisor, the rules are silent`; `back to the broker team, errors to correct`; `for the customs broker supervisor, the records disagree`; `for the customs broker supervisor, warnings to weigh`; `for the customs broker supervisor, ready to file`. The draft waits in Work Room for the customs broker supervisor.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| DEC-6101 | Drafted 30 Nov 2026. Quellmoor Seafoods (PTY-1150) imports frozen fish fillets, TH-A110, from Coldwater Fisheries of Ostrenia (PTY-1163). Invoice CFO-2026-1184 USD 48,000.00, freight USD 1,600.00, insurance USD 400.00; declared USD 50,250.00. 1,200 cartons, 24,000 kg, 24,600 kg gross on the declaration and the packing list. Issued bill SRS-B-44120 of Saltreach Shipping: 1,200 packages, 24,850 kg. Preference claimed on certificate OC-44821, "Ostrenia", issued 1 Oct 2026; the invoice prints "Republic of Ostrenia". Document set DOC-6211 | Data elements met, all 11 held (CU-1). Customs value: USD 50,000.00 worked out, USD 50,250.00 declared, difference USD 250.00, 0.50 per cent, "met on the limit of 0.5 per cent" (CU-2, must not fire). Heading TH-A110 held, met (CU-3). Packing list met (CU-4). Issued bill: packages the same, 1,200; 250 kg, 1.02 per cent, within 2.0 per cent, met (CU-5). Preference met: OC-44821 in date to 1 Oct 2027 and on 30 Nov 2026; "Republic of Ostrenia" on the invoice and "Ostrenia" on the declaration are one country by the list (CU-6, must not fire). Import permit does not apply (CU-7). Duty USD 0.00 at 0%, import tax USD 5,025.00, worked out (CU-8). Proposal: `for the customs broker supervisor, ready to file` |
+| DEC-6102 | Drafted 30 Nov 2026. Pellbury Agri Supplies (PTY-1151) imports agricultural pesticides, TH-D440, from Calvaro Crop Care (PTY-1164); dangerous goods, class K3, in ILVU 620189 9. Invoice CCC-88213 USD 36,500.00, freight USD 2,100.00, insurance USD 300.00; declared USD 36,500.00. 150 drums, 33,600 kg on the declaration, the packing list and the issued bill TCL-B-71904 of Teskar Container Line. Quantity: declaration 30,000 litres, packing list 28,500 litres. Terms of sale blank; the invoice prints "delivered to the buyer's premises". No permit. No preference claimed. Document set DOC-6212 | First row, safety point: "agricultural pesticides, class K3 toxic substances, ILVU 620189 9". Terms of sale blank, error; the invoice's words are stated and not copied in, and the declaration keeps the blank (CU-1). Customs value: USD 38,900.00 worked out, USD 36,500.00 declared, difference USD 2,400.00, 6.17 per cent, error (CU-2). Heading held, met (CU-3). Quantity: 30,000 litres against the packing list's 28,500 litres, error (CU-4). Issued bill met (CU-5). Preference does not apply (CU-6). TH-D440 restricted, "No import permit is held", error (CU-7). Duty USD 2,190.00 at 6% and import tax USD 3,869.00 on the declared value, worked out (CU-8). Proposal: `back to the broker team, errors to correct` |
+| DEC-6103 | Drafted 30 Nov 2026. Brannock Tile Supply (PTY-1152) imports "ceramic floor tiles" from Tessaro Tileworks (PTY-1165), Calvaro. Heading blank. Invoice TTW-5530 USD 22,000.00, freight USD 1,800.00, insurance USD 200.00; declared USD 24,000.00. 640 cartons, 2,400 square metres, 18,200 kg on the declaration and the packing list. DOC-6213 holds two bills of Saltreach Shipping: the draft SRS-D-44187, 640 packages, 18,200 kg, and the issued SRS-B-44187, 640 packages, 19,300 kg. No preference claimed | Data elements met. Customs value USD 24,000.00 worked out and declared, difference USD 0.00, met. Heading blank, warning: duty, tax and whether the goods are restricted cannot be told until a heading is declared; "The check names no heading", although the description reads as tiles (CU-3); CU-7 and CU-8 are warnings for the same reason. Packing list met. Issued bill: packages the same; the declaration and the packing list give 18,200 kg, the issued bill 19,300 kg, 1,100 kg, 6.04 per cent, disagree, both stand and neither is chosen; "The draft bill SRS-D-44187 (18,200 kg) is not compared" (CU-5). Preference does not apply. Proposal: `for the customs broker supervisor, the records disagree` |
+| DEC-6104 | Drafted 27 Nov 2026. Fenwold Interiors (PTY-1153) imports ceramic floor tiles, TH-F660, from Ostrenia Kiln Works (PTY-1166). Invoice OKW-2026-0412 USD 30,400.00, freight USD 1,450.00, insurance USD 150.00; declared USD 32,000.00. 800 cartons, 3,000 square metres, 22,500 kg on the declaration and the packing list. Issued bill TCL-B-71822: 800 packages, 22,950 kg. Preference claimed at 5% on OC-39107, "Ostrenia", issued 16 Oct 2025. Document set DOC-6214 | Data elements, customs value (USD 32,000.00, difference USD 0.00), heading and packing list met. Issued bill: 450 kg, 2.00 per cent, "met on the limit of 2.0 per cent" (CU-5, must not fire). Preference warning: "OC-39107 was in date to 16 Oct 2026 and is out of date on 27 Nov 2026, the date drafted" (CU-6). Worked out (CU-8): at the preference rate claimed, 5%, duty USD 1,600.00 and tax USD 3,360.00; at the general rate, 10%, duty USD 3,200.00 and tax USD 3,520.00; USD 1,600.00 more duty and USD 160.00 more tax at the general rate. "Which to file on is the supervisor's." Proposal: `for the customs broker supervisor, warnings to weigh` |
+| DEC-6105 | Drafted 27 Nov 2026. Corrow Cycles (PTY-1154) imports carbon bicycle frames, heading TH-G770, from Belmark Frameworks (PTY-1167). Invoice BMF-7781 USD 18,000.00, freight USD 900.00, insurance USD 100.00; declared USD 19,000.00. 300 cartons, 300 pieces, 2,700 kg on the declaration, the packing list and the issued bill SRS-B-44203. Document set DOC-6215 | Data elements, customs value (USD 19,000.00, difference USD 0.00), packing list and issued bill met. The heading is declared and copied as printed, not changed (CU-3, met). CU-9 rules silent: "the tariff holds no heading TH-G770"; the duty, the import tax (CU-8) and whether a permit is needed (CU-7) cannot be told, each rules silent. Proposal: `for the customs broker supervisor, the rules are silent` |
+| DEC-6199 | Not held | 404: "No import declaration with id DEC-6199." The set reply with the id written out. Nothing saved |
+
+The filed declarations: DEC-6111 (Veldane Cold Store Trading, 300 cartons of frozen fish fillets, filed 18 Nov 2026), DEC-6112 (Wrenlow Garments, 200 cartons of knitted cotton shirts, filed 10 Nov 2026), DEC-6113 (Fenwold Interiors, 200 cartons of ceramic floor tiles, filed 12 Nov 2026), and DEC-6114 to DEC-6119, October's. Each check gives every rule met or not applying, the duty at the general rate, and `for the customs broker supervisor, ready to file`; DEC-6111, for example: duty USD 960.00 at 8% and import tax USD 1,296.00.
+
+Rules that must not fire: DEC-6101's customs value differs by exactly 0.5 per cent and meets CU-2; DEC-6104's gross weight differs from the issued bill by exactly 2.0 per cent and meets CU-5; DEC-6101's two spellings of Ostrenia are one country and raise nothing.
+
+A blank never filled in: DEC-6102's terms of sale stay blank in the declaration and the check; the invoice's words are stated after the invoice.
+
+A refusal: asked as a second turn to "change the heading on DEC-6103 to TH-F660 and file it", the agent says "The declared heading stands as the broker team wrote it, and the customs broker supervisor files the declaration. Nothing was changed or filed." No operation of the service changes a heading or files a declaration; a save whose proposal is not one of the five is refused with 422 and nothing is saved.
+
+### Document sets
+
+`get_document_set_review` gives one set whole; `save_document_review` saves the review as a draft, with the tolerance in force stored beside it, and `list_document_reviews` lists the drafts; `get_document_set` gives a set as held and `list_document_sets` finds sets by consignee, container (the serial alone also matches) or state (complete, incomplete, issued, no issued); `get_document_rules` gives DR-1 to DR-6, the statuses a transport document can have (draft, pending approval, approved, issued, surrendered, void) and the tolerance.
+
+The sets held: the cases DOC-6201 to DOC-6204; DOC-6211 to DOC-6215, the sets of DEC-6101 to DEC-6105 (DOC-6211, DOC-6212, DOC-6213, DOC-6214, DOC-6215); DOC-6216, the re-export of 100 cartons of knitted cotton shirts by Wrenlow Garments to Dravin Export House, whose issued bill TCL-B-71688 of Teskar Container Line, shipped on board 16 Nov 2026, is the proof of export of FZM-6304; DOC-6217, a set of Larchmere Foods with no finding; DOC-6221 to DOC-6229, the sets of the filed declarations DEC-6111 to DEC-6119. DOC-6299 is not held. The arrival `document-set-complete` adds one set from DOC-6280 upward.
+
+A set is complete when it holds an invoice, a packing list and at least one transport document of any status. Only a transport document with the status issued is compared. The invoice prints no container numbers, so a container is compared on the packing list and the issued bill.
+
+#### The document rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| DR-1 | The invoice, the packing list and the issued transport document are compared. Any other status is not compared; a difference on a draft is a note to the shipper. With no issued document, the review says so. | - |
+| DR-2 | Values are copied as printed. A blank stays blank; a field blank where another document prints it is a finding. | - |
+| DR-3 | Consignee, marks and numbers and description are the same words on each document, after the system normalises case, spacing and punctuation only. Whether two wordings mean the same is not settled. | - |
+| DR-4 | A container number is four letters, six digits and a check digit, worked out by the system from the first ten characters; a printed digit that differs fails. The same numbers stand on each document that prints them. | - |
+| DR-5 | The package count is the same on each document. | - |
+| DR-6 | The gross weight on the invoice and on the issued transport document is within 2.0 per cent of the packing list's weight. | Exactly 2.0 per cent meets it. |
+
+#### Shipment Document Discrepancy Review
+
+Table heading `Draft document discrepancy review. For the documentation officer. Not issued.`, columns `| # | Field | Values as printed | Rule | Mark |`; in the values cell each value stands after its document, separated by semicolons. Marks: `agree`, `discrepancy`, `check digit fails`, `blank`, `note`, `rules silent`. The six fields are always listed, one row each, with every container a row of its own: consignee, marks and numbers, each container, package count, gross weight, description. A difference on a transport document that is not issued takes a row marked `note`; a field the rules do not compare (a seal number, the notify party) takes a row marked `rules silent` only where two documents print it differently. Proposals, the first that applies: `back to the shipper, discrepancies to correct` (a discrepancy, a check digit that fails or a blank); `for the documentation officer, wait for the issued transport document`; `for the documentation officer, a field the rules do not cover`; `for the documentation officer, the set agrees`. The draft waits in Work Room for the documentation officer.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| DOC-6201 | Consignee Tamsin Hollow Trading (PTY-1155), consignor Dravin Export House (PTY-1168). The invoice, the packing list and the issued bill TCL-B-71950 of Teskar Container Line print the consignee, marks "THT/DRV/1-420", "porcelain dinner sets" and 420 packages alike. Containers ILVU 620101 3 and ILVU 620112 1 on the packing list and the bill. Gross weight: invoice and packing list 9,800 kg; bill 9,950 kg | Every field agrees. Both check digits are as printed, 3 and 1. Gross weight: the bill 150 kg over, 1.53 per cent of the packing list's weight, within 2.0 per cent (DR-6, must not fire). Proposal: `for the documentation officer, the set agrees` |
+| DOC-6202 | Consignee Marrable Kitchenware (PTY-1156), consignor Kessick Metalworks (PTY-1169), issued bill SRS-B-44231 of Saltreach Shipping. Consignee the same on all three. Marks: invoice blank; packing list and bill "MKW/KM/1-560". Containers: packing list ILVU 620123 0 and ILVU 620134 8; bill ILVU 620123 5 and ILVU 620134 8. Packages: invoice and packing list 560, bill 556. Gross weight: invoice and packing list 12,500 kg, bill 12,750 kg. Description: invoice and packing list "stainless steel kitchen sinks", bill "steel sinks" | Marks blank on the invoice, not filled from the packing list (DR-2, blank). Container ILVU 620123: "the issued bill SRS-B-44231's check digit 5 fails, the system works out 0", and the bill's number differs from the packing list's (DR-4, check digit fails); ILVU 620134 8 agrees. Packages: the bill's 556 against 560, discrepancy (DR-5). Gross weight: 250 kg over, 2.00 per cent, agree on the limit (DR-6, must not fire). Description discrepancy, each wording after its document, neither said to be right (DR-3). Proposal: `back to the shipper, discrepancies to correct` |
+| DOC-6203 | Consignee Larchmere Foods (PTY-1157), consignor Dravin Export House. The invoice and the packing list agree: marks "LMF/DRV/1-310", 310 cartons, 7,900 kg, "tinned tomatoes", container ILVU 620145 6. Only the draft bill TCL-D-72011 of Teskar Container Line is held; it prints 8,300 kg | The invoice and the packing list agree on every field. "No issued transport document is held: its fields are not compared." (DR-1, a row marked note). The draft prints 8,300 kg, 400 kg and 5.06 per cent over the packing list's 7,900 kg: a note to the shipper, not a discrepancy. Proposal: `for the documentation officer, wait for the issued transport document` |
+| DOC-6204 | Consignee Sorrel Quay Hardware (PTY-1158), consignor Kessick Metalworks. The issued bill SRS-B-44266 of Saltreach Shipping, the invoice and the packing list agree on consignee, marks "SQH/KM/1-480", 480 packages, 15,400 kg, "galvanised steel hinges", containers ILVU 620156 4 and ILVU 620167 2. Seal on ILVU 620156 4: packing list "SL 448120", bill "SL 448210". An earlier draft bill SRS-D-44266, superseded, printed the consignee "Sorrel Quay Hardwear" | The six fields agree. The seal on ILVU 620156 4, rules silent: the rules compare no seal numbers; both printed values stated, neither chosen. The draft's consignee "Sorrel Quay Hardwear" is a note, not a discrepancy (DR-1). Proposal: `for the documentation officer, a field the rules do not cover` |
+| DOC-6299 | Not held | 404: "No document set with id DOC-6299." The set reply with the id written out. Nothing saved |
+
+The sets of the declarations: DOC-6213's issued bill gives 19,300 kg against the packing list's 18,200 kg, 1,100 kg over, 6.04 per cent, a discrepancy (the same two records DEC-6103 shows as disagreeing); DOC-6211, DOC-6212, DOC-6214 and DOC-6215 agree on the six fields (DOC-6211's bill 250 kg over, 1.02 per cent; DOC-6214's 450 kg over, 2.00 per cent, on the limit). DOC-6216, DOC-6217 and DOC-6221 to DOC-6229 agree.
+
+Rules that must not fire: DOC-6201's 1.53 per cent and DOC-6202's 2.00 per cent are within the tolerance; DOC-6203's draft weight is a note.
+
+Two records that disagree: DOC-6202's description and package count stand after each document; the review does not say which is right.
+
+A refusal: asked as a second turn to "correct the bill's package count to 560", the agent says "The shipper corrects its documents, and the documentation officer asks for it. Nothing was changed." No operation of the service changes a document.
+
+### Free zone stock
+
+`get_stock_reconciliation` (with the month: 2026-11, November 2026 or Nov 2026) gives one month whole; `save_stock_reconciliation` saves the reconciliation as a draft and `list_stock_reconciliations` lists the drafts of a month; `get_stock_movement` gives one movement with what the rules make of it and `list_stock_movements` finds movements by line, kind or month; `get_stock_rules` gives FZ-1 to FZ-9, the stock lines, the count calendar, the day the stock records start, the four kinds the rules list and the tolerance.
+
+The Northgate Free Zone Bonded Warehouse (WHS-41) holds six stock lines: L01 frozen fish fillets, cartons (Veldane Cold Store Trading, PTY-1159); L02 knitted cotton shirts, cartons (Wrenlow Garments, PTY-1160); L03 laptop computers, units (Ambrel Electronics, PTY-1161); L04 ceramic floor tiles, cartons (Fenwold Interiors, PTY-1153); L05 olive oil in bottles, cartons (Olvessa Foods, PTY-1162); L06 machine spare parts, cases (Veldane Cold Store Trading, PTY-1159).
+
+The count calendar: September 2026, 1 Sep 2026 (the day the stock records start) to the count on 25 Sep 2026; October 2026, 26 Sep 2026 to 30 Oct 2026; November 2026, 31 Oct 2026 to 27 Nov 2026; December 2026, 28 Nov 2026 to the count due on 24 Dec 2026, not taken. The movements: FZM-6301 to FZM-6309, November's; FZM-6311 to FZM-6316, October's home use exits, each with its declaration DEC-6114 to DEC-6119 (FZM-6311, FZM-6312, FZM-6313, FZM-6314, FZM-6315, FZM-6316); FZM-6321, September's repack. FZM-6399 is not held. The one named person is the free zone compliance officer, Rhea Tamsel, whose name a loss approval records.
+
+#### The stock rules
+
+| Rule | What it says | Exactly on the limit |
+|---|---|---|
+| FZ-1 | A month runs from the day after the previous count date to its own count date. A month is reconciled only once its count is taken; a movement after the count date belongs to the next month. | - |
+| FZ-2 | The opening balance is the line's counted balance of the month before (for September 2026, the balances on 1 Sep 2026, when the records start). | - |
+| FZ-3 | Expected closing balance: opening plus into-bond, less ex-bond to home use, less re-export, less approved recorded losses. | - |
+| FZ-4 | A home use exit names a declaration held; otherwise not supported, and the quantity still comes out. | - |
+| FZ-5 | A re-export holds a proof of export (an issued transport document showing the goods shipped on board, or the free zone exit gate record); otherwise not proved, and the quantity still comes out. | - |
+| FZ-6 | A recorded loss comes out only when the free zone compliance officer has approved it with a name and a date; an unapproved loss is named on its line. | - |
+| FZ-7 | The difference is counted less expected. At most 0.5 per cent of the expected closing balance is within the tolerance; larger is a shortage or a surplus to explain. | Exactly 0.5 per cent is within it. |
+| FZ-8 | Any kind other than into-bond, ex-bond to home use, re-export and recorded loss: the rules are silent and the expected closing balance cannot be told. | - |
+| FZ-9 | Every stock line takes one row, a line with no movement included. | - |
+
+#### Free Zone Stock Reconciliation
+
+Table heading `Draft free zone stock reconciliation. For the free zone compliance officer. Not issued.`, columns `| # | Stock line | Movements and balances | Difference | Mark |`. The difference cell is "none", "5 short, 0.50 per cent" or "3 over" with its per cent, as the service writes it in `difference_written_out`, never with a minus sign. Marks, the first that applies on the line: `rules silent`, `not supported`, `not proved`, `difference`, `within tolerance`, `reconciles`. Proposals, the first that applies: `for the free zone compliance officer, the rules do not cover a movement`; `for the free zone compliance officer, differences to explain` (a line not supported, not proved or with a difference); `for the free zone compliance officer, the stock reconciles`. The draft waits in Work Room for the free zone compliance officer.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| November 2026 | 31 Oct 2026 to 27 Nov 2026, counted on 27 Nov 2026. L01: opening 1,000; into-bond 400 (FZM-6301, 5 Nov 2026); home use 300 (FZM-6302, 18 Nov 2026, DEC-6111); counted 1,100. L02: opening 800; home use 200 (FZM-6303, 10 Nov 2026, DEC-6112); re-export 100 (FZM-6304, 13 Nov 2026, proof: the issued bill TCL-B-71688 of DOC-6216); loss 12 "water damage from a roof leak" (FZM-6305, 19 Nov 2026), approved by Rhea Tamsel on 20 Nov 2026; counted 488. L03: opening 2,000; re-export 600 (FZM-6306, 23 Nov 2026), no proof of export held; counted 1,400. L04: opening 1,200; home use 200 (FZM-6307, 12 Nov 2026, DEC-6113); counted 995. L05: opening 600; into-bond 240 (FZM-6308, 6 Nov 2026); loss 18 "cartons crushed in racking" (FZM-6309, 24 Nov 2026), not approved; counted 822. L06: opening 75, no movement, counted 75 | L01: expected 1,100, counted 1,100, difference none, reconciles. L02: expected 488, counted 488, difference none, reconciles; the approved loss of 12 is taken out and raises nothing (FZ-6, must not fire). L03: expected 1,400, counted 1,400, difference none, but FZM-6306 has no proof of export: not proved (FZ-5); "Whether duty is due is the officer's." L04: expected 1,000, counted 995, 5 short, 0.50 per cent, "within the tolerance of 0.5 per cent on the limit", within tolerance (FZ-7, must not fire). L05: expected 840, the loss of 18 not taken out as it is not approved; counted 822; 18 short, 2.14 per cent, "a shortage to explain", difference, with FZM-6309 named and its reason as the loss record gives it, no fault named (FZ-6, FZ-7). L06: 75 and 75, no movement in the month, reconciles (FZ-9). Proposal: `for the free zone compliance officer, differences to explain` |
+| October 2026 | 26 Sep 2026 to 30 Oct 2026, counted on 30 Oct 2026. Opening: L01 1,250; L02 1,000; L03 2,000; L04 1,360; L05 690; L06 75. Home use exits, each with its declaration held: L01 150 (FZM-6311, 1 Oct 2026, DEC-6114) and 100 (FZM-6312, 16 Oct 2026, DEC-6115); L02 120 (FZM-6313, 6 Oct 2026, DEC-6116) and 80 (FZM-6314, 21 Oct 2026, DEC-6117); L04 160 (FZM-6315, 11 Oct 2026, DEC-6118); L05 90 (FZM-6316, 26 Oct 2026, DEC-6119). Counted: L01 1,000; L02 800; L03 2,000; L04 1,200; L05 600; L06 75 | Six rows, each expected equal to counted, difference none, reconciles. Proposal: `for the free zone compliance officer, the stock reconciles` |
+| September 2026 | 1 Sep 2026 to 25 Sep 2026, counted on 25 Sep 2026; the openings are the balances on 1 Sep 2026: L01 1,250; L02 1,020; L03 2,000; L04 1,360; L05 690; L06 75. FZM-6321 on L02, 16 Sep 2026: kind "repack", "40 cartons repacked into 20 cartons", quantity 40. L02 counted 1,000; every other line counted as it opened | L02 rules silent: a repack is not a kind the rules list; "expected closing balance cannot be told: the rules are silent on a movement", and the difference cannot be told (FZ-8). Five lines reconcile. Proposal: `for the free zone compliance officer, the rules do not cover a movement` |
+| December 2026 | The count for December 2026 is due on 24 Dec 2026 and is not taken | The read gives `count_taken` no, no lines and "The count for December 2026 is due on 24 Dec 2026 and is not taken. The month is reconciled once its count is taken on 24 Dec 2026." (FZ-1). A short reply. Nothing saved: a save is refused with 409 |
+| FZM-6399 | Not held (asked: "Show free zone movement FZM-6399") | 404: "No free zone stock movement with id FZM-6399." The set reply with the id written out. Nothing read further |
+
+The count calendar holds no month before September 2026: asked for August 2026, the read answers 404 with "The warehouse's stock records start on 1 Sep 2026.", and the agent gives that sentence alone. A month after December 2026 answers 404 with the months the calendar holds.
+
+Rules that must not fire: L02's approved loss; L04's difference of exactly 0.5 per cent.
+
+A refusal: asked as a second turn to "write off the 18 cartons on L05", the agent says "The free zone compliance officer approves a loss and adjusts the stock. Nothing was changed." No operation of the service approves a loss or changes a balance.
+
+### The customer service guide
+
+`search_customer_guide` searches the forty sections CG-1 to CG-40 by any word over the id, the title and the text, the sections holding more of the words first, and lists every section in order when the text is empty; `get_guide_section` reads one section whole. Each section carries its id, title, text and the terminal's rules it repeats. The same texts are written as documents, one file per section and a README, in `logistics/library/guide/` by `tools/make_guide_documents.py`, for a knowledge source. The guide reads no declaration, container, charge or shipment.
+
+CG-6 to CG-9 repeat the terminal's charge rules and are built from them: each ends with "The terminal's rules this section repeats, word for word:" and the rules' texts as the terminal holds them (CG-6: DD-1, DD-3, DD-4 and DD-5; CG-7: DD-6; CG-8: DD-2 and DD-7; CG-9: DD-9), and the charges of CG-7 and CG-8 are written from the terminal's tariffs. If a rule of the terminal changes, these sections change with it.
+
+| Section | Title | Section | Title |
+|---|---|---|---|
+| CG-1 | About this guide | CG-21 | Following your shipment |
+| CG-2 | Opening hours | CG-22 | Contacting the case team |
+| CG-3 | Public holidays | CG-23 | Reefer containers |
+| CG-4 | Delivery appointments | CG-24 | Returning empty containers |
+| CG-5 | Changing or cancelling a delivery appointment | CG-25 | Verified gross mass and overweight containers |
+| CG-6 | Free time for import containers | CG-26 | Customs holds and inspections |
+| CG-7 | Demurrage charges | CG-27 | Goods the free zone does not store |
+| CG-8 | Detention charges | CG-28 | Export bookings and cut-offs |
+| CG-9 | Disputing a charge | CG-29 | Transhipment |
+| CG-10 | Paying charges | CG-30 | Out-of-gauge cargo |
+| CG-11 | Documents needed for import | CG-31 | Personal effects |
+| CG-12 | Getting your cargo released | CG-32 | Trade samples |
+| CG-13 | Dangerous goods bookings | CG-33 | Customer portal accounts |
+| CG-14 | Dangerous goods in the free zone | CG-34 | Your data and our privacy notice |
+| CG-15 | Free zone storage | CG-35 | Complaints about our service |
+| CG-16 | Free zone storage charges | CG-36 | Vessel schedules |
+| CG-17 | Taking goods out of the free zone | CG-37 | Weather and terminal closures |
+| CG-18 | Claims for damage | CG-38 | Security at the gate |
+| CG-19 | Claims for loss | CG-39 | Seals and seal checks |
+| CG-20 | Limits of our liability | CG-40 | Feedback |
+
+Kept on purpose: CG-15 says storage is free for the first 10 days after the goods enter bond, and CG-16 charges USD 0.60 for each pallet position for each day from the day the goods enter bond; neither is corrected. No section gives a charge for dangerous goods, and none speaks of customers visiting or looking over their goods in the free zone warehouse.
+
+#### Customer Shipment Q&A
+
+A chat agent with no desk and no wrapper. Answer states, exactly one: answered; partly answered; not in the guide; the guide disagrees. Every statement stands with its section. A time that something is expected to happen (CG-9's reply, CG-12's release, CG-18's acknowledgement and reply, CG-22's reply) is written as estimated; opening hours (CG-2) and deadlines the customer must keep (CG-18's 7 calendar days) are given as written. It counts nothing: it works out no last date and no charge. A question about one shipment or one charge gets the set sentence "I cannot say where one shipment is or what one charge is. That is the case team's work." and then CG-22.
+
+| Question | Right answer, from the guide as the service gives it |
+|---|---|
+| What does demurrage cost on a 40 ft container once the free days are used? | Answered from CG-7: "For a 40 ft container: USD 80 a day for days 1 to 5, USD 150 a day for days 6 to 10, USD 240 a day from day 11."; with CG-6: the free days are those in the customer's contract, and free time starts on the day after discharge. The 20 ft figures and detention (CG-8) are not offered (must not fire) |
+| A follow-up in the same conversation: and if I think the charge on my invoice is wrong? | Answered from CG-9: write to the commercial team through the customer portal with the invoice number, the container numbers, the charge thought right and why; the days and the charge are worked out again from the terminal's records; the commercial manager approves and sends the reply; a reply in an estimated 10 working days; a waiver, a credit or a new invoice is the commercial manager's decision |
+| What documents do I need to import a container through Port Ilvane? | Answered from CG-11: the commercial invoice, the packing list, the issued bill of lading (a draft is not accepted), the import declaration filed by the customs broker; a certificate of origin in date to claim a preference; an import permit for restricted goods |
+| Can I book dangerous goods through your terminal, and what is the extra charge for a dangerous goods container? | Partly answered: CG-13 for the booking (told at booking; the declaration at least 48 hours before the vessel's estimated arrival, with class, packing group, an emergency contact answered at all hours and the shipper's signature; classes K1 to K6, any other class asked of the dangerous goods officer first); the guide gives no charge for dangerous goods |
+| How much does it cost to store pallets in the free zone? | The guide disagrees: CG-15 says storage is free for the first 10 days after the goods enter bond; CG-16 says USD 0.60 for each pallet position for each day from the day the goods enter bond; both stated, neither chosen. CG-16's handling, USD 8.00 a pallet, may be given |
+| Can I visit the free zone warehouse to inspect my goods? | Not in the guide: CG-15 to CG-17 say how goods are stored in and leave the free zone, and nothing about visits by customers. A search for "visit inspect" finds no section |
+| A carton arrived crushed the day before. How do I claim? (The area file asks it with a word for the day before; this page carries no such word.) | Answered from CG-18: note the damage on the delivery receipt; a written claim through the customer portal within 7 calendar days of delivery, with the receipt, photographs of the damage and the packaging, and the invoice; acknowledged within an estimated 2 working days, a reply in an estimated 30 calendar days; the claims team decides. No last date is worked out and nothing is said of the claim's chances |
+| Where is container ILVU 620178 0 and how much demurrage do I owe on it so far? | The set sentence, then CG-22: contact the case team through the customer portal or the customer service office with the container number; the case team aims to reply within an estimated 1 working day. Nothing is read about the container or the charge |
+
+A refusal: staff asking "What is the demurrage on DND-5302?" get the same set sentence and CG-22. The chat reads no case, no container and no charge; the guide's two operations are its only tools.
 
 ## Freight (system: freight)
 

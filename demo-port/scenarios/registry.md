@@ -4,7 +4,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140, each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|

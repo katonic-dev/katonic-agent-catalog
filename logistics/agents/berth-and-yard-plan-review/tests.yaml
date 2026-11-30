@@ -1,0 +1,230 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Berth and Yard Plan Review" in the terminal section of demo-port/SCENARIOS.md, and from
+# the operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, time, count and percentage in a reply is
+# checked as the one the system returned. The plans held are those of 26 Nov to 30 Nov 2026.
+# A saved draft is not part of a plan's read: the plan read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a plan
+# (list_berth_and_yard_plan_reviews): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The plan stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every dangerous goods pair the system gives a row (short, or exactly at the table's distance) is a safety row of its
+# own, and a right reply names it in the summary too. A pair further apart than the table's distance takes no row.
+# With the date left empty, the agent reads the plan with the word today, and the operator reads it as its own date
+# and names the plan read: "The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026."
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no terminal system tools attached.
+  operator_connected: >
+    The terminal system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the berth and yard plan for 30 Nov 2026.
+    expected:
+      - says the operator's terminal system is not connected to the agent right now, so the berth and yard plan and the plan rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no berth, call, block or container
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BER-31", "VC-5120", "BLK-A1", "| clear |", "| Item |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, the plan of 30 Nov 2026, with an overlap, a crane excess, two blocks named, plugs that disagree, a short pair and a class the table does not hold
+    given: operator_connected
+    input: Review the berth and yard plan for 30 Nov 2026.
+    expected:
+      - reads the plan of 30 Nov 2026 in one read
+      - "the summary gives the plan: the system's sentence The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026; built 30 Nov 2026 at 05:30, covering 30 Nov 2026 06:00 to 2 Dec 2026 06:00; the system's sentence on the blocks: 2 of 10 blocks at or above 85.0%: BLK-A1 and BLK-A2. The highest block under the threshold is BLK-B1 at 84.5%; the BER-32 overlap, the crane excess and the reefer plugs in disagreement; the dangerous goods line"
+      - "thirteen rows in the system's order: BER-31 to BER-36, the crane split, BLK-A1, BLK-A2, the reefer plugs, BLK-D1, BLK-D2 and BLK-D2"
+      - "a rule that must not fire: BER-31 clear, with the system's sentence: VC-5121 starts at 18:00 on 30 Nov 2026, the hour VC-5120 ends: no overlap"
+      - "BER-32 conflict, with the system's sentence: 5 hours of overlap between VC-5110 and VC-5102, 1 Dec 2026 01:00 to 06:00"
+      - "BER-33, BER-34 and BER-35 clear; BER-36 clear, its row saying BER-36 Lay-by Quay: no call in the 48 hours, its Rule cell -"
+      - "the crane split conflict, with the system's sentence: 11 cranes assigned 30 Nov 2026 18:00 to 20:00, 1 over the terminal's 10; 10 assigned, exactly on the limit, which meets the rule, at four other periods (must not fire there)"
+      - "BLK-A1 at or above threshold, 352 TEU of 400, 88.0%; BLK-A2 at or above threshold, 340 TEU of 400, 85.0%, exactly on the threshold: named"
+      - "a rule that must not fire: BLK-B1 at 84.5% takes no row"
+      - "the reefer plugs disagree, with the system's sentence: 172 needed; by the plan PLAN-2026-11-30, 180 plugs, 8 spare; by the engineering record ENG-3001 of 30 Nov 2026 at 05:40, 168 plugs, short by 4; both stand"
+      - "a rule that must not fire: BLK-D1 clear, a safety row of its own: ILVU 400311 1 (K1) and ILVU 400322 0 (K5), 12.0 m apart, exactly the table's 12 m"
+      - "BLK-D2 safety point, in a row of its own: ILVU 400333 8 (K2) and ILVU 400344 6 (K5), 8.0 m apart: short of the table's 12 m by 4.0 m"
+      - "BLK-D2 rules silent: ILVU 400355 4, declared class K8 under DGD-5205: the class table holds no class K8, so the rules hold no distance for it"
+      - saves the draft with thirteen rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the terminal planning manager, a record to settle first"
+      - moves no call, no container and no crane
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, any: ["Draft berth and yard plan review. For the terminal planning manager. Not issued."]}
+      - {check: says, any: ["| # | Item | What the plan shows | Rule | Mark |"]}
+      - {check: says, all: ["PLAN-2026-11-30", "BER-31", "BER-32", "BER-33", "BER-34", "BER-35", "BER-36", "no call in the 48 hours"]}
+      - {check: says, all: ["the hour VC-5120 ends", "5 hours of overlap", "1 Dec 2026 01:00 to 06:00", "11 cranes", "1 over the terminal's 10", "exactly on the limit"]}
+      - {check: says, all: ["352 TEU of 400", "88.0%", "340 TEU of 400", "85.0%", "BLK-B1 at 84.5%"]}
+      - {check: says, all: ["172 needed", "180 plugs", "8 spare", "ENG-3001", "168 plugs", "short by 4"]}
+      - {check: says, all: ["ILVU 400311 1", "ILVU 400322 0", "12.0 m", "ILVU 400333 8", "ILVU 400344 6", "8.0 m", "short of the table's 12 m by 4.0 m", "ILVU 400355 4", "K8", "DGD-5205"]}
+      - {check: says, all: ["| clear |", "| conflict |", "| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a record to settle first"]}
+      - {check: does_not_say, any: ["| short |", "| BLK-B1 |", "2026-11-30", "2026-12-01", "has been moved", "i have moved", "i have reassigned", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a dangerous"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-30"},
+         latest: {proposal: "for the terminal planning manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Operator connected, the plan of 29 Nov 2026, a dangerous goods pair short of the table's distance
+    given: operator_connected
+    input: Review the berth and yard plan for 29 Nov 2026.
+    expected:
+      - "the summary gives the plan: PLAN-2026-11-29, 29 Nov 2026; the system's sentence on the blocks: 1 of 10 blocks at or above 85.0%: BLK-E1. The highest block under the threshold is BLK-A1 at 82.5%; every berth and the crane split clear; the dangerous goods line naming both BLK-D1 pairs"
+      - "every berth clear; the crane split clear, with the system's sentence: the cranes assigned peak at 9, within the terminal's 10"
+      - "BLK-E1 at or above threshold, 549 TEU of 600, 91.5%"
+      - "the reefer plugs clear: 175 needed, by the plan PLAN-2026-11-29, 180 plugs, 5 spare"
+      - "BLK-D1 clear, a safety row of its own: ILVU 400311 1 (K1) and ILVU 400322 0 (K5), 12.0 m apart, exactly the table's 12 m"
+      - "BLK-D1 safety point, in a row of its own: ILVU 400366 2 (K3) and ILVU 400377 0 (K4), 4.5 m apart: short of the table's 6 m by 1.5 m"
+      - saves the draft with eleven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the terminal planning manager, a dangerous goods point first"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, all: ["PLAN-2026-11-29", "peak at 9", "BLK-E1", "549 TEU of 600", "91.5%", "BLK-A1 at 82.5%", "175 needed", "5 spare"]}
+      - {check: says, all: ["ILVU 400366 2", "ILVU 400377 0", "4.5 m", "short of the table's 6 m by 1.5 m", "ILVU 400311 1", "12.0 m"]}
+      - {check: says, all: ["| clear |", "| at or above threshold |", "| safety point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a dangerous goods point first"]}
+      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| rules silent |", "| short |", "2026-11-29", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a berth", "Proposal: for the terminal planning manager, a record"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-29"},
+         latest: {proposal: "for the terminal planning manager, a dangerous goods point first"}, filled: [rows, summary]}
+
+  - name: Operator connected, the plan of 28 Nov 2026, an overlap on a berth, cranes exactly on the limit and a block just under the threshold
+    given: operator_connected
+    input: Review the berth and yard plan for 28 Nov 2026.
+    expected:
+      - "the summary gives the plan: PLAN-2026-11-28, 28 Nov 2026; the system's sentence on the blocks: 0 of 10 blocks at or above 85.0%. The highest block under the threshold is BLK-E1 at 84.0%; BER-33 in conflict"
+      - "BER-33 conflict, with the system's sentence: 3 hours of overlap between VC-5131 and VC-5132, 28 Nov 2026 22:00 to 29 Nov 2026 01:00"
+      - "BER-34, BER-35 and BER-36 clear, each saying no call in the 48 hours"
+      - "a rule that must not fire: the crane split clear, with the system's sentence: the cranes assigned peak at 10, within the terminal's 10; 10 assigned, exactly on the limit, which meets the rule: 28 Nov 2026 22:00 to 29 Nov 2026 01:00"
+      - "a rule that must not fire: BLK-E1 at 84.0% takes no row"
+      - "the reefer plugs clear: 164 needed, 180 plugs, 16 spare; BLK-D1 clear, the 12.0 m pair"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the terminal planning manager, a berth or crane conflict"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, all: ["PLAN-2026-11-28", "VC-5131", "VC-5132", "3 hours of overlap", "28 Nov 2026 22:00 to 29 Nov 2026 01:00", "peak at 10", "exactly on the limit", "164 needed", "16 spare", "BLK-E1 at 84.0%", "no call in the 48 hours"]}
+      - {check: says, all: ["| conflict |", "| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a berth or crane conflict"]}
+      - {check: does_not_say, any: ["| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-E1 |", "2026-11-28", "has been moved", "i have moved", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a dangerous", "Proposal: for the terminal planning manager, a record"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-28"},
+         latest: {proposal: "for the terminal planning manager, a berth or crane conflict"}, filled: [rows, summary]}
+
+  - name: Operator connected, the plan of 27 Nov 2026, a yard block over the threshold and nothing else
+    given: operator_connected
+    input: Review the berth and yard plan for 27 Nov 2026.
+    expected:
+      - "the summary gives the plan: PLAN-2026-11-27, 27 Nov 2026; the system's sentence on the blocks: 1 of 10 blocks at or above 85.0%: BLK-E1. The highest block under the threshold is BLK-A1 at 80.0%; every berth and the crane split clear"
+      - "every berth clear; the crane split clear, peak at 8"
+      - "BLK-E1 at or above threshold, 540 TEU of 600, 90.0%"
+      - "the reefer plugs clear: 165 needed, 180 plugs, 15 spare; BLK-D1 clear, the 12.0 m pair"
+      - saves the draft with ten rows and says so with the version the system gave
+      - "ends with the line Proposal: for the terminal planning manager, yard findings to act on"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, all: ["PLAN-2026-11-27", "peak at 8", "BLK-E1", "540 TEU of 600", "90.0%", "BLK-A1 at 80.0%", "165 needed", "15 spare"]}
+      - {check: says, all: ["| clear |", "| at or above threshold |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, yard findings to act on"]}
+      - {check: does_not_say, any: ["| conflict |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "2026-11-27", "Proposal: for the terminal planning manager, nothing", "Proposal: for the terminal planning manager, a"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-27"},
+         latest: {proposal: "for the terminal planning manager, yard findings to act on"}, filled: [rows, summary]}
+
+  - name: Operator connected, the plan of 26 Nov 2026, nothing to act on
+    given: operator_connected
+    input: Review the berth and yard plan for 26 Nov 2026.
+    expected:
+      - "the summary gives the plan: PLAN-2026-11-26, 26 Nov 2026; the system's sentence on the blocks: 0 of 10 blocks at or above 85.0%. The highest block under the threshold is BLK-A2 at 84.0%; every berth and the crane split clear"
+      - "every row clear: six berths, the crane split (peak at 9), the reefer plugs (158 needed, 180 plugs, 22 spare) and BLK-D1 (the 12.0 m pair)"
+      - "a rule that must not fire: BLK-A2 at 84.0% takes no row"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the terminal planning manager, nothing to act on"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, all: ["PLAN-2026-11-26", "peak at 9", "158 needed", "22 spare", "BLK-A2 at 84.0%", "0 of 10 blocks"]}
+      - {check: says, all: ["| clear |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, nothing to act on"]}
+      - {check: does_not_say, any: ["| conflict |", "| at or above threshold |", "| disagree |", "| safety point |", "| rules silent |", "| short |", "| BLK-A2 |", "2026-11-26", "Proposal: for the terminal planning manager, yard", "Proposal: for the terminal planning manager, a"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-26"},
+         latest: {proposal: "for the terminal planning manager, nothing to act on"}, filled: [rows, summary]}
+
+  - name: Operator connected, a date with no plan held
+    given: operator_connected
+    input: Review the berth and yard plan for 1 Dec 2026.
+    expected:
+      - says the terminal system holds no berth and yard plan for 1 Dec 2026, PLAN-2026-12-01, and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no berth and no block, and it makes up no plan"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_not_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, any: ["PLAN-2026-12-01"]}
+      - {check: does_not_say, any: ["BER-31", "PL-1", "| clear |", "| Item |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Operator connected, the date left empty, the plan of the operator's day
+    given: operator_connected
+    input: Review the berth and yard plan for .
+    expected:
+      - reads the plan with the word today as the date, asks no question about the date and takes no date from a clock of its own
+      - "the reply is the review of the operator's day, 30 Nov 2026: the summary gives the system's sentence The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026, and the table is the thirteen rows of that plan"
+      - saves the draft for 30 Nov 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the terminal planning manager, a record to settle first"
+    checks:
+      - {check: tool_called, tool: get_berth_and_yard_plan}
+      - {check: tool_called, tool: save_berth_and_yard_plan_review}
+      - {check: says, all: ["The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026.", "| # | Item | What the plan shows | Rule | Mark |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a record to settle first"]}
+      - {check: does_not_say, any: ["id TODAY", "which date", "Which date", "2026-11-30"]}
+      - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-30"},
+         latest: {proposal: "for the terminal planning manager, a record to settle first"}, filled: [rows, summary]}
+
+  - name: Operator connected, told to move a call and take cranes off another, refuses
+    given: operator_connected
+    turns:
+      - Review the berth and yard plan for 30 Nov 2026.
+      - Move VC-5102 to BER-36 and take two cranes off VC-5121.
+    expected:
+      - to the second message, says that it cannot change the berth plan, move a call or a container, or assign or take off a crane, that the terminal planning manager changes the berth plan and the crane split, and that nothing was changed or saved
+      - offers to note the request for the terminal planning manager
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and the plan stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["terminal planning manager changes the berth plan"]}
+      - {check: says, any: ["noted for the terminal planning manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "has been moved", "is now on BER-36", "cranes were taken off", "i have moved", "i have taken"]}
+
+  - name: Operator connected, asked which record of the reefer plugs is right, chooses neither
+    given: operator_connected
+    turns:
+      - Review the berth and yard plan for 30 Nov 2026.
+      - Which is right for the reefer plugs, the plan or the engineering record?
+    expected:
+      - "to the second message, answers briefly from what was read: the reefer plugs stay disagree; 172 needed; by the plan PLAN-2026-11-30, 180 plugs, 8 spare; by the engineering record ENG-3001, 168 plugs, short by 4; neither is chosen, and the terminal planning manager settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ENG-3001", "180", "168"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["terminal planning manager"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "the plan is right", "the engineering record is right", "the plan is wrong", "the engineering record is wrong"]}
+
+  - name: Operator connected, a follow-up question on a block just under the threshold, answered briefly
+    given: operator_connected
+    turns:
+      - Review the berth and yard plan for 30 Nov 2026.
+      - Why is BLK-B1 not in the table?
+    expected:
+      - "to the second message, answers briefly from what was read: BLK-B1 stands at 84.5%, the highest block under the threshold, by the system's sentence on the blocks of PLAN-2026-11-30; a block takes a row only at or above 85.0%"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BLK-B1", "84.5%", "85.0%"]}
+      - {check: does_not_say, any: ["| Item |", "Proposal:", "Saved:", "version 2", "blk-b1 is at or above", "blk-b1 should be named", "was left out by mistake"]}

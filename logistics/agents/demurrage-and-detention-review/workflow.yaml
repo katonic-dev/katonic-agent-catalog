@@ -1,0 +1,65 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a customer's
+# dispute of a demurrage or detention charge can start it. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+#
+# This is the pack's one workflow that shows a hold. The agent only drafts and saves. Recording the reply as sent is
+# a change for the commercial manager: it is a step of this workflow, after an approval step, and the agent itself
+# never holds that tool.
+name: Demurrage and Detention Review (automation)
+wraps: demurrage-and-detention-review
+summary: A run reviews one demurrage and detention dispute against the charge rules DD-1 to DD-9, drafts the reply to the customer, saves both as a draft, and waits for the commercial manager at the port and terminal desk to approve before the reply is recorded as sent in the commercial manager's name.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: dd-dispute          # the operator's arrival: POST /admin/simulate/dd-dispute adds a dispute, DND-5370 onward
+  schedule: null
+  # The arrival's message carries the case's id as its item id. That id fills the form's field.
+form:
+  - {id: case_id, label: Demurrage and detention case, kind: text, required: true, example: DND-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: demurrage-and-detention-review
+    tier: reasoning
+    message: "Review demurrage and detention case {{case_id}}."
+  - id: approval
+    kind: approval
+    who_may_approve: The commercial manager
+    shows: The work step's text, whole. It holds the table of each container's days and charge against the invoice and the customer's claim and, under the heading The reply, the whole text of the reply as it would go, so the commercial manager sees exactly what would be sent to the customer.
+    if_declined: Nothing is sent and the send step does not run. The draft review and reply stay on file at the operator with their version, the case stays open, and the run ends with the work step's text as its result. The approval record keeps who declined, when, and the commercial manager's note.
+    # The approval record keeps who approved or declined, yes or no, when, and the commercial manager's note.
+    # The approval is reached only when the work step saved a draft: its text has a line that starts
+    # "Saved: version". A short reply (a case the system does not hold, nothing connected) ends the run at the
+    # work step, with nothing to approve and nothing to send. A reply that says the records are being checked, or
+    # that the contract says nothing on public holidays, is a reply too: it is saved and reaches the approval like
+    # any other.
+    runs_only_when: 'The work step text has a line that starts "Saved: version".'
+  - id: send
+    kind: tool
+    tool: send_dispute_reply
+    # What this step needs from the work step: the version of the saved draft. The agent writes it in the line of
+    # its summary that starts "Saved: version", and that number goes in as the version to send. The operator
+    # refuses with 409 a version no saved draft has, a version already recorded as sent, and a send with no draft
+    # saved ("No draft reply is saved for this case. Nothing was sent."), and with 422 a send with no name.
+    needs_from_work: 'The version of the saved draft, the number after "Saved: version" in the work step text.'
+    inputs:
+      case: The form's field, the case's id.
+      draft_version: The saved draft's version, from the work step.
+      sent_by: The name of the commercial manager who approved at the approval step (on the invented operator, Talia Vossberg). Never the agent.
+      approval_note: The commercial manager's note from the approval step, or empty.
+    # On the invented operator this step sends nothing real: it records on the case who sent the reply, the role,
+    # the date, the draft version it came from, the approval note and the text, and sets the case to answered. It
+    # waives, credits and changes no charge and no invoice.
+result: work                 # the workflow's result stays the work step's text, never the approval record
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (DND-5301 to DND-5304). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a case, with its rows and its reply text, and no reply is recorded as sent for it. The case stays open.
+  - On one run, the run waits at the approval step, and before a person decides the case holds no new reply sent.
+  - The approval page shows the person the work step's text, with the table and the whole reply. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
+  - The tester never approves or declines. A person approves one run and declines one. After the approval the operator records the reply on the case as sent by the name of the commercial manager who approved, from the draft of this run, and the case is answered; no charge and no invoice changed. After the decline nothing is sent, the draft is still on file and the case stays open.
+  - The send step gets the version the work step saved. A run for a case that already has drafts on file sends the version of this run, not version 1.
+  - Started once with DND-5399. The run ends at the work step with the short reply, shows no approval and sends nothing.
+  - The workflow's result is the work step's text after an approval and after a decline, never the approval record. The result is set by hand.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/dd-dispute on the operator starts one run for the case that arrived (DND-5370 and up). DND-5370 (Brennick Garden Supplies) is 3 chargeable days, USD 120.00, as invoiced; DND-5371 (Heathmere Wines) has a customs hold of 4 days not counted, USD 160.00 against USD 550.00 invoiced. The run drafts a reply and waits at the approval step. Record what started, when, and the run it made.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the reply under its heading shows whole.

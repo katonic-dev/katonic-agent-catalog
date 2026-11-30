@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a pre-arrival
+# notice that comes in can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+name: Vessel Call Readiness (automation)
+wraps: vessel-call-readiness
+summary: A run checks one vessel call against the berth and call rules BR-1 to BR-9 when its pre-arrival notice comes in, saves the check as a draft and returns it for the harbour master's office at the port and terminal desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: pre-arrival-notice  # the operator's arrival: POST /admin/simulate/pre-arrival-notice adds a vessel call, VC-5170 onward
+  schedule: null
+  # The arrival's message carries the new call's id as its item id. That id fills the form's field.
+form:
+  - {id: call_id, label: Vessel call, kind: text, required: true, example: VC-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: vessel-call-readiness
+    tier: reasoning
+    message: "Check readiness for vessel call {{call_id}}."
+  # No approval step and no tool step. Nothing in a run clears a vessel, allocates a berth or accepts dangerous
+  # goods: the harbour master's office and the dangerous goods officer do each, and no operation of the operator
+  # does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (VC-5101 to VC-5105). A run passes when its result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the readiness checks saved on a call, and the call and the berth plan are as they were. The draft of VC-5103 holds four safety point rows, the row for ILVU 400567 0 saying declaration none held.
+  - Started once with VC-5199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/pre-arrival-notice on the operator starts one run for the call that arrived (VC-5170 and up). Record what started, when, and the run it made.
+  - Calls arrive from four templates in turn, each with its notice received on the operator date at 11:00 and its window after 2 Dec 2026 06:00. VC-5170 meets every rule; VC-5172 is Saltreach Shipping's, so BR-9 is not met with the account on hold, and lists ILVU 400791 9 (K6) with no declaration, so BR-5 is not met and the proposal is a rule not met. Those are the right answers for those calls, not faults of the run.
+  - Record how the result reached the port and terminal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked safety point shows as a mark of its own.

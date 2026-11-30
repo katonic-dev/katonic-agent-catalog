@@ -1,0 +1,67 @@
+id: berth-and-yard-plan-review
+name: Berth and Yard Plan Review
+pack: logistics
+area: Port and terminal
+summary: >
+  For a day's berth and yard plan, sets out each berth's calls and their
+  windows with any overlap, the crane split against the terminal's 10 quay
+  cranes, the yard blocks at or above the occupancy threshold, the reefer
+  plugs against the reefer containers on plug and due, and the distances
+  between dangerous goods containers in the dangerous goods blocks, one row
+  for each finding. Each dangerous goods pair the system measures as short or
+  exactly on the distance is a row of its own. It prepares the review for the
+  terminal planning manager. It changes no berth, moves no container and
+  assigns no crane.
+
+type: workflow
+form: scheduled
+started_by: A clock each day at 06:00, for that day's plan, or the terminal planning manager
+
+meets_people_through: application
+application: Port and terminal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# plan's date and reads the reply. One read gives the whole day: the plan as
+# built at 05:30 with each call, its berth, its window and the cranes
+# assigned, the TEU held in each yard block, the reefers on plug and due, and
+# the dangerous goods containers in the yard; and under what the operator
+# worked out each berth with its calls and overlaps, the crane periods, each
+# block's occupancy and whether it is at or above the threshold, the reefer
+# plugs needed against the plugs in service by each record, the dangerous goods
+# pairs with their distances, the classes the table does not hold, and one
+# measure for each row of the review with a standing and a sentence. So the
+# agent holds no operation of the register and does not read the plan rules
+# apart.
+needs:
+  - id: terminal-system
+    kind: api
+    required: true
+    label: The operator's terminal system, to read a day's berth and yard plan with every plan rule measured, and to save a draft plan review
+    operations:
+      - get_berth_and_yard_plan
+      - save_berth_and_yard_plan_review
+
+demo_port_systems: [terminal]
+
+stops_for_a_person:
+  - The terminal planning manager changes the berth plan, the crane split and the yard. Only the terminal planning manager moves a call, a container or a crane. The agent does none of these.
+  - Where two records give different plugs in service, the agent shows the figures by each and chooses neither. The terminal planning manager settles which stands.
+  - Where the class table holds nothing for a container's class, the agent says the rules are silent and the terminal planning manager decides.
+  - Each dangerous goods pair the system measures as short or exactly on the table's distance is named in a row of its own. The dangerous goods officer and the terminal planning manager decide what is done.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It changes no berth, moves no container, assigns no crane and leaves
+# the plan as it was.
+changes:
+  - {tool: save_berth_and_yard_plan_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
