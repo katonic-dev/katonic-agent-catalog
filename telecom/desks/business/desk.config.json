@@ -1,0 +1,481 @@
+{
+  "$comment": "What makes the generic case desk the business desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are invented.",
+  "desk": {
+    "id": "business",
+    "name": "Business desk",
+    "caseNoun": "business case",
+    "caseNounPlural": "business cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "Quotes for the account manager and the pricing desk, tender responses for the bid manager and service level reports for the service manager in one queue: a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a business case",
+    "arrivedVia": {
+      "feed": "the operator's business system",
+      "officer": "the business desk"
+    },
+    "issuedVerb": "Report approved to send by",
+    "documentLinkLabel": "Download the report as approved"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "reference",
+      "customer"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "month"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the requirement, the tender or the contract's month from the operator's business system.",
+    "noTextNote": "No account was supplied with this case. Work from the requirement, the tender or the contract the case names, read from the operator's business system.",
+    "askPlaceholder": "For example: which record gives the top speed at the second site?",
+    "searchPlaceholder": "Search by id, customer or kind",
+    "demoNote": "Demo data: the operator, its business customers, their requirements, tenders, contracts, tickets and outages are invented. Nothing here sends a quote, submits a tender, sends a report or gives a customer a credit.",
+    "listFields": [
+      "due"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What the customer sent",
+    "replyLabel": "What the customer sent or said (it is added to the case)",
+    "replyButton": "Add it and prepare the quote again",
+    "replyNote": "The customer has answered, and the answer has been added at the end of the case. Read the requirement from the business system again, as the sales team may have keyed a line again, and prepare the quote again in the light of the answer.",
+    "replyEvent": "added what the customer sent",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Target missed",
+        "tone": "err",
+        "reply": "Proposal: for the service manager, a target was missed"
+      },
+      {
+        "label": "Terms do not settle",
+        "tone": "warn",
+        "reply": "Proposal: for the service manager, with an outage the terms do not settle"
+      },
+      {
+        "label": "Discount asked",
+        "tone": "warn",
+        "reply": "Proposal: for the pricing desk, a discount is asked for"
+      },
+      {
+        "label": "Rules silent",
+        "tone": "warn",
+        "reply": "Proposal: for the pricing desk, the price rules do not cover it"
+      },
+      {
+        "label": "Questions without a source",
+        "tone": "warn",
+        "reply": "Proposal: for the bid manager, with questions that have no usable source"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Quote": {
+        "agentEnv": "QUOTE_AGENT_ID",
+        "instruction": "Prepare the quote for the requirement named in the case below. A business customer's requirement has reached the operator's business desk. Set each site line keyed from it beside the serviceability record of its address and the system's price, read the customer's own text for what the lines and the prices do not show, and prepare the quote. You prepare the quote and people decide: the account manager and the pricing desk approve every quote, the pricing desk decides any discount and anything the price rules do not cover, and the account manager asks the customer what only the customer can answer. You never make, approve or send a quote, and you never give a discount.\n\nRead the requirement, by the id the case gives, and the price rules from the operator's business system before you write anything. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, multiply nothing and use no clock of your own: every price, factor, total and count of lines is the system's figure, with the system's working. A line the system confirms is marked confirmed; a line whose speed is above the top speed of its address is marked speed above what the address takes, with the top speed as the record gives it and no other speed offered; a line whose address is not found is marked could not be confirmed, with the address exactly as written and no nearby address, access or lead time guessed. Where the text and a keyed line differ, the line's row is marked disagree and gives both, each after its source, the text in quotation marks, and the line stays priced as keyed. A discount asked for is a row of its own in the customer's words, marked for the pricing desk, and no discounted figure is worked out. A service level the price rules do not offer is a row of its own in the customer's words, naming the two that are offered with their figures, marked not in the catalogue, choosing neither. A term with no factor in the price rules is a row of its own, marked rules silent, with the system's sentence.\n\nReply in this shape and in no other, with two exceptions that come first. If the business system is not connected, or holds no requirement with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day on the 24-hour clock, for example 09:40, never as 2027-02-03. Write money as the system writes it, for example USD 1,250.00, and work no figure out again. Show no field name or code with an underscore.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the requirement (its id, the customer by id and name, when it was received, the number of site lines and the account manager); the system's totals in its own sentences, with how many lines they cover; what is marked for a person and who decides it. The last of them starts \"Saved:\" and says whether the draft was saved to the business system, and as which version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft quote. For the account manager and the pricing desk. Not issued.\"\n3. A Markdown table with exactly these six columns, one row for each keyed line in order, then one row for each thing asked for that is not a site line. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Site | Service and speed asked | Serviceability | Monthly price | Mark |\nSite is the line's number, the site and the address as keyed, or the words \"not a site line\" for a row that is not one. Mark is exactly one of these seven, in lower case: confirmed, could not be confirmed, speed above what the address takes, not in the catalogue, for the pricing desk, rules silent, disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the one that goes with the marks. Write nothing after it.\n\"for the pricing desk, a discount is asked for\", when a row is marked for the pricing desk.\n\"for the pricing desk, the price rules do not cover it\", otherwise when a row is marked rules silent.\n\"for the account manager, with points that could not be confirmed\", otherwise when any row is not marked confirmed.\n\"for the account manager and the pricing desk, complete\", when every row is marked confirmed.",
+        "decisions": [
+          "to_pricing",
+          "ask_customer",
+          "send_back"
+        ],
+        "marks": [
+          "confirmed",
+          "could not be confirmed",
+          "speed above what the address takes",
+          "not in the catalogue",
+          "for the pricing desk",
+          "rules silent",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "Asked",
+          "policy": "Serviceability",
+          "citation": "Monthly price"
+        }
+      },
+      "Tender": {
+        "agentEnv": "TENDER_AGENT_ID",
+        "instruction": "Prepare the response to the tender named in the case below. The tender has been registered at the operator's business desk. Set each of its questions beside the approved answers and certificates that match it, say of each whether it answers the question, and draft an answer only where an approved source in date answers it. You prepare the response and the bid manager decides: the bid manager approves every answer, decides what is done with a question that has no usable source, and submits the response. You never submit a response, and you never write an answer that a source does not give.\n\nRead the tender, by the id the case gives, from the operator's business system, and search the approved answers once, with the tender's id, before you write anything. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Count no days: whether a source is in date is the system's note, and a source is in date up to and including its expiry day. A source in date that answers the question gives the answer, in its own words, or for a certificate its own record with its expiry date: marked answered, or answered, source on its expiry day where its expiry day is the operator date. An expired source gives no answer: marked source expired, named for its owner to renew. A source that is only close to the question gives no answer: marked close, not the same, saying what it is about. Two sources at odds give no answer: both shown, each after its id with its date of approval, neither chosen, marked disagree. Where nothing answers, or a source shares only a word with the question, no answer is written: marked no source. Write nothing from general knowledge and name no customer as a reference.\n\nReply in this shape and in no other, with two exceptions that come first. If the business system is not connected, or holds no tender with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person, except where an approved source's own text does. Write every date as day, short month and year, for example 3 Feb 2027, never as 2027-02-03. Show no field name or code with an underscore.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks: the tender (its id, the buyer, the closing date, the number of questions and the bid manager); the questions answered, by number; the questions with no answer, each with its mark; who decides. The last of them starts \"Saved:\" and says whether the draft was saved to the business system, and as which version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft tender response. For the bid manager. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each question, in the tender's order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Question | Source | Source in date | Mark |\nThe # column is the question's number. Source in date is the system's sentence for each source the row names. Mark is exactly one of these six, in lower case: answered, answered, source on its expiry day, source expired, close, not the same, disagree, no source.\n4. Where at least one question is answered: a blank line, the heading \"Answers\", and for each question answered, in order, a blank line, the heading \"Answer\" and the question's number, for example \"Answer 4\", alone on its line, and under it the answer's text.\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the bid manager, every question has a source\", when every row is marked answered or answered, source on its expiry day.\n\"for the bid manager, with questions that have no usable source\", otherwise.",
+        "decisions": [
+          "accept_answers",
+          "no_bid",
+          "send_back"
+        ],
+        "marks": [
+          "answered",
+          "answered, source on its expiry day",
+          "source expired",
+          "close, not the same",
+          "disagree",
+          "no source"
+        ],
+        "rowLabels": {
+          "source": "Source",
+          "policy": "Source in date"
+        }
+      },
+      "Service report": {
+        "agentEnv": "SERVICE_REPORT_AGENT_ID",
+        "instruction": "Prepare the service level report of the contract and the month named in the case below. Set the system's figures for the month beside the contract's service levels, read the notes of each outage against the contract's two exclusions, and prepare the report with each target marked and its evidence. You prepare the report and the service manager decides: the service manager checks and sends every report and decides any service credit. You never send a report, and you never work out or name a service credit.\n\nRead the contract, by the id the case gives, and its month from the operator's business system before you write anything. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no percentage and count no minutes or days: every figure is the system's, with its working, and the system applies no exclusion. Planned work is excluded under SL-5 only where the system says the notice came at least 10 days before the start; notice that came late counts. An unplanned outage is excluded under SL-6 only where a note records the customer's own equipment or power as the cause and who found it; a mention of the customer's power is not a cause. A cause no term speaks of, such as a third party's works, is marked terms silent and not excluded. Two notes with different causes are both shown, each after the note's id, its author's role and its time, neither chosen, the outage not excluded, marked disagree. Where an outage is excluded, ask the system to measure SL-1 and SL-2 again with it left out, and give both availability figures, the first measure and the measure with the exclusions, separated by a semicolon. Mark each target with the standing the system gives.\n\nReply in this shape and in no other, with three exceptions that come first. If the business system is not connected, or holds no contract with the id in the case, or says that the month is not complete, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day on the 24-hour clock, for example 10:40, never as 2027-02-03. Write every figure exactly as the system gives it. Show no field name or code with an underscore.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks: the contract, the customer, the service, the month and the service manager; the first measure and, where an outage is excluded, the measure with the exclusions; each target missed; each outage the terms do not settle; that the service manager checks and sends the report and decides any service credit. The last of them starts \"Saved:\" and says whether the draft was saved to the business system, and as which version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft service level report. For the service manager. Not issued.\"\n3. A Markdown table with exactly these six columns, one row for each of SL-1 to SL-4 in order, then one row for each outage of the month in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n| # | Item | Target or term | Measured | Evidence | Mark |\nMark for a target is exactly one of: met, missed, not yet due, cannot be told. Mark for an outage is exactly one of: counts, excluded, terms silent, disagree.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three. Write nothing after it.\n\"for the service manager, with an outage the terms do not settle\", when an outage is marked terms silent or disagree.\n\"for the service manager, a target was missed\", otherwise when a target is marked missed.\n\"for the service manager to check and send\", otherwise.",
+        "decisions": [
+          "approve",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "missed",
+          "not yet due",
+          "cannot be told",
+          "counts",
+          "excluded",
+          "terms silent",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "Target or term",
+          "policy": "Measured",
+          "citation": "Evidence"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the business desk (the form at the top of the list)",
+      "Sent by the operator's business system when a requirement arrives, when a tender is registered, or each month when a contract's report is due (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id, the kind and a few words, for example: REQ-4604 quote: Corran Freight, a discount asked for. A service report names its month: CTR-4801 report, October 2026: ..."
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Quote",
+          "Tender",
+          "Service report"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Requirement, tender or contract",
+        "required": true,
+        "hint": "The id, for example REQ-4601, TND-4701 or CTR-4801"
+      },
+      {
+        "key": "month",
+        "label": "Month",
+        "required": false,
+        "hint": "A service report only: the month, for example October 2026"
+      },
+      {
+        "key": "customer",
+        "label": "Customer or buyer",
+        "required": false,
+        "hint": "The customer's id and name, or the buyer of a tender"
+      },
+      {
+        "key": "due",
+        "label": "Shown in the queue",
+        "required": false,
+        "hint": "A few words: when a quote was received, when a tender closes, or when a report is due, as the business system gives it, for example Closes 11 Dec 2026"
+      },
+      {
+        "key": "text",
+        "label": "What the desk knows of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "For a quote: the customer's text and the keyed lines. For a tender: the questions. For a service report: the contract and the month's outages"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A business case has arrived whose kind of work is not one this desk knows. The kinds are Quote, Tender and Service report. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the business system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {"heading": "Answer 1", "title": "Answer 1", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 2", "title": "Answer 2", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 3", "title": "Answer 3", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 4", "title": "Answer 4", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 5", "title": "Answer 5", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 6", "title": "Answer 6", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 7", "title": "Answer 7", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 8", "title": "Answer 8", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 9", "title": "Answer 9", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."},
+      {"heading": "Answer 10", "title": "Answer 10", "hint": "Drafted from the source the row names, in its own words. Not submitted. The bid manager approves every answer."}
+    ],
+    "marks": {
+      "confirmed": "Confirmed",
+      "could not be confirmed": "Could not be confirmed",
+      "speed above what the address takes": "Speed above what the address takes",
+      "not in the catalogue": "Not in the catalogue",
+      "for the pricing desk": "For the pricing desk: a person decides",
+      "rules silent": "Rules silent: a person decides",
+      "disagree": "Disagree",
+      "answered": "Answered",
+      "answered, source on its expiry day": "Answered, source on its expiry day",
+      "source expired": "Source expired",
+      "close, not the same": "Close, not the same",
+      "no source": "No source",
+      "met": "Met",
+      "missed": "Missed",
+      "not yet due": "Not yet due",
+      "cannot be told": "Cannot be told",
+      "counts": "Counts",
+      "excluded": "Excluded",
+      "terms silent": "Terms silent: a person decides"
+    },
+    "markTones": {
+      "confirmed": "plain",
+      "could not be confirmed": "warn",
+      "speed above what the address takes": "err",
+      "not in the catalogue": "warn",
+      "for the pricing desk": "warn",
+      "rules silent": "warn",
+      "disagree": "err",
+      "answered": "plain",
+      "answered, source on its expiry day": "warn",
+      "source expired": "err",
+      "close, not the same": "warn",
+      "no source": "warn",
+      "met": "plain",
+      "missed": "err",
+      "not yet due": "plain",
+      "cannot be told": "warn",
+      "counts": "plain",
+      "excluded": "plain",
+      "terms silent": "warn"
+    },
+    "markIcons": {
+      "confirmed": "✓",
+      "answered": "✓",
+      "met": "✓",
+      "counts": "–",
+      "excluded": "–",
+      "not yet due": "–",
+      "could not be confirmed": "?",
+      "cannot be told": "?",
+      "no source": "?",
+      "disagree": "≠",
+      "rules silent": "◆",
+      "terms silent": "◆",
+      "for the pricing desk": "◆"
+    },
+    "tallyLabels": {
+      "rules silent": "rules silent",
+      "terms silent": "terms silent",
+      "for the pricing desk": "for the pricing desk"
+    },
+    "markHints": {
+      "confirmed": "The serviceability record confirms the service at the speed asked, and the system prices the line",
+      "could not be confirmed": "The inventory does not find the address. The line is not priced, and no other address is offered",
+      "speed above what the address takes": "The address is found and its top speed is below the speed asked. The line is not priced, and no other speed is offered",
+      "not in the catalogue": "The customer asks for something the price rules do not offer. Neither of what is offered is chosen for the customer",
+      "for the pricing desk": "A discount is asked for. The pricing desk decides; no discounted figure is worked out",
+      "rules silent": "The price rules do not price what was asked. A person decides: the pricing desk",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "answered": "An approved source in date answers the question, and the answer is its own words",
+      "answered, source on its expiry day": "Answered from a source whose expiry day is the operator date. It is in date that day, and is due for renewal",
+      "source expired": "The source that answers the question has expired. No answer is written; its owner renews it",
+      "close, not the same": "A source shares the question's subject and does not say what it asks. No answer is written",
+      "no source": "Nothing the library holds answers the question. No answer is written",
+      "met": "The target is met by the system's measure. A value exactly on the target meets it",
+      "missed": "The target is not met by the system's measure",
+      "not yet due": "The report's day has not passed and the report is not yet sent",
+      "cannot be told": "The system cannot measure it from what is recorded. Nothing is guessed",
+      "counts": "The outage counts under SL-1 and SL-2",
+      "excluded": "A term and a record both say the outage does not count. The row names the term and the record",
+      "terms silent": "No term speaks of the cause the notes record. A person decides: the service manager"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "Asked",
+      "policy": "Record",
+      "citation": "Figure",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "to_pricing",
+      "label": "Send to pricing",
+      "outcome": "to_pricing",
+      "needsNote": false,
+      "noteLabel": "What the pricing desk is asked to look at (kept in the register)",
+      "hint": "Records that version {version}{edited} of the quote goes to the pricing desk, in your name. It makes no quote, approves nothing and sends nothing to the customer, and it changes nothing in the business system. The account manager and the pricing desk approve the quote there.",
+      "proposalPrefix": [
+        "for the account manager and the pricing desk, complete",
+        "for the pricing desk"
+      ]
+    },
+    {
+      "id": "ask_customer",
+      "label": "Ask the customer",
+      "outcome": "with_customer",
+      "needsNote": true,
+      "noteLabel": "What the account manager asks the customer, one item to a line",
+      "noteHint": "The case waits here until the customer has answered. This sends nothing to anyone and changes nothing in the business system: the account manager asks the customer.",
+      "proposalPrefix": [
+        "for the account manager, with points that could not be confirmed"
+      ]
+    },
+    {
+      "id": "accept_answers",
+      "label": "Accept the answers",
+      "outcome": "answers_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked in the answers (kept in the register)",
+      "noteHint": "Records your decision that the answers, as drafted or as you edited them, stand. It submits nothing to the buyer and changes nothing in the business system: the bid manager submits the response.",
+      "proposalPrefix": [
+        "for the bid manager, every question has a source"
+      ]
+    },
+    {
+      "id": "no_bid",
+      "label": "No bid",
+      "outcome": "no_bid",
+      "needsNote": true,
+      "noteLabel": "Why the operator does not bid",
+      "noteHint": "Kept in the register. The desk tells the buyer nothing and changes nothing in the business system."
+    },
+    {
+      "id": "approve",
+      "label": "Send the report",
+      "outcome": "issued",
+      "needsNote": false,
+      "hint": "Records that you approved version {version}{edited} of the report to be sent to the customer, in your name. The desk sends nothing and works out no service credit, and it changes nothing in the business system. The service manager sends the report and decides any credit.",
+      "proposalPrefix": [
+        "for the service manager to check and send"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "to_pricing": "With the pricing desk",
+    "with_customer": "Waiting for the customer",
+    "answers_accepted": "Answers accepted",
+    "no_bid": "No bid",
+    "issued": "Report approved to send",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "to_pricing",
+    "answers_accepted",
+    "no_bid",
+    "issued",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_customer"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk makes no quote, submits no tender, sends no report and grants no credit: the account manager, the pricing desk, the bid manager and the service manager do that, and it is recorded in the business system.",
+    "columns": [
+      "case_id",
+      "title",
+      "kind",
+      "reference",
+      "month",
+      "customer",
+      "due",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "kind",
+      "reference",
+      "customer",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "kind": "Kind",
+      "reference": "Record",
+      "customer": "Customer or buyer",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "to_pricing": "Recorded: the quote goes to the pricing desk. The desk made no quote and sent nothing. The account manager and the pricing desk approve the quote in the business system.",
+    "with_customer": "When the customer has answered, add it here. The agent reads the requirement again and the quote comes back.",
+    "answers_accepted": "Recorded: the answers stand as drafted or edited. The desk submitted nothing. The bid manager submits the response, and the submission is recorded in the business system.",
+    "no_bid": "Recorded: the operator does not bid, with the reason you gave. The desk told the buyer nothing.",
+    "issued": "Recorded as approved to send. The desk sent nothing and worked out no credit. The service manager sends the report, and the sending is recorded in the business system."
+  },
+  "decisionLabels": {
+    "to_pricing": "Sent to the pricing desk",
+    "with_customer": "Sent to ask the customer",
+    "answers_accepted": "Answers accepted",
+    "no_bid": "Decided not to bid",
+    "issued": "Report approved to send",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_customer": "Waiting for the customer"
+  }
+}
