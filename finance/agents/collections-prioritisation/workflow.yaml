@@ -1,12 +1,16 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it each Monday and the credit controller can
-# start it from Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# The workflow of this agent, so that a clock starts it each Monday and the credit controller can start it from Work
+# Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the
+# day's collections list with every collections rule worked out, Code steps hold the system's rows to the rules' order,
+# write the dunning letter from the system's letter figures, the reply and the body of the save, and a Tool step saves
+# the draft. There is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml is.
 #
-# This is the finance pack's one workflow that shows a hold. The agent only drafts and saves. Recording the letter as
-# sent is a change for the credit controller: it is a step of this workflow, after an approval step, and the agent
-# itself never holds that tool.
-name: Collections Prioritisation (automation)
-wraps: collections-prioritisation
+# This is the finance pack's one workflow that shows a hold. Recording the letter as sent is a change for the credit
+# controller: a Code step lets only a saved draft that holds a letter go on, an Approve step waits for the credit
+# controller, and only then does a Tool step call send_dunning_letter. The agent's own tools never include that change.
+name: Collections Prioritisation
+agent: collections-prioritisation
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run sets out the overdue accounts of one day, for one entity or all three, against the collections rules DN-1 to DN-9, drafts the dunning letter for the account first in the order when one is due, saves both as a draft, and waits for the credit controller at the receivables and planning desk to approve before the letter is recorded as sent in the credit controller's name.
 trigger:
   kind: clock
@@ -20,53 +24,47 @@ form:
   # The clock writes today. The credit controller writes today, or a day as day, short month and year such as
   # 23 Nov 2026, to have an earlier day worked out. A letter is sent only for today's list.
   - {id: list_date, label: Day (today, or a day such as 15 Jan 2027), kind: text, required: true, example: 15 Jan 2027}
+# For the clock, the message is exactly "Prepare the collections list for all three entities for today." By hand, for
+# example, "Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026."
+message: "Prepare the collections list for {{entity}} for {{list_date}}."
 steps:
-  - id: work
-    kind: agent
-    agent: collections-prioritisation
-    tier: reasoning
-    # For the clock, the message is exactly "Prepare the collections list for all three entities for today." By hand,
-    # for example, "Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026."
-    message: "Prepare the collections list for {{entity}} for {{list_date}}."
   - id: approval
     kind: approval
-    who_may_approve: The credit controller
-    shows: The work step's text, whole. It holds the table of the overdue accounts in their order, with each account left out, each payment within the tolerance and each control point, and under the heading The letter the whole text of the dunning letter as it would go, so the credit controller sees exactly what would be sent to the customer.
-    if_declined: Nothing is sent and the send step does not run. The draft list and letter stay on file at the company with their version, no invoice changes, and the run ends with the work step's text as its result. The approval record keeps who declined, when, and the credit controller's note.
-    # The approval is reached only when the work step saved a draft that holds a letter: its text has a line that
-    # starts "Saved: version" and ends ", with the letter. Nothing was sent.", and a heading "The letter". A list with
-    # no letter (the first account disagree, rules silent or with no stage due), and a short reply (a day ahead, an
-    # entity not held, nothing connected), end the run at the work step, with nothing to approve and nothing to send.
-    runs_only_when: 'The work step text has a line that starts "Saved: version" and holds the words "with the letter", and a heading "The letter".'
+    who_may_approve: The credit controller (on the invented company Halla Prothero, EMP-3012), the one person the send is recorded for
+    shows: The reply of step 6 of workflow/README.md, whole. It holds the table of the overdue accounts in their order, with each account left out, each payment within the tolerance and each control point, and under the heading The letter the whole text of the dunning letter as it would go, so the credit controller sees exactly what would be sent to the customer.
+    if_declined: Nothing is sent and the send step does not run. The draft list and letter stay on file at the company with their version, no invoice changes, and the run's result is still the reply of step 6. The approval record keeps who declined, when, and the credit controller's note.
+    # The approval is reached only when step 7, the gate, passes: the save was applied, holds the rows, the letter and
+    # the proposal that were checked, and the letter is not empty. A list with no letter (the first account disagree,
+    # rules silent or with no stage due), a save held for an administrator, a day ahead and an entity not held end the
+    # run before this step, with nothing to approve and nothing to send.
+    runs_only_when: Step 7 of workflow/README.md printed the body of the send, which it does only for a saved draft that holds a letter.
   - id: send
     kind: tool
     tool: send_dunning_letter
-    # What this step needs from the work step: the version of the saved draft. The agent writes it in the line of its
-    # summary that starts "Saved: version", and that number goes in as the version to send. The company refuses with
-    # 409, and sends nothing, when no draft with a letter is saved for the list ("No draft letter is saved for the list
-    # of 30 Nov 2026. Nothing was sent."), when the list's day is not today, when the first account has no stage due,
-    # and when a letter of the same stage to the same customer was already sent today; and with 422 a send with no name.
-    needs_from_work: 'The version of the saved draft, the number after "Saved: version" in the work step text.'
+    # The company refuses with 409, and sends nothing, when no draft with a letter is saved for the list ("No draft
+    # letter is saved for the list of 30 Nov 2026. Nothing was sent."), when the list's day is not today, when the
+    # first account has no stage due, and when a letter of the same stage to the same customer was already sent today;
+    # and with 422 a send with no name.
     inputs:
-      list_date: The form's day field, as written (today, or the day).
-      entity_id: The id in brackets of the form's entity field (ENT-2 for Tarnwell Distribution (ENT-2)), or empty for all three entities.
-      draft_version: The saved draft's version, from the work step.
-      sent_by: The name of the credit controller who approved at the approval step (on the invented company, Halla Prothero). Never the agent.
+      list_date: The day the system read, from step 7 (30 Nov 2026 on the invented company).
+      entity_id: The entity's id the system read, from step 7, or empty for all three entities.
+      draft_version: The version of the draft this run saved, from step 7.
+      sent_by: The name of the register's credit controller, from step 7 (on the invented company, Halla Prothero). Never the agent.
     # On the invented company this step sends nothing real: it records a new dunning letter, DUN-9240 and up, for the
     # account first in the order, with its stage, the invoices it names, its fee, pay-by date, total and the text of
     # the draft, state unresolved, sent today by the name given. It writes off nothing and changes no invoice.
-result: work                 # the workflow's result stays the work step's text, never the approval record
+result: workflow             # the reply of step 6 of workflow/README.md, given out by the Output step, never the approval record
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (Tarnwell Distribution on 30 Nov 2026 and on 23 Nov 2026, all three entities for today, Tarnwell Services and Tarnwell Manufacturing on 30 Nov 2026). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (Tarnwell Distribution on 30 Nov 2026 and on 23 Nov 2026, all three entities for today, Tarnwell Services and Tarnwell Manufacturing on 30 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the lists saved for a day and an entity, with its rows and, for Tarnwell Distribution and all three entities on 30 Nov 2026, its letter. No letter is recorded as sent until a person approves. The draft of Tarnwell Services holds one row marked control point.
-  - The runs of Tarnwell Services, Tarnwell Manufacturing and 23 Nov 2026 end at the work step, with no approval shown and nothing sent, since their drafts hold no letter.
+  - The runs of Tarnwell Services, Tarnwell Manufacturing and 23 Nov 2026 end at the gate, step 7, with the reply as the stop text, no approval shown and nothing sent, since their drafts hold no letter.
   - On one run with a letter, the run waits at the approval step, and before a person decides the company holds no new dunning letter.
-  - The approval page shows the person the work step's text, with the table and the whole letter. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
-  - The tester never approves or declines. A person approves one run and declines one. After the approval the company records DUN-9240, a final notice to CUS-602 naming SI-9103 and SI-9104, total USD 36,550.00, unresolved, sent by the name of the credit controller who approved, from the draft of this run; no invoice changed. After the decline nothing is sent and the draft is still on file.
-  - The send step gets the version the work step saved and the entity's id from the form. A run for a list that already has drafts on file sends the version of this run, not version 1. A second approved run on the same day is refused by the company with 409, naming DUN-9240, and sends nothing: record that the run shows the refusal.
-  - Started once for all three entities for 7 Dec 2026 and once for ENT-4 typed in place of the entity. Each run ends at the work step with the short reply, shows no approval and sends nothing.
-  - The workflow's result is the work step's text after an approval and after a decline, never the approval record. The result is set by hand.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The approval page shows the person the reply of step 6, with the table and the whole letter. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults; the config keys in workflow.canvas.yaml are a guess.
+  - The tester never approves or declines. A person approves one run and declines one. After the approval the company records DUN-9240, a final notice to CUS-602 naming SI-9103 and SI-9104, total USD 36,550.00, unresolved, sent by Halla Prothero, from the draft of this run; no invoice changed. After the decline nothing is sent and the draft is still on file.
+  - The send step gets the version this run saved. A run for a list that already has drafts on file sends the version of this run, not version 1. A second approved run on the same day is refused by the company with 409, naming DUN-9240, and sends nothing; record that the run shows the refusal.
+  - Started once for all three entities for 7 Dec 2026. The run ends at the step that checks the read, with the system's sentence that 7 Dec 2026 is ahead, shows no approval and saves nothing.
+  - Started once with ENT-4 typed in place of the entity. The run ends at the step that reads the list, with the system's own words, shows no approval and saves nothing.
+  - The workflow's result is the reply of step 6 after an approval and after a decline, never the approval record. The result is set by hand.
   - One real start by the clock, with the entity field set to all three entities and the day field set to today. Record when it started, the day the result names and the run it made. It drafts the final notice to CUS-602 and waits at the approval step. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the receivables and planning desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the letter under its heading shows whole.

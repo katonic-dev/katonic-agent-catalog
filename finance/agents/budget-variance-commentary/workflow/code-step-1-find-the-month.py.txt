@@ -1,0 +1,37 @@
+# Budget Variance Commentary, Code step 1: the one cost centre and the month in the message or the form's fields. The same text as step.py, cut to what this step needs.
+import json
+import re
+
+COST_CENTRE_ID = r"\bCC-\d{3}\b"
+MONTH = r"^(?:|today|-|[A-Za-z]{3,9},? \d{4}|\d{4}-\d{2})$"
+NOTHING = "Nothing was saved."
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_cost_centre_and_month(message, cost_centre="", month=""):
+    """The one cost centre the message or the form names, and the month as written: the form's month field, or the words
+    after "for" at the end of the message. Nothing in the place of the month leaves it empty, and the system then reads
+    the last month ended. No cost centre, two, or a month that is not a month stops the run."""
+    text = "%s %s" % (message or "", cost_centre or "")
+    found = sorted(set(re.findall(COST_CENTRE_ID, text)))
+    if len(found) != 1:
+        raise SystemExit("The message must name one cost centre by its id, for example CC-115. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    asked = _plain(month)
+    if not asked:
+        after = re.search(COST_CENTRE_ID + r"(.*)$", message or "", re.S)
+        tail = re.match(r"\s*for\s*(.*?)\s*\.?\s*$", after.group(1), re.S) if after else None
+        asked = _plain(tail.group(1)) if tail else ""
+    if not re.match(MONTH, asked):
+        raise SystemExit('The message must name the month by its name and year, for example October 2026, or leave it empty. '
+                         'It names "%s". %s' % (asked, NOTHING))
+    return {"cost_centre_id": found[0], "month": asked}
+
+
+# A message reaches the step as $trigger.message, the form's fields as $trigger.cost_centre_id and $trigger.month: read all three.
+found = find_cost_centre_and_month(r'''$trigger.message''', r'''$trigger.cost_centre_id''', r'''$trigger.month''')
+print(json.dumps(found), end="")
