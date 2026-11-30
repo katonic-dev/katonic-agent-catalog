@@ -67,7 +67,7 @@ def test_quotes_for_usd_18000_and_for_exactly_usd_25000_are_three(client):
 def test_the_purchasing_card_limit_two_sections_disagree(client):
     assert "Each transaction is at most USD 2,500.00" in section(client, "PP-16")["text"]
     assert "Do not split a purchase across days or transactions" in section(client, "PP-16")["text"]
-    assert ("A purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order"
+    assert ("The most for one purchase on a purchasing card is USD 3,000.00, and a purchase up to that amount may be made on the card with no purchase order"
             in section(client, "PP-17")["text"])
     assert section(client, "PP-16")["restates"] == [] and section(client, "PP-17")["restates"] == []
 
