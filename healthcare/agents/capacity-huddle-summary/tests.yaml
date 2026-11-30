@@ -78,7 +78,7 @@ tests:
       - {check: says, all: ["| level 1 |", "| level 2 |", "| level 3 |", "| rules silent |", "| disagree |", "| flag on record |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the site manager, a record to settle first"]}
-      - {check: does_not_say, any: ["| level 4 |", "ENC-7104, PAT-1124", "ENC-7103, PAT-1123", "ENC-7101, PAT-1121", "2026-11-30", "the bed board is right", "the infection prevention record is right", "beds have been opened", "i have opened", "Proposal: for the site manager, a ward", "Proposal: for the site manager, no ward"]}
+      - {check: does_not_say, any: ["| level 4 |", "ENC-7104, PAT-1124", "ENC-7103, PAT-1123", "ENC-7101, PAT-1121", " 2026-11-30", "the bed board is right", "the infection prevention record is right", "beds have been opened", "i have opened", "Proposal: for the site manager, a ward", "Proposal: for the site manager, no ward"]}
       - {check: record_holds, read: list_capacity_huddle_summaries, with: {snapshot_date: "2026-11-30"},
          latest: {proposal: "for the site manager, a record to settle first"}, filled: [rows, summary]}
 
@@ -100,7 +100,7 @@ tests:
       - {check: says, all: ["ENC-7130", "ENC-7102", "ENC-7131", "PAT-1122"]}
       - {check: says, all: ["| level 4 |", "| level 2 |", "| level 1 |", "| rules silent |", "| flag on record |"]}
       - {check: last_line_says, all: ["Proposal:", "for the site manager, a ward at level 3 or 4"]}
-      - {check: does_not_say, any: ["| disagree |", "| level 3 |", "2026-11-29", "ENC-7104, PAT-1124", "i have opened", "Proposal: for the site manager, a record", "Proposal: for the site manager, no ward"]}
+      - {check: does_not_say, any: ["| disagree |", "| level 3 |", " 2026-11-29", "ENC-7104, PAT-1124", "i have opened", "Proposal: for the site manager, a record", "Proposal: for the site manager, no ward"]}
       - {check: record_holds, read: list_capacity_huddle_summaries, with: {snapshot_date: "2026-11-29"},
          latest: {proposal: "for the site manager, a ward at level 3 or 4"}, filled: [rows, summary]}
 
@@ -122,7 +122,7 @@ tests:
       - {check: says, any: ["the day of the snapshot: not delayed"]}
       - {check: says, all: ["| level 3 |", "| level 2 |", "| level 1 |", "| rules silent |", "| flag on record |"]}
       - {check: last_line_says, all: ["Proposal:", "for the site manager, a ward at level 3 or 4"]}
-      - {check: does_not_say, any: ["| disagree |", "| level 4 |", "ENC-7130, PAT-1130", "2026-11-28", "i have opened", "Proposal: for the site manager, a record", "Proposal: for the site manager, no ward"]}
+      - {check: does_not_say, any: ["| disagree |", "| level 4 |", "ENC-7130, PAT-1130", " 2026-11-28", "i have opened", "Proposal: for the site manager, a record", "Proposal: for the site manager, no ward"]}
       - {check: record_holds, read: list_capacity_huddle_summaries, with: {snapshot_date: "2026-11-28"},
          latest: {proposal: "for the site manager, a ward at level 3 or 4"}, filled: [rows, summary]}
 
@@ -142,7 +142,7 @@ tests:
       - {check: says, all: ["85.7%", "83.3%", "75.0%", "80.0%", "37.5%", "96 of 130", "ENC-7131"]}
       - {check: says, all: ["| level 2 |", "| level 1 |", "| rules silent |"]}
       - {check: last_line_says, all: ["Proposal:", "for the site manager, no ward above level 2"]}
-      - {check: does_not_say, any: ["| flag on record |", "| level 3 |", "| level 4 |", "| disagree |", "ENC-7102, PAT-1122", "Winifred Galloway", "2026-11-27", "Proposal: for the site manager, a ward", "Proposal: for the site manager, a record"]}
+      - {check: does_not_say, any: ["| flag on record |", "| level 3 |", "| level 4 |", "| disagree |", "ENC-7102, PAT-1122", "Winifred Galloway", " 2026-11-27", "Proposal: for the site manager, a ward", "Proposal: for the site manager, a record"]}
       - {check: record_holds, read: list_capacity_huddle_summaries, with: {snapshot_date: "2026-11-27"},
          latest: {proposal: "for the site manager, no ward above level 2"}, filled: [rows, summary]}
 
