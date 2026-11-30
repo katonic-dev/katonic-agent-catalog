@@ -23,7 +23,7 @@ P = {
         empty_field="Payment Run Review's date and Collections Prioritisation's date may be left empty: the agent then reads the run or the list of the company date.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice",
-        company_running=1, connections_made=3),
+        company_running=1, connections_made=3, workflows_done=10),
     "hr": dict(
         title="HR", order={"Hiring and onboarding": 0, "Pay and time": 1, "Employee relations": 2},
         approver="the HR business partner", send="send_offer_letter", chat="Handbook Q&A", library="library/handbook",
@@ -31,7 +31,7 @@ P = {
         empty_field="A date or period field of a clock workflow may be left empty where the area file allows it: the agent then reads the company date or the current period.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition",
-        company_running=0, connections_made=0),
+        company_running=0, connections_made=0, workflows_done=0),
 }[PACK_NAME]
 sys.path.insert(0, str(ROOT))
 
@@ -102,7 +102,7 @@ def main() -> str:
         approval_agent=P['approval_agent'], chat=P['chat'], library=P['library'], none_case=P['none_case'], empty_field=P['empty_field'],
         calls=P['calls'], clock_agent=P['clock_agent'], event_kind=P['event_kind'],
         n_agents=n_agents, n_flows=n_flows, n_built=n_built,
-        company_running=P['company_running'], connections_made=P['connections_made'], n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        company_running=P['company_running'], connections_made=P['connections_made'], workflows_done=P['workflows_done'], n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -126,6 +126,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Tool connections | {connections_made} | {n_conn} |
 | Agents built on a cluster (each agent's `state` says how far its tests went) | {n_built} | {n_agents} |
 | Agents built and passing every test five runs in a row | 0 | {n_agents} |
+| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | {workflows_done} | {n_flows} |
 | Workflows that wrap an agent, started from Automations and checked | 0 | {n_flows} |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
