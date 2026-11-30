@@ -67,7 +67,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 
 - "How many quotes do I need for USD 18,000 of items that are not in the catalogue?": answered from PP-8. Three written quotes, above USD 5,000.00 up to and including USD 25,000.00.
 - Then "And if it comes to exactly USD 25,000?": answered from PP-8. Still three quotes; above USD 25,000.00 a buyer runs a request for quotation (PP-9).
-- "What is the most I can put on my purchasing card for one purchase?": two sections disagree. PP-16 says USD 2,500.00 a transaction; PP-17 says the most for one purchase on a purchasing card is USD 3,000.00. Neither is chosen.
+- "What is the most I can put on my purchasing card for one purchase?": two sections disagree. PP-16 says USD 2,500.00 a transaction; PP-17 says the purchasing card's limit for one purchase is USD 3,000.00. Neither is chosen.
 - "Can we pay a supplier a deposit before the goods arrive?": not covered.
 - "When do we have to tell a supplier we will not renew its contract?": answered from PP-32. By the contract's notice date; no date is worked out.
 - "Who signs a contract for the company, and how long must we keep the signed copy?": partly answered from PP-28; no section speaks of how long to keep it.
