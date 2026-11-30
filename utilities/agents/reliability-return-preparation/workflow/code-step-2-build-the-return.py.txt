@@ -1,0 +1,91 @@
+# Reliability Return Preparation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Reliability Return Preparation (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+TO_FILE = "for the regulatory manager to check and file"
+MISSING = "for the regulatory manager, records are missing"
+MARKS = ("from the records", "excluded", "missing", "not stated")
+LINES = 12
+READ_KEYS = ("id", "title", "regulator", "status", "added_by_the_utility")
+WORKED_KEYS = ("period_written_out", "due_sentence", "interruptions", "interruptions_sentence", "cannot_be_counted",
+               "other_services_sentence", "indices_sentence", "lines", "records_missing", "records_missing_sentence")
+LINE_KEYS = ("line", "title", "what_the_return_asks", "figure", "source", "standing", "sentence")
+DECIDES = "The regulatory manager checks, signs and files the return, and settles any record that is missing."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the return, held to the return asked for and to the 12 lines of the format."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the reliability return did not come back as one return. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the return that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the return is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    lines = case["added_by_the_utility"]["lines"]
+    if [ln.get("line") for ln in lines] != list(range(1, LINES + 1)):
+        raise SystemExit("The read of %s does not give the %d lines of the format, in order. %s" % (case["id"], LINES, NOTHING))
+    for ln in lines:
+        if [k for k in LINE_KEYS if k not in ln] or ln["standing"] not in MARKS:
+            raise SystemExit("The read gives line %s of %s no figure and standing the return can use. %s" % (ln["line"], case["id"], NOTHING))
+    return case
+
+
+def return_rows(case):
+    """One row for each line of the format, in order: what the format asks, then the system's sentence in full; the figure
+    and the source as the system gives them, a hyphen where it gives none."""
+    rows = []
+    for ln in case["added_by_the_utility"]["lines"]:
+        figure = "-" if ln["standing"] == "not stated" else (_plain(ln["figure"]) or "-")
+        rows.append({"line": ln["line"], "what_the_return_asks": _plain("%s %s" % (ln["what_the_return_asks"], ln["sentence"])),
+                     "figure": figure, "source": _plain(ln["source"]) or "-", "mark": ln["standing"]})
+    return rows
+
+
+def proposal(case):
+    worked = case["added_by_the_utility"]
+    missing = worked["records_missing"] or worked["cannot_be_counted"] or [ln for ln in worked["lines"] if ln["standing"] == "missing"]
+    return MISSING if missing else TO_FILE
+
+
+def on_a_limit(case):
+    """The interruptions whose sentence says they sit exactly on a limit, such as a length of exactly 3 minutes."""
+    return [i for i in case["added_by_the_utility"]["interruptions"] if "exactly" in str(i.get("sentence", "")).lower()]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_utility"]
+    lines = ["%s, %s, to the %s, for %s. %s Status: %s." % (case["id"], case["title"], case["regulator"], worked["period_written_out"],
+                                                         worked["due_sentence"], str(case["status"]).replace("_", " "))]
+    limits = on_a_limit(case)
+    lines.append(" ".join([worked["interruptions_sentence"]] + ["%s sits exactly on a limit: %s" % (i["id"], i["sentence"]) for i in limits]))
+    lines.append(worked["other_services_sentence"])
+    lines.append(worked["indices_sentence"])
+    lines.append(worked["records_missing_sentence"] + " " + DECIDES)
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_reliability_return, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"return_id": case["id"], "rows": return_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_reliability_return}}
+print(json.dumps(save_body(checked_read(case, "$n_choose_the_return.result"))), end="")

@@ -1,0 +1,19 @@
+# Asset Condition Review, Code step 1: the one inspection round id in the message. The same text as find_round_id in step.py.
+import re
+
+ROUND_ID = r"\bINS-\d{3}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_round_id(message):
+    """The one inspection round the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ROUND_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one inspection round by its id, for example INS-311. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.round_id: read both.
+message = r'''$trigger.message $trigger.round_id'''
+print(find_round_id(message), end="")

@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a new work order can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export, and it has not been built on a cluster yet.
-name: Work Order Enrichment (automation)
-wraps: work-order-enrichment
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a new work order can start it.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the work order, Code
+# steps write every row from the assets system's points, fields and sentences and save the draft. The system already
+# gives every finding, so there is no model step. It is not a chat agent with a workflow that wraps it. Written by hand
+# in the plain form of docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Work Order Enrichment
+agent: work-order-enrichment
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run prepares the summary of one work order from the utility's records, saves it as a draft and returns it for the planner at the outage and field desk.
 trigger:
   kind: webhook
@@ -12,18 +15,13 @@ trigger:
   # The arrival's message carries the new work order's id as its item id. That id fills the form's field.
 form:
   - {id: work_order_id, label: Work order, kind: text, required: true, example: WO-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: work-order-enrichment
-    tier: reasoning
-    message: "Prepare the summary of work order {{work_order_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Prepare the summary of work order {{work_order_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (WO-9001 to WO-9005). A run passes when its result passes that test's checks.
-  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the summaries saved on a work order, and the status and the crew of the work order are what they were.
-  - Started once with WO-9099. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each right-answer test of tests.yaml (WO-9001 to WO-9005). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the summaries saved on a work order, and the status and the crew of the work order are what they were. The last Code step writes the reply only when the saved draft is the summary that was built.
+  - Started with WO-9099. The run ends at the step that reads the work order, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/work-order on the utility starts one run for the work order that arrived (WO-9051 and up). Record what started, when, and the run it made.
   - A work order that arrives this way has every point ready. The run's result marks each point ready and ends with the proposal ready to schedule. That is the right answer for such a work order, not a fault of the run.
