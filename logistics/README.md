@@ -1,0 +1,65 @@
+# Logistics and ports pack
+
+A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
+
+**Status: the design is being written. Nothing is built yet.** The State column says where each one stands.
+
+- To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
+- To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
+- To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
+
+Every agent follows one rule: it prepares the work, and a named officer decides. No agent clears a vessel, allocates a berth, accepts or rejects dangerous goods, waives or charges a fee, files or amends a declaration, releases goods, adjusts stock, reroutes a shipment, approves or pays an invoice, settles a dispute, takes a driver off duty or sends anything to a customer.
+
+## Four things to know before you read the tables
+
+- **A starter pack.** Twelve agents, one proven example of each kind of work a port and logistics operator does, rather than every agent it could use.
+- **A workflow agent is built twice over.** It is a chat agent that holds the instructions and is tested five runs a test, and a workflow that wraps it, so that staff start it from Work Room, Automations with a form, and a clock or an event can start it. Eleven of the twelve are workflow agents. The reply to a customer who disputes a demurrage or detention charge waits for the commercial manager's approval in the workflow before anything is sent.
+- **The system does the sums.** Notice hours, berth overlaps, yard occupancy, segregation distances, chargeable days and charges, customs value and duty, stock balances, hours late, invoice variances, driving hours: these come from the operator's systems as figures. The agent's work is the reading.
+- **The systems speak the words of public standards.** Port calls, transport documents and shipment events use the words of the DCSA standards, and trade and customs records the words of UN/CEFACT and the WCO. The invented operator is not an implementation of any of them and claims no conformance. The dangerous goods classes, tariff and location codes are invented tables.
+
+## The agents
+
+| # | Agent | What it does | Type and form | How people meet it | State |
+|---|---|---|---|---|---|
+| | **Port and terminal** ([spec](spec/01-port-and-terminal.md)) | | | | |
+| 1 | Vessel Call Readiness | Checks a vessel call against the berth and call rules: the notice, the berth's limits, the window, the declarations, the documents, the line's account | Workflow, event-triggered | Port and terminal desk | Specified. Not yet written |
+| 2 | Berth and Yard Plan Review | Each morning, the berth plan, crane split, yard occupancy, reefer plugs and dangerous goods blocks against the plan rules | Workflow, scheduled | Port and terminal desk | Specified. Not yet written |
+| 3 | Dangerous Goods Declaration Check | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk | Specified. Not yet written |
+| 4 | Demurrage and Detention Review | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk | Specified. Not yet written |
+| | **Customs and trade** | | | | |
+| 5 | Import Declaration Check | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Planned |
+| 6 | Shipment Document Discrepancy Review | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Planned |
+| 7 | Free Zone Stock Reconciliation | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk | Planned |
+| 8 | Customer Shipment Q&A | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat | Planned |
+| | **Freight and fleet** | | | | |
+| 9 | Shipment Exception Triage | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk | Planned |
+| 10 | Carrier Invoice Audit | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk | Planned |
+| 11 | Proof of Delivery Dispute Review | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk | Planned |
+| 12 | Driver Hours and Vehicle Check | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk | Planned |
+
+When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
+
+## The desks
+
+| Desk | Agents behind it | Who decides | State |
+|---|---|---|---|
+| Port and terminal desk | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Planned |
+| Customs and trade desk | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation | The customs broker supervisor; the documentation officer; the free zone compliance officer | Planned |
+| Freight and fleet desk | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Planned |
+
+## How an agent reaches the operator's systems
+
+1. **An imported API.** The operator gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool.
+2. **An MCP server** from the Catalog, running inside the operator's own cluster.
+3. **A knowledge source.** The customer service guide, procedures and contracts, indexed with each reader's permissions kept.
+4. **A file the user uploads** in the conversation.
+
+To try an agent before your own systems are connected, the invented operator in `demo-port/` offers the first two routes once its systems are built.
+
+## Where the designs come from
+
+The agents and desks are our own. Before the design was written, public standards and public repositories were read for ideas, and no code and no sample data was taken: [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) names each, its licence, and what was taken from it as a design.
+
+## Invented data
+
+Ilvane Ports and Logistics does not exist. Every party, vessel, container, declaration, shipment, invoice, driver and record of it in this repository is invented, and is labelled as invented where it appears. No port, shipping line, carrier, customs authority, tariff, regulation or code set in this pack is real.
