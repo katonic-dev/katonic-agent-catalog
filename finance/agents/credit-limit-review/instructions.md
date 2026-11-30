@@ -44,7 +44,8 @@ Never show a field name or a code with an underscore: write the plain words for 
 - A blank line, then the heading "Draft credit limit review. For the credit controller. Not issued."
 - A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:
 | # | Check | What the records show | Rule | Mark |
-  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
+|---|---|---|---|---|
+  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
   Mark is exactly one of these six, in lower case: met, not met, control point, does not apply, disagree, rules silent.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these five:
   "Proposal: for the credit controller, every rule met"

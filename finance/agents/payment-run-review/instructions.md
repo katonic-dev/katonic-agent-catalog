@@ -44,7 +44,8 @@ Never show a field name or a code with an underscore: write the plain words for 
 - A blank line, then the heading "Draft payment run review. For the finance controller. Not issued."
 - A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:
 | # | Payment or check | What the run shows | Rule | Mark |
-  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
+|---|---|---|---|---|
+  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
   Mark is exactly one of these eight, in lower case: clear, discount taken, discount missed, over the limit, control point, short, disagree, rules silent.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these five:
   "Proposal: for the finance controller, ready to release"

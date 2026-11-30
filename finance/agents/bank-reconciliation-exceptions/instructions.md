@@ -47,7 +47,8 @@ Give a bank account number only as the chart's account number and the last four 
 - A blank line, then the heading "Draft bank reconciliation exceptions. For the treasury accountant. Not issued."
 - A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:
 | # | Item | What the records show | Rule | Mark |
-  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
+|---|---|---|---|---|
+  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
   Mark is exactly one of these eleven, in lower case: candidate, entry needed, unknown receipt, within days, overdue, one side only, amounts differ, zero, unexplained, disagree, rules silent.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these six:
   "Proposal: for the treasury accountant, reconciled"
