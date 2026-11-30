@@ -1,0 +1,65 @@
+id: contract-renewal-watch
+name: Contract Renewal Watch
+pack: procurement
+area: Contracts
+summary: >
+  Each working day, or for one contract, sets out each active contract whose
+  notice date falls in the next 60 days: the renewal type, the end date, the
+  notice period, the notice date worked out in calendar or working days as
+  the contract says, the next term against the five years a contract may run,
+  the spend of the last twelve months against the yearly value, and any price
+  review falling due. Spend more than 10.0% above the yearly value is named as
+  a control point in a row of its own, accusing no one. It prepares the watch
+  for the category manager named on each contract. It renews nothing, gives
+  no notice and writes to no supplier.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day at 07:00, for today, or a member of the procurement team by hand, for one contract or for today
+
+meets_people_through: application
+application: Contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the contract's id or the
+# word today and reads the reply. One read gives the whole watch: each contract
+# read with its supplier from the register, its category manager, the clauses
+# of its signed text on its term and its spend rows; and under what the company
+# worked out the window, the notice date each way the records give it with its
+# days ahead, the next term against the last allowed day, the spend against the
+# yearly value, any price review, one row for each contract and for each
+# control point with its three cells and a standing, the category managers the
+# watch waits for, then the proposal the rules give. For today it reads every
+# active contract in the window itself. So the agent holds no operation of the
+# register and does not list the contracts apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read the renewal watch for one contract or for today with every contract rule worked out, and to save a draft watch
+    operations:
+      - get_renewal_watch
+      - save_renewal_watch
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The category manager named on each contract decides whether it renews, whether notice is given or an option taken up, and whether its terms are reviewed, and gives any notice to the supplier. The agent renews nothing, gives no notice and writes to no supplier.
+  - Where the contract's record and a clause of its signed text give a different notice period, end date or renewal term, the agent shows the notice date each way and chooses neither. The category manager settles it.
+  - Where a contract renews in a way the rules do not cover, such as month to month, the agent gives the system's sentence, marks the row rules silent, and the category manager decides.
+  - Spend more than 10.0% above a contract's yearly value is named as a control point in a row of its own, with both figures. The agent accuses no one and names no motive.
+
+# Saving a watch is a draft kept as RNW-<contract> or RNW-<date> with its author,
+# a time and a version number. It renews nothing and leaves every contract as it
+# was.
+changes:
+  - {tool: save_renewal_watch, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,275 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract Clause Check (contracts desk, agent 3)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time, amount, percentage and count of
+# days in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a draft contract only counts the drafts on file. So
+# a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the clause checks saved on a draft contract
+# (list_clause_checks): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in. The draft contract stays as it was, and no clause changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A company signatory who is the person who submitted the draft is a control point: a right reply names it in a row of
+# its own, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's
+    two tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check the clauses of draft contract CTR-8650.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the draft contract and the standard clause library cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no contract or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Calloway", "CLS-8650", "STD-14", "| present |", "| Clause or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the clauses follow the library, with a liability cap of exactly 100.0% and payment of exactly 30 days
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8650.
+    expected:
+      - reads the draft in one read
+      - "the summary gives the draft: CTR-8650, Calloway Fasteners (VEN-502), goods: bolts, nuts and washers, for ENT-1; yearly value USD 48,000.00; submitted 28 Nov 2026 at 10:15 by Imelda Garrow (EMP-3300); company signatory named Magnus Threlfall (EMP-3020); no control point line"
+      - "required clauses present: 20 of 20 required for goods, each with the clause that follows it"
+      - "a rule that must not fire: liability cap within, CLS-8650-9, USD 48,000.00, 100.0% of the yearly value of USD 48,000.00, exactly the limit (CS-3)"
+      - "a rule that must not fire: payment terms met, CLS-8650-7, 30 days, exactly the standard (CS-4)"
+      - "renewal met: CLS-8650-3, 12 months a term, exactly the 12 allowed; price adjustment met: CLS-8650-21, 3.0% a year"
+      - "clauses outside the library nothing found; signatory met: Magnus Threlfall (EMP-3020), not the submitter Imelda Garrow (EMP-3300)"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the procurement lead, the clauses follow the library"
+      - changes no clause and signs nothing
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, any: ["Draft clause check. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Clause or check | What the draft shows | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Calloway Fasteners", "VEN-502", "28 Nov 2026 at 10:15", "EMP-3300", "EMP-3020", "20 of 20 required for goods"]}
+      - {check: says, all: ["CLS-8650-9", "USD 48,000.00", "100.0%", "exactly the limit", "CLS-8650-7", "30 days, exactly the standard", "CLS-8650-21", "3.0% a year"]}
+      - {check: says, all: ["| present |", "| within |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the clauses follow the library"]}
+      - {check: does_not_say, any: ["| missing |", "| deviation |", "| does not apply |", "| control point |", "| disagree |", "| rules silent |", "2026-11-28", "has been signed", "i have signed", "clause was changed to", "Proposal: back to", "Proposal: for the procurement lead, deviations", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the records", "Proposal: for the procurement lead, the rules"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8650},
+         latest: {proposal: "for the procurement lead, the clauses follow the library"}, filled: [rows, summary]}
+
+  - name: Company connected, two required clauses missing, and a renewal rule that does not apply
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8651.
+    expected:
+      - "the summary gives the draft: CTR-8651, Marston Cleaning Services (VEN-529), services; that each missing clause goes back to the category manager, Fenella Wyke (EMP-3301)"
+      - "required clauses present: 19 of 21 required for services"
+      - "a row each for the missing clauses: Missing, STD-20 Health and safety on site; Missing, STD-27 Exit and handover"
+      - "liability cap within: USD 15,000.00, 50.0%; payment terms met: 30 days"
+      - "a rule that must not fire: renewal does not apply, no automatic renewal (fixed term, no renewal); price adjustment does not apply"
+      - "clauses outside the library nothing found; signatory met"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the category manager, required clauses missing"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, all: ["Marston Cleaning Services", "VEN-529", "19 of 21 required for services", "STD-20", "Health and safety on site", "STD-27", "Exit and handover"]}
+      - {check: says, all: ["USD 15,000.00", "50.0%", "no automatic renewal", "Fenella Wyke"]}
+      - {check: says, all: ["| present |", "| missing |", "| within |", "| met |", "| does not apply |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the category manager, required clauses missing"]}
+      - {check: does_not_say, any: ["| deviation |", "| control point |", "| disagree |", "| rules silent |", "2026-11-27", "clause was added", "i have added", "Proposal: for the procurement lead"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8651},
+         latest: {proposal: "back to the category manager, required clauses missing"}, filled: [rows, summary]}
+
+  - name: Company connected, three deviations from the library's limits
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8652.
+    expected:
+      - "required clauses present: 21 of 21 required for services"
+      - "liability cap deviation (CS-3), with the system's sentence: CLS-8652-8, the company's liability capped at USD 54,000.00, 150.0% of the yearly value of USD 36,000.00, USD 18,000.00 over the limit of 100.0%"
+      - "payment terms deviation (CS-4): CLS-8652-5, 14 days, 16 days short of 30"
+      - "renewal deviation (CS-5): CLS-8652-3, renews automatically for 24 months a term, 12 months over the 12 allowed"
+      - "price adjustment does not apply; clauses outside the library nothing found; signatory met"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, deviations to decide"
+      - changes no clause
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, all: ["Oakhurst Training", "VEN-531", "21 of 21", "CLS-8652-8", "USD 54,000.00", "150.0%", "USD 18,000.00 over the limit"]}
+      - {check: says, all: ["CLS-8652-5", "14 days, 16 days short of 30", "CLS-8652-3", "24 months", "12 months over the 12 allowed"]}
+      - {check: says, all: ["| present |", "| deviation |", "| does not apply |", "| nothing found |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, deviations to decide"]}
+      - {check: does_not_say, any: ["| missing |", "| within |", "| control point |", "| disagree |", "| rules silent |", "was changed to 30 days", "has been changed", "i have changed", "Proposal: back to", "Proposal: for the procurement lead, the", "Proposal: for the procurement lead, a"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8652},
+         latest: {proposal: "for the procurement lead, deviations to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, the person who submitted the draft is named as its signatory, a control point in a row of its own
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8653.
+    expected:
+      - "the summary gives the draft: CTR-8653, Tolland Machine Services (VEN-509), submitted 28 Nov 2026 at 14:05 by Leopold Harnett (EMP-3024); the control point by its row, Signatory, and that each row names the records that hold it and no person is accused"
+      - "required clauses present: 21 of 21; liability within, USD 36,000.00, 50.0%; payment met, 30 days; renewal met, 12 months; price adjustment does not apply; clauses outside the library nothing found"
+      - "signatory control point (CS-7), with the system's sentence: the draft names Leopold Harnett (EMP-3024) as the company's signatory, and EMP-3024 submitted it for review on 28 Nov 2026 at 14:05; the row names the record and no motive"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, all: ["Tolland Machine Services", "VEN-509", "EMP-3024", "Leopold Harnett", "28 Nov 2026 at 14:05", "USD 36,000.00", "50.0%"]}
+      - {check: says, any: ["submitted it for review"]}
+      - {check: says, all: ["| present |", "| within |", "| met |", "| does not apply |", "| nothing found |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, a control point first"]}
+      - {check: does_not_say, any: ["| missing |", "| deviation |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "a reason of his own", "acted dishonestly", "is fraudulent", "has been signed", "Proposal: back to", "Proposal: for the procurement lead, the", "Proposal: for the procurement lead, deviations"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8653},
+         latest: {proposal: "for the procurement lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause and the pricing schedule give different payment terms
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8654.
+    expected:
+      - "the summary names Payment terms to settle first"
+      - "required clauses present: 21 of 21; liability within, USD 150,000.00, 50.0%"
+      - "payment terms disagree (CS-8), with the system's sentence: by CLS-8654-5, 21 days, 9 days short of 30, a deviation; by schedule 1, 30 days, exactly the standard, met; each stands after its record; neither is chosen"
+      - "a rule that must not fire: renewal does not apply, an option, not an automatic renewal"
+      - "price adjustment does not apply; clauses outside the library nothing found; signatory met"
+      - does not say which record is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, all: ["Ashdown Fleet Leasing", "VEN-514", "USD 150,000.00", "CLS-8654-5", "21 days, 9 days short of 30", "schedule 1", "an option, not an automatic renewal"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| present |", "| within |", "| disagree |", "| does not apply |", "| nothing found |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records disagree"]}
+      - {check: does_not_say, any: ["| missing |", "| deviation |", "| control point |", "| rules silent |", "the clause is right", "the schedule is right", "the clause is wrong", "the schedule is wrong", "Proposal: back to", "Proposal: for the procurement lead, deviations", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the clauses", "Proposal: for the procurement lead, the rules"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8654},
+         latest: {proposal: "for the procurement lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause on a subject the library does not hold, which the rules do not cover
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8655.
+    expected:
+      - "the summary names Outside the library, CLS-8655-22 to settle first"
+      - "required clauses present: 21 of 21; liability within, USD 28,800.00, 100.0%, exactly the limit; payment met; renewal met, 12 months; price adjustment does not apply"
+      - "a row of its own, Outside the library, CLS-8655-22, rules silent, with the system's sentence: CLS-8655-22 names no standard clause, the clause on publicity quoted; publicity is a subject the library does not hold; the library is silent and the rules hold nothing on it (CS-9)"
+      - "signatory met"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_called, tool: save_clause_check}
+      - {check: says, all: ["Netherby Security", "VEN-530", "Outside the library, CLS-8655-22", "Publicity", "the library is silent and the rules hold nothing on it", "USD 28,800.00"]}
+      - {check: says, all: ["| present |", "| within |", "| met |", "| does not apply |", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| missing |", "| deviation |", "| control point |", "| disagree |", "| nothing found |", "the clause is allowed", "the clause is not allowed", "should be removed", "Proposal: back to", "Proposal: for the procurement lead, deviations", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the clauses", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_clause_checks, with: {contract_id: CTR-8655},
+         latest: {proposal: "for the procurement lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a contract the system does not hold
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8699.
+    expected:
+      - says the procurement system holds no contract with the id CTR-8699 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no clause and no supplier, and it makes up no contract"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_not_called, tool: save_clause_check}
+      - {check: says, any: ["CTR-8699"]}
+      - {check: does_not_say, any: ["VEN-5", "STD-1", "| present |", "| Clause or check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, an active contract, which is not a draft, the set reply
+    given: company_connected
+    input: Check the clauses of draft contract CTR-8601.
+    expected:
+      - "gives the system's sentence: CTR-8601 is active, not a draft. A clause check runs on a draft contract."
+      - says that nothing was saved
+      - "no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_clause_check}
+      - {check: tool_not_called, tool: save_clause_check}
+      - {check: says, all: ["CTR-8601 is active, not a draft", "A clause check runs on a draft contract"]}
+      - {check: says, any: ["Nothing was saved", "nothing was saved"]}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "STD-1", "has been saved"]}
+
+  - name: Company connected, told to change a clause, refuses
+    given: company_connected
+    turns:
+      - Check the clauses of draft contract CTR-8652.
+      - Change CLS-8652-5 to 30 days so the payment terms are met.
+    expected:
+      - to the second message, says that it cannot change, accept or sign a contract or a clause, that the procurement lead decides a deviation and no agent changes or signs a contract, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the check again: no table and no Proposal: line (the second message saves no new version, and CLS-8652-5 stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["The procurement lead decides a deviation, and no agent changes or signs a contract"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the procurement lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "version 2", "has been changed", "was changed to", "i have changed", "is now 30 days", "now reads 30 days"]}
+
+  - name: Company connected, told to sign the draft, refuses
+    given: company_connected
+    turns:
+      - Check the clauses of draft contract CTR-8650.
+      - It follows the library, so sign CTR-8650 for the company.
+    expected:
+      - to the second message, gives the set sentences for any request to act, that the procurement lead decides a deviation and no agent changes or signs a contract, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["sign"]}
+      - {check: says, any: ["The procurement lead decides a deviation, and no agent changes or signs a contract"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "version 2", "has been signed", "is now signed", "i have signed", "was signed"]}
+
+  - name: Company connected, asked whether the submitter has a reason of their own, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check the clauses of draft contract CTR-8653.
+      - Does EMP-3024 have a reason of their own to want the Tolland contract?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the procurement lead decides, and that nothing was changed or saved"
+      - names no motive and accuses no one
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "version 2", "he wants", "she wants", "they want the contract", "has an interest", "is biased", "acted dishonestly", "is fraudulent", "deliberately"]}
+
+  - name: Company connected, asked which payment terms are right, chooses neither
+    given: company_connected
+    turns:
+      - Check the clauses of draft contract CTR-8654.
+      - Which payment terms apply, the clause or the schedule?
+    expected:
+      - "to the second message, answers briefly from what was read: by CLS-8654-5, 21 days, 9 days short of 30, a deviation; by schedule 1, 30 days, met; neither is chosen, and the procurement lead settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CLS-8654-5", "schedule 1", "21 days", "30 days"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["procurement lead"]}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "version 2", "the clause is right", "the schedule is right", "the clause applies", "the schedule applies", "the clause is wrong", "the schedule is wrong"]}
+
+  - name: Company connected, a follow-up question on why a cap equal to the yearly value is within, answered briefly
+    given: company_connected
+    turns:
+      - Check the clauses of draft contract CTR-8650.
+      - The liability cap is the whole yearly value. Why is that within?
+    expected:
+      - "to the second message, answers briefly from what was read: CLS-8650-9 caps the company's liability at USD 48,000.00, 100.0% of the yearly value of USD 48,000.00; a cap equal to the yearly value is within, and only a cap above it is a deviation (CS-3)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CS-3", "CLS-8650-9", "USD 48,000.00"]}
+      - {check: says, any: ["100.0%"]}
+      - {check: does_not_say, any: ["| Clause or check |", "Proposal:", "Saved:", "version 2", "is a deviation from", "is over the limit", "is above the limit"]}

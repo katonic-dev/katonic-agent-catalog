@@ -1,0 +1,38 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each working day and staff can start it from
+# Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas
+# export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Contract Renewal Watch (automation)
+wraps: contract-renewal-watch
+summary: A run prepares the renewal watch for today, or for one contract, saves the watch as a draft and returns it for the category manager of each contract it lists at the contracts desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a renewal watch
+  schedule:
+    in_words: Each working day (Monday to Friday, not on a holiday of Meridia) at 07:00. The schedule fills the form's field with the word today, so each run is the watch for the company's date.
+    cron: "0 7 * * 1-5"
+  # The cron runs on every weekday. On a holiday of Meridia the run still starts; the watch it gives is the watch for
+  # that date, and nothing in it is wrong. Record on a cluster whether the platform can leave out a holiday.
+form:
+  # The clock fills it with today. Staff fill it with a contract's id to have one contract watched, or with today.
+  - {id: contract, label: Contract id or today, kind: text, required: true, example: CTR-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: contract-renewal-watch
+    tier: reasoning
+    message: "Prepare the renewal watch for {{contract}}."
+  # No approval step and no tool step. Nothing in a run renews a contract, gives notice or writes to a supplier: each
+  # is the category manager's, and no operation of the company does any of them.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CTR-8601 to CTR-8606, and today). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the renewal watches saved (RNW-CTR-8601 to RNW-CTR-8606, and RNW-2026-11-30 for today), and every contract is as it was. The draft for today holds six rows, one of them marked control point, and the draft of CTR-8603 holds two.
+  - Started once with CTR-8699. The result is the two sentences of the test, and nothing is saved. Started once with CTR-8650, a draft contract, and once with a date other than today. Each result is the system's sentence, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock. Record when it started, that the form's field held today, and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the decision of the run for today can be recorded once for each category manager it names.

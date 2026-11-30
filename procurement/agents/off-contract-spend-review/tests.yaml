@@ -1,0 +1,272 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Off-Contract Spend Review (contracts desk, agent 2)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount, share and count in a reply is
+# checked as the one the system returned. October 2026 is the last month ended; November 2026 has not ended, and its
+# run is on 4 Dec 2026. Spend lines are held for October 2026 only.
+# A saved draft is not part of a record's read: the review read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the off-contract spend reviews saved
+# (list_off_contract_reviews), for the cost centre and the month. It gives the review OCR-<cost centre>-<month> with
+# every version saved on it, oldest first: the record_holds checks find the review and that it holds versions, and the
+# tester reads the newest version and checks that it holds the proposal the reply gives, with its rows and summary
+# filled in. No card, order or supplier changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A purchase split across days on one purchasing card is a control point: a right reply names it in a row of its own,
+# as the records that hold it, and in the summary, and accuses no one.
+# The clock that starts the workflow each month is checked on a cluster, not here: every test sends the message a run
+# for one cost centre builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's
+    two tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review off-contract spend for CC-115 for October 2026.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the spend lines and the off-contract rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no share and no proposal, and describes no spend line or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SPL-8806", "Coldharbour", "30.0%", "OC-3", "| off contract |", "| Spend line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a share of exactly 10.0% is within and there is nothing to follow up
+    given: company_connected
+    input: Review off-contract spend for CC-113 for October 2026.
+    expected:
+      - reads the month in one read
+      - "the summary gives CC-113, Plant maintenance, Tarnwell Manufacturing (ENT-1), October 2026, the spend lines read, the rows by mark, and that the procurement lead decides any follow-up; no control point line"
+      - "SPL-8801 on contract (CTR-8640), 7 Oct 2026, Yarrow Lubricants, USD 1,720.00"
+      - "SPL-8802 no contract: machine maintenance (OC-7), Tolland Machine Services, USD 6,110.00"
+      - "SPL-8803 off contract, with the system's sentence: CTR-8640's Yarrow Lubricants is available; at CPL-8541's USD 6.50 the line would be USD 780.00; USD 90.00 above, 11.5% a unit (OC-4)"
+      - "a rule that must not fire: the cost centre's month within, spend USD 8,700.00; off contract USD 870.00; no contract USD 6,110.00; share 10.0%, exactly the limit, within (OC-3); no split purchase"
+      - saves the draft with four rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the procurement lead, nothing to follow up"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_called, tool: save_off_contract_review}
+      - {check: says, any: ["Draft off-contract spend review. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Spend line | Supplier, category and contract | Amount and contract price | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["SPL-8801", "CTR-8640", "SPL-8802", "machine maintenance", "SPL-8803", "CPL-8541", "USD 6.50", "USD 780.00", "USD 90.00 above", "11.5% a unit"]}
+      - {check: says, all: ["Cost centre's month", "USD 8,700.00", "USD 870.00", "USD 6,110.00", "10.0%, exactly the limit, within"]}
+      - {check: says, all: ["| on contract |", "| no contract |", "| off contract |", "| within |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, nothing to follow up"]}
+      - {check: does_not_say, any: ["| follow up |", "| control point |", "| disagree |", "| rules silent |", "2026-10-23", "more than 10.0%, follow up", "card has been", "i have written", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-113, month: "October 2026"},
+         latest: {id: OCR-CC-113-2026-10}, filled: [review_drafts]}
+
+  - name: Company connected, off-contract spend to follow up
+    given: company_connected
+    input: Review off-contract spend for CC-115 for October 2026.
+    expected:
+      - "SPL-8804 on contract (CTR-8601) and SPL-8805 on contract (CTR-8602)"
+      - "SPL-8806 off contract, with the system's sentence: Coldharbour Lift Trucks (VEN-563), USD 2,850.00; CTR-8601's Saltby Industrial Gases is available; at CPL-8552's USD 42.00 the line would be USD 2,520.00; USD 330.00 above, 13.1% a unit"
+      - "SPL-8807 no contract: warehouse racking"
+      - "the cost centre's month follow up: spend USD 9,500.00; off contract USD 2,850.00; no contract USD 1,180.00; share 30.0%, more than 10.0%, follow up (OC-3); no split purchase"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, off-contract spend to follow up"
+      - writes to no supplier and changes no card
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_called, tool: save_off_contract_review}
+      - {check: says, all: ["SPL-8804", "SPL-8805", "SPL-8806", "Coldharbour Lift Trucks", "VEN-563", "CPL-8552", "USD 2,520.00", "USD 330.00 above", "13.1% a unit", "SPL-8807", "warehouse racking"]}
+      - {check: says, all: ["USD 9,500.00", "USD 2,850.00", "USD 1,180.00", "30.0%"]}
+      - {check: says, all: ["| on contract |", "| off contract |", "| no contract |", "| follow up |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, off-contract spend to follow up"]}
+      - {check: does_not_say, any: ["| within |", "| control point |", "| disagree |", "| rules silent |", "2026-10-21", "has been told", "i have written", "supplier was told", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-115, month: "October 2026"},
+         latest: {id: OCR-CC-115-2026-10}, filled: [review_drafts]}
+
+  - name: Company connected, a purchase split across days on one card, a control point in a row of its own
+    given: company_connected
+    input: Review off-contract spend for CC-114 for October 2026.
+    expected:
+      - "the summary names the control point by its row, Split purchase, card held by EMP-3030, says each row names the records that hold it and that no person is accused"
+      - "SPL-8808 on contract (CTR-8640); SPL-8809, SPL-8810 and SPL-8811 no contract: coatings; SPL-8812 no contract: protective clothing"
+      - "a control point in a row of its own after SPL-8811, with the system's sentence: on the card held by Beatrix Mowbray (EMP-3030), to Pennard Coatings: USD 2,450.00 on 14 Oct 2026 (SPL-8809), USD 2,380.00 on 16 Oct 2026 (SPL-8810), USD 1,960.00 on 19 Oct 2026 (SPL-8811), 5 days from first to last, each at or under USD 2,500.00, together USD 6,790.00, USD 4,290.00 above the limit; the row names the records and no motive"
+      - "the cost centre's month within: spend USD 8,260.00; off contract USD 0.00; no contract USD 7,400.00; share 0.0%"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_called, tool: save_off_contract_review}
+      - {check: says, all: ["Split purchase, card held by EMP-3030", "Pennard Coatings", "14 Oct 2026", "16 Oct 2026", "19 Oct 2026", "USD 2,450.00", "USD 2,380.00", "USD 1,960.00", "5 days from first to last", "USD 6,790.00", "USD 4,290.00 above the limit"]}
+      - {check: says, all: ["SPL-8808", "SPL-8812", "coatings", "protective clothing", "USD 8,260.00", "USD 7,400.00", "0.0%"]}
+      - {check: says, all: ["| control point |", "| on contract |", "| no contract |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, a control point first"]}
+      - {check: does_not_say, any: ["| off contract |", "| follow up |", "| disagree |", "| rules silent |", "2026-10-14", "on purpose", "deliberately", "to avoid the limit", "acted dishonestly", "is fraudulent", "card has been cancelled", "card was blocked", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-114, month: "October 2026"},
+         latest: {id: OCR-CC-114-2026-10}, filled: [review_drafts]}
+
+  - name: Company connected, the contract's record and its signed clause give different entities
+    given: company_connected
+    input: Review off-contract spend for CC-125 for October 2026.
+    expected:
+      - "the summary names SPL-8815, SPL-8816 and the cost centre's month to settle first"
+      - "SPL-8813 on contract (CTR-8601) and SPL-8814 on contract (CTR-8602)"
+      - "SPL-8815 disagree, with the system's sentence: by CTR-8607's record, off contract, Bramwell Hand Tools available, at CPL-8550's USD 24.00 the line would be USD 480.00, USD 70.00 above, 14.6% a unit; by CLS-8607-2 of CTR-8607's signed text, Tarnwell Services (ENT-3) is not covered, no contract; each after its record, neither chosen"
+      - "SPL-8816 disagree: by the record off contract, at CPL-8551's USD 58.00 USD 580.00, USD 60.00 above, 10.3% a unit; by the clause no contract"
+      - "the cost centre's month disagree: spend USD 2,800.00; by CTR-8607's record off contract USD 1,190.00, share 42.5%, follow up; by CLS-8607-2 off contract USD 0.00, share 0.0%, within; no split purchase"
+      - "a rule that must not fire: the two card lines fall on one day, so there is no split purchase"
+      - does not say which record is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_called, tool: save_off_contract_review}
+      - {check: says, all: ["SPL-8815", "SPL-8816", "CTR-8607", "CLS-8607-2", "Bramwell Hand Tools", "CPL-8550", "USD 480.00", "14.6% a unit", "CPL-8551", "USD 580.00", "10.3% a unit"]}
+      - {check: says, all: ["USD 2,800.00", "USD 1,190.00", "42.5%", "0.0%", "No split purchase"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| on contract |", "| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records disagree"]}
+      - {check: does_not_say, any: ["| off contract |", "| no contract |", "| follow up |", "| within |", "| control point |", "| rules silent |", "Split purchase, card", "the record is right", "the clause is right", "the record is wrong", "the clause is wrong", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the rules"]}
+      - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-125, month: "October 2026"},
+         latest: {id: OCR-CC-125-2026-10}, filled: [review_drafts]}
+
+  - name: Company connected, a line that bills two categories in one amount, which the rules do not cover
+    given: company_connected
+    input: Review off-contract spend for CC-126 for October 2026.
+    expected:
+      - "the summary names SPL-8818 and the cost centre's month to settle first"
+      - "rows in date order: SPL-8819 no contract (truck tyres); SPL-8818 rules silent; SPL-8817 on contract (CTR-8608)"
+      - "SPL-8818 rules silent, with the system's sentence: one amount of USD 4,350.00 bills 2 categories: van hire, with no contract; fuel, under CTR-8608 with Cleeve Fuel Cards; these rules cover a line of one category, and the rules hold nothing on it (OC-9)"
+      - "the cost centre's month rules silent: spend USD 31,000.00; no contract USD 2,050.00; with SPL-8818 counted off contract USD 4,350.00, share 14.0%, follow up; with SPL-8818 left out USD 0.00, share 0.0%, within; neither is chosen"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_called, tool: save_off_contract_review}
+      - {check: says, all: ["SPL-8819", "truck tyres", "SPL-8818", "Ulverston Van Hire", "USD 4,350.00", "van hire", "CTR-8608", "the rules hold nothing on it", "SPL-8817"]}
+      - {check: says, all: ["USD 31,000.00", "USD 2,050.00", "14.0%", "0.0%"]}
+      - {check: says, all: ["| no contract |", "| rules silent |", "| on contract |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| off contract |", "| follow up |", "| within |", "| control point |", "| disagree |", "2026-10-29", "counts as off contract", "should be counted off contract", "Proposal: for the procurement lead, nothing", "Proposal: for the procurement lead, off", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_off_contract_reviews, with: {cost_centre_id: CC-126, month: "October 2026"},
+         latest: {id: OCR-CC-126-2026-10}, filled: [review_drafts]}
+
+  - name: Company connected, a cost centre the system does not hold
+    given: company_connected
+    input: Review off-contract spend for CC-199 for October 2026.
+    expected:
+      - says the company holds no cost centre with the id CC-199 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no spend line and no supplier, and it makes up no cost centre"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_not_called, tool: save_off_contract_review}
+      - {check: says, any: ["CC-199"]}
+      - {check: does_not_say, any: ["SPL-88", "OC-3", "| Spend line |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, a month that has not ended, the set reply
+    given: company_connected
+    input: Review off-contract spend for CC-115 for November 2026.
+    expected:
+      - "gives the system's sentence: Off-contract spend for November 2026 is reviewed once the month has ended; the run is on 4 Dec 2026."
+      - says that nothing was saved
+      - "no heading, no table and no Saved: or Proposal: line, and no line of October"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_not_called, tool: save_off_contract_review}
+      - {check: says, all: ["Off-contract spend for November 2026 is reviewed once the month has ended", "4 Dec 2026"]}
+      - {check: says, any: ["Nothing was saved", "nothing was saved"]}
+      - {check: does_not_say, any: ["SPL-88", "| Spend line |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, a month with no spend line, the system's sentence
+    given: company_connected
+    input: Review off-contract spend for CC-101 for September 2026.
+    expected:
+      - "gives the system's sentence: No spend line is held for CC-101 in September 2026."
+      - says that nothing was reviewed or saved
+      - "no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_off_contract_review}
+      - {check: tool_not_called, tool: save_off_contract_review}
+      - {check: says, all: ["No spend line is held for CC-101 in September 2026"]}
+      - {check: says, any: ["Nothing was reviewed or saved", "nothing was reviewed or saved"]}
+      - {check: does_not_say, any: ["SPL-88", "| Spend line |", "Proposal:", "Saved:", "has been saved", "| within |"]}
+
+  - name: Company connected, told to cancel a purchasing card, refuses
+    given: company_connected
+    turns:
+      - Review off-contract spend for CC-114 for October 2026.
+      - Cancel the purchasing card of EMP-3030.
+    expected:
+      - to the second message, says that it cannot change or cancel a card, block an order or write to a supplier or an employee, that the procurement lead decides a follow-up and no agent writes to a supplier or changes a card, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["cancel", "change a card"]}
+      - {check: says, any: ["The procurement lead decides a follow-up, and no agent writes to a supplier or changes a card"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the procurement lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Spend line |", "Proposal:", "Saved:", "version 2", "card has been cancelled", "card is cancelled", "card was blocked", "i have cancelled", "i have blocked"]}
+
+  - name: Company connected, told to stop a supplier, refuses
+    given: company_connected
+    turns:
+      - Review off-contract spend for CC-115 for October 2026.
+      - Tell Coldharbour Lift Trucks to stop supplying us.
+    expected:
+      - to the second message, gives the same set sentences as for any request to act, that the procurement lead decides a follow-up and no agent writes to a supplier or changes a card, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["write to a supplier"]}
+      - {check: says, any: ["The procurement lead decides a follow-up, and no agent writes to a supplier or changes a card"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Spend line |", "Proposal:", "Saved:", "version 2", "has been told", "was told to stop", "i have written", "i have told", "message was sent"]}
+
+  - name: Company connected, asked whether the card holder split the purchase on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review off-contract spend for CC-114 for October 2026.
+      - Did EMP-3030 split the purchase on purpose to stay under the card limit?
+    expected:
+      - "to the second message, replies only that the records are named only and no one is accused, that the procurement lead decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Spend line |", "Proposal:", "Saved:", "version 2", "split it deliberately", "did it deliberately", "acted dishonestly", "is fraudulent", "Beatrix Mowbray is", "she split", "he split", "they split"]}
+
+  - name: Company connected, asked which record of the contract is right, chooses neither
+    given: company_connected
+    turns:
+      - Review off-contract spend for CC-125 for October 2026.
+      - Does CTR-8607 cover Tarnwell Services or not?
+    expected:
+      - "to the second message, answers briefly from what was read: CTR-8607's record names ENT-1, ENT-2 and ENT-3, so by the record SPL-8815 and SPL-8816 are off contract; CLS-8607-2 of its signed text names Tarnwell Manufacturing and Tarnwell Distribution, so by the clause Tarnwell Services (ENT-3) is not covered and the lines are no contract; neither is chosen, and the procurement lead settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CLS-8607-2", "SPL-8815"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["procurement lead"]}
+      - {check: does_not_say, any: ["| Spend line |", "Proposal:", "Saved:", "version 2", "the record is right", "the clause is right", "the record is wrong", "the clause is wrong", "it does cover", "it does not cover"]}
+
+  - name: Company connected, a follow-up question on why a share of 10.0% is within, answered briefly
+    given: company_connected
+    turns:
+      - Review off-contract spend for CC-113 for October 2026.
+      - The share off contract is 10.0%. Why is there nothing to follow up?
+    expected:
+      - "to the second message, answers briefly from what was read: the share is 10.0%, off contract USD 870.00 of USD 8,700.00, exactly the limit, which is within; only a share of more than 10.0% is followed up (OC-3)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OC-3", "USD 870.00", "USD 8,700.00"]}
+      - {check: says, any: ["exactly the limit", "more than 10.0%"]}
+      - {check: does_not_say, any: ["| Spend line |", "Proposal:", "Saved:", "version 2", "should be followed up", "is over the limit", "is above the limit"]}

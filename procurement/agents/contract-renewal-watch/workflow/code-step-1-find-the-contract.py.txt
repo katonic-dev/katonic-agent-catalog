@@ -1,0 +1,22 @@
+# Contract Renewal Watch, Code step 1: the one contract id in the message, or the word today. The same text as step.py, cut to what this step needs.
+import re
+
+CONTRACT_ID = r"\bCTR-\d{4}\b"
+TODAY = r"\btoday\b"
+NOTHING = "Nothing was watched or saved."
+
+
+def find_watch_for(message):
+    """The one contract id the message names, or the word today. Neither, both, or two different ids stops the run."""
+    found = sorted(set(re.findall(CONTRACT_ID, message or "")))
+    today = bool(re.search(TODAY, message or "", re.I))
+    if len(found) == 1 and not today:
+        return found[0]
+    if not found and today:
+        return "today"
+    raise SystemExit("The message must name one contract by its id, for example CTR-8601, or today. It names %s. %s"
+                     % (", ".join(found + (["today"] if today else [])) or "neither", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_watch_for(message), end="")

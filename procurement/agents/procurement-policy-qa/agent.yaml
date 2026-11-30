@@ -1,0 +1,62 @@
+id: procurement-policy-qa
+name: Procurement Policy Q&A
+pack: procurement
+area: Contracts
+summary: >
+  Answers a question from a member of staff about the company's buying rules
+  (requisitions, quotes, sole sources, purchase orders, purchasing cards,
+  contracts, suppliers) from the procurement policy's forty numbered sections
+  only, with the section after every statement. Every reply is in one of four
+  answer states: answered, partly answered, not covered, or two sections
+  disagree. It never decides one requisition, order, quote, supplier or
+  contract: for that it gives a set sentence and the section that names who
+  decides. It works out no notice date, no total and no limit, and approves,
+  awards, signs and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its procurement policy as documents in a knowledge source.
+# Here the invented company's procurement system serves each of the forty
+# sections as a numbered record, so that the agent can be tried before any
+# document store is connected. The same texts are kept as documents in
+# procurement/library/policy/. The README says how the agent is also to be tried
+# with them, and that this has not been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text and the rules of the systems it restates; with no words it
+# lists every section. The read of one section gives it by its id. The agent
+# holds no read of a requisition, an order, a quote, a supplier or a contract.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to search the procurement policy and to read one section by its id
+    operations:
+      - search_procurement_policy
+      - get_procurement_policy_section
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - It decides no one requisition, order, quote, supplier or contract, and gives no notice. The person the policy names decides, and the agent gives the section that names that person.
+  - Where two sections give different rules for the same thing, the agent gives both with their ids and chooses neither. The procurement lead confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. The procurement lead decides.
+  - It works out no notice date, no total and no limit from the policy's figures.
+  - It approves, awards, orders, signs, renews and changes nothing.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

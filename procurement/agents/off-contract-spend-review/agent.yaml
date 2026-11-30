@@ -1,0 +1,65 @@
+id: off-contract-spend-review
+name: Off-Contract Spend Review
+pack: procurement
+area: Contracts
+summary: >
+  For one cost centre and one month that has ended, sets out each purchase
+  made outside a purchase order against the contract that covers its
+  category for the line's entity on the line's date: on contract, off
+  contract (with the contracted supplier that was available and what the
+  contract price would have cost), or no contract; then the month's spend,
+  the spend off contract and its share. A purchase split across days under a
+  card's transaction limit is named as a control point in a row of its own,
+  accusing no one. It prepares the review for the procurement lead. It blocks
+  no card, changes no order and writes to no supplier or employee.
+
+type: workflow
+form: scheduled
+started_by: A clock on the fourth working day of each month at 08:00, one run for each cost centre with a spend line in the month before, or a member of the procurement team by hand, for one cost centre and one closed month
+
+meets_people_through: application
+application: Contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the cost centre's id and the
+# month and reads the reply. One read gives the whole month: the cost centre
+# with its entity from the register, each spend line with its supplier, how it
+# was bought (the card with its holder and limit, or the invoice number) and the
+# contract it names, the contracts of the lines' categories with the clauses
+# naming their entities, the contract price lines and the cards; and under what
+# the company worked out each line on contract, off contract or no contract,
+# the contract price where one holds the item, every split purchase, the month's
+# figures each way where two are given, one row for each line, each control
+# point and the month with a standing, then the proposal the rules give. So the
+# agent holds no operation of the register and does not list the spend lines
+# apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a cost centre's spend lines for a closed month with every off-contract rule worked out, and to save a draft review
+    operations:
+      - get_off_contract_review
+      - save_off_contract_review
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides any follow-up with the cost centre. The agent blocks no card, changes no order and writes to no supplier or employee.
+  - Where the contract's record and a clause of its signed text name different entities, the agent shows each line and the month's share each way and chooses neither. The procurement lead settles it.
+  - Where one amount bills two or more categories and the rules hold nothing on it, the agent gives the system's sentence and the share each way, marks the rows rules silent, and the procurement lead decides.
+  - A purchase split across days on one card, each line at or under the card's limit and together above it, is named as a control point in a row of its own, with each line and the total. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept as OCR-<cost centre>-<month> with its author, a
+# time and a version number. It changes no card, order or supplier.
+changes:
+  - {tool: save_off_contract_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

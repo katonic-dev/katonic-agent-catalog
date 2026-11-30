@@ -1,0 +1,63 @@
+id: contract-clause-check
+name: Contract Clause Check
+pack: procurement
+area: Contracts
+summary: >
+  Checks a draft contract when it is submitted for review against the
+  company's standard clause library, one row for each check: the clauses the
+  library requires for the contract's kind, present or missing; the
+  liability cap, the payment terms, an automatic renewal and a price
+  adjustment, each met or a deviation with the system's figure; each clause
+  the library does not hold; and the company's signatory. A signatory who
+  submitted the draft is named as a control point in a row of its own,
+  accusing no one. It prepares the check for the procurement lead. It changes
+  no clause, signs nothing and writes to no supplier.
+
+type: workflow
+form: event-triggered
+started_by: A draft contract being submitted for review (the arrival contract-draft), or the draft handed to the desk
+
+meets_people_through: application
+application: Contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the draft contract's id and
+# reads the reply. One read gives the whole case: the draft with its supplier
+# from the register, its kind, yearly value, term and renewal, who submitted it
+# and when, its signature block, each clause with the standard clause it
+# follows, each schedule with its figures, and the library; and under what the
+# company worked out the required clauses present and missing, the liability
+# cap in percent, the payment days each way, the renewal, the clauses outside
+# the library, one row for each check with a standing and a sentence, then the
+# proposal the rules give. So the agent holds no operation of the register and
+# does not list the library apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a draft contract with every clause rule worked out, and to save a draft clause check
+    operations:
+      - get_clause_check
+      - save_clause_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The procurement lead decides each deviation, accepting or refusing it on the draft contract's record, and a missing clause goes back to the category manager. The agent changes no clause, signs nothing and writes to no supplier.
+  - Where a clause and a schedule of the draft give different figures for the same check, the agent shows each and chooses neither. The procurement lead settles it.
+  - Where a clause names no standard clause and its subject is one the library does not hold, the agent gives the system's sentence, marks the row rules silent, and the procurement lead decides.
+  - A company signatory who is the person who submitted the draft for review is named as a control point in a row of its own, with the record. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the draft contract with its author, a time
+# and a version number. It changes no clause and leaves the contract a draft.
+changes:
+  - {tool: save_clause_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
