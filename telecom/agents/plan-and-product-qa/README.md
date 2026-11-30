@@ -9,7 +9,7 @@ Answers a question from a customer or a member of staff about plans, add-ons, ro
 | How people meet it | Chat |
 | Reads from | The operator's catalogue: eight plans, five add-ons, three roaming zones and one calling zone, four devices, and the published terms as twelve numbered clauses |
 | Changes | Nothing. It saves nothing and all four of its operations read |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 9, 11 and 15 passed none of five, test 8 two and test 12 three, and tests 4 and 5 are not run. See `state.notes` in agent.yaml |
 
 ## Where the catalogue comes from
 
