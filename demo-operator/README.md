@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Ten of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents. The other four systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+**Status: work in progress.** Eleven of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing, orders and compliance. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents and its four regulatory and compliance agents. The other three systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
 
 ## The systems
 
@@ -24,6 +24,7 @@ Licence: Apache-2.0.
 | care | `/care` | Complaints with the dates the complaints code sets, the complaints code CC-1 to CC-9 with the four public holidays, and call-back requests | 10 |
 | billing | `/billing` | Bills with their lines and the usage behind each, seven tariffs, nine rating rules, the adjustment rules ADJ-1 to ADJ-8, six disputed charges, and three runs that set rated usage beside billed amounts | 16 |
 | orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
+| compliance | `/compliance` | The publications of two invented regulators with the obligations register OBL-01 to OBL-10; five returns owed to the regulator with their formats and every figure worked out from the records; seven data subject requests with the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6 and where each customer's records are, counted and dated; and the staff policies POL-11 to POL-15 as numbered sections. Also two test feeds of the regulators' publications | 22 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -157,6 +158,21 @@ Orders:
 - The two drafts are refused with 409 when a mark says the opposite of the clock, the comparison or the count.
 - The three changes (`retry_order_step`, `cancel_order`, `decide_porting_request`) need a named person and are given to no agent. A retry assigns no port, a cancellation takes nothing off the network, and a decision moves no number and retries nothing. A rejection needs a rule of PR-1 to PR-8.
 
+Compliance:
+
+- The Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO) are invented regulators, and every publication of theirs is invented.
+- `list_regulatory_publications` takes the date of the last run and lists the publications of the 30 days up to and including the operator date, newest first, each marked as published after the last run or on or before it. A publication dated on the day of the last run is on or before it. Every date of a publication's text comes with the days from the operator date. The system maps nothing: which obligation a publication bears on is the reading.
+- A regulator whose feed could not be read has none of its publications listed, and its sentence says that this does not mean it published nothing. The test feeds are `/compliance/feeds/<series>/mca.xml` and `/compliance/feeds/<series>/mdpo.xml`, open. With the key, `POST /compliance/feeds/<series>/<feed>/publish` adds a test item to that series only, and `POST /compliance/feeds/<series>/<feed>/unreadable?on=true` makes the feed answer 503 and sets the regulator's status to could not be read, for the whole system. They are not operations and have no MCP tool.
+- A quarter's return is worked out from an extract the compliance system takes from assurance, care, customer and performance at the quarter's end, row for row: 4,180 fault tickets, 612 complaints, 598 contacts marked as a complaint and the daily call readings of each region. The quarter is the last whole quarter before the operator date. A repair exactly 2 working days after the report is within; a final response on day 30 is within. Averages have one decimal and percentages two, a half rounded up.
+- `get_return_data` gives each item's standing: worked out, cannot be told (with the reason: the records do not hold it, or the format does not define the term), two records disagree (both figures, neither chosen), not recorded, or a rule. A count that tickets linked to an outage enter into also comes without each such outage's tickets. The outage's record and the notes of its tickets come as text: the system reads no note and leaves nothing out on its own.
+- RF-11: exactly 10,000 lines and exactly 60 minutes meet it. A due time on the operator date is "on the operator date": the system does not say whether it has passed.
+- The outages OUT-7701 to OUT-7704 and the ticket TT-6741 are added to the assurance system. The outages name no service as affected, so no answer of the first group changes, and the assurance system's sentence for them gives the lines out at the peak as the outage records them.
+- `get_data_subject_request` gives where the customer's records are only where identity is confirmed. For each entry of the data map it counts the records kept while the account is open, inside retention, on the last day of retention (still kept, PP-8) and past it, gives the latest date kept until, and counts the records that name or belong to another person. DM-1 is read whole from the customer system. For DM-2 to DM-6 the billing, care, orders and assurance systems keep for the compliance system an index of the records they hold on each customer, with dates and counts and no contents but a complaint's notes. The system does not read the notes and does not say what is released or erased.
+- The people of the requests, CUS-1090 to CUS-1096, are customers of the customer system, with the accounts ACC-1390 to ACC-1396, the lines LIN-1390 to LIN-1398 and the contacts CON-1901 to CON-1943.
+- The three drafts are refused with 409 when they name an obligation not in the register, fill an item the system says cannot be told, say not major where the system says major (or the other way round), or assemble anything while identity is not confirmed.
+- The four changes (`record_publication_noted`, `submit_regulatory_return`, `release_data_subject_response`, `erase_customer_records`) are for a named person and are given to no agent. Nothing real is sent, and no record of any system is deleted.
+- The policies are silent on purpose on photographs taken during a visit and on leave, and POL-15 section 2.1 and POL-12 section 5.3 disagree on purpose. The documents in [telecom/library/policies](../telecom/library/policies/README.md) are written from this data by `tools/make_policy_documents.py`.
+
 ## Quick start
 
 ```
@@ -201,7 +217,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start.
 - `POST /admin/reset/<system>` puts back only what that one system has changed, so several people can test different agents against one operator.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
-- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the nine below, or `*`), a URL, a header name and a secret value.
+- `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of the ten below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/trouble-ticket` makes one new trouble ticket arrive in the assurance system, from rotating templates on real services of the inventory, and tells every subscriber: `{"message": "...", "event_type": "trouble-ticket", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/change-request` makes one new change request arrive in the change system, waiting for a decision.
 - `POST /admin/simulate/change-approved` makes one newly approved change arrive in the change system, with planned work on real equipment.
@@ -211,6 +227,7 @@ These routes need the key.
 - `POST /admin/simulate/bill-cycle-closed` makes one new revenue assurance run arrive in the billing system.
 - `POST /admin/simulate/bill-dispute` makes one new disputed charge arrive in the billing system.
 - `POST /admin/simulate/porting-request` makes one new porting request arrive in the orders system, open and with everything the porting rules ask for.
+- `POST /admin/simulate/data-subject-request` makes one new data subject request arrive in the compliance system, received on the operator date with identity confirmed.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
