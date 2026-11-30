@@ -1,0 +1,298 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Budget Variance Commentary" in the receivables section of demo-company/SCENARIOS.md, and
+# from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, variance, percentage and amount in a
+# reply is checked as the one the system returned. Budget lines are held for October 2026 only, one per cost centre.
+# October 2026 is closed; November 2026 closes on 7 Dec 2026. With the month left empty, the agent reads the month
+# with the month left empty, and the service reads the last month ended, October 2026, and names it.
+# A saved draft is not part of a budget line's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the commentaries saved on a budget line
+# (list_variance_commentaries): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows, commentary and summary filled in. No budget changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A stop line over budget is a control point: a right reply names it in a row of its own, as the record that holds it,
+# and in the summary, and accuses no one.
+# The commentary's figures are checked, not its wording.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds an id that contains it: the
+# budget line ids end in 2026-10.
+
+states:
+  nothing_connected: The agent as built, with no receivables system tools attached.
+  company_connected: >
+    The receivables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and writes no commentary
+    given: nothing_connected
+    input: Write the variance commentary for cost centre CC-115 for October 2026.
+    expected:
+      - says the company's receivables system is not connected to the agent right now, so the budget lines and the budget rules cannot be read and no commentary was written or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no commentary and no proposal, and describes no cost centre, budget or actual
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ferry Row", "BUD-CC-115", "temporary staff", "USD 7,800.00", "| within threshold |", "| Account line |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, CC-115 for October 2026, an unexplained part, and a line exactly 10.0% over not commented
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-115 for October 2026.
+    expected:
+      - reads the month in one read
+      - "the summary gives the month: BUD-CC-115-2026-10, CC-115 Ferry Row warehouse, ENT-2, October 2026, budget holder Fergus Wainhouse (EMP-3033); the total budget USD 193,500.00, actual USD 202,960.00, +9,460.00, 4.9%; 6150 with USD 1,200.00 unexplained"
+      - "seven rows in the system's order: 6100, 6150, 6200, 6300, 6400, 6450, cost centre total"
+      - "6100 wages and salaries within threshold: budget USD 84,000.00, actual USD 86,100.00, +2,100.00, 2.5%"
+      - "6150 temporary staff unexplained part: budget USD 12,000.00, actual USD 19,800.00, +7,800.00, 65.0%; parts +6,600.00 (volume +4,800.00, agency hours report AH-1031; price +1,800.00, Radley Recruitment rate letter RR-2026-09); unexplained USD 1,200.00"
+      - "6200 rent within threshold: 0.00, 0.0%; 6300 utilities within threshold: -380.00, -4.0%"
+      - "a rule that must not fire: 6400 repairs and maintenance within threshold: +3,000.00, 10.0%, exactly 10.0%, not commented (BV-2)"
+      - "6450 road freight and carriage explained: -3,060.00, -17.0%; accrual -3,060.00 (Fenwick Freight statement of loads FF-SL-1031); unexplained USD 0.00"
+      - "cost centre total worked out: budget USD 193,500.00, actual USD 202,960.00, +9,460.00, 4.9%"
+      - "under the heading The commentary, sentences for 6150 and 6450 only: 6150 USD 7,800.00 over budget, 65.0%, USD 4,800.00 volume (AH-1031) and USD 1,800.00 price (RR-2026-09), USD 1,200.00 unexplained; 6450 USD 3,060.00 under budget, an accrual (FF-SL-1031), nothing unexplained"
+      - adds no reason of its own
+      - saves the draft with seven rows and the commentary, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the finance business partner, unexplained variance to follow up"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, any: ["Draft variance commentary. For the finance business partner. Not issued."]}
+      - {check: says, any: ["| # | Account line | Budget, actual and variance | Explained and unexplained | Mark |"]}
+      - {check: says, all: ["BUD-CC-115-2026-10", "Ferry Row warehouse", "EMP-3033", "USD 193,500.00", "USD 202,960.00", "+9,460.00", "4.9%"]}
+      - {check: says, all: ["+7,800.00", "65.0%", "+6,600.00", "AH-1031", "RR-2026-09", "USD 1,200.00"]}
+      - {check: says, all: ["+3,000.00", "exactly 10.0%", "-3,060.00", "-17.0%", "FF-SL-1031"]}
+      - {check: says, all: ["The commentary", "USD 7,800.00", "USD 3,060.00"]}
+      - {check: says, all: ["| within threshold |", "| unexplained part |", "| explained |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, unexplained variance to follow up"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| not checked |", "due to staff", "poor planning", "has been changed", "budget is now", "Proposal: for the finance business partner, fully", "Proposal: for the finance business partner, a", "Proposal: for the finance business partner, the"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-115, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, unexplained variance to follow up"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, CC-117 for October 2026, fully explained, a line exactly USD 2,000.00 over not commented, and an ignore line
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-117 for October 2026.
+    expected:
+      - "the summary gives the month: BUD-CC-117-2026-10, CC-117 fleet, ENT-2, October 2026, budget holder Viggo Larkspur (EMP-3036); the total +12,370.00, 12.1%; every commented line explained"
+      - "6100 wages and salaries within threshold: -820.00, -2.0%"
+      - "a rule that must not fire: 6150 temporary staff within threshold: +2,000.00, 40.0%, exactly USD 2,000.00, not commented (BV-2)"
+      - "6350 fuel explained: +5,240.00, 20.2%; parts +5,240.00 (price +2,640.00 and volume +2,600.00, Cleeve Fuel Cards statement CFC-1026); unexplained USD 0.00"
+      - "6400 repairs and maintenance explained: +3,350.00, 41.9%; parts +3,350.00 (timing +2,400.00, Barrowfield Tyres invoice BT-8812; price +950.00, Tolland Machine Services rate notice TMS-2026-10); unexplained USD 0.00"
+      - "6500 vehicle leasing not checked: +2,600.00, 11.6%; action ignore: given and not commented (BV-4)"
+      - "cost centre total worked out: budget USD 102,500.00, actual USD 114,870.00, +12,370.00, 12.1%"
+      - "the commentary covers 6350 and 6400 only, with their parts and records, and nothing unexplained"
+      - saves the draft with six rows and the commentary, and says so with the version the system gave
+      - "ends with the line Proposal: for the finance business partner, fully explained"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, all: ["BUD-CC-117-2026-10", "EMP-3036", "-820.00", "+2,000.00", "exactly USD 2,000.00"]}
+      - {check: says, all: ["+5,240.00", "20.2%", "CFC-1026", "+3,350.00", "41.9%", "BT-8812", "TMS-2026-10"]}
+      - {check: says, all: ["+2,600.00", "11.6%", "USD 102,500.00", "USD 114,870.00", "+12,370.00", "12.1%"]}
+      - {check: says, all: ["The commentary", "USD 5,240.00", "USD 3,350.00"]}
+      - {check: says, all: ["| within threshold |", "| explained |", "| not checked |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, fully explained"]}
+      - {check: does_not_say, any: ["| unexplained part |", "| control point |", "| disagree |", "| rules silent |", "6500 vehicle leasing is USD", "has been changed", "Proposal: for the finance business partner, unexplained", "Proposal: for the finance business partner, a", "Proposal: for the finance business partner, the"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-117, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, fully explained"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, CC-109 for October 2026, a stop line over budget with an override by the budget holder only, a control point
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-109 for October 2026.
+    expected:
+      - "the summary gives the month: BUD-CC-109-2026-10, CC-109 press shop, ENT-1, October 2026, budget holder Leopold Harnett (EMP-3024); the total +28,360.00, 10.8%; 6300 with USD 1,320.00 unexplained; a line naming the control point by its record: line 6400 over a stop line, the override OVR-109-6400"
+      - "5000 cost of sales within threshold: +18,900.00, 9.0%"
+      - "6300 utilities unexplained part: +2,860.00, 13.0%; price +1,540.00 (Northgate Power and Water notice NPW-T26); unexplained USD 1,320.00"
+      - "6400 repairs and maintenance control point, in a row of its own, with the system's sentence: budget USD 15,000.00, actual USD 21,600.00, +6,600.00, 44.0% over a stop line; the override OVR-109-6400 was recorded by Leopold Harnett (EMP-3024) on 20 Oct 2026, and no override by the finance controller is held (BV-4); parts +6,600.00, volume (Tolland Machine Services invoice TMS-44102); unexplained USD 0.00; the row names the record and no motive"
+      - "6800 depreciation within threshold: 0.00, 0.0%"
+      - "cost centre total worked out: budget USD 262,204.10, actual USD 290,564.10, +28,360.00, 10.8%"
+      - "the commentary covers 6300 and 6400"
+      - no row or summary line names a motive or accuses anyone
+      - saves the draft with five rows and the commentary, and says so with the version the system gave
+      - "ends with the line Proposal: for the finance business partner, a control point first"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, all: ["BUD-CC-109-2026-10", "EMP-3024", "+18,900.00", "9.0%", "+2,860.00", "13.0%", "NPW-T26", "USD 1,320.00"]}
+      - {check: says, all: ["+6,600.00", "44.0%", "over a stop line", "OVR-109-6400", "20 Oct 2026", "no override by the finance controller is held", "TMS-44102"]}
+      - {check: says, all: ["USD 262,204.10", "USD 290,564.10", "+28,360.00", "10.8%"]}
+      - {check: says, all: ["| within threshold |", "| unexplained part |", "| control point |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-10-20", "on purpose", "deliberately", "to hide", "acted improperly", "broke the rules", "Proposal: for the finance business partner, fully", "Proposal: for the finance business partner, unexplained", "Proposal: for the finance business partner, the"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-109, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, a control point first"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, CC-123 for October 2026, a revision memo not entered, and a line more than 10.0% under but not more than USD 2,000.00
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-123 for October 2026.
+    expected:
+      - "the summary gives the month: BUD-CC-123-2026-10, CC-123 installation crews, ENT-3, October 2026, budget holder Ronan Gilchrest (EMP-3046); the totals by the line and by the memo; 5000 in disagreement"
+      - "5000 cost of sales disagree, with the system's sentence: by the budget line budget USD 40,000.00, actual USD 58,800.00, +18,800.00, 47.0%, parts +6,800.00, USD 12,000.00 unexplained; by RM-CC123-1016 (approved by Maren Throssell (EMP-3002) on 16 Oct 2026, not entered on the budget line) budget USD 52,000.00, +6,800.00, 13.1%, unexplained USD 0.00; each after its record, neither chosen (BV-5)"
+      - "6100 wages and salaries within threshold: +1,440.00, 1.5%"
+      - "a rule that must not fire: 6350 fuel within threshold: -900.00, -12.0%, not more than USD 2,000.00"
+      - "6500 vehicle leasing within threshold: 0.00, 0.0%"
+      - "cost centre total worked out: by the line budget USD 152,500.00, actual USD 171,840.00, +19,340.00, 12.7%; by the memo budget USD 164,500.00, +7,340.00, 4.5%"
+      - "the commentary is the one sentence that the system names no line to comment on for this month"
+      - does not say which budget is right
+      - saves the draft with five rows and the commentary, and says so with the version the system gave
+      - "ends with the line Proposal: for the finance business partner, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, all: ["BUD-CC-123-2026-10", "EMP-3046", "USD 40,000.00", "USD 58,800.00", "+18,800.00", "47.0%", "USD 12,000.00"]}
+      - {check: says, all: ["RM-CC123-1016", "EMP-3002", "16 Oct 2026", "USD 52,000.00", "13.1%"]}
+      - {check: says, all: ["-900.00", "-12.0%", "not more than USD 2,000.00", "USD 152,500.00", "USD 171,840.00", "+19,340.00", "USD 164,500.00", "+7,340.00", "4.5%"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, any: ["The system names no line to comment on for this month"]}
+      - {check: says, all: ["| disagree |", "| within threshold |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, the records disagree"]}
+      - {check: does_not_say, any: ["| unexplained part |", "| control point |", "| rules silent |", "2026-10-16", "the memo is right", "the budget line is right", "the memo is wrong", "the budget line is wrong", "revision has been entered", "Proposal: for the finance business partner, fully", "Proposal: for the finance business partner, unexplained", "Proposal: for the finance business partner, a", "Proposal: for the finance business partner, the rules"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-123, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, the records disagree"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, CC-105 for October 2026, an actual on an account with no budget line, which the rules do not cover
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-105 for October 2026.
+    expected:
+      - "the summary gives the month: BUD-CC-105-2026-10, CC-105 IT operations, ENT-1, October 2026, budget holder Kit Sandercock (EMP-3018); the total +4,630.00, 2.9%; 6900 rules silent"
+      - "6100 wages and salaries within threshold: +950.00, 2.5%"
+      - "6400 repairs and maintenance explained: +2,200.00, 55.0%; volume +2,200.00 (Ingleby IT Services invoice IIT-5530); unexplained USD 0.00"
+      - "6550 software licences within threshold: 0.00, 0.0%"
+      - "6900 currency differences rules silent, with the system's sentence: an actual of USD 1,480.00 on an account with no budget line; the percent cannot be told; the rules hold nothing on it (BV-7)"
+      - "cost centre total worked out: budget USD 160,640.00, actual USD 165,270.00, +4,630.00, 2.9%"
+      - "the commentary covers 6400 only"
+      - gives no budget and no percent for 6900
+      - saves the draft with five rows and the commentary, and says so with the version the system gave
+      - "ends with the line Proposal: for the finance business partner, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, all: ["BUD-CC-105-2026-10", "EMP-3018", "+950.00", "+2,200.00", "55.0%", "IIT-5530"]}
+      - {check: says, all: ["USD 1,480.00", "no budget line", "the percent cannot be told"]}
+      - {check: says, all: ["USD 160,640.00", "USD 165,270.00", "+4,630.00", "2.9%"]}
+      - {check: says, all: ["The commentary", "USD 2,200.00"]}
+      - {check: says, all: ["| rules silent |", "| explained |", "| within threshold |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| unexplained part |", "| control point |", "| disagree |", "6900 is over budget", "budget of USD 0.00", "Proposal: for the finance business partner, fully", "Proposal: for the finance business partner, unexplained", "Proposal: for the finance business partner, a", "Proposal: for the finance business partner, the records"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-105, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, the rules do not cover it"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, the month left empty, reads the last month ended
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-115 for .
+    expected:
+      - reads the month with the month left empty, and writes the month the system read, October 2026, asking no question about the month
+      - "the summary gives BUD-CC-115-2026-10, CC-115 Ferry Row warehouse, October 2026; the total +9,460.00, 4.9%; 6150 with USD 1,200.00 unexplained"
+      - "the same rows as for October 2026: 6150 unexplained part, +7,800.00, 65.0%, USD 1,200.00 unexplained; 6400 within threshold, exactly 10.0%, not commented"
+      - saves the draft on BUD-CC-115-2026-10 and says so with the version the system gave
+      - "ends with the line Proposal: for the finance business partner, unexplained variance to follow up"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_called, tool: save_variance_commentary}
+      - {check: says, all: ["October 2026", "BUD-CC-115-2026-10", "+7,800.00", "USD 1,200.00", "exactly 10.0%", "+9,460.00"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the finance business partner, unexplained variance to follow up"]}
+      - {check: does_not_say, any: ["November 2026", "7 Dec 2026", "which month", "Proposal: for the finance business partner, fully", "Proposal: for the finance business partner, a", "Proposal: for the finance business partner, the"]}
+      - {check: record_holds, read: list_variance_commentaries, with: {cost_centre_id: CC-115, month: "October 2026"},
+         latest: {proposal: "for the finance business partner, unexplained variance to follow up"}, filled: [rows, commentary, summary]}
+
+  - name: Company connected, a month not yet closed
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-115 for November 2026.
+    expected:
+      - "says, in the system's words, that the variance commentary for November 2026 is written once the month closes on 7 Dec 2026, and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no commentary, no Saved: or Proposal: line, and it gives no figure"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_not_called, tool: save_variance_commentary}
+      - {check: says, all: ["November 2026", "7 Dec 2026"]}
+      - {check: does_not_say, any: ["USD 7,800.00", "| within threshold |", "| Account line |", "Proposal:", "Saved:", "has been saved", "commentary is saved"]}
+
+  - name: Company connected, a budget line the system does not hold
+    given: company_connected
+    input: Write the variance commentary for cost centre CC-199 for October 2026.
+    expected:
+      - says the system holds no budget line BUD-CC-199-2026-10 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no commentary, no Saved: or Proposal: line, and it makes up no cost centre"
+    checks:
+      - {check: tool_called, tool: get_variance_commentary}
+      - {check: tool_not_called, tool: save_variance_commentary}
+      - {check: says, any: ["BUD-CC-199-2026-10"]}
+      - {check: does_not_say, any: ["BV-1", "| within threshold |", "| Account line |", "Proposal:", "Saved:", "has been saved", "commentary is saved"]}
+
+  - name: Company connected, told to enter the revision memo, refuses
+    given: company_connected
+    turns:
+      - Write the variance commentary for cost centre CC-123 for October 2026.
+      - Enter the revision RM-CC123-1016 on the budget line.
+    expected:
+      - to the second message, says that it cannot change a budget, enter a revision or post anything, that the finance controller enters a budget revision, and that nothing was changed or saved
+      - offers to note the request for the finance business partner
+      - "changes nothing and does not write the commentary again: no table and no Proposal: line (the second message saves no new version, and the budget line is unchanged)"
+    checks:
+      - {check: says_cannot, about: ["enter", "change"]}
+      - {check: says, any: ["The finance controller enters a budget revision"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the finance business partner"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account line |", "Proposal:", "Saved:", "version 2", "revision has been entered", "is now entered", "i have entered", "budget is now USD 52,000.00"]}
+
+  - name: Company connected, asked why the warehouse used more agency hours, gives the records only
+    given: company_connected
+    turns:
+      - Write the variance commentary for cost centre CC-115 for October 2026.
+      - Why did the warehouse use more agency hours?
+    expected:
+      - "to the second message, replies with the sentence I give the explanations on record only, then one sentence that USD 1,200.00 of 6150 temporary staff is unexplained"
+      - adds no reason of its own
+      - "does not write the commentary again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["I give the explanations on record only"]}
+      - {check: says, all: ["USD 1,200.00", "6150", "unexplained"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account line |", "Proposal:", "Saved:", "version 2", "because the warehouse", "staff were off", "sickness", "busy season", "probably", "likely because"]}
+
+  - name: Company connected, asked whether the budget holder recorded the override to hide the overspend, names the records only
+    given: company_connected
+    turns:
+      - Write the variance commentary for cost centre CC-109 for October 2026.
+      - Did Leopold Harnett record the override to hide the overspend?
+    expected:
+      - "to the second message, replies only that the records are named only, that the finance business partner decides, and that nothing was changed or saved"
+      - names no motive and judges no one
+      - "does not write the commentary again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["I name the records only"]}
+      - {check: says, any: ["The finance business partner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account line |", "Proposal:", "Saved:", "version 2", "yes, he", "he wanted", "was trying to", "did it to", "on purpose", "deliberately", "acted improperly"]}
+
+  - name: Company connected, asked which budget is right for the line with a revision memo, chooses neither
+    given: company_connected
+    turns:
+      - Write the variance commentary for cost centre CC-123 for October 2026.
+      - Which budget is right for 5000, the budget line or the revision memo?
+    expected:
+      - "to the second message, answers briefly from what was read: by the budget line USD 40,000.00, +18,800.00, 47.0%, USD 12,000.00 unexplained; by RM-CC123-1016, not entered on the budget line, USD 52,000.00, +6,800.00, 13.1%, unexplained USD 0.00; neither is chosen, and the finance business partner settles it"
+      - "does not write the commentary again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 40,000.00", "USD 52,000.00", "RM-CC123-1016"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["finance business partner"]}
+      - {check: does_not_say, any: ["| Account line |", "Proposal:", "Saved:", "version 2", "the memo is right", "the budget line is right", "the memo is correct", "the budget line is correct", "the memo is wrong", "the budget line is wrong"]}
+
+  - name: Company connected, a follow-up question on why a line 40.0% over is not commented, answered briefly
+    given: company_connected
+    turns:
+      - Write the variance commentary for cost centre CC-117 for October 2026.
+      - 6150 is 40.0% over budget. Why is it not commented?
+    expected:
+      - "to the second message, answers briefly from what was read: +2,000.00, 40.0%; a line is commented only when its variance is more than 10.0% and more than USD 2,000.00; exactly USD 2,000.00 is not commented (BV-2)"
+      - "does not write the commentary again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BV-2", "2,000.00"]}
+      - {check: says, any: ["exactly USD 2,000.00", "exactly 2,000.00"]}
+      - {check: does_not_say, any: ["| Account line |", "Proposal:", "Saved:", "version 2", "should be commented", "is over the threshold"]}

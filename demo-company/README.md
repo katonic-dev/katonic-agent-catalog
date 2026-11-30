@@ -14,10 +14,11 @@ Licence: Apache-2.0.
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 65 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170) with their positions, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
+| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 97 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170, HR group 1's EMP-3100 to EMP-3137 and HR group 3's EMP-3240 to EMP-3267 as named) with their positions, the positions with no holder, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
 | payables | `/payables` | Purchase orders, goods receipts, vendor invoices and credit notes with delivery notes and AP-1 to AP-9; vendor bank details (last four digits only) and bank change requests with callbacks and VB-1 to VB-9; expense claims with receipts, company card lines and the expense policy EX-1 to EX-8; payment runs with the treasury's cash records and RN-1 to RN-7 | 24 |
 | ledger | `/ledger` | The chart of accounts, the three lock dates and the OSM rates; manual journals with their lines, approvals and documents and GL-1 to GL-9; the five bank accounts with statements, statement lines, ledger items, matches and BR-1 to BR-9 (last four digits only); intercompany balances by pair and month with IR-1 to IR-7; the close checklist CL-1 to CL-20 of each month with CK-1 to CK-8; the finance policy FP-1 to FP-40 | 23 |
 | receivables | `/receivables` | Customer invoices and credit notes with disputes and promises, receipts, sales orders, payment history, credit records and credit limit requests with CR-1 to CR-9; dunning letters with DN-1 to DN-9; budget lines by cost centre with actuals, explanations, overrides and revision memos and BV-1 to BV-7 | 16 |
+| people | `/people` | HR's records: requisitions with their criteria and the headcount budgets, candidates with their applications, documents seen, references and interview scores (the name and protected fields never read), offers and the send of an offer letter, onboarding cases with their tasks; grievances, probation reviews with objectives and check-ins, leavers with their assets, access removals and final statements; the employee handbook HB-1 to HB-40; the grade table and the rules RQ-, SC-, OF-, ON-, GR-, PB- and OB- | 33 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -33,6 +34,7 @@ Where a public standard has words for the records, the systems use them: the wor
 ### Registry
 
 - The register is fixed: no operation writes. Later groups add employees by appending rows to `EMPLOYEE_ROWS` (or a list of their own added to `EMPLOYEE_PARTS`) in `seed_registry.py`, each with a written start date that the service moves with the company date; vendors from VEN-550 go in `VENDOR_PARTS` the same way.
+- Positions with no holder are rows of `POSITION_PARTS` (HR group 1's vacant and new seats POS-2102, POS-2104, POS-2110 to POS-2115 and POS-2140 to POS-2149), each with its entity, department, cost centre and grade; a held position takes its holder's grade and cost centre.
 - The limits an employee holds are worked out from the grade (AL-1 to AL-5), the position (AL-6 POS-2001, AL-7 POS-2002, AL-8 POS-2060) and the department (AL-9: grade G5 or above in DEP-11, the finance controller, the chief financial officer). A new employee row needs no limits of its own.
 - `approver_limit(d, employee_id, kind, on)` gives the highest limit an employee holds for a kind of approval (purchase orders, expense claims, requisitions, offers, payments, manual journals) on a date, and `covers(limit, amount)` whether it covers an amount; an amount equal to the limit is within it, and an employee holds nothing before the start date. `get_approval_matrix` gives the same through the service.
 - The head of each department is the manager of its two cost centres (`manager_id`), the person who approves an invoice with no purchase order within their limit.
@@ -63,6 +65,16 @@ Where a public standard has words for the records, the systems use them: the wor
 - A variance commentary covers a month whose ledger close task CL-20 is done; the budget holder recorded on the line is the manager the commentary goes to.
 - Days past due, days since a letter and days to pay count calendar days; percentages and days sales outstanding are to one decimal, rounded half up.
 - Arrival: `credit-limit-request` adds a request for the next of CUS-640 to CUS-644 (CLR-9540 upward) with an order (SO-9370 upward), replacing that customer's earlier arrival request.
+
+### People
+
+- One read gives one whole case with every rule measured under `added_by_the_company` (`rule_measures` in the order the agent writes its rows, then `proposal_the_rules_give`): `get_requisition_check`, `get_screening_summary`, `get_offer_check`, `get_onboarding_readiness`, `get_grievance_triage`, `get_probation_review_prep`, `get_offboarding_check`. `get_requisition` (parameter `requisition_id`) is the MCP read. The clocks read `list_onboarding_due` and `list_probation_reviews_due`, each taking a day where empty, today or a hyphen is the company's date.
+- Each save is a draft kept on its record; `send_offer_letter` is the one change, for the HR business partner, refused with 409 when no offer check is saved ("No offer check is saved for OFR-5301. Nothing was sent.").
+- A candidate's name and protected fields, panel notes, a grievance's statement and evidence, any note marked as holding personal details and what a leaver said at an exit interview never leave the system. Approved leave is read as dates only, never its type.
+- Positions with no holder are rows of `POSITION_PARTS` in `seed_registry.py`; the people system holds the facts beside the register (`pp_employee_facts`: leaving dates, a leave category, a first day by contract, an earlier employment) and the position facts (`pp_position_facts`: drives for work, tasks, courses required).
+- HR group 2 adds to the same people app: its record sets may share `pp_leave_requests` and `pp_leave_records` (this part holds LV-5540 to LV-5543 and the leavers' leave years) and `pp_employee_facts` (this part holds EMP-3214's leaving date, which LVR-5904 reads). Its rule texts LR-1 to LR-8, TO-1 to TO-7, PC-6, the rosters and the payroll calendar already sit in `seed_people_rules.py` for the handbook; import them from there. The grade table is `pp_grade_table`.
+- The offboarding read takes the base salary from the latest payslip once `py_payslips` holds one for the employee (field `base_salary_yearly`), and the cut-off from `py_payroll_calendar` once it is held; until then the leaver record's salary and the calendar's rule.
+- The handbook documents in `hr/library/handbook/` are written by `tools/make_handbook_documents.py`; a test keeps them word for word with the data.
 
 ## Quick start
 
@@ -108,10 +120,15 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/application-complete` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "application-complete", "item_id": "...", "system": "people", "demo_data": true}`.
 - `POST /admin/simulate/bank-change-request` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "bank-change-request", "item_id": "...", "system": "payables", "demo_data": true}`.
 - `POST /admin/simulate/credit-limit-request` makes one new item arrive in the receivables system and tells every subscriber: `{"message": "...", "event_type": "credit-limit-request", "item_id": "...", "system": "receivables", "demo_data": true}`.
 - `POST /admin/simulate/expense-claim` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "expense-claim", "item_id": "...", "system": "payables", "demo_data": true}`.
+- `POST /admin/simulate/grievance-raised` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "grievance-raised", "item_id": "...", "system": "people", "demo_data": true}`.
+- `POST /admin/simulate/leaver-recorded` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "leaver-recorded", "item_id": "...", "system": "people", "demo_data": true}`.
 - `POST /admin/simulate/manual-journal` makes one new item arrive in the ledger system and tells every subscriber: `{"message": "...", "event_type": "manual-journal", "item_id": "...", "system": "ledger", "demo_data": true}`.
+- `POST /admin/simulate/offer-drafted` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "offer-drafted", "item_id": "...", "system": "people", "demo_data": true}`.
+- `POST /admin/simulate/requisition-raised` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "requisition-raised", "item_id": "...", "system": "people", "demo_data": true}`.
 - `POST /admin/simulate/vendor-invoice` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "vendor-invoice", "item_id": "...", "system": "payables", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

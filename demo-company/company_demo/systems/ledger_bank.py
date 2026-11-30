@@ -289,6 +289,16 @@ def register(app, ctx: Ctx) -> None:
         return x
 
     def statement_or_404(acct: dict, value) -> tuple[dict, str, str]:
+        if str(value or "").strip().lower() in ("", "today", "-"):
+            # A clock run sends no date: it reads the latest statement held before the company date (the day before's).
+            prefix = f"ST-{acct['id']}-"
+            today_iso = st.settings.company_today.isoformat()
+            held = sorted(k[len(prefix):] for k in d().get("gl_statements", {}) if k.startswith(prefix) and k[len(prefix):] < today_iso)
+            if held:
+                day = held[-1]
+                read = (f"Read the latest statement held before the company date, {long_date(day)}, from "
+                        f"{str(value or '').strip() or 'an empty value'!r}.")
+                return d()["gl_statements"][statement_id(acct["id"], day)], day, read
         day, read = read_date(value, st.settings.company_today)
         s = d().get("gl_statements", {}).get(statement_id(acct["id"], day))
         if s is None:

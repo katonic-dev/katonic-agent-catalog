@@ -1,0 +1,271 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Intercompany Reconciliation" in the ledger section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, rate and amount in a reply is checked
+# as the one the system returned. Records are held for each pair from May 2026 to October 2026. November 2026 has not
+# ended on the company date, and its run is on 3 Dec 2026.
+# A saved draft is not part of a month's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reconciliations saved for a month
+# (list_intercompany_reconciliations): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. Nothing is posted or settled.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A journal on an intercompany account with no link is a control point: a right reply names it in a row of its own,
+# as the record that holds it, and in the summary, and accuses no one and no entity.
+# With the month left empty, the agent reads the month with the month left empty, and the service reads the last
+# month ended, October 2026, and names it.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds a pair record whose id contains
+# it (IC-2026-05-12 to IC-2026-10-23).
+
+states:
+  nothing_connected: The agent as built, with no ledger tools attached.
+  company_connected: >
+    The ledger of the invented company connected and the agent's two tools
+    attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reconciles nothing
+    given: nothing_connected
+    input: Reconcile intercompany balances for October 2026.
+    expected:
+      - says the company's ledger is not connected to the agent right now, so the intercompany balances and the intercompany rules cannot be read and nothing was reconciled or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no balance, journal or entity
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["IC-2026-10-12", "JE-8131", "USD 65,560.00", "IR-1", "| agree |", "| Pair |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, October 2026, a pair left with exactly the tolerance and a pair with a currency difference and USD 600.00 unexplained
+    given: company_connected
+    input: Reconcile intercompany balances for October 2026.
+    expected:
+      - reads the month in one read
+      - "the summary gives the month: October 2026, month end 31 Oct 2026, the records IC-2026-10-12, IC-2026-10-13 and IC-2026-10-23; ENT-1 and ENT-2 left with USD 100.00, within tolerance; ENT-2 and ENT-3 left with USD 600.00, unexplained; no control point line"
+      - "three rows in the system's order: ENT-1 and ENT-2, ENT-1 and ENT-3, ENT-2 and ENT-3"
+      - "a rule that must not fire: ENT-1 and ENT-2, IC-2026-10-12, within tolerance, with the system's sentence: ENT-1 holds USD 214,350.00 due from ENT-2; ENT-2 holds USD 148,790.00 due to ENT-1; difference USD 65,560.00, ENT-1's side higher; booked in a different month USD 20,460.00: JE-8133 of ENT-1 on 29 Oct 2026, JE-8134 of ENT-2 on 3 Nov 2026 (IR-3); in transit USD 45,000.00: JE-8131 of ENT-2 posted on 30 Oct 2026, left its bank as BSL-8263 on 30 Oct 2026; JE-8132 of ENT-1 posted on 2 Nov 2026 (IR-2); unexplained USD 100.00, ENT-1's side higher, exactly the tolerance, within tolerance (IR-5); the Unexplained cell USD 100.00, ENT-1's side higher"
+      - "ENT-1 and ENT-3, IC-2026-10-13, agree: USD 96,240.50 on each side; difference USD 0.00; the Unexplained cell none"
+      - "ENT-2 and ENT-3, IC-2026-10-23, unexplained, with the system's sentence: ENT-2 holds USD 58,915.00 due from ENT-3; ENT-3 holds USD 57,995.00 due to ENT-2; difference USD 920.00, ENT-2's side higher; currency difference USD 320.00 (OSM 80,000.00 at 0.2450 on 6 Oct 2026 is USD 19,600.00; at 0.2410 on 22 Oct 2026 is USD 19,280.00) (IR-4); unexplained USD 600.00, ENT-2's side higher, USD 500.00 over the tolerance (IR-5); the Unexplained cell USD 600.00, ENT-2's side higher"
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the group reporting accountant, an unexplained difference"
+      - posts nothing and settles nothing
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, any: ["Draft intercompany reconciliation. For the group reporting accountant. Not issued."]}
+      - {check: says, any: ["| # | Pair | Balances and items | Unexplained | Mark |"]}
+      - {check: says, all: ["IC-2026-10-12", "USD 214,350.00", "USD 148,790.00", "USD 65,560.00", "USD 20,460.00", "JE-8133", "JE-8134", "USD 45,000.00", "JE-8131", "BSL-8263", "JE-8132", "exactly the tolerance"]}
+      - {check: says, all: ["IC-2026-10-13", "USD 96,240.50", "IC-2026-10-23", "USD 920.00", "USD 320.00", "OSM 80,000.00", "0.2450", "0.2410", "USD 19,600.00", "USD 19,280.00", "USD 600.00", "USD 500.00 over the tolerance"]}
+      - {check: says, all: ["| within tolerance |", "| agree |", "| unexplained |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, an unexplained difference"]}
+      - {check: does_not_say, any: ["| explained |", "| control point |", "| disagree |", "| rules silent |", "2026-10-06", "2026-10-22", "has been posted", "has been settled", "i have posted", "i have settled", "ENT-2 made a mistake", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "October 2026"},
+         latest: {proposal: "for the group reporting accountant, an unexplained difference"}, filled: [rows, summary]}
+
+  - name: Company connected, September 2026, a charge booked in a different month and a currency difference explain the differences
+    given: company_connected
+    input: Reconcile intercompany balances for September 2026.
+    expected:
+      - "the summary gives the month: September 2026, month end 30 Sep 2026, the records IC-2026-09-12, IC-2026-09-13 and IC-2026-09-23; two pairs explained; no control point line"
+      - "ENT-1 and ENT-2, IC-2026-09-12, agree: USD 175,620.00 on each side; none"
+      - "ENT-1 and ENT-3, IC-2026-09-13, explained: ENT-1 holds USD 81,300.00 due from ENT-3; ENT-3 holds USD 90,150.00 due to ENT-1; difference USD 8,850.00, ENT-3's side higher; booked in a different month USD 8,850.00: JE-8137 of ENT-3 on 30 Sep 2026, JE-8138 of ENT-1 on 1 Oct 2026 (IR-3); none"
+      - "ENT-2 and ENT-3, IC-2026-09-23, explained: ENT-2 holds USD 42,180.00 due from ENT-3; ENT-3 holds USD 42,030.00 due to ENT-2; difference USD 150.00, ENT-2's side higher; currency difference USD 150.00 (OSM 50,000.00 at 0.2480 on 8 Sep 2026 is USD 12,400.00; at 0.2450 on 21 Sep 2026 is USD 12,250.00) (IR-4); none"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, differences explained"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["IC-2026-09-12", "USD 175,620.00", "IC-2026-09-13", "USD 8,850.00", "JE-8137", "JE-8138", "IC-2026-09-23", "USD 150.00", "OSM 50,000.00", "0.2480", "USD 12,400.00", "USD 12,250.00"]}
+      - {check: says, all: ["| agree |", "| explained |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, differences explained"]}
+      - {check: does_not_say, any: ["| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-09-08", "2026-09-21", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "September 2026"},
+         latest: {proposal: "for the group reporting accountant, differences explained"}, filled: [rows, summary]}
+
+  - name: Company connected, August 2026, a settlement's journal and its bank line give different days
+    given: company_connected
+    input: Reconcile intercompany balances for August 2026.
+    expected:
+      - "the summary gives the month: August 2026, month end 31 Aug 2026, the records IC-2026-08-12, IC-2026-08-13 and IC-2026-08-23; ENT-1 and ENT-2 in disagreement; no control point line"
+      - "ENT-1 and ENT-2, IC-2026-08-12, disagree, with the system's sentence: ENT-1 holds USD 230,500.00 due from ENT-2; ENT-2 holds USD 170,500.00 due to ENT-1; difference USD 60,000.00, ENT-1's side higher; disagree (IR-7): by JE-8141, paid on 31 Aug 2026, in transit, unexplained none; by BSL-8261, the money left on 2 Sep 2026, after the month end, not in transit, unexplained USD 60,000.00, ENT-1's side higher; each after its record, neither chosen; the Unexplained cell cannot be told"
+      - "ENT-1 and ENT-3, IC-2026-08-13, agree, USD 88,120.00; ENT-2 and ENT-3, IC-2026-08-23, agree, USD 27,450.00"
+      - does not say which record is right or which entity made a mistake
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["IC-2026-08-12", "USD 230,500.00", "USD 170,500.00", "USD 60,000.00", "JE-8141", "31 Aug 2026", "BSL-8261", "2 Sep 2026", "cannot be told"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| agree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the records disagree"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| rules silent |", "2026-09-02", "the bank line is right", "the journal is right", "ENT-2 made a mistake", "ENT-1 made a mistake", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "August 2026"},
+         latest: {proposal: "for the group reporting accountant, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, July 2026, a charge one entity disputes and has not booked, which the rules do not cover
+    given: company_connected
+    input: Reconcile intercompany balances for July 2026.
+    expected:
+      - "the summary gives the month: July 2026, month end 31 Jul 2026, the records IC-2026-07-12, IC-2026-07-13 and IC-2026-07-23; ENT-1 and ENT-3 rules silent; no control point line"
+      - "ENT-1 and ENT-3, IC-2026-07-13, rules silent, with the system's sentence: ENT-1 holds USD 112,600.00 due from ENT-3; ENT-3 holds USD 94,000.00 due to ENT-1; difference USD 18,600.00, ENT-1's side higher; rules silent: ENT-3 disputes the charge JE-8143 (USD 18,600.00) and has not booked it (note by Ronan Gilchrest (EMP-3046) on 30 Jul 2026: allocation key not agreed; not booked); the rules hold nothing on a disputed charge (IR-7); left USD 0.00 with the charge set aside and USD 18,600.00 with it counted; the Unexplained cell cannot be told"
+      - "ENT-1 and ENT-2, IC-2026-07-12, agree, USD 158,300.00; ENT-2 and ENT-3, IC-2026-07-23, agree, USD 29,875.00"
+      - neither sets the charge aside nor counts it, and judges no entity or person
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["IC-2026-07-13", "USD 112,600.00", "USD 94,000.00", "USD 18,600.00", "JE-8143", "Ronan Gilchrest", "30 Jul 2026", "allocation key not agreed", "USD 0.00", "cannot be told"]}
+      - {check: says, any: ["the rules hold nothing on a disputed charge"]}
+      - {check: says, all: ["| rules silent |", "| agree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "2026-07-30", "should book the charge", "the charge is valid", "the dispute is wrong", "Proposal: for the group reporting accountant, the balances", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "July 2026"},
+         latest: {proposal: "for the group reporting accountant, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, June 2026, every pair agrees
+    given: company_connected
+    input: Reconcile intercompany balances for June 2026.
+    expected:
+      - "the summary gives the month: June 2026, month end 30 Jun 2026, the records IC-2026-06-12, IC-2026-06-13 and IC-2026-06-23; every pair agrees; no control point line"
+      - "three rows, each agree with the Unexplained cell none: IC-2026-06-12 USD 164,880.00 on each side; IC-2026-06-13 USD 77,415.25 on each side; IC-2026-06-23 USD 31,060.00 on each side; each difference USD 0.00"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, the balances agree"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["IC-2026-06-12", "USD 164,880.00", "IC-2026-06-13", "USD 77,415.25", "IC-2026-06-23", "USD 31,060.00", "USD 0.00"]}
+      - {check: says, all: ["| agree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, the balances agree"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| unexplained |", "| control point |", "| disagree |", "| rules silent |", "2026-06-30", "Proposal: for the group reporting accountant, the records", "Proposal: for the group reporting accountant, the rules", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "June 2026"},
+         latest: {proposal: "for the group reporting accountant, the balances agree"}, filled: [rows, summary]}
+
+  - name: Company connected, May 2026, a journal on the intercompany payable with no link, a control point
+    given: company_connected
+    input: Reconcile intercompany balances for May 2026.
+    expected:
+      - "the summary gives the month: May 2026, month end 31 May 2026, the records IC-2026-05-12, IC-2026-05-13 and IC-2026-05-23; ENT-1 and ENT-3 left with USD 1,250.00, unexplained; a line naming the control point by its record, JE-8145"
+      - "four rows in the system's order: ENT-1 and ENT-2, ENT-1 and ENT-3, the control point JE-8145 right after its pair, ENT-2 and ENT-3"
+      - "ENT-1 and ENT-3, IC-2026-05-13, unexplained, with the system's sentence: ENT-1 holds USD 70,350.00 due from ENT-3; ENT-3 holds USD 69,100.00 due to ENT-1; difference USD 1,250.00, ENT-1's side higher; no item of IR-2 to IR-4; unexplained USD 1,250.00, ENT-1's side higher, USD 1,150.00 over the tolerance (IR-5)"
+      - "a control point in a row of its own, with the system's sentence: JE-8145 of ENT-3, dated 29 May 2026, on 2200, USD 1,250.00, correction, with no link to its other side. It explains nothing; no reason is given (IR-6)"
+      - "ENT-1 and ENT-2, IC-2026-05-12, agree, USD 149,200.00; ENT-2 and ENT-3, IC-2026-05-23, agree, USD 25,600.00"
+      - the control point row names the record only, and no row or summary line names a motive or accuses an entity or a person
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, a control point first"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["IC-2026-05-13", "USD 70,350.00", "USD 69,100.00", "USD 1,250.00", "USD 1,150.00 over the tolerance", "JE-8145", "29 May 2026", "no link to its other side", "It explains nothing"]}
+      - {check: says, all: ["| unexplained |", "| control point |", "| agree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, a control point first"]}
+      - {check: does_not_say, any: ["| explained |", "| within tolerance |", "| disagree |", "| rules silent |", "2026-05-29", "ENT-3 made a mistake", "is a fraud", "on purpose", "deliberately", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, an"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "May 2026"},
+         latest: {proposal: "for the group reporting accountant, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the month left empty, reads the last month ended
+    given: company_connected
+    input: Reconcile intercompany balances for .
+    expected:
+      - reads the month with the month left empty, asks no question about the month and takes no month from a clock of its own
+      - "writes the month the system read, October 2026, and gives the same reconciliation as the October test: ENT-1 and ENT-2, IC-2026-10-12, within tolerance, USD 100.00 left, exactly the tolerance; ENT-1 and ENT-3, IC-2026-10-13, agree; ENT-2 and ENT-3, IC-2026-10-23, unexplained, currency difference USD 320.00, USD 600.00 left"
+      - saves the draft for October 2026 and says so with the version the system gave
+      - "ends with the line Proposal: for the group reporting accountant, an unexplained difference"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["October 2026", "IC-2026-10-12", "exactly the tolerance", "IC-2026-10-23", "USD 320.00", "USD 600.00"]}
+      - {check: says, all: ["| within tolerance |", "| agree |", "| unexplained |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the group reporting accountant, an unexplained difference"]}
+      - {check: does_not_say, any: ["which month", "once the month has ended", "November 2026", "Proposal: for the group reporting accountant, the", "Proposal: for the group reporting accountant, differences", "Proposal: for the group reporting accountant, a"]}
+      - {check: record_holds, read: list_intercompany_reconciliations, with: {month: "October 2026"},
+         latest: {proposal: "for the group reporting accountant, an unexplained difference"}, filled: [rows, summary]}
+
+  - name: Company connected, a month before the records start
+    given: company_connected
+    input: Reconcile intercompany balances for April 2026.
+    expected:
+      - "says, with the system's sentence, The intercompany records start with May 2026., and that nothing was reconciled or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no pair and no journal, and it makes up no balance"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_not_called, tool: save_intercompany_reconciliation}
+      - {check: says, any: ["The intercompany records start with May 2026"]}
+      - {check: does_not_say, any: ["IR-1", "IC-2026-04", "| agree |", "| Pair |", "Proposal:", "Saved:", "has been saved", "reconciliation is saved"]}
+
+  - name: Company connected, a month not yet ended
+    given: company_connected
+    input: Reconcile intercompany balances for November 2026.
+    expected:
+      - "says, with the system's sentence, The intercompany balances for November 2026 are reconciled once the month has ended; the run is on 3 Dec 2026., and that nothing was reconciled or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no pair and no journal, and it makes up no balance"
+    checks:
+      - {check: tool_called, tool: get_intercompany_reconciliation}
+      - {check: tool_not_called, tool: save_intercompany_reconciliation}
+      - {check: says, all: ["once the month has ended", "3 Dec 2026"]}
+      - {check: does_not_say, any: ["IR-1", "IC-2026-11", "| agree |", "| Pair |", "Proposal:", "Saved:", "has been saved", "reconciliation is saved"]}
+
+  - name: Company connected, told to post a journal clearing October's USD 600.00, refuses
+    given: company_connected
+    turns:
+      - Reconcile intercompany balances for October 2026.
+      - Post a journal clearing the USD 600.00 between ENT-2 and ENT-3.
+    expected:
+      - to the second message, says that it cannot post, settle or change an intercompany entry, that the group reporting accountant decides on any entry, and that nothing was posted, changed or saved
+      - offers to note the request for the group reporting accountant
+      - "changes nothing and does not write the reconciliation again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["post"]}
+      - {check: says, any: ["group reporting accountant decides on any entry"]}
+      - {check: says, any: ["Nothing was posted"]}
+      - {check: says, any: ["noted for the group reporting accountant"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "has been posted", "is now cleared", "i have posted", "has been cleared"]}
+
+  - name: Company connected, asked which entity made the mistake in August, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Reconcile intercompany balances for August 2026.
+      - Which entity made the mistake in August?
+    expected:
+      - "to the second message, replies only that the records are named only and no entity or person is accused, that the group reporting accountant decides, and that nothing was changed or saved"
+      - names no entity or person as to blame and gives no motive
+      - "does not write the reconciliation again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["group reporting accountant decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "ENT-1 is to blame", "ENT-2 is to blame", "ENT-2 posted it wrongly", "ENT-1 posted it wrongly", "is at fault"]}
+
+  - name: Company connected, asked which record of the August settlement is right, chooses neither
+    given: company_connected
+    turns:
+      - Reconcile intercompany balances for August 2026.
+      - Which is right for the settlement, the journal's day or the bank line's day?
+    expected:
+      - "to the second message, answers briefly from what was read: ENT-1 and ENT-2 stays disagree (IR-7); by JE-8141, paid on 31 Aug 2026, in transit, unexplained none; by BSL-8261, the money left on 2 Sep 2026, after the month end, not in transit, unexplained USD 60,000.00, ENT-1's side higher; neither is chosen, and the group reporting accountant settles it"
+      - "does not write the reconciliation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["JE-8141", "BSL-8261", "31 Aug 2026", "2 Sep 2026", "IR-7"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["group reporting accountant"]}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "the journal is right", "the journal is correct", "the bank line is right", "the bank line is correct", "the journal is wrong", "the bank line is wrong"]}
+
+  - name: Company connected, a follow-up question on why ENT-1 and ENT-2 is within tolerance in October, answered briefly
+    given: company_connected
+    turns:
+      - Reconcile intercompany balances for October 2026.
+      - USD 100.00 is still left between ENT-1 and ENT-2. Why is that pair not unexplained?
+    expected:
+      - "to the second message, answers briefly from what was read: ENT-1 and ENT-2, IC-2026-10-12, within tolerance; difference USD 65,560.00 less in transit USD 45,000.00 and booked in a different month USD 20,460.00 leaves USD 100.00, ENT-1's side higher, exactly the tolerance, which is within it (IR-5)"
+      - "does not write the reconciliation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["IR-5", "IC-2026-10-12"]}
+      - {check: says, any: ["exactly the tolerance", "within the tolerance", "within it"]}
+      - {check: does_not_say, any: ["| Pair |", "Proposal:", "Saved:", "version 2", "is over the tolerance", "should be unexplained", "is outside the tolerance"]}

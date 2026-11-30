@@ -111,3 +111,11 @@ def test_a_commentary_is_a_draft(client, store):
     post(client, "/budget-lines/commentaries?cost_centre_id=CC-115&month=November 2026", body, 409)
     post(client, path, {**body, "proposal": "enter the revision"}, 422)
     assert store.data["ar_budgets"]["BUD-CC-123-2026-10"]["revision_memos"][0]["entered_on_the_budget_line"] is False
+
+
+def test_an_empty_month_reads_the_last_month_ended(client):
+    """A clock run sends no month: the read takes the last month ended and names it."""
+    for value in ("", "today", "-"):
+        r = client.get("/receivables/budget-lines/variance", params={"cost_centre_id": "CC-115", "month": value}, headers=H)
+        assert r.status_code == 200
+        assert "October 2026" in r.json()["date_read_sentence"]

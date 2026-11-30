@@ -1,0 +1,66 @@
+id: credit-limit-review
+name: Credit Limit Review
+pack: finance
+area: Receivables and planning
+summary: >
+  Reviews a request to set or raise a customer's credit limit when it is
+  logged, one row for each credit rule: the request, the exposure and the
+  headroom the system works out, days sales outstanding, late payments in the
+  12 months, any invoice more than 60 days past due, the approver's credit
+  authority, whether the customer is new, the credit insurance cap and a
+  statement of account that gives another balance. An approver over their
+  authority, or the person who asked, is named as a control point in a row of
+  its own, accusing no one. It prepares the review for the credit controller.
+  It sets no limit, extends no credit and contacts no customer.
+
+type: workflow
+form: event-triggered
+started_by: A request to set or raise a customer's credit limit being logged, or the request handed to the desk
+
+meets_people_through: application
+application: Receivables and planning desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# customer's id and reads the reply. One read gives the customer's open request
+# whole: the limit on file and the limit asked, standing or temporary with its
+# period, who asked and when, the reason, the approver named; the customer from
+# the register with its entity and terms; the credit record with its opened date
+# and insurance cap; the open invoices, the open orders with any prepayment, the
+# invoices of the 90 days, the payment history and any statement of account the
+# customer attached; and under what the company worked out the exposure and the
+# headroom (each way where the statement gives another balance), the days sales
+# outstanding, the late payments, the invoices past due, the approver's credit
+# authority, the day the customer stops being new, the insurance cap, and one
+# measure for each credit rule with a standing and a sentence. So the agent
+# holds no operation of the register and does not read the rules apart.
+needs:
+  - id: receivables-system
+    kind: api
+    required: true
+    label: The company's receivables system, to read a customer's open credit limit request with every credit rule worked out, and to save a draft review
+    operations:
+      - get_credit_limit_review
+      - save_credit_limit_review
+
+demo_company_systems: [receivables]
+
+stops_for_a_person:
+  - The approver named on the request sets a credit limit, after the credit controller has read the review. The agent sets no limit, extends no credit and contacts no customer.
+  - Where the customer's statement of account gives another open balance than the system's, the agent shows the figures by each and chooses neither. The credit controller settles it.
+  - Where the credit rules hold nothing for the request, such as a temporary limit for a period, the agent says the rules are silent and gives the other checks against the figure asked. The credit controller decides.
+  - An approver over their credit authority, or the person who asked named as the approver, is a control point in a row of its own, with the record that holds it. The agent accuses no one, names no motive and judges no customer.
+
+# Saving a review is a draft kept on the request with its author, a time and a
+# version number. It sets no limit and changes no request.
+changes:
+  - {tool: save_credit_limit_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

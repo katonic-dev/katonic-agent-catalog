@@ -1,0 +1,69 @@
+id: collections-prioritisation
+name: Collections Prioritisation
+pack: finance
+area: Receivables and planning
+summary: >
+  Each Monday, or for a day and an entity a member of staff names, sets out
+  the overdue accounts in the order the receivables system gives, each with
+  its amount overdue, its ageing, its score and the dunning stage due under
+  the collections rules, then the accounts the rules leave out and any payment
+  short within the tolerance, with a control point in a row of its own,
+  accusing no one. For the account first in the order, when a stage is due
+  and its records agree, it drafts the dunning letter. The workflow stops for
+  the credit controller, who approves the letter before it is sent. It sends
+  nothing, writes off nothing and changes no invoice.
+
+type: workflow
+form: scheduled
+started_by: The clock each Monday at 08:00, or the credit controller naming a day and an entity
+
+meets_people_through: application
+application: Receivables and planning desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# entity (or all three) and the day, and reads the reply. One read gives the
+# whole list, worked out from the records as they stood at 08:00 that day: the
+# time receipts were last matched to invoices, and under what the company worked
+# out one measure for each account in the order, each control point, each
+# account left out and each payment short within the tolerance, each with a
+# standing and a sentence, with its amount, buckets, score and stage due; the
+# figures of the letter for the account first in the order, when one is due;
+# the rows further down to name; and the proposal the rules give. So the agent
+# holds no other read.
+# The agent never holds the operation that records a letter as sent. In the
+# workflow that wraps the agent, that step comes after the credit controller's
+# approval.
+needs:
+  - id: receivables-system
+    kind: api
+    required: true
+    label: The company's receivables system, to read the collections list of a day with every collections rule worked out, and to save a draft list with its letter
+    operations:
+      - get_collections_list
+      - save_collections_list
+
+demo_company_systems: [receivables]
+
+stops_for_a_person:
+  - The credit controller approves a dunning letter before it is sent, and the letter is sent in the credit controller's name only after that approval. The agent sends nothing.
+  - The credit controller decides on a write-off, including the shortfall of a payment within the tolerance. The agent writes off nothing and changes no invoice.
+  - Where an invoice prints other terms than the register's, the agent sets out the figures by each and chooses neither, and drafts no letter for that account. The credit controller settles it.
+  - Where a customer disputes a stated part of an invoice, which the rules do not cover, the agent gives the figures counted in full and with the part left out, and drafts no letter for that account. The credit controller decides.
+  - A credit note no one approved is a control point in a row of its own, with the record that holds it. The agent names no motive and judges no person.
+
+# Saving a list is a draft kept for the day and the entity with its author, a
+# time and a version number, the table and the letter. It sends nothing and
+# changes no invoice. Recording the letter as sent is a change for the credit
+# controller and is not an operation of the agent: see workflow.yaml.
+changes:
+  - {tool: save_collections_list, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

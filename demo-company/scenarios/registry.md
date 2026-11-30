@@ -2,7 +2,7 @@
 
 The registry is the fixed register both packs read and none changes. Eight operations, all reads: `list_employees` and `get_employee` (parameter `employee_id`), `list_vendors` and `get_vendor`, `list_customers` and `get_customer`, `list_cost_centres` (with the entities and departments) and `get_approval_matrix` (with an employee, a kind of approval, an amount and a date, it gives that employee's highest limit and whether it covers the amount). No agent of finance group 1 saves anything here; every agent reads the register through the payables system's reads, which name each person, vendor and limit.
 
-Not held: EMP-4299, VEN-599, CUS-699, and every id between EMP-3061 and EMP-3099 and between VEN-541 and VEN-549. Each answers 404 with the id written out, for example "No employee with id EMP-4299."
+Not held: EMP-4299, VEN-599, CUS-699, and every id between EMP-3061 and EMP-3099 (and in HR's ranges, every id the HR groups do not name) and between VEN-541 and VEN-549. Each answers 404 with the id written out, for example "No employee with id EMP-4299."
 
 ### Entities
 
@@ -122,6 +122,54 @@ EMP-30nn holds POS-20nn, and the position takes the employee's title. The start 
 | EMP-3060 | Aurelio Banfield | chief executive | ENT-1 | DEP-25, CC-129 | G7 | none (reports to the board) | 7 Jan 2009 | AL-5, AL-8 |
 
 Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267.
+
+#### HR group 1 (hr/spec/01-hiring-and-onboarding.md)
+
+EMP-31nn holds POS-21nn. The people system holds beside the register: EMP-3101 leaves on 18 Dec 2026 (resigned); EMP-3103 left on 18 Nov 2026 and POS-2103 has had no holder since; EMP-3105 is on leave, the category only, "long-term leave"; EMP-3135 is rejoining (an earlier employment from 2 Mar 2020 to 31 Jul 2026). EMP-3131 to EMP-3136 start after the company date, and hold no limit before their start date. Every other id from EMP-3100 to EMP-3149 is not held.
+
+| Employee | Name | Title | Entity | Department, cost centre | Grade | Manager | Start date | Limits |
+|---|---|---|---|---|---|---|---|---|
+| EMP-3100 | Hadley Marrish | head of service operations | ENT-3 | DEP-23, CC-125 | G6 | EMP-3045 | 3 Mar 2020 | AL-4 |
+| EMP-3101 | Tomas Quennell | service planner | ENT-3 | DEP-24, CC-127 | G3 | EMP-3054 | 14 Jun 2021 | AL-1 |
+| EMP-3103 | Rosalind Achard | maintenance contracts manager | ENT-3 | DEP-23, CC-126 | G5 | EMP-3100 | 2 May 2019 | AL-3 |
+| EMP-3105 | Wilf Cardew | customer service adviser | ENT-2 | DEP-21, CC-121 | G1 | EMP-3043 | 9 Jan 2022 | - |
+| EMP-3108 | Perrin Haslow | recruiter | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 4 Apr 2022 | AL-1 |
+| EMP-3109 | Junia Fallowes | onboarding coordinator | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 21 Sep 2023 | AL-1 |
+| EMP-3131 | Kenver Doust | field technician | ENT-3 | DEP-23, CC-125 | G2 | EMP-3050 | 7 Dec 2026 | - |
+| EMP-3132 | Aldous Pengelly | warehouse operative | ENT-2 | DEP-18, CC-116 | G1 | EMP-3034 | 1 Dec 2026 | - |
+| EMP-3133 | Briony Clemow | quality inspector | ENT-1 | DEP-16, CC-111 | G2 | EMP-3028 | 14 Dec 2026 | - |
+| EMP-3134 | Caradoc Venning | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 9 Dec 2026 | AL-2 |
+| EMP-3135 | Ottoline Rouse | IT support analyst | ENT-1 | DEP-13, CC-105 | G3 | EMP-3018 | 3 Dec 2026 | AL-1 |
+| EMP-3136 | Gawen Trebilcock | driver | ENT-2 | DEP-19, CC-117 | G2 | EMP-3036 | 15 Dec 2026 | - |
+| EMP-3137 | Merryn Kitto | installation engineer | ENT-3 | DEP-22, CC-123 | G3 | EMP-3046 | 23 Nov 2026 | AL-1 |
+
+Positions with no holder (`POSITION_PARTS`): POS-2102 warehouse team leader (ENT-2, CC-115, G4); POS-2104 installation project coordinator (ENT-3, CC-124, G3); POS-2110 transport planner (ENT-2, CC-117, G3); POS-2111 production scheduler (ENT-1, CC-109, G4); POS-2112 service desk coordinator (ENT-3, CC-127, G3); POS-2113 HR administrator (ENT-1, CC-103, G2); POS-2114 warehouse operative (ENT-2, CC-115, G1); POS-2115 warehouse operative (ENT-2, CC-115, G1); POS-2140 machine operator (ENT-1, CC-110, G1); POS-2141 quality inspector (ENT-1, CC-111, G2); POS-2142 maintenance technician (ENT-1, CC-113, G2); POS-2143 IT support analyst (ENT-1, CC-105, G3); POS-2144 buyer (ENT-1, CC-107, G3); POS-2145 driver (ENT-2, CC-117, G2); POS-2146 account manager (ENT-2, CC-119, G4); POS-2147 field technician (ENT-3, CC-125, G2); POS-2148 service sales executive (ENT-3, CC-128, G3); POS-2149 test technician (ENT-1, CC-112, G2). POS-2101, POS-2103 and POS-2131 drive for work.
+
+#### HR group 3 (hr/spec/03-employee-relations.md)
+
+EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's signed contract gives her first day as 9 Jun 2026; EMP-3260 left on 20 Nov 2026 (resigned); EMP-3261 left on 27 Nov 2026 (resigned); EMP-3262's fixed-term contract ends on 11 Dec 2026. Every other id from EMP-3240 to EMP-3270 is not held.
+
+| Employee | Name | Title | Entity | Department, cost centre | Grade | Manager | Start date | Limits |
+|---|---|---|---|---|---|---|---|---|
+| EMP-3240 | Corvin Pellow | machine operator | ENT-1 | DEP-15, CC-109 | G1 | EMP-3025 | 4 Mar 2024 | - |
+| EMP-3241 | Tamara Keast | field technician | ENT-3 | DEP-23, CC-125 | G2 | EMP-3050 | 11 Jan 2022 | - |
+| EMP-3242 | Wynn Hosken | sales coordinator | ENT-2 | DEP-20, CC-119 | G2 | EMP-3039 | 6 Jun 2023 | - |
+| EMP-3243 | Brannoc Teague | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 14 Oct 2019 | AL-2 |
+| EMP-3244 | Elestren Moyle | account manager | ENT-2 | DEP-20, CC-119 | G4 | EMP-3039 | 2 Mar 2021 | AL-2 |
+| EMP-3245 | Hedra Polkinghorne | driver | ENT-2 | DEP-19, CC-117 | G2 | EMP-3036 | 19 Apr 2022 | - |
+| EMP-3246 | Lowen Tresize | maintenance technician | ENT-1 | DEP-17, CC-113 | G2 | EMP-3030 | 8 Aug 2017 | - |
+| EMP-3250 | Morva Chegwidden | machine operator | ENT-1 | DEP-15, CC-109 | G1 | EMP-3025 | 7 Sep 2026 | - |
+| EMP-3251 | Ysella Tremayne | sales coordinator | ENT-2 | DEP-20, CC-120 | G2 | EMP-3039 | 14 Sep 2026 | - |
+| EMP-3252 | Jenifer Rosevear | quality engineer | ENT-1 | DEP-16, CC-112 | G3 | EMP-3028 | 2 Jun 2026 | AL-1 |
+| EMP-3253 | Peder Angove | driver | ENT-2 | DEP-19, CC-117 | G2 | EMP-3036 | 4 May 2026 | - |
+| EMP-3254 | Cadan Truscott | maintenance engineer | ENT-1 | DEP-17, CC-114 | G3 | EMP-3030 | 8 Jun 2026 | AL-1 |
+| EMP-3255 | Senara Opie | machine operator | ENT-1 | DEP-15, CC-110 | G1 | EMP-3025 | 16 Sep 2026 | - |
+| EMP-3260 | Bersaba Nankivell | account manager | ENT-2 | DEP-20, CC-120 | G4 | EMP-3039 | 3 Feb 2020 | AL-2 |
+| EMP-3261 | Jowan Sleeman | yard operative | ENT-2 | DEP-19, CC-117 | G1 | EMP-3036 | 1 Jun 2026 | - |
+| EMP-3262 | Loveday Penrose | sales administrator, fixed term | ENT-2 | DEP-20, CC-119 | G1 | EMP-3039 | 11 Mar 2026 | - |
+| EMP-3265 | Rozenn Carlyon | employee relations lead | ENT-1 | DEP-12, CC-103 | G5 | EMP-3014 | 9 Apr 2018 | AL-3 |
+| EMP-3266 | Mabyn Treloweth | HR operations officer | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 1 Jul 2021 | AL-1 |
+| EMP-3267 | Kerra Jewell | equality case specialist | ENT-1 | DEP-12, CC-103 | G4 | EMP-3265 | 15 Jan 2020 | AL-2 |
 
 ### Vendors
 

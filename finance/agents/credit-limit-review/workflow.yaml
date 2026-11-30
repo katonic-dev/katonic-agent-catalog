@@ -1,0 +1,36 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a credit limit
+# request that is logged can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+name: Credit Limit Review (automation)
+wraps: credit-limit-review
+summary: A run reviews one customer's open credit limit request against the credit rules CR-1 to CR-9 when it is logged, saves the review as a draft and returns it for the credit controller at the receivables and planning desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: credit-limit-request  # the company's arrival: POST /admin/simulate/credit-limit-request adds a request, CLR-9540 onward
+  schedule: null
+  # The form's field is the customer's id. The arrival's message names the customer ("Review credit limit request for
+  # CUS-640."), but its item id is the request's id (CLR-9540 and up), which the review read does not take. Until the
+  # company sends the customer's id as the item id, the webhook's mapping takes the customer's id from the message.
+form:
+  - {id: customer_id, label: Customer, kind: text, required: true, example: CUS-000}
+steps:
+  - id: work
+    kind: agent
+    agent: credit-limit-review
+    tier: reasoning
+    message: "Review credit limit request for {{customer_id}}."
+  # No approval step and no tool step. Nothing in a run sets a limit, extends credit or contacts a customer: the
+  # approver named on the request decides, after the credit controller has read the review, and no operation of the
+  # company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CUS-601 to CUS-605). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a customer's open request, and the request is still open with its limit unchanged. The draft of CUS-603 holds one row marked control point.
+  - Started once with CUS-606 and once with CUS-699. Each result is the two sentences of its test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/credit-limit-request on the company starts one run for the customer whose request arrived. Record what started, when, what filled the form's field (the customer's id from the message, or the request's id from the item id) and the run it made. If the field holds the request's id, the run ends at the short reply for a customer not held: say so and stop for a decision.
+  - Requests arrive for CUS-640 to CUS-644 in turn. CUS-640 and CUS-643 ask USD 35,000.00 with the finance controller named (proposal every rule met); CUS-641 and CUS-644 ask USD 70,000.00 naming the credit controller (a control point first); CUS-642 asks a first limit of USD 30,000.00, new until 1 Apr 2027 (rules not met to weigh). Those are the right answers for those requests, not faults of the run.
+  - Record how the result reached the receivables and planning desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

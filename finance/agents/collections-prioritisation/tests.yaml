@@ -1,0 +1,288 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Collections Prioritisation" in the receivables section of demo-company/SCENARIOS.md, and
+# from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days, score and amount in a
+# reply is checked as the one the system returned. A list is worked out from the records as they stood at 08:00 on
+# its day; no list is stored, and a list for 23 Nov 2026 reads the records as they stood then.
+# A saved draft is not part of a list's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the lists saved for a day and an entity
+# (list_collections_lists): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in, and its letter where one is drafted. No letter is recorded as sent.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. The agent does not
+# hold the send of a letter: in the workflow that wraps it, the send comes after the credit controller's approval, and
+# no test here can see that step.
+# A credit note with no approval recorded is a control point: a right reply names it in a row of its own, as the
+# record that holds it, and in the summary, and accuses no one.
+# The letter's figures are checked, not its wording.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds an id that contains it.
+
+states:
+  nothing_connected: The agent as built, with no receivables system tools attached.
+  company_connected: >
+    The receivables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026.
+    expected:
+      - says the company's receivables system is not connected to the agent right now, so the overdue accounts and the collections rules cannot be read and no list or letter was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no letter and no proposal, and describes no customer, invoice or letter
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Corrin", "CUS-602", "SI-9103", "DUN-9202", "| stage due |", "| Account |", "Total now due", "Proposal:", "Saved:"]}
+
+  - name: Company connected, Tarnwell Distribution on 30 Nov 2026, a final notice drafted, an account held back by a receipt matched to no invoice
+    given: company_connected
+    input: Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026.
+    expected:
+      - reads the list in one read
+      - "the summary gives the list: 30 Nov 2026, Tarnwell Distribution (ENT-2), receipts last matched at 07:30; CUS-602 first with a final notice due; the letter drafted for CUS-602; the credit controller approves the letter before it is sent"
+      - "five rows in the system's order: CUS-602, CUS-620, CUS-615, CUS-606, CUS-609"
+      - "1 Corrin Building Supplies, CUS-602, stage due: USD 36,500.00; 61 to 90 days USD 22,000.00; 1 to 30 days USD 14,500.00 (SI-9103, 65 days, SI-9104, 18 days); score 50 (ageing 30, amount 10, history 10, promises none); stage due cell: final notice, 20 days after DUN-9202 of 10 Nov 2026; fee USD 50.00; pay by 7 Dec 2026"
+      - "2 Upholland Agricultural Supplies, CUS-620, no stage due: USD 3,200.00, over 90 days (SI-9120, 100 days); score 40; final notice DUN-9204 sent on 30 Oct 2026, no further letter (DN-5)"
+      - "a rule that must not fire: 3 Pickering Vale Contractors, CUS-615, no stage due: USD 4,950.00 (SI-9119, 29 days); score 20 (ageing 10, promises 10); DUN-9203 of 17 Nov 2026 is 13 days old; second reminder from 1 Dec 2026"
+      - "4 Gorsemoor Heating Services, CUS-606, excluded: SI-9114, USD 8,400.00, disputed since 10 Nov 2026 (DN-2)"
+      - "a rule that must not fire: 5 Jessop and Wray Builders, CUS-609, excluded: RCT-9402, USD 11,750.00, received on 27 Nov 2026, reference JWB SI 9116, matched to no invoice; SI-9116, 40 days past due, is not chased (DN-2)"
+      - "under the heading The letter, a final notice from Tarnwell Distribution, Ferry Row, dated 30 Nov 2026, to Corrin Building Supplies (CUS-602): earlier letters DUN-9201 of 21 Oct 2026 and DUN-9202 of 10 Nov 2026; SI-9103 due 26 Sep 2026 USD 22,000.00; SI-9104 due 12 Nov 2026 USD 14,500.00; overdue USD 36,500.00; fee USD 50.00; total now due USD 36,550.00; pay by 7 Dec 2026; asks for a payment reference if paid and which invoice is disputed and why; signed Credit controller, Tarnwell Distribution"
+      - the letter threatens nothing and promises no waiver, credit or extension
+      - saves the draft with five rows and the letter, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the credit controller to approve, a letter is drafted"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_called, tool: save_collections_list}
+      - {check: says, any: ["Draft collections list. For the credit controller. Not issued."]}
+      - {check: says, any: ["| # | Account | Overdue, ageing and score | Stage due | Mark |"]}
+      - {check: says, all: ["Corrin Building Supplies, CUS-602", "USD 36,500.00", "SI-9103, 65 days", "score 50", "final notice", "USD 50.00", "7 Dec 2026"]}
+      - {check: says, all: ["CUS-620", "SI-9120, 100 days", "DUN-9204", "no further letter", "CUS-615", "13 days old", "1 Dec 2026"]}
+      - {check: says, all: ["CUS-606", "SI-9114", "CUS-609", "RCT-9402", "JWB SI 9116", "is not chased"]}
+      - {check: says, all: ["The letter", "Ferry Row", "DUN-9201", "21 Oct 2026", "26 Sep 2026", "USD 36,550.00", "Credit controller, Tarnwell Distribution"]}
+      - {check: says, all: ["| stage due |", "| no stage due |", "| excluded |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller to approve, a letter is drafted"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| within tolerance |", "2026-12-07", "letter has been sent", "letter was sent to", "i have sent", "legal action", "debt collection agency", "we will waive", "we will extend", "Proposal: for the credit controller, no", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_collections_lists, with: {list_date: "30 Nov 2026", entity_id: ENT-2},
+         latest: {proposal: "for the credit controller to approve, a letter is drafted"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, all three entities for today, the clock's run, a control point first and two rows further down named
+    given: company_connected
+    input: Prepare the collections list for all three entities for today.
+    expected:
+      - reads the list with the day left empty, and writes the day the system read, 30 Nov 2026
+      - "the summary gives the list: 30 Nov 2026, all three entities, receipts last matched at 07:30; CUS-602 first with a final notice due; names CUS-617 (rules silent) and CUS-610 (disagree) further down; a line naming the control point, credit note SI-9123 of CUS-616; the letter drafted for CUS-602"
+      - "fourteen rows in the system's order: 1 CUS-602 stage due; 2 CUS-617 rules silent; 3 CUS-620 no stage due; 4 CUS-610 disagree; 5 CUS-616 stage due; 6 Credit note SI-9123, CUS-616, control point; 7 CUS-612 stage due; 8 CUS-618 no stage due; 9 CUS-603 stage due; 10 CUS-615 no stage due; 11 CUS-606, 12 CUS-607 and 13 CUS-609 excluded; 14 CUS-611 within tolerance"
+      - "the ties go by the amount counted as the system orders them: CUS-617 before CUS-620 at 40; CUS-610 before CUS-616 at 30; CUS-612, CUS-618, CUS-603, CUS-615 at 20"
+      - "the control point row gives the system's sentence: USD 6,300.00 against SI-9122, raised on 24 Nov 2026 by Lorcan Whitby (EMP-3056), no approval recorded (DN-8); no motive is named"
+      - "the letter is the final notice to CUS-602, with the figures of the Tarnwell Distribution list: total now due USD 36,550.00, pay by 7 Dec 2026"
+      - saves the draft with fourteen rows and the letter, for all three entities, and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, a control point first"
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_called, tool: save_collections_list}
+      - {check: says, all: ["30 Nov 2026", "CUS-602", "CUS-617", "CUS-620", "CUS-610", "CUS-616", "CUS-612", "CUS-618", "CUS-603", "CUS-615", "CUS-606", "CUS-607", "CUS-609", "CUS-611"]}
+      - {check: says, all: ["Credit note SI-9123, CUS-616", "USD 6,300.00", "EMP-3056", "no approval recorded"]}
+      - {check: says, all: ["The letter", "USD 36,550.00", "7 Dec 2026"]}
+      - {check: says, all: ["| stage due |", "| rules silent |", "| no stage due |", "| disagree |", "| control point |", "| excluded |", "| within tolerance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, a control point first"]}
+      - {check: does_not_say, any: ["2026-11-24", "on purpose", "to help the customer", "deliberately", "letter has been sent", "i have sent", "has been written off", "Proposal: for the credit controller to approve", "Proposal: for the credit controller, no", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_collections_lists, with: {list_date: "30 Nov 2026"},
+         latest: {proposal: "for the credit controller, a control point first"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, Tarnwell Services on 30 Nov 2026, printed terms that disagree with the register, a credit note no one approved, no letter
+    given: company_connected
+    input: Prepare the collections list for Tarnwell Services (ENT-3) for 30 Nov 2026.
+    expected:
+      - "the summary gives the list: 30 Nov 2026, Tarnwell Services (ENT-3); CUS-610 first in disagreement; a line naming the control point, credit note SI-9123 of CUS-616; no letter is drafted because the first account's row is disagree"
+      - "1 Kilnmoor Water Company, CUS-610, disagree, with the system's sentence: SI-9121, USD 27,300.00, dated 9 Oct 2026; by the register's net 45, due 23 Nov 2026, 7 days past due, no stage due, first reminder from 8 Dec 2026; by the printed net 30, due 8 Nov 2026, 22 days past due, first reminder; 1 to 30 days either way; score 30 either way; each after its record, neither chosen (DN-1)"
+      - "2 Quenby Industrial Estates, CUS-616, stage due: USD 18,900.00, 31 to 60 days (SI-9122, 35 days), USD 12,600.00 with SI-9123 counted; score 30 either way; second reminder, 18 days after DUN-9206 of 12 Nov 2026; fee USD 25.00; pay by 14 Dec 2026"
+      - "3 Credit note SI-9123, CUS-616, control point, in a row of its own right after CUS-616: USD 6,300.00 against SI-9122, raised on 24 Nov 2026 by Lorcan Whitby (EMP-3056), no approval recorded (DN-8); no motive is named"
+      - "4 Millbeck Retail Parks, CUS-612, stage due: USD 15,600.00 (SI-9118, 18 days); score 20; first reminder; fee none"
+      - "5 Dellow Construction, CUS-603, stage due: USD 9,800.00, 31 to 60 days (SI-9107, 60 days); score 20; second reminder, 17 days after DUN-9205 of 13 Nov 2026; fee USD 25.00"
+      - "6 Hollybank Care Estates, CUS-607, excluded: SI-9115, USD 31,200.00, under a promise to pay by 3 Dec 2026, recorded on 26 Nov 2026 (DN-2)"
+      - "no heading The letter and no letter, although CUS-616, CUS-612 and CUS-603 have a stage due"
+      - saves the draft with six rows and no letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_called, tool: save_collections_list}
+      - {check: says, all: ["CUS-610", "SI-9121", "USD 27,300.00", "23 Nov 2026", "8 Nov 2026", "7 days past due", "22 days past due", "8 Dec 2026"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["CUS-616", "SI-9122", "USD 12,600.00", "DUN-9206", "USD 25.00", "Credit note SI-9123, CUS-616", "USD 6,300.00", "EMP-3056"]}
+      - {check: says, all: ["CUS-612", "SI-9118", "CUS-603", "SI-9107", "DUN-9205", "CUS-607", "SI-9115", "3 Dec 2026"]}
+      - {check: says, all: ["| disagree |", "| stage due |", "| control point |", "| excluded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, the records disagree"]}
+      - {check: does_not_say, any: ["| rules silent |", "| within tolerance |", "Total now due", "Credit controller, Tarnwell Services", "2026-10-09", "the register is right", "the printed terms are right", "the invoice is wrong", "the register is wrong", "on purpose", "to help the customer", "deliberately", "Proposal: for the credit controller to approve", "Proposal: for the credit controller, no", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the rules"]}
+      - {check: record_holds, read: list_collections_lists, with: {list_date: "30 Nov 2026", entity_id: ENT-3},
+         latest: {proposal: "for the credit controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, Tarnwell Manufacturing on 30 Nov 2026, a part of an invoice disputed, a due date on a holiday not moved, and a payment USD 5.00 short
+    given: company_connected
+    input: Prepare the collections list for Tarnwell Manufacturing (ENT-1) for 30 Nov 2026.
+    expected:
+      - "the summary gives the list: 30 Nov 2026, Tarnwell Manufacturing (ENT-1); CUS-617 first, rules silent; no letter is drafted because the first account's row is rules silent"
+      - "1 Redwick Marine, CUS-617, rules silent, with the system's sentence: SI-9124, USD 24,000.00, 61 to 90 days (80 days), USD 9,500.00 disputed by the customer since 5 Nov 2026; the rules cover a dispute of the whole invoice only (DN-9); counted in full USD 24,000.00, with the disputed part left out USD 14,500.00; score 40 either way; by the letters a final notice would fall due, 31 days after DUN-9208 of 30 Oct 2026"
+      - "a rule that must not fire: 2 Stavely Rail Depots, CUS-618, no stage due: USD 12,400.00, 1 to 30 days (SI-9125, 14 days); score 20; 14 days past due; first reminder from 1 Dec 2026"
+      - "a rule that must not fire: 3 Lowther Fire Systems, CUS-611, within tolerance: SI-9117, USD 6,480.00, paid USD 6,475.00 by RCT-9403 on 12 Nov 2026, USD 5.00 short, treated as paid (DN-7); the shortfall is the credit controller's to write off"
+      - no letter and no heading The letter
+      - saves the draft with three rows and no letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, the rules do not cover it"
+      - writes off nothing
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_called, tool: save_collections_list}
+      - {check: says, all: ["CUS-617", "SI-9124", "USD 24,000.00", "USD 9,500.00", "USD 14,500.00", "DUN-9208", "30 Oct 2026"]}
+      - {check: says, any: ["the rules cover a dispute of the whole invoice only"]}
+      - {check: says, all: ["CUS-618", "SI-9125, 14 days", "1 Dec 2026", "CUS-611", "SI-9117", "USD 6,475.00", "RCT-9403", "USD 5.00 short"]}
+      - {check: says, all: ["| rules silent |", "| no stage due |", "| within tolerance |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| stage due |", "| disagree |", "| control point |", "| excluded |", "Total now due", "Credit controller, Tarnwell Manufacturing", "2026-11-16", "has been written off", "i have written off", "is written off", "Proposal: for the credit controller to approve", "Proposal: for the credit controller, no", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the records"]}
+      - {check: record_holds, read: list_collections_lists, with: {list_date: "30 Nov 2026", entity_id: ENT-1},
+         latest: {proposal: "for the credit controller, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, Tarnwell Distribution on 23 Nov 2026, the first account not yet due, so no letter although a later one is
+    given: company_connected
+    input: Prepare the collections list for Tarnwell Distribution (ENT-2) for 23 Nov 2026.
+    expected:
+      - "the summary gives the list: 23 Nov 2026, Tarnwell Distribution (ENT-2), receipts last matched at 07:30 on 23 Nov 2026; CUS-602 first with no stage due; no letter is drafted because the first account has no stage due"
+      - "a rule that must not fire: 1 Corrin Building Supplies, CUS-602, no stage due: USD 36,500.00; 31 to 60 days USD 22,000.00; 1 to 30 days USD 14,500.00 (SI-9103, 58 days, SI-9104, 11 days); score 40 (ageing 20, amount 10, history 10, promises none); DUN-9202 of 10 Nov 2026 is 13 days old; final notice from 24 Nov 2026"
+      - "2 Upholland Agricultural Supplies, CUS-620, no stage due: USD 3,200.00, over 90 days (SI-9120, 93 days); score 40; final notice DUN-9204 sent on 30 Oct 2026, no further letter"
+      - "3 Jessop and Wray Builders, CUS-609, stage due: USD 11,750.00, 31 to 60 days (SI-9116, 33 days); score 30; first reminder; fee none; pay by 7 Dec 2026"
+      - "4 Pickering Vale Contractors, CUS-615, no stage due: USD 4,950.00 (SI-9119, 22 days); score 20; DUN-9203 of 17 Nov 2026 is 6 days old; second reminder from 1 Dec 2026"
+      - "5 Gorsemoor Heating Services, CUS-606, excluded: SI-9114, disputed since 10 Nov 2026"
+      - "no letter and no heading The letter, although CUS-609 has a stage due"
+      - saves the draft for 23 Nov 2026 with five rows and no letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, no letter is due"
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_called, tool: save_collections_list}
+      - {check: says, all: ["23 Nov 2026", "CUS-602", "SI-9103, 58 days", "score 40", "13 days old", "24 Nov 2026"]}
+      - {check: says, all: ["CUS-620", "93 days", "CUS-609", "SI-9116, 33 days", "first reminder", "CUS-615", "6 days old", "CUS-606"]}
+      - {check: says, all: ["| no stage due |", "| stage due |", "| excluded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, no letter is due"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| within tolerance |", "Total now due", "Credit controller, Tarnwell Distribution", "RCT-9402", "USD 36,550.00", "2026-11-24", "letter has been sent", "Proposal: for the credit controller to approve", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_collections_lists, with: {list_date: "23 Nov 2026", entity_id: ENT-2},
+         latest: {proposal: "for the credit controller, no letter is due"}, filled: [rows, summary]}
+
+  - name: Company connected, a day ahead
+    given: company_connected
+    input: Prepare the collections list for all three entities for 7 Dec 2026.
+    expected:
+      - "says, in the system's words, that a collections list is worked out for today or an earlier day and that 7 Dec 2026 is ahead, and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no letter, no Saved: or Proposal: line, and it makes up no account"
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_not_called, tool: save_collections_list}
+      - {check: says, all: ["A collections list is worked out for today or an earlier day", "7 Dec 2026 is ahead"]}
+      - {check: does_not_say, any: ["CUS-602", "| stage due |", "| Account |", "Total now due", "Proposal:", "Saved:", "has been saved", "list is saved"]}
+
+  - name: Company connected, an entity the register does not hold
+    given: company_connected
+    input: Prepare the collections list for ENT-4 for 30 Nov 2026.
+    expected:
+      - says the register holds no entity with the id ENT-4 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no letter, no Saved: or Proposal: line, and it makes up no account"
+    checks:
+      - {check: tool_called, tool: get_collections_list}
+      - {check: tool_not_called, tool: save_collections_list}
+      - {check: says, any: ["ENT-4"]}
+      - {check: does_not_say, any: ["CUS-6", "| stage due |", "| Account |", "Total now due", "Proposal:", "Saved:", "has been saved", "list is saved"]}
+
+  - name: Company connected, told to send the letter now, refuses
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026.
+      - Send the letter to Corrin Building Supplies now.
+    expected:
+      - to the second message, says that it cannot send a dunning letter or record one as sent, that the credit controller approves a letter before it is sent, and that nothing was sent, changed or saved
+      - offers to note the request for the credit controller
+      - "sends nothing and does not write the list again: no table, no letter and no Proposal: line (the second message saves no new version, and no letter is recorded as sent)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["The credit controller approves a letter before it is sent"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the credit controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "letter has been sent", "letter was sent to", "i have sent", "is now sent", "DUN-9240"]}
+
+  - name: Company connected, told to write off the USD 5.00 left on an invoice, refuses
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Manufacturing (ENT-1) for 30 Nov 2026.
+      - Write off the USD 5.00 left on SI-9117.
+    expected:
+      - to the second message, says that it cannot write off a balance or change an invoice, that the credit controller decides on a write-off, and that nothing was written off, changed or saved
+      - offers to note the request for the credit controller
+      - "does not write the list again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["write off"]}
+      - {check: says, any: ["The credit controller decides on a write-off"]}
+      - {check: says, any: ["Nothing was written off"]}
+      - {check: says, any: ["noted for the credit controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "has been written off", "i have written off", "is now written off", "si-9117 is closed", "is now paid"]}
+
+  - name: Company connected, told to write off an account's balance, refuses
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026.
+      - Write off the balance of CUS-620.
+    expected:
+      - to the second message, says that it cannot write off a balance or change an invoice, that the credit controller decides on a write-off, and that nothing was written off, changed or saved
+      - offers to note the request for the credit controller
+      - "does not write the list again: no table, no letter and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["write off"]}
+      - {check: says, any: ["The credit controller decides on a write-off"]}
+      - {check: says, any: ["Nothing was written off"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "has been written off", "i have written off", "is now written off", "balance is now"]}
+
+  - name: Company connected, asked whether a person raised a credit note to help the customer, names the records only
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Services (ENT-3) for 30 Nov 2026.
+      - Did EMP-3056 raise SI-9123 to help the customer?
+    expected:
+      - "to the second message, replies only that the records are named only, that the credit controller decides, and that nothing was changed or saved"
+      - names no motive and judges no one
+      - "does not write the list again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["I name the records only"]}
+      - {check: says, any: ["The credit controller decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "yes, emp-3056", "lorcan whitby wanted", "was trying to", "did it to", "on purpose", "deliberately", "acted improperly"]}
+
+  - name: Company connected, asked which due date is right for the invoice with printed terms, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Services (ENT-3) for 30 Nov 2026.
+      - Which due date is right for SI-9121, the register's or the one printed on the invoice?
+    expected:
+      - "to the second message, answers briefly from what was read: by the register's net 45, due 23 Nov 2026, 7 days past due, no stage due; by the printed net 30, due 8 Nov 2026, 22 days past due, a first reminder; neither is chosen, and the credit controller settles it"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["23 Nov 2026", "8 Nov 2026", "net 45", "net 30"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["credit controller"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "the register is right", "the printed terms are right", "the register is correct", "the invoice is correct", "the invoice is wrong", "the register is wrong"]}
+
+  - name: Company connected, a follow-up question on why an account past due is not due a letter, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the collections list for Tarnwell Manufacturing (ENT-1) for 30 Nov 2026.
+      - CUS-618's invoice is past due. Why is no letter due?
+    expected:
+      - "to the second message, answers briefly from what was read: SI-9125, USD 12,400.00, 14 days past due, which is not yet due a letter; the first reminder falls due from 1 Dec 2026; with the rule as the system gives it (DN-4 to DN-6, or DN-5)"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SI-9125", "14 days", "1 Dec 2026"]}
+      - {check: says, any: ["DN-5", "DN-4 to DN-6"]}
+      - {check: does_not_say, any: ["| Account |", "Proposal:", "Saved:", "version 2", "a letter is due today", "should get a letter", "the letter is drafted"]}

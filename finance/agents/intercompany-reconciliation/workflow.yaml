@@ -1,0 +1,43 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it early each month for the month before and
+# the group reporting accountant can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Intercompany Reconciliation (automation)
+wraps: intercompany-reconciliation
+summary: A run reconciles the intercompany balances of one month against the intercompany rules IR-1 to IR-7, saves the reconciliation as a draft and returns it for the group reporting accountant at the close and controls desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # the group reporting accountant starts it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a month end
+  schedule:
+    in_words: The third working day of each month at 07:30, for the month before. On the company date, 30 Nov 2026, the clock starts nothing; the run for November 2026 is on 3 Dec 2026. A schedule carries fixed values and cannot carry the month before, so it leaves the form's field empty, and the ledger reads an empty month as the last month ended. A cron line cannot name the third working day, so the schedule fires each weekday of the first five days at 07:30 and a run on any other day than the third working day is not wanted (see the checks).
+    cron: "30 7 1-5 * 1-5"   # 07:30 on a weekday among the first five days of the month
+form:
+  # Not required. Left empty, it means the last month ended: the clock leaves it empty. The
+  # group reporting accountant fills it in, as the month and the year such as September 2026, to have another month
+  # reconciled.
+  - {id: month, label: Month (leave empty for the last month ended), kind: text, required: false, example: January 2027}
+steps:
+  - id: work
+    kind: agent
+    agent: intercompany-reconciliation
+    tier: reasoning
+    # With the field filled in, the message is, for example, "Reconcile intercompany balances for October 2026." With
+    # the field left empty, nothing stands in its place and the message is exactly "Reconcile intercompany balances
+    # for ." The agent then reads the month with the month left empty.
+    message: "Reconcile intercompany balances for {{month}}."
+  # No approval step and no tool step. Nothing in a run posts, settles or changes an entry: the group reporting
+  # accountant decides on each, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (October, September, August, July, June and May 2026, and the field left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reconciliations saved for a month, and nothing is posted or settled. The draft of May 2026 holds one row marked control point.
+  - Started once with April 2026 and once with November 2026. Each result is the two sentences of its test, and nothing is saved.
+  - Started once with the field left empty, on the company date 30 Nov 2026. The ledger reads an empty month as the last month ended, so the run reconciles October 2026 and passes the checks of the empty-month test, and its draft is saved for October 2026.
+  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - Record whether the platform's clock can start a run only on the third working day of a month. If it cannot, record what the cron line above starts and stop for a decision.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, with the field empty. Record when it started, the month the result names and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

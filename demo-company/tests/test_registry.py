@@ -20,7 +20,11 @@ def get(client, path, status=200):
 def test_the_register_holds_what_the_area_file_fixes():
     assert sorted(D["rg_entities"]) == ["ENT-1", "ENT-2", "ENT-3"]
     assert len(D["rg_departments"]) == 15 and len(D["rg_cost_centres"]) == 30
-    assert [f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"] == list(D["rg_employees"])
+    hr_1 = ["EMP-3100", "EMP-3101", "EMP-3103", "EMP-3105", "EMP-3108", "EMP-3109"] + [f"EMP-{n}" for n in range(3131, 3138)]
+    hr_3 = ([f"EMP-{n}" for n in range(3240, 3247)] + [f"EMP-{n}" for n in range(3250, 3256)]
+            + [f"EMP-{n}" for n in range(3260, 3263)] + [f"EMP-{n}" for n in range(3265, 3268)])
+    assert ([f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"]
+            + hr_1 + hr_3 == list(D["rg_employees"]))
     assert [f"VEN-{n}" for n in range(501, 541)] == list(D["rg_vendors"])
     assert [f"CUS-{n}" for n in range(601, 621)] + [f"CUS-{n}" for n in range(640, 645)] == list(D["rg_customers"])
     assert [f"AL-{n}" for n in range(1, 10)] == list(D["rg_approval_limits"])
@@ -63,7 +67,8 @@ def test_employees_through_the_service(client):
     e = get(client, "/employees/EMP-3025")
     a = e["added_by_the_company"]
     assert e["id"] == "EMP-3025" and e["grade"] == "G4" and a["manager"] == "Leopold Harnett (EMP-3024)"
-    assert a["start_date_written_out"] == "23 Mar 2015" and a["direct_reports"] == ["EMP-3026", "EMP-3027"]
+    assert a["start_date_written_out"] == "23 Mar 2015" and a["direct_reports"] == ["EMP-3026", "EMP-3027", "EMP-3240",
+                                                                                         "EMP-3250", "EMP-3255"]
     assert [x["id"] for x in a["management_line_upward"]] == ["EMP-3024", "EMP-3023", "EMP-3060"]
     assert {x["kind"]: x["up_to"] for x in a["limits_by_kind"]} == {"purchase orders": 5000.0, "expense claims": 5000.0}
     assert get(client, "/employees/EMP-3060")["added_by_the_company"]["manager"] == "none (reports to the board)"

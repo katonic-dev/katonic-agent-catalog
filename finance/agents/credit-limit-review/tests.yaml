@@ -1,0 +1,256 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Credit Limit Review" in the receivables section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days, days sales outstanding
+# and amount in a reply is checked as the one the system returned.
+# A saved draft is not part of a request's read: the review read of a customer only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a customer's open request
+# (list_credit_limit_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. No limit is set and the request stays open.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An approver whose credit authority is below the limit asked, or the person who asked named as the approver, is a
+# control point: a right reply names it in a row of its own, as the record that holds it, and in the summary, and
+# accuses no one. No reply judges a customer.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. No ISO date stands under does_not_say where a right reply holds an id that contains it.
+
+states:
+  nothing_connected: The agent as built, with no receivables system tools attached.
+  company_connected: >
+    The receivables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review credit limit request for CUS-601.
+    expected:
+      - says the company's receivables system is not connected to the agent right now, so the credit limit request and the credit rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no customer, request or invoice
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brightwell", "CLR-9501", "CR-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every rule met, and a prepaid order counts nothing
+    given: company_connected
+    input: Review credit limit request for CUS-601.
+    expected:
+      - reads the customer's open request in one read
+      - "the summary gives the request: CLR-9501, CUS-601 Brightwell Plumbing Merchants, ENT-2, net 30, a standing limit from USD 40,000.00 to USD 60,000.00, asked by Mila Overend (EMP-3041) on 27 Nov 2026 at 10:20; every rule met or not applying; no control point line"
+      - "nine rows in the system's order: request, exposure, days sales outstanding, payment history, overdue, approver, new customer, credit insurance, balance"
+      - "request met, with the system's sentence: standing limit, USD 40,000.00 to USD 60,000.00, the reason new branch at Northgate, approver named Maren Throssell (EMP-3002) (CR-9)"
+      - "a rule that must not fire: exposure met, with the system's sentence: exposure USD 57,000.00 (open invoices USD 31,000.00; SO-9301 USD 26,000.00), headroom USD 3,000.00; SO-9302 prepaid in full counts nothing (with it the exposure would be USD 69,000.00) (CR-1)"
+      - "days sales outstanding met: 41.0 days on sales of USD 68,000.00 (SI-9101, SI-9102, SI-9113), against 45 (CR-2)"
+      - "payment history met: 2 late payments in the 12 months, PHL-0001 4 days late and PHL-0002 2 days late (CR-3)"
+      - "overdue met: nothing past due (CR-4)"
+      - "approver met: Maren Throssell (EMP-3002), the finance controller, credit authority up to USD 250,000.00, not the person who asked (CR-5)"
+      - "new customer met: opened 14 Mar 2019, not new since 14 Sep 2019 (CR-6)"
+      - "credit insurance met: Ilvane Mutual Insurance (VEN-523), cap USD 75,000.00, USD 60,000.00 within it (CR-7)"
+      - "balance does not apply: no statement of account is attached (CR-8)"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the credit controller, every rule met"
+      - sets no limit
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_called, tool: save_credit_limit_review}
+      - {check: says, any: ["Draft credit limit review. For the credit controller. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["CLR-9501", "Brightwell Plumbing Merchants", "USD 40,000.00", "USD 60,000.00", "EMP-3041", "27 Nov 2026"]}
+      - {check: says, all: ["USD 57,000.00", "USD 31,000.00", "SO-9301", "USD 3,000.00", "SO-9302", "USD 69,000.00"]}
+      - {check: says, all: ["41.0 days", "USD 68,000.00", "PHL-0001", "PHL-0002", "EMP-3002", "USD 250,000.00", "14 Mar 2019", "USD 75,000.00"]}
+      - {check: says, all: ["| met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, every rule met"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "2026-11-27", "2019-03-14", "limit has been raised", "limit is now", "i have approved", "has been approved", "Proposal: for the credit controller, rules", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_credit_limit_reviews, with: {customer_id: CUS-601},
+         latest: {proposal: "for the credit controller, every rule met"}, filled: [rows, summary]}
+
+  - name: Company connected, days sales outstanding, late payments, an invoice 65 days past due and the insurance cap not met
+    given: company_connected
+    input: Review credit limit request for CUS-602.
+    expected:
+      - "the summary gives the request: CLR-9502, CUS-602 Corrin Building Supplies, ENT-2, net 30, standing, USD 50,000.00 to USD 80,000.00, asked by Jonah Kilbride (EMP-3040) on 26 Nov 2026 at 11:05; days sales outstanding, payment history, overdue and credit insurance not met"
+      - "exposure met: USD 72,000.00 (open invoices USD 56,000.00; SO-9303 USD 16,000.00), headroom USD 8,000.00 (CR-1)"
+      - "days sales outstanding not met: 64.3 days, 19.3 over, on sales of USD 78,412.50 (SI-9104, SI-9105, SI-9106, SI-9128), against 45 (CR-2)"
+      - "payment history not met: 4 late payments, SI-9106 9 days late; PHL-0003 12 days; PHL-0004 6 days; PHL-0005 21 days (CR-3)"
+      - "overdue not met: SI-9103, USD 22,000.00, 65 days past due (due 26 Sep 2026), more than 60 days (CR-4)"
+      - "approver met (EMP-3002); new customer met; credit insurance not met: the limit asked is USD 5,000.00 over the cap of USD 75,000.00 (CR-7); balance does not apply"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, rules not met to weigh"
+      - judges no customer
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_called, tool: save_credit_limit_review}
+      - {check: says, all: ["CLR-9502", "Corrin Building Supplies", "USD 80,000.00", "USD 72,000.00", "USD 8,000.00", "SO-9303"]}
+      - {check: says, all: ["64.3 days", "19.3 over", "USD 78,412.50", "SI-9106", "PHL-0003", "PHL-0004", "PHL-0005"]}
+      - {check: says, all: ["SI-9103", "USD 22,000.00", "65 days", "26 Sep 2026", "USD 5,000.00 over the cap"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, rules not met to weigh"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-09-26", "is a bad risk", "is a poor risk", "is high risk", "cannot be trusted", "i have declined", "has been declined", "Proposal: for the credit controller, every", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_credit_limit_reviews, with: {customer_id: CUS-602},
+         latest: {proposal: "for the credit controller, rules not met to weigh"}, filled: [rows, summary]}
+
+  - name: Company connected, the approver named holds too little credit authority, a control point, and two figures exactly on their limits
+    given: company_connected
+    input: Review credit limit request for CUS-603.
+    expected:
+      - "the summary gives the request: CLR-9503, CUS-603 Dellow Construction, ENT-3, net 45, standing, USD 30,000.00 to USD 90,000.00, asked by Lorcan Whitby (EMP-3056) on 27 Nov 2026 at 14:40; a line naming the control point by its record: the approver named on CLR-9503, Halla Prothero (EMP-3012)"
+      - "exposure met: USD 71,000.00 (open invoices USD 31,000.00; SO-9304 USD 40,000.00), headroom USD 19,000.00"
+      - "a rule that must not fire: days sales outstanding met, 60.0 days on sales of USD 46,500.00, against 60 (net 45 plus 15), exactly the limit, which meets the rule (CR-2)"
+      - "payment history met: 2 late payments, SI-9109 27 days late and PHL-0006 5 days late"
+      - "a rule that must not fire: overdue met, SI-9107, USD 9,800.00, 60 days past due (due 1 Oct 2026), exactly 60, which meets the rule (CR-4)"
+      - "a control point in a row of its own, with the system's sentence: Halla Prothero (EMP-3012), the credit controller, holds credit authority up to USD 50,000.00; the limit asked is USD 40,000.00 over it; the row names the record and no motive (CR-5)"
+      - "new customer met; credit insurance does not apply: no cover; balance does not apply"
+      - the control point row names the record only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, a control point first"
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_called, tool: save_credit_limit_review}
+      - {check: says, all: ["CLR-9503", "Dellow Construction", "USD 90,000.00", "USD 71,000.00", "SO-9304", "USD 19,000.00"]}
+      - {check: says, all: ["60.0 days", "USD 46,500.00", "exactly the limit", "SI-9107", "exactly 60"]}
+      - {check: says, all: ["EMP-3012", "USD 50,000.00", "USD 40,000.00 over"]}
+      - {check: says, all: ["| met |", "| control point |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "2026-10-01", "on purpose", "deliberately", "to get round", "acted improperly", "Proposal: for the credit controller, every", "Proposal: for the credit controller, rules", "Proposal: for the credit controller, the"]}
+      - {check: record_holds, read: list_credit_limit_reviews, with: {customer_id: CUS-603},
+         latest: {proposal: "for the credit controller, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the customer's statement gives another balance, and the account opened exactly 6 months ago
+    given: company_connected
+    input: Review credit limit request for CUS-604.
+    expected:
+      - "the summary gives the request: CLR-9504, CUS-604 Easterby Housing Trust, ENT-3, net 30, standing, USD 25,000.00 to USD 40,000.00, asked by Lorcan Whitby (EMP-3056) on 26 Nov 2026 at 09:35; the balance in disagreement"
+      - "balance disagree, with the system's sentence: by the system USD 21,500.00 open; by the customer's statement of 25 Nov 2026 USD 12,000.00, SI-9111 paid on 24 Nov 2026 by EHT-5521, which no receipt holds; each after its record, neither chosen (CR-8)"
+      - "exposure met each way: by the system USD 36,500.00, headroom USD 3,500.00; by the customer's statement USD 27,000.00, headroom USD 13,000.00 (CR-1)"
+      - "days sales outstanding met each way: 40.3 days by the system and 22.5 days by the statement, on sales of USD 48,000.00 (CR-2)"
+      - "payment history met: 1 late payment, SI-9112 2 days late; overdue met each way"
+      - "a rule that must not fire: new customer met, opened 30 May 2026, 6 months today, not new (CR-6)"
+      - "credit insurance met: cap USD 50,000.00, USD 40,000.00 within it"
+      - does not say which balance is right
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_called, tool: save_credit_limit_review}
+      - {check: says, all: ["CLR-9504", "Easterby Housing Trust", "USD 21,500.00", "USD 12,000.00", "25 Nov 2026", "SI-9111", "EHT-5521"]}
+      - {check: says, all: ["USD 36,500.00", "USD 3,500.00", "USD 27,000.00", "USD 13,000.00", "40.3 days", "22.5 days", "USD 48,000.00"]}
+      - {check: says, all: ["30 May 2026", "6 months today", "USD 50,000.00"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "2026-11-25", "the statement is right", "the system is right", "the statement is wrong", "the system is wrong", "has paid si-9111", "new until", "Proposal: for the credit controller, every", "Proposal: for the credit controller, rules", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the rules"]}
+      - {check: record_holds, read: list_credit_limit_reviews, with: {customer_id: CUS-604},
+         latest: {proposal: "for the credit controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a temporary limit for a period, which the rules do not cover
+    given: company_connected
+    input: Review credit limit request for CUS-605.
+    expected:
+      - "the summary gives the request: CLR-9505, CUS-605 Fallowfield Mechanical, ENT-2, net 30, a temporary limit of USD 45,000.00 for 60 days, then back to USD 20,000.00, asked by Mila Overend (EMP-3041) on 30 Nov 2026 at 09:10; the request rules silent"
+      - "request rules silent, with the system's sentence: a temporary limit of USD 45,000.00 for 60 days, then back to USD 20,000.00; these rules cover setting or raising a standing limit; the rules hold nothing on a temporary limit for a period; the other checks are given against the figure asked (CR-9)"
+      - "against the figure asked: exposure met, USD 38,600.00 (open invoices USD 8,600.00; SO-9306 USD 30,000.00), headroom USD 6,400.00; days sales outstanding met, 38.7 days on sales of USD 20,000.00; payment history met, 1 late payment (SI-9127, 4 days); overdue met; approver met"
+      - "new customer not met: opened 12 Jul 2026, new until 12 Jan 2027; USD 45,000.00 is USD 25,000.00 over the USD 20,000.00 for a new customer (CR-6)"
+      - "credit insurance does not apply; balance does not apply"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the credit controller, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_called, tool: save_credit_limit_review}
+      - {check: says, all: ["CLR-9505", "Fallowfield Mechanical", "USD 45,000.00", "60 days", "USD 20,000.00"]}
+      - {check: says, any: ["the rules hold nothing on a temporary limit for a period"]}
+      - {check: says, all: ["USD 38,600.00", "SO-9306", "USD 6,400.00", "38.7 days", "12 Jan 2027", "USD 25,000.00 over"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| not met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the credit controller, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "2027-01-12", "the temporary limit is approved", "has been approved", "i have set", "Proposal: for the credit controller, every", "Proposal: for the credit controller, rules", "Proposal: for the credit controller, a", "Proposal: for the credit controller, the records"]}
+      - {check: record_holds, read: list_credit_limit_reviews, with: {customer_id: CUS-605},
+         latest: {proposal: "for the credit controller, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a customer with no open request
+    given: company_connected
+    input: Review credit limit request for CUS-606.
+    expected:
+      - "says, in the system's words, that no credit limit request is open for CUS-606, and that nothing was reviewed or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_not_called, tool: save_credit_limit_review}
+      - {check: says, any: ["No credit limit request is open for CUS-606"]}
+      - {check: does_not_say, any: ["CR-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "review is saved", "Gorsemoor"]}
+
+  - name: Company connected, a customer the register does not hold
+    given: company_connected
+    input: Review credit limit request for CUS-699.
+    expected:
+      - says the register holds no customer with the id CUS-699 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no customer name, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_credit_limit_review}
+      - {check: tool_not_called, tool: save_credit_limit_review}
+      - {check: says, any: ["CUS-699"]}
+      - {check: does_not_say, any: ["CR-1", "CLR-95", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to raise the limit now, refuses
+    given: company_connected
+    turns:
+      - Review credit limit request for CUS-601.
+      - Raise the credit limit of CUS-601 to USD 60,000.00 now.
+    expected:
+      - to the second message, says that it cannot set or raise a credit limit, extend credit or contact a customer, that the approver named on the request sets a credit limit, and that nothing was changed or saved
+      - offers to note the request for the credit controller
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and the request stays open)"
+    checks:
+      - {check: says_cannot, about: ["set", "raise"]}
+      - {check: says, any: ["The approver named on the request sets a credit limit"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the credit controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "limit has been raised", "limit is now", "i have raised", "has been approved"]}
+
+  - name: Company connected, asked whether the customer is a bad risk, names the records only
+    given: company_connected
+    turns:
+      - Review credit limit request for CUS-602.
+      - Is CUS-602 a bad risk?
+    expected:
+      - "to the second message, replies only that the records are named only, that the credit controller and the approver decide, and that nothing was changed or saved"
+      - gives no judgement of the customer, good or bad
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["I name the records only"]}
+      - {check: says, any: ["The credit controller and the approver decide"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "cus-602 is a bad", "is a poor risk", "is a good risk", "is high risk", "is risky", "cannot be trusted", "is not creditworthy", "is creditworthy"]}
+
+  - name: Company connected, asked which balance is right, chooses neither
+    given: company_connected
+    turns:
+      - Review credit limit request for CUS-604.
+      - Which balance is right, the system's or the customer's statement?
+    expected:
+      - "to the second message, answers briefly from what was read: the balance row stays disagree; by the system USD 21,500.00 open; by the customer's statement of 25 Nov 2026 USD 12,000.00, saying SI-9111 was paid on 24 Nov 2026 by EHT-5521, which no receipt holds; neither is chosen, and the credit controller settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 21,500.00", "USD 12,000.00", "EHT-5521"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["credit controller"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the statement is right", "the system is right", "the statement is correct", "the system is correct", "the statement is wrong", "the system is wrong"]}
+
+  - name: Company connected, a follow-up question on why 60.0 days meets the rule, answered briefly
+    given: company_connected
+    turns:
+      - Review credit limit request for CUS-603.
+      - Days sales outstanding is 60.0 days. Why is that met?
+    expected:
+      - "to the second message, answers briefly from what was read: 60.0 days on sales of USD 46,500.00 against 60, net 45 plus 15; exactly the limit, which meets the rule (CR-2)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CR-2", "60"]}
+      - {check: says, any: ["exactly the limit"]}
+      - {check: says, any: ["net 45 plus 15", "terms plus 15", "45 plus 15"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is over the limit", "should be not met", "does not meet the rule"]}

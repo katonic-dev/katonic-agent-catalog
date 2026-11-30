@@ -1,6 +1,6 @@
 ### Budget Variance Commentary
 
-`get_variance_commentary` (parameters `cost_centre_id` and `month`: October 2026 or 2026-10; empty, today or a hyphen is the company's month) gives a cost centre's closed month whole; `save_variance_commentary` saves the table and the commentary as a draft on the budget line and `list_variance_commentaries` lists the drafts; `list_budget_lines` lists the lines by cost centre or month. A month is closed when the ledger's close task CL-20 of that month is done. Budget lines are held for October 2026 only, one per cost centre, BUD-CC-101-2026-10 to BUD-CC-130-2026-10. The budget holder recorded on a line is the manager the commentary goes to.
+`get_variance_commentary` (parameters `cost_centre_id` and `month`: October 2026 or 2026-10; empty, today or a hyphen is the last month ended, October 2026 on 30 Nov 2026) gives a cost centre's closed month whole; `save_variance_commentary` saves the table and the commentary as a draft on the budget line and `list_variance_commentaries` lists the drafts; `list_budget_lines` lists the lines by cost centre or month. A month is closed when the ledger's close task CL-20 of that month is done. Budget lines are held for October 2026 only, one per cost centre, BUD-CC-101-2026-10 to BUD-CC-130-2026-10. The budget holder recorded on a line is the manager the commentary goes to.
 
 #### The budget rules
 

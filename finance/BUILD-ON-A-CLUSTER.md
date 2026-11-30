@@ -10,12 +10,12 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 
 | | Done | Of |
 |---|---|---|
-| Agent folders written | 4 | 12 |
+| Agent folders written | 12 | 12 |
 | Desks built and tested against a stand-in agent | 1 | 3 |
 | The company running on a cluster | 0 | 1 |
-| Tool connections | 0 | 1 |
-| Agents built and passing every test five runs in a row | 0 | 4 |
-| Workflows that wrap an agent, started from Automations and checked | 0 | 4 |
+| Tool connections | 0 | 3 |
+| Agents built and passing every test five runs in a row | 0 | 12 |
+| Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -45,19 +45,21 @@ Check before going on:
 - `GET <company>/<system>/openapi.json` answers for `registry`, `payables`, `ledger`, `receivables`, `people`, `payroll`.
 - `GET <company>/payables/invoices/INV-7301` with the key gives the vendor invoice, and without the key gives 401.
 
-## Step 2: 1 tool connections
+## Step 2: 3 tool connections
 
-In Control Room, Tools, import `<company>/<system>/openapi.json` once for each system the agents use (`payables`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
+In Control Room, Tools, import `<company>/<system>/openapi.json` once for each system the agents use (`payables`, `ledger`, `receivables`): authentication "API key (header)", header name `X-API-Key`, the key as its value (the person pastes it), and the access group of the team that will own the agents.
 
 | Connection | Tools |
 |---|---|
 | `Tarnwell demo company: payables` | 24 |
+| `Tarnwell demo company: ledger` | 23 |
+| `Tarnwell demo company: receivables` | 16 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-4 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+11 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -65,8 +67,15 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_invoice_match` | Invoice Three-Way Match |
 | `save_payment_run_review` | Payment Run Review |
 | `save_bank_change_check` | Vendor Bank Change Check |
+| `save_bank_reconciliation_review` | Bank Reconciliation Exceptions |
+| `save_intercompany_reconciliation` | Intercompany Reconciliation |
+| `save_journal_review` | Journal Entry Review |
+| `save_close_checklist_review` | Month-End Close Checklist |
+| `save_variance_commentary` | Budget Variance Commentary |
+| `save_collections_list` | Collections Prioritisation |
+| `save_credit_limit_review` | Credit Limit Review |
 
-Tools that change a record: `send_dunning_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dunning_letter` is a step of one workflow, after that workflow's approval by the credit controller.
+Tools that change a record: `send_dunning_letter`, `send_offer_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dunning_letter` is a step of one workflow, after that workflow's approval by the credit controller.
 
 ## Step 4: build and test the chat agents
 
@@ -78,6 +87,14 @@ For each agent, as [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a
 | [Invoice Three-Way Match](agents/invoice-three-way-match/) | reasoning | payables | `get_invoice_match`, `save_invoice_match` | 12 |
 | [Payment Run Review](agents/payment-run-review/) | reasoning | payables | `get_payment_run_review`, `save_payment_run_review` | 11 |
 | [Vendor Bank Change Check](agents/vendor-bank-change-check/) | reasoning | payables | `get_bank_change_check`, `save_bank_change_check` | 11 |
+| [Bank Reconciliation Exceptions](agents/bank-reconciliation-exceptions/) | reasoning | ledger | `get_bank_reconciliation`, `save_bank_reconciliation_review` | 16 |
+| [Intercompany Reconciliation](agents/intercompany-reconciliation/) | reasoning | ledger | `get_intercompany_reconciliation`, `save_intercompany_reconciliation` | 14 |
+| [Journal Entry Review](agents/journal-entry-review/) | reasoning | ledger | `get_journal_review`, `save_journal_review` | 13 |
+| [Month-End Close Checklist](agents/month-end-close-checklist/) | reasoning | ledger | `get_close_checklist`, `save_close_checklist_review` | 14 |
+| [Budget Variance Commentary](agents/budget-variance-commentary/) | reasoning | receivables | `get_variance_commentary`, `save_variance_commentary` | 14 |
+| [Collections Prioritisation](agents/collections-prioritisation/) | reasoning | receivables | `get_collections_list`, `save_collections_list` | 14 |
+| [Credit Limit Review](agents/credit-limit-review/) | reasoning | receivables | `get_credit_limit_review`, `save_credit_limit_review` | 12 |
+| [Finance Policy Q&A](agents/finance-policy-qa/) | balanced | ledger | `search_finance_policy`, `get_policy_section` | 10 |
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -92,7 +109,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Finance Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/policy](library/policy/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
 
-## Step 5: the 4 workflows
+## Step 5: the 11 workflows
 
 Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, the one work step with its message, the result and, under `checks_on_a_cluster`, what to check. [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters.
 
@@ -102,6 +119,13 @@ Only after the chat agent passes. Each folder's `workflow.yaml` gives the form, 
 | Invoice Three-Way Match (automation) | the arrival `vendor-invoice`, or by hand | Vendor invoice | `Match vendor invoice {{invoice_id}}.` |
 | Payment Run Review (automation) | a clock (Each Tuesday and Thursday at 10:00, for the run proposed for that day. A schedule carries fixed values and cannot carry the date it runs on, so it leaves the form's field empty, and each run asks for the run of the company's day. The payables system reads a date left empty, or written as today, as the company's date and names the date it read), or by hand | Run date (leave empty for today) (may be empty) | `Review the payment run for {{run_date}}.` |
 | Vendor Bank Change Check (automation) | the arrival `bank-change-request`, or by hand | Bank change request | `Check bank change request {{request_id}}.` |
+| Bank Reconciliation Exceptions (automation) | a clock (Each working day at 07:00, for the statements of the working day before. The company holds five bank accounts (1010, 1015, 1030, 1035 and 1040), and one run is started for each, so the clock is five schedules at the same time, each carrying its account in the form. A schedule carries fixed values and cannot carry the date it runs on, so each leaves the date empty, and the ledger reads an empty date as the latest statement held before the company date), or by hand | Bank account; Statement date (leave empty for the latest) (may be empty) | `Review bank reconciliation exceptions for account {{account_id}} on {{statement_date}}.` |
+| Intercompany Reconciliation (automation) | a clock (The third working day of each month at 07:30, for the month before. On the company date, 30 Nov 2026, the clock starts nothing; the run for November 2026 is on 3 Dec 2026. A schedule carries fixed values and cannot carry the month before, so it leaves the form's field empty, and the ledger reads an empty month as the last month ended. A cron line cannot name the third working day, so the schedule fires each weekday of the first five days at 07:30 and a run on any other day than the third working day is not wanted (see the checks)), or by hand | Month (leave empty for the last month ended) (may be empty) | `Reconcile intercompany balances for {{month}}.` |
+| Journal Entry Review (automation) | the arrival `manual-journal`, or by hand | Journal | `Review journal entry {{journal_id}}.` |
+| Month-End Close Checklist (automation) | a clock (Each working day of the close window at 08:00, for the month whose close window holds the day. A close window runs from the third last working day of a month to the fifth working day of the next. A schedule carries fixed values and cannot carry the month, so it leaves the form's field empty, and the ledger reads an empty month as the month whose close window holds the company's date. On the company date, 30 Nov 2026, that is November 2026, whose window runs from 26 Nov 2026 to 7 Dec 2026), or by hand | Month (leave empty for the month in its close window) (may be empty) | `Check the close checklist for {{month}}.` |
+| Budget Variance Commentary (automation) | a clock (On the sixth working day of each month at 07:00, for the month before, one run for each cost centre. A schedule carries fixed values and cannot carry the month it runs for, so each schedule carries its cost centre and leaves the month empty. The company holds a budget line for each cost centre CC-101 to CC-130, so the clock is thirty schedules at the same time, each carrying its cost centre. The design starts a run only for a cost centre whose month has a line the threshold names; a fixed schedule cannot know that, so a run for a cost centre with every line within the threshold saves a draft with the proposal fully explained. October's runs were on 9 Nov 2026; the next clock day is 8 Dec 2026, for November, and with the date pinned at 30 Nov 2026 it does not come, so the cases run by hand), or by hand | Cost centre; Month (leave empty for the month the system reads) (may be empty) | `Write the variance commentary for cost centre {{cost_centre_id}} for {{month}}.` |
+| Collections Prioritisation (automation) | a clock (Each Monday at 08:00, for that day and all three entities. A schedule carries fixed values and cannot carry the date it runs on, so it carries "all three entities" in the entity field and the word today in the day field, and the receivables system reads today as the company date. On the company date, 30 Nov 2026, a Monday, the clock starts one run, for 30 Nov 2026), or by hand | Entity; Day (today | `Prepare the collections list for {{entity}} for {{list_date}}.` Then the credit controller's approval, then the send step. |
+| Credit Limit Review (automation) | the arrival `credit-limit-request`, or by hand | Customer | `Review credit limit request for {{customer_id}}.` |
 
 Finance Policy Q&A is a chat agent and has no workflow.
 

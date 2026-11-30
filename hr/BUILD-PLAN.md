@@ -9,8 +9,8 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
-| Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, people, payroll) | 0 | 3 |
-| Documents written from the data | 0 | 1 set |
+| Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, people, payroll) | 2 (registry; people for groups 1 and 3) | 3 |
+| Documents written from the data ([`hr/library/handbook/`](library/handbook/README.md)) | 1 set | 1 set |
 | Agent folders written (`hr/agents/`) | 0 | 12 |
 | Desks built (`hr/desks/`) | 0 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
