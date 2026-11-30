@@ -101,7 +101,9 @@ LEAVE_PLAIN = [
 LEAVE_YEARS = [("EMP-3048", 2.0, 17.0, 0.0), ("EMP-3035", 0.0, 12.0, 0.0), ("EMP-3207", 0.0, 9.0, 0.0),
                ("EMP-3055", 1.0, 14.0, 1.0), ("EMP-3051", 3.0, 11.0, 0.0), ("EMP-3200", 0.0, 15.0, 0.0),
                ("EMP-3202", 0.0, 10.0, 0.0), ("EMP-3203", 1.0, 13.0, 0.0), ("EMP-3208", 0.0, 8.0, 0.0),
-               ("EMP-3210", 2.0, 12.0, 0.0)]
+               ("EMP-3210", 2.0, 12.0, 0.0),
+               # the employees of the leave-request arrivals, so an arrival reads a leave year
+               ("EMP-3047", 0.0, 10.0, 0.0), ("EMP-3204", 1.0, 9.0, 0.0), ("EMP-3209", 0.0, 12.0, 0.0), ("EMP-3049", 0.0, 8.0, 0.0)]
 
 
 def leave_request(today, lid, emp, kind, first, last, submitted, approver, evidence=None, notes=(), state="submitted",

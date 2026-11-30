@@ -1,0 +1,66 @@
+id: timesheet-and-overtime-exceptions
+name: Timesheet and Overtime Exceptions
+pack: hr
+area: Pay and time
+summary: >
+  Each Monday, for the week before, sets out every exception on the week's
+  closed time sheets against the time rules TO-1 to TO-7: hours over the weekly
+  limit, overtime not pre-approved, a late entry and an early exit beyond the
+  grace period, each in a row of its own, a missing day, a rest between shifts
+  that is too short, and the overtime to pay with its split at the threshold
+  of the assignment's conditions, as the system works it out. A time sheet and
+  a second record that disagree, a roster the conditions say nothing on, and a
+  note withheld as holding personal details each take a row of their own. It
+  prepares the exceptions for the line managers and payroll. It approves no
+  overtime, corrects no time sheet and pays nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 07:00, for the week before, or the line manager or payroll
+
+meets_people_through: application
+application: Pay and time desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# week and reads the reply. One read gives the whole week: each closed time
+# sheet with the employee from the register, the roster and its conditions,
+# each day's times as entered and any second record of a day's times, the
+# yearly base salary from the latest payslip, the overtime approvals, the
+# week's leave records and public holidays, the count of notes withheld, and
+# under what the company worked out each day's hours, the week's hours, the
+# overtime and the hours pre-approved, the late entries, early exits, missing
+# days and rests, the overtime split with the pay, one row for each exception
+# with a standing and a sentence, the summary and the proposal the rules give.
+# So the agent reads no single time sheet, payslip or rule apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a week of closed time sheets with every time rule worked out, and to save a draft review of the exceptions
+    operations:
+      - get_time_sheet_exceptions
+      - save_time_sheet_exceptions
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The line manager approves overtime and clears the exceptions before payroll, and payroll pays the overtime. The agent approves no overtime and pays nothing.
+  - The employee corrects a time sheet. The agent corrects nothing and fills in no time.
+  - Where a time sheet and a second record of a day's times, or a time sheet and a leave record, disagree, the agent shows each account after its record and chooses neither. The line manager and payroll settle it.
+  - Where the overtime conditions or the time rules hold nothing for a roster, such as a split shift, the agent says the rules are silent, gives no pay figure, and the line manager and payroll decide.
+  - A note withheld as holding personal details is a personal data point in a row of its own. The agent gives no reason for any time, and uses, guesses and gives no protected trait.
+
+# Saving a review is a draft kept for the week with its author, a time and a
+# version number. It approves no overtime and changes no time sheet.
+changes:
+  - {tool: save_time_sheet_exceptions, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

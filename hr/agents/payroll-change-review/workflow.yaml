@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a payroll
+# change that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+name: Payroll Change Review (automation)
+wraps: payroll-change-review
+summary: A run reviews one payroll change against the pay elements, the grade table, the payroll calendar and the payroll rules when it is submitted, saves the review as a draft and returns it for the payroll officer at the pay and time desk.
+trigger:
+  kind: webhook
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: payroll-change-submitted    # the company's arrival: POST /admin/simulate/payroll-change-submitted adds a change, PCH-6170 onward
+  schedule: null
+  # The arrival's message carries the new change's id as its item id. That id fills the form's field.
+form:
+  - {id: change_id, label: Payroll change, kind: text, required: true, example: PCH-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: payroll-change-review
+    tier: reasoning
+    message: "Review payroll change {{change_id}}."
+  # No approval step and no tool step. Nothing in a run approves, applies or changes pay: the approver named and the
+  # payroll officer do that, and no operation of the company does it.
+result: work                         # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (PCH-6101 to PCH-6105). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a payroll change, and the change is in the state it was. The draft of PCH-6102 holds one row marked control point, and the draft of PCH-6105 one row marked personal data point.
+  - Started once with PCH-6199. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/payroll-change-submitted on the company starts one run for the change that arrived (PCH-6170 and up). Record what started, when, and the run it made.
+  - A change that arrives this way is a base salary or car allowance change effective 1 Jan 2027 for EMP-3021, EMP-3022 or EMP-3057 in turn, which falls in the January 2027 payroll. On the data as it stands the company holds no record behind its reason, so PC-7 is not met and the result ends with the proposal back to the submitter to correct the change. That is the right answer on that data, not a fault of the run; a change to the company's data is asked for.
+  - Record how the result reached the pay and time desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point or personal data point shows as a mark of its own.
