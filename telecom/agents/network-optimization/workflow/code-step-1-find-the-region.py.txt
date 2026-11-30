@@ -26,5 +26,7 @@ def find_region(message):
     return found[0]
 
 
-message = r'''$trigger.message'''
+# The note a person types reaches the step as $trigger.message, the form's choice as $trigger.region: read both.
+region = r'''$trigger.region'''.strip()
+message = r'''$trigger.message''' + (" for the %s region" % region if region else "")
 print(find_region(message), end="")
