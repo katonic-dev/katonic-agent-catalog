@@ -9,7 +9,7 @@ For a batch of meter reads the validation rules held back, sets out for each exc
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's meter system: one batch with every exception worked out in one read, which carries the work orders of the assets system and the accounts of the customer system that bear on each exception; and the list of batches, to find the one awaiting review |
 | Changes | Saves a draft review. The draft leaves every read, and the status of the batch and of each exception, as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026. Not published: the test with an empty form field fails on the cluster |
 
 ## What it does
 
