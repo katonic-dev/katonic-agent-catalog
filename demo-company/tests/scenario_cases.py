@@ -41,10 +41,16 @@ CASES: list[str] = [
     'VEN-504', 'VEN-520', 'VEN-503', 'VEN-501', 'VEN-507', 'VEN-511', 'VEN-599', 'VEN-525, November 2026',
     'VEN-538, November 2026', 'VEN-540, November 2026', 'VEN-537, November 2026', 'VEN-518, November 2026',
     'VEN-512, November 2026',
+    # procurement group 3, procurement: the contracts desk and the procurement policy (procurement/spec/03-contracts.md)
+    'CTR-8601', 'CTR-8602', 'CTR-8603', 'CTR-8604', 'CTR-8605', 'CTR-8606', 'CTR-8699', 'CC-113, October 2026',
+    'CC-115, October 2026', 'CC-114, October 2026', 'CC-125, October 2026', 'CC-126, October 2026',
+    'CC-199, October 2026', 'CTR-8650', 'CTR-8651', 'CTR-8652', 'CTR-8653', 'CTR-8654', 'CTR-8655', 'PP-2', 'PP-8',
+    'PP-12', 'PP-16', 'PP-17', 'PP-27', 'PP-32',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
 BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-and-controls.md",
                          "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
                          "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md",
-                         "procurement/spec/01-requisitions-and-sourcing.md", "procurement/spec/02-suppliers.md"]
+                         "procurement/spec/01-requisitions-and-sourcing.md", "procurement/spec/02-suppliers.md",
+                         "procurement/spec/03-contracts.md"]
