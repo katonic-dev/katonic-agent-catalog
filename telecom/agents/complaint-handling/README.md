@@ -9,7 +9,7 @@ Prepares the draft response to a complaint for the complaints officer: whether t
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's care system: the complaint with the customer, the contact history and every date the complaints code sets, and the complaints code |
 | Changes | Saves a draft response. The draft sends nothing and leaves the status of the complaint as it was |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a chat draft under the first plan, not passed: tests 1 to 3 passed five of five and test 4 three of three before the runs were stopped. To be built as a workflow of fixed steps. See `state.notes` in agent.yaml |
 
 ## What it does
 
