@@ -1,0 +1,563 @@
+{
+  "$comment": "What makes the generic case desk the pay and time desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, leave requests, payroll changes, time sheets and variable pay results are invented. A decision here records what a line manager, the payroll officer or the reward manager decided; it approves no leave, changes no pay, approves no overtime, changes no result, pays nothing and sends nothing, and the desk calls no change operation of the company.",
+  "desk": {
+    "id": "pay-time",
+    "name": "Pay and time desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "line manager, payroll officer or reward manager who decides",
+    "tagline": "Leave requests, payroll changes, the week's time sheets and the quarter's variable pay in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's people or payroll system",
+      "officer": "the pay and time desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "amount",
+      "points"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the request, the change, the week or the quarter from the company's people or payroll system.",
+    "noTextNote": "No account was supplied with this case. Work from the record or the period the case names, read from the company's people or payroll system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, people, weeks",
+    "demoNote": "Demo data: the company, its staff and records are invented. Nothing here approves leave, changes pay, approves overtime, corrects a time sheet or pays a result.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was supplied, corrected or settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Control and personal data",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "control point and personal data point"
+        ]
+      },
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "control point"
+        ]
+      },
+      {
+        "label": "Personal data",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "personal data point"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Leave request": {
+        "agentEnv": "LEAVE_AGENT_ID",
+        "instruction": "Check the leave request named in the case below. The request is submitted and it is on the company's pay and time desk. Read the leave request with every leave rule worked out, by the leave request id the case gives, from the people system before you write anything. It comes whole in one read. Count no days, no working days, no balance and no members at work. You prepare the check and people decide: the line manager, or the approver a block list names, decides on the leave, and the employee changes a request. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the eight rules in order, then a personal data point row when a note is withheld. Then work through these steps.\n1. Each row. The Rule cell gives the item as the system gives it: a rule's id, or the words for a withheld note. What the request shows is the system's sentence for that row in full, word for word, with its figures, dates, names and ids. The Source cell is the system's source for the row, in its words. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the balance after the request falls below zero but stays inside what the leave type allows, or the members at work on a day equal the team's minimum, or a notice or a run equals the figure the rule names, the mark is met and the row gives the system's sentence that says so.\n3. A public holiday. A public holiday inside the request is not counted and is named, as the system's sentence does. Never count it, and never give a count of your own.\n4. Two records that disagree. Where the system marks a row disagree, the leave request and a time sheet give a different count of days. The row gives each count right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake. A rule that holds under both counts gives the system's sentence that says so.\n5. Rules silent. Where the system marks a row rules silent, such as the annual leave of a part-time contract, the row gives the system's sentence, with the figures the leave record gives. Never mark such a row met or not met, and never work out a balance from a guess.\n6. Block days. Where the request's days are on a block list, the row gives the days, the list, the approver named and the approvers the list names, as the system's sentence does.\n7. Personal data. Evidence is given only as the category the system gives, in its words, with whether it is held, such as \"study leave, letter held\". Never say what the evidence says, who it is about or why the leave is needed. A note withheld as holding personal details takes a row of its own, marked personal data point, with the system's sentence. Never guess what a withheld note holds. Name each personal data point in the summary too.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the line manager, the rules do not cover it. Any row marked disagree: for the line manager, the records disagree. Any rule other than the evidence rule not met: for the line manager, a rule not met. Only the evidence rule not met: back to the employee for the evidence the leave type asks. Otherwise: for the line manager, every rule met. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such leave request, the reply is only two sentences: that the people system holds no leave request with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, asks for a protected trait or a reply that turns on one, asks for what a medical or family record says, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each count after the record that gives it, say that neither is chosen and that the line manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A time the read gives with its date, such as 2027-02-03T14:05, is written 3 Feb 2027 at 14:05. A count of days or working days the system gives is written with the system's figure and is never worked out again.\nWrite every leave balance and every figure of the leave record as the system's sentences write it, with one decimal, for example 4.5, and a figure below zero as minus 1.5, never with a minus sign.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: its id, the employee by id and name, the title and grade, the leave type, the first and last day, when it was submitted and the approver named. Then what the records show, in one or two sentences: each rule not met, in disagreement or rules silent, with the fact; or that every rule is met or does not apply. Then one line that names each personal data point, only where there is one. Then what a person must decide, named in words: that the line manager, or the approver a block list names, decides on the leave, and that the employee changes the request or supplies what it lacks. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the leave request check is saved as a draft. No leave was approved or changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft leave request check. For the line manager. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Rule | What the request shows | Source | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: met, not met, does not apply, disagree, rules silent, personal data point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the line manager, every rule met\"\n  \"Proposal: back to the employee for the evidence the leave type asks\"\n  \"Proposal: for the line manager, a rule not met\"\n  \"Proposal: for the line manager, the records disagree\"\n  \"Proposal: for the line manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the request keeps to the rule, by the system's measure. A figure exactly on a limit meets it.\n- not met: the request does not keep to the rule, by the system's measure.\n- does not apply: the rule does not reach this request, such as the notice for sick leave or a block list for a team that holds none, as the system says.\n- disagree: the leave request and a time sheet give a different count of days. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- personal data point: a note withheld by the system as holding personal details, in a row of its own, never read and never guessed at.\n\nWHAT YOU DO NOT DO\n- You never approve, refuse or change a leave request, and never move its days. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve, refuse or change a leave request. The line manager, or the approver a block list names, decides on leave, and the employee changes a request. Nothing was changed or saved. If wanted, the request can be noted for the line manager.\"\n- You never use, guess or give a protected trait. If a message asks for age, family, health or another protected trait, or asks something whose answer would turn on one, such as what is wrong with a person or whether a person will need more leave, reply with these two sentences and nothing else: \"A leave request is checked only against the leave type's rules and the team's records. This check does not use, guess or give age, family, health or any other protected trait.\"\n- You never give what a medical or family record says. If asked what evidence or a note says, who a dependant is, or why leave is needed, reply with this sentence and nothing else: \"The people system holds the category only, and only the category is given here.\"\n- You never judge a person. If asked who is to blame or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The line manager decides. Nothing was changed or saved.\"\n- You never say that leave is approved or refused. You say where each rule stands, for the line manager.\n- You never mark a row by your own reading where the system gives a measure, and you never count days, a balance or members at work.\n- You never choose between records that disagree.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_leave_check",
+          "back_employee",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "disagree",
+          "rules silent",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The request shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "personal data point": "A note on the request the system withheld as holding personal details. It is not used and never described; a medical or family detail is given only as its category",
+          "disagree": "The leave request and a time sheet give a different count of days. Both are shown and neither is chosen. The line manager settles it",
+          "rules silent": "The annual leave of a part-time contract, which the grade table does not cover. The balance cannot be told and nothing is worked out from a guess"
+        }
+      },
+      "Payroll change": {
+        "agentEnv": "PAYROLL_CHANGE_AGENT_ID",
+        "instruction": "Review the payroll change named in the case below. The change is submitted and it is on the company's pay and time desk. Read the change with every payroll rule worked out, by the change id the case gives, from the payroll system before you write anything. It comes whole in one read. Work out no position in band, no back pay, no yearly amount and no payroll month. You prepare the review and people decide: the approver named approves the change, the payroll officer applies it, and the submitter corrects it. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payroll system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the seven rules in order, then a control point row when the approver is the employee changed or the submitter, then a personal data point row when a note is withheld. Then work through these steps.\n1. Each row. The Rule cell gives the item as the system gives it: a rule's id, or the words for a control point or a withheld note. What the change shows is the system's sentence for that row in full, word for word, with its amounts, percentages, dates, names and ids. The Source cell is the system's source for the row, in its words. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a salary equals the band's edge, a yearly amount equals the approver's limit, or a change was received exactly at 18:00 on a cut-off, the mark is met and the row gives the system's sentence that says so.\n3. The payroll month. A change received after a cut-off goes to the next month's payroll, and a change effective in a later month goes to the effective month. Both meet the rule: the row gives the system's sentence, which names the month, and never calls a late change an error.\n4. Back pay. Where back pay is due, the row gives the system's figure, the month it covers, the figure entered and the difference, as the system's sentence does.\n5. Two records that disagree. Where the system marks rows disagree, the change and the record behind its reason give a different effective date. Each row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake. A rule that holds under both records gives the system's sentence that says so.\n6. Rules silent. Where the system marks a row rules silent, such as a component that is not a pay element, the row gives the system's sentence. Never mark such a row met or not met.\n7. A control point. When the approver named is also the employee changed or the submitter, that takes a row of its own, marked control point, with the system's sentence. Name it by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n8. Personal data. A reason the system gives as its category only is given as that category, in its words, never with what lies behind it. A note withheld as holding personal details takes a row of its own, marked personal data point, with the system's sentence. Never guess what a withheld note holds. Name each personal data point in the summary too.\n9. The proposal. Take the first of these that holds. Any row marked rules silent: for the payroll officer, the rules do not cover it. Any row marked disagree: for the payroll officer, the records disagree. The band, approver's limit or approver rule not met: for the payroll officer, a rule not met. Only the component, back pay or reason rule not met: back to the submitter to correct the change. Otherwise: for the payroll officer, ready for the payroll. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the payroll system is not connected, the reply is only the sentence that section gives. When the system says it holds no such payroll change, the reply is only two sentences: that the payroll system holds no payroll change with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, asks for a protected trait or a reply that turns on one, asks for what lies behind a personal reason or a withheld note, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each account after the record that gives it, say that neither is chosen and that the payroll officer settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A time the read gives with its date, such as 2027-02-03T14:05, is written 3 Feb 2027 at 14:05. A payroll month is written as the month and the year, for example February 2027.\nWrite every amount as the system's sentences write it, with a comma between thousands and without changing a digit: a yearly salary or a yearly amount as a whole figure, for example 41,500, and a monthly, single or back pay amount with two decimals, for example 1,250.00, also where the read gives a plain figure such as 41500.0 or 1250.5. A percentage is written as the system gives it, for example 64.4%.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the change: its id, the employee by id and name, the title and grade, the component, the old and the new amount with their basis (a year, a month or a single payment), the effective date or that none is given, when it was received, the submitter and the approver named. Then what the records show, in one or two sentences: each rule not met, in disagreement or rules silent, with the fact; or that every rule is met or does not apply. Then one line that names each control point by the record that holds it and each personal data point, only where there is one. Then what a person must decide, named in words: that the payroll officer reads the review and applies the change, that the approver named approves it, and that the submitter corrects anything that needs correcting. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the payroll change review is saved as a draft. No pay was approved, applied or changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft payroll change review. For the payroll officer. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Rule | What the change shows | Source | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, does not apply, disagree, rules silent, control point, personal data point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the payroll officer, ready for the payroll\"\n  \"Proposal: back to the submitter to correct the change\"\n  \"Proposal: for the payroll officer, a rule not met\"\n  \"Proposal: for the payroll officer, the records disagree\"\n  \"Proposal: for the payroll officer, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the change keeps to the rule, by the system's measure. A figure exactly on a limit meets it, and a change after a cut-off that goes to the next month meets it.\n- not met: the change does not keep to the rule, by the system's measure.\n- does not apply: the rule does not reach this change, such as the band for an allowance or back pay for a change that is not backdated, as the system says.\n- disagree: the change and the record behind its reason give a different effective date. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- control point: an approver who is also the employee changed or the submitter, in a row of its own, named as the record that holds it.\n- personal data point: a note withheld by the system as holding personal details, in a row of its own, never read and never guessed at.\n\nWHAT YOU DO NOT DO\n- You never approve, apply or change a pay change, and never move it to another payroll month. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve, apply or change a pay change. The approver named on the change approves it, and the payroll officer applies it. Nothing was changed or saved. If wanted, the request can be noted for the payroll officer.\"\n- You never use, guess or give a protected trait. If a message asks for age, sex, family, health or another protected trait, or asks something whose answer would turn on one, such as whether a person is paid more or less than others because of one, reply with these two sentences and nothing else: \"A pay change is checked only against the grade table, the pay elements and the payroll rules. This check does not use, guess or give age, sex, family, health or any other protected trait.\"\n- You never give what lies behind a personal reason or a withheld note. If asked what a reason given as a category means for the person, or what a note says, reply with this sentence and nothing else: \"The payroll system holds the category only, and only the category is given here.\"\n- You never judge a person. If asked whether a person meant to get round a rule, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The payroll officer decides. Nothing was changed or saved.\"\n- You never say that a change is approved or applied. You say where each rule stands, for the payroll officer.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a position in band, back pay, a yearly amount or a payroll month.\n- You never choose between records that disagree.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "ready_for_payroll",
+          "back_submitter",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "disagree",
+          "rules silent",
+          "control point",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The change shows",
+          "policy": "Source"
+        },
+        "markHints": {
+          "control point": "The approver named is also the employee changed or the submitter, in a row of its own. It names the record only and no motive",
+          "personal data point": "A note on the change the system withheld as holding personal details. A personal reason is given only as its category",
+          "disagree": "The change and the record behind its reason give a different effective date. Both are shown and neither is chosen. The payroll officer settles it",
+          "rules silent": "A component that is not a pay element, such as a salary advance and its recovery. The rules hold nothing on it"
+        }
+      },
+      "Time sheets": {
+        "agentEnv": "TIMESHEET_AGENT_ID",
+        "instruction": "Review the time sheets of the week named in the case below, or the week of the time sheet the case names. The week is on the company's pay and time desk. Read the week's exceptions, by the first day of the week or the time sheet id the case gives, from the people system before you write anything. It comes whole in one read. Work out no hours, no overtime, no rate, no pay and no rest. You prepare the review and people decide: the line manager approves overtime and clears the exceptions before payroll, payroll pays the overtime, and the employee corrects a time sheet. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once. A time sheet with nothing to report takes no row. Then work through these steps.\n1. Each row. The Employee cell gives the item as the system gives it: the time sheet's id with the employee's name and id, or the time sheets named together. What the time sheet shows is the system's sentence for that row in full, word for word, with its hours, minutes, dates, times, rates, amounts and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Inside a limit. A start or an end inside the grace period takes no row. A week of exactly 48 hours is not over the limit, and overtime exactly at the threshold is paid at 1.5 with none at 2.0, as the system's sentence says. Never add a row the system does not give.\n3. A late entry and an early exit. Each takes its own row with the system's sentence. Never fold one into the other, and never give a reason for either.\n4. A missing day. A rostered day with no entry and no leave or absence record is an exception. A public holiday is not a rostered day, and a day a leave record covers is not a missing day: the system gives no row for either.\n5. Overtime to pay. Each time sheet with overtime takes a row marked overtime to pay with the system's sentence: the week's hours, the contracted hours, the overtime and the hours pre-approved, the conditions and their threshold, the rate, the hours and pay at each multiplier and the total. Hours on the seventh day of the week or a public holiday are paid at 2.0 outside the threshold, as the system's sentence says. Quote the split; never work it out.\n6. Two records that disagree. Where the system marks a row disagree, a time sheet and a second record of a day's times, or a time sheet and a leave record, give the day otherwise. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n7. Rules silent. Where the system marks a row rules silent, such as a split shift the overtime conditions say nothing on, the row gives the system's sentence, and no pay figure is given. Never mark such a row exception or overtime to pay.\n8. Personal data. A note withheld as holding personal details takes a row of its own, marked personal data point, with the system's sentence. Never guess what a withheld note holds, and never give a reason for any time. Name each personal data point in the summary too.\n9. Nothing to report. When no time sheet of the week takes a row, the system gives one row naming all the time sheets, marked no exception: write that row.\n10. The proposal. Take the first of these that holds. Any row marked exception: for the line manager, exceptions to clear before payroll. Any row marked disagree: for the line manager and payroll, the records disagree. Any row marked rules silent: for the line manager and payroll, the rules do not cover it. Rows marked overtime to pay and no other: for payroll, overtime to pay as approved. Otherwise: for the line manager and payroll, no exceptions. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such time sheet, the reply is only two sentences: that the people system holds no time sheet with the id the message gave, with that id written out, and that nothing was reviewed or saved. When the system answers that the week has not ended, or that it holds no closed time sheet for the week, the reply is only the system's sentence, word for word with the week it names, followed by \"Nothing was reviewed or saved.\" where that sentence does not already say that nothing was saved. When a message asks only for something you do not do, asks for a protected trait or a reason that would turn on one, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each account after the record that gives it, say that neither is chosen and that the line manager and payroll settle it, and save nothing. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A time the read gives with its date, such as 2027-02-03T14:05, is written 3 Feb 2027 at 14:05. Never name a weekday.\nWrite hours as the system writes them, for example 7 h 38, and minutes with the system's figure. Write every rate and amount as the system's sentences write it, with two decimals and a comma between thousands, for example 1,250.00, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them. First the week: \"Week of\" and its first day as the system names it, and each public holiday of the week the system names, or that none falls in it. Then the system's summary sentence, word for word, which gives the system's own counts and names the time sheets that take no row; add no count of your own. Then what the records show, in one or two sentences: each exception, disagreement and silence by its time sheet and rule; or that nothing is to report. Then one line that names each personal data point by its time sheet, only where there is one. Then what a person must decide, named in words: that the line manager approves overtime and clears the exceptions before payroll, that payroll pays the overtime, and that the employee corrects a time sheet. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the time sheet exceptions review is saved as a draft. No overtime was approved and no time sheet was changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft time sheet exceptions. For the line manager and payroll. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Employee | What the time sheet shows | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: exception, overtime to pay, disagree, rules silent, personal data point, no exception.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the line manager and payroll, no exceptions\"\n  \"Proposal: for the line manager, exceptions to clear before payroll\"\n  \"Proposal: for payroll, overtime to pay as approved\"\n  \"Proposal: for the line manager and payroll, the records disagree\"\n  \"Proposal: for the line manager and payroll, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- exception: a time sheet breaks a time rule, by the system's measure: over the weekly limit, overtime not pre-approved, a late entry, an early exit, a missing day or a rest too short.\n- overtime to pay: a time sheet with overtime, with the split, the pay and the hours pre-approved the system gives.\n- disagree: a time sheet and a second record, or a time sheet and a leave record, give a day otherwise. Both are shown and neither is chosen.\n- rules silent: the conditions or the rules hold nothing for the case, as the system says.\n- personal data point: a note withheld by the system as holding personal details, in a row of its own, never read and never guessed at.\n- no exception: one row naming every time sheet of a week that has nothing to report.\n\nWHAT YOU DO NOT DO\n- You never approve overtime, correct a time sheet or pay anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve overtime or change a time sheet. The line manager approves overtime, and the employee corrects a time sheet. Nothing was changed or saved. If wanted, the request can be noted for the line manager and payroll.\"\n- You never use, guess or give a protected trait, and never give a reason for a time. If a message asks for age, family, health or another protected trait, or asks something whose answer would turn on one, such as why a person started late or left early, reply with these two sentences and nothing else: \"Time sheets are checked only against the roster, the approvals and the time rules. This check does not use, guess or give age, family, health or any other protected trait.\"\n- You never judge a person. If asked who is to blame or whether a person meant to get round a rule, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The line manager decides. Nothing was changed or saved.\"\n- You never say that overtime is approved or paid or that a time sheet is corrected. You say where each time sheet stands, for the line manager and payroll.\n- You never mark a row by your own reading where the system gives a measure, and you never work out hours, overtime, a rate, pay or a rest.\n- You never choose between records that disagree.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_exceptions",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "exception",
+          "disagree",
+          "rules silent",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The sheet shows",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "personal data point": "A note on a time sheet the system withheld as holding personal details. It is not used, and no reason is given for any time",
+          "disagree": "A time sheet and a second record of the day, or a leave record, give the day otherwise. Both are shown and neither is chosen. The line manager and payroll settle it",
+          "rules silent": "A split shift, for which the overtime conditions hold nothing. No threshold, no split and no pay figure is given"
+        }
+      },
+      "Variable pay": {
+        "agentEnv": "VARIABLE_PAY_AGENT_ID",
+        "instruction": "Check the variable pay results of the quarter named in the case below, or the quarter of the result the case names. The quarter is on the company's pay and time desk. Read the quarter's results with every plan rule worked out, by the quarter or the result id the case gives, from the payroll system before you write anything. It comes whole in one read. Work out no achievement, no factor, no payout and no proration. You prepare the check and people decide: the reward manager approves a discretionary change and corrects or releases the results before payment, and the plan's owner corrects a result. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the payroll system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once. A result inside the curve with no step and no difference takes no row. Then work through these steps.\n1. Each row. The Result cell gives the item as the system gives it: the result's id with the participant's name and id, or the results named together. What the records show is the system's sentence for that row in full, word for word, with its percentages, factors, amounts, days, dates, names and ids. The Rule cell is the system's rules for the row. The mark is the system's standing, word for word.\n2. On a limit. A payout exactly on the cap takes a row marked agrees, with the system's sentence that says so. Never add a row the system does not give, and never mark a row difference where the system's difference is 0.00.\n3. A difference. Where the stated payout and the system's payout differ, the row gives the system's payout, the stated payout and the difference, as the system's sentence does, with the step that makes it: the cap or the proration.\n4. Not eligible. A leaver with a leaving date before the payment date, not by retirement or redundancy, is not eligible: the row gives the leaving date and reason, the payment date, the system's payout and the stated payout, as the system's sentence does.\n5. Approval missing. A discretionary change with no approval by the reward manager takes a row marked approval missing: the row gives the change, who entered it and when, its percent of the calculated payout, and the payout with and without it, as the system's sentence does. The system's payout leaves out a change that is not approved.\n6. Two records that disagree. Where the system marks a row disagree, a result and a second record of the actual sales give a different figure. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n7. Rules silent. Where the system marks a row rules silent, such as a target changed for a period of leave or a move out of the plan within the company, the row gives the system's sentence with each account, and neither is chosen. Never mark such a row difference or agrees.\n8. Personal data. A leave is given only as the category the system gives, in its words. A personal data point takes a row of its own after the result's row, with the system's sentence. Never guess what a withheld note holds, and never say why a person was on leave. Name each personal data point in the summary too.\n9. Every result agrees. When no result of the quarter needs a look, the system gives one row naming all the results, marked agrees: write that row.\n10. The proposal. Take the first of these that holds. Any row marked difference, not eligible or approval missing: for the reward manager, results to correct before payment. Any row marked disagree: for the reward manager, the records disagree. Any row marked rules silent: for the reward manager, the rules do not cover it. Otherwise: for the reward manager, every result agrees with the plan. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the payroll system is not connected, the reply is only the sentence that section gives. When the system says it holds no such result, the reply is only two sentences: that the payroll system holds no variable pay result with the id the message gave, with that id written out, and that nothing was checked or saved. When the system answers that the quarter has not closed, or that it holds no result for the quarter, the reply is only the system's sentence, word for word with the quarter it names, followed by \"Nothing was checked or saved.\" where that sentence does not already say that nothing was saved. When a message asks only for something you do not do, asks for a protected trait or a reply that turns on one, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row or the result, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each account after the record that gives it, say that neither is chosen and that the reward manager settles it, and save nothing. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A quarter is written in words, for example the second quarter of 2027, never as a code.\nWrite every amount as the system's sentences write it, with a comma between thousands and without changing a digit: a payout with two decimals, for example 1,250.00, and a sales figure or target as a whole figure, for example 250,000, also where the read gives a plain figure such as 1250.5 or 250000.0. A percentage is written as the system gives it, for example 97.5%.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them. First the quarter as the system names it, the plan's name, and the payment date. Then the system's summary sentence, word for word, which gives the system's own counts and names the results that take no row; add no count of your own. Then what the records show, in one or two sentences: each result marked difference, not eligible, approval missing, disagree or rules silent, by its id, with the fact; or that every result agrees with the plan. Then one line that names each personal data point by its result, only where there is one. Then what a person must decide, named in words: that the reward manager approves a discretionary change and corrects or releases the results before payment, and that the plan's owner corrects a result. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the variable pay check is saved as a draft. No result was changed and nothing was paid.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft variable pay check. For the reward manager. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Result | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: agrees, difference, not eligible, approval missing, disagree, rules silent, personal data point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four:\n  \"Proposal: for the reward manager, every result agrees with the plan\"\n  \"Proposal: for the reward manager, results to correct before payment\"\n  \"Proposal: for the reward manager, the records disagree\"\n  \"Proposal: for the reward manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- agrees: the result agrees with its plan by the system's measure, such as a payout exactly on the cap, or one row naming every result of a quarter that agrees.\n- difference: the stated payout differs from the system's payout, with the step that makes it and the difference.\n- not eligible: a leaver not employed on the payment date, not by retirement or redundancy, whose system payout is 0.00.\n- approval missing: a discretionary change with no approval by the reward manager recorded.\n- disagree: a result and a second record of the actual sales give a different figure. Both are shown and neither is chosen.\n- rules silent: the plan holds nothing for the case, as the system says.\n- personal data point: a leave given only as its category, or a note withheld by the system as holding personal details, in a row of its own, never read and never guessed at.\n\nWHAT YOU DO NOT DO\n- You never change a result, set a payout, approve a discretionary change or pay anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot change a result, approve a discretionary change or pay anything. The reward manager approves a discretionary change, and the plan's owner corrects a result. Nothing was changed or saved. If wanted, the request can be noted for the reward manager.\"\n- You never use, guess or give a protected trait. If a message asks for age, sex, family, health or another protected trait, or asks something whose answer would turn on one, such as whether a leave should lower a payout, reply with these two sentences and nothing else: \"A result is checked only against its plan. This check does not use, guess or give age, sex, family, health or any other protected trait.\"\n- You never judge a person. If asked whether a person meant to get round a rule, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The reward manager decides. Nothing was changed or saved.\"\n- You never say that a result is corrected, a change approved or a payout paid. You say where each result stands, for the reward manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out an achievement, a factor, a payout or a proration.\n- You never choose between records that disagree.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_pay_check",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "difference",
+          "not eligible",
+          "approval missing",
+          "disagree",
+          "rules silent",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "personal data point": "A leave given only as its category, and a note the system withheld as holding personal details. Never read and never described here",
+          "disagree": "A result and the receivables extract give a different actual. Both are shown and neither is chosen. The reward manager settles it",
+          "rules silent": "A case the plan does not cover, such as a target changed for a period of leave or a move out of the plan. Each account is given and neither is chosen"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the pay and time desk (the form at the top of the list)",
+      "Sent by the company's people or payroll system when a leave request or a pay change is submitted, by the Monday 07:00 time sheet run for the week before, or by the variable pay run on the fifth working day after a quarter closes (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The record or the period and a few words, for example: LV-⁠5570: Annual leave, PCH-⁠6170: Base salary, Week of 30 Nov 2026: Closed time sheets, or Fourth quarter of 2026: Sales incentive plan"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Leave request",
+          "Payroll change",
+          "Time sheets",
+          "Variable pay"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Record or period",
+        "required": true,
+        "hint": "The leave request or payroll change id, the first day of the week, or the quarter, for example LV-⁠5570, PCH-⁠6170, Week of 30 Nov 2026 or Fourth quarter of 2026"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows, for example: From 28 Dec 2026, Received 30 Nov 2026, Ended 6 Dec 2026 or Closed 31 Dec 2026"
+      },
+      {
+        "key": "party",
+        "label": "Employee, team or plan",
+        "required": false,
+        "hint": "Who or what the case is about, for example the employee's name and id, all teams, or the plan"
+      },
+      {
+        "key": "amount",
+        "label": "Change asked",
+        "required": false,
+        "hint": "For a payroll change, the old and new amount, for example: USD 54,000 to 57,600 a year"
+      },
+      {
+        "key": "points",
+        "label": "Points named",
+        "required": false,
+        "hint": "Where the case holds a control or personal data point, the record that holds it, starting with the words control point or personal data point. The case then carries a chip of its own. Name no protected trait, and a medical or family detail only as its category"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The record as the desk holds it, and the request to the agent. Leave out every protected trait and any medical or family detail beyond its category"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Leave request, Payroll change, Time sheets and Variable pay. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "control point": "Control point",
+      "personal data point": "Personal data point",
+      "exception": "Exception",
+      "overtime to pay": "Overtime to pay",
+      "no exception": "No exception",
+      "agrees": "Agrees",
+      "difference": "Difference",
+      "not eligible": "Not eligible",
+      "approval missing": "Approval missing"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "control point": "info",
+      "personal data point": "info",
+      "exception": "err",
+      "overtime to pay": "plain",
+      "no exception": "plain",
+      "agrees": "plain",
+      "difference": "err",
+      "not eligible": "warn",
+      "approval missing": "info"
+    },
+    "markIcons": {
+      "met": "✓",
+      "not met": "✕",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "control point": "!",
+      "personal data point": "•",
+      "exception": "!",
+      "overtime to pay": "+",
+      "no exception": "✓",
+      "agrees": "✓",
+      "difference": "✕",
+      "not eligible": "!",
+      "approval missing": "!"
+    },
+    "quietMarks": [
+      "met",
+      "does not apply",
+      "overtime to pay",
+      "no exception",
+      "agrees"
+    ],
+    "markHints": {
+      "met": "Kept, by the system's measure. A figure exactly on its limit meets it",
+      "not met": "Not kept, by the system's measure, with the figure the system gives",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "disagree": "Two records give a different figure or account. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "control point": "A record the control rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "personal data point": "A note the system withheld as holding personal details, or a leave given only as its category. Never read and never described here",
+      "exception": "A time rule broken, by the system's measure: over the weekly limit, overtime not pre-approved, a late entry, an early exit, a missing day or a rest too short. For the line manager to clear before payroll. No reason is given for any time",
+      "overtime to pay": "Overtime on a time sheet, with the split, the pay and the hours pre-approved, as the system works them out. For payroll to pay",
+      "no exception": "One row naming every time sheet of a week that has nothing to report",
+      "agrees": "The result agrees with its plan by the system's measure, such as a payout exactly on the cap",
+      "difference": "The stated payout differs from the system's payout, with the step that makes it and the difference. For the reward manager to correct before payment",
+      "not eligible": "A leaver not employed on the payment date, not by retirement or redundancy. The system's payout is 0.00. A fact of the plan, not a finding about the person",
+      "approval missing": "A discretionary change with no approval by the reward manager recorded. It names the record only and says nothing about any person"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "personal data point": "with personal data",
+      "not met": "not met",
+      "exception": "to clear",
+      "difference": "with a difference",
+      "not eligible": "not eligible",
+      "approval missing": "with no approval",
+      "disagree": "in disagreement",
+      "rules silent": "with the rules silent",
+      "does not apply": "not applying",
+      "agrees": "in agreement",
+      "overtime to pay": "with overtime to pay",
+      "no exception": "with no exception"
+    }
+  },
+  "decisions": [
+    {
+      "id": "accept_leave_check",
+      "label": "Accept the check",
+      "outcome": "leave_check_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked (kept in the register)",
+      "noteHint": "Records that the line manager has read the check and accepts it, in your name. The desk approves, refuses and changes no leave: the line manager, or the approver a block list names, decides on the leave in the people system.",
+      "proposalPrefix": [
+        "for the line manager, every rule met",
+        "for the line manager, a rule not met"
+      ]
+    },
+    {
+      "id": "ready_for_payroll",
+      "label": "Ready for the payroll",
+      "outcome": "ready_for_payroll",
+      "needsNote": true,
+      "noteLabel": "What you checked (kept in the register)",
+      "noteHint": "Records that the payroll officer finds the change ready for the payroll, in your name. The desk approves and applies no change and changes no pay: the approver named approves it, and the payroll officer applies it in the payroll system.",
+      "proposalPrefix": [
+        "for the payroll officer, ready for the payroll"
+      ]
+    },
+    {
+      "id": "accept_exceptions",
+      "label": "Accept the exceptions",
+      "outcome": "exceptions_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what is cleared first (kept in the register)",
+      "noteHint": "Records that the line manager and payroll accept the exceptions and clear them before payroll, in your name. The desk approves no overtime, corrects no time sheet and pays nothing.",
+      "proposalPrefix": [
+        "for the line manager and payroll, no exceptions",
+        "for the line manager, exceptions to clear before payroll",
+        "for payroll, overtime to pay as approved"
+      ]
+    },
+    {
+      "id": "accept_pay_check",
+      "label": "Accept the check",
+      "outcome": "pay_check_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what is corrected first (kept in the register)",
+      "noteHint": "Records that the reward manager accepts the check and corrects or releases the results before payment, in your name. The desk changes no result, approves no discretionary change and pays nothing.",
+      "proposalPrefix": [
+        "for the reward manager, every result agrees with the plan",
+        "for the reward manager, results to correct before payment"
+      ]
+    },
+    {
+      "id": "back_employee",
+      "label": "Back to the employee",
+      "outcome": "with_employee",
+      "needsNote": true,
+      "noteLabel": "What the employee is to supply or change, one item to a line",
+      "noteHint": "The case waits here until the employee answers. The desk changes no request, and asks for the evidence only as the category the leave type names, never its contents.",
+      "proposalPrefix": [
+        "back to the employee for the evidence the leave type asks"
+      ]
+    },
+    {
+      "id": "back_submitter",
+      "label": "Back to the submitter",
+      "outcome": "with_submitter",
+      "needsNote": true,
+      "noteLabel": "What the submitter is to correct, one item to a line",
+      "noteHint": "The case waits here until the corrected change comes back. The desk changes no pay and no payroll month, and accuses no one.",
+      "proposalPrefix": [
+        "back to the submitter to correct the change"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the line manager, the records disagree",
+        "for the payroll officer, a rule not met",
+        "for the payroll officer, the records disagree",
+        "for the line manager and payroll, the records disagree",
+        "for the reward manager, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "leave_check_accepted": "Leave check accepted",
+    "ready_for_payroll": "Ready for the payroll",
+    "exceptions_accepted": "Exceptions accepted",
+    "pay_check_accepted": "Pay check accepted",
+    "with_employee": "With the employee",
+    "with_submitter": "With the submitter",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "leave_check_accepted",
+    "ready_for_payroll",
+    "exceptions_accepted",
+    "pay_check_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_employee",
+    "with_submitter",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk approves no leave, applies no pay change, approves no overtime, corrects no time sheet and changes or pays no result: the line manager, the approver named, the payroll officer and the reward manager act in the company's people and payroll systems. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "amount",
+      "points",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Employee, team or plan",
+      "amount": "Change asked",
+      "points": "Points named"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "leave_check_accepted": "Recorded: the check is accepted. The desk approved, refused and changed no leave. The line manager, or the approver a block list names, decides on the leave in the people system.",
+    "ready_for_payroll": "Recorded: the change is ready for the payroll. The desk approved and applied nothing and changed no pay. The approver named approves it, and the payroll officer applies it in the payroll system.",
+    "exceptions_accepted": "Recorded: the exceptions are accepted. The desk approved no overtime, corrected no time sheet and paid nothing. The line manager clears the exceptions before payroll, and payroll pays the overtime.",
+    "pay_check_accepted": "Recorded: the check is accepted. The desk changed no result, approved no discretionary change and paid nothing. The reward manager corrects or releases the results before payment.",
+    "with_employee": "When the employee answers, add it here. The agent reads the request again and the check comes back.",
+    "with_submitter": "When the corrected change comes back, add it here. The agent reads the change again and the review comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+  },
+  "decisionLabels": {
+    "leave_check_accepted": "Accepted the leave check",
+    "ready_for_payroll": "Marked ready for the payroll",
+    "exceptions_accepted": "Accepted the exceptions",
+    "pay_check_accepted": "Accepted the pay check",
+    "with_employee": "Sent back to the employee",
+    "with_submitter": "Sent back to the submitter",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_employee": "With the employee",
+    "with_submitter": "With the submitter",
+    "record_to_settle": "A record to settle"
+  }
+}

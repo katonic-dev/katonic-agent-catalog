@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, people, payroll) | 3 (with the parts of all three groups) | 3 |
 | Documents written from the data ([`hr/library/handbook/`](library/handbook/README.md)) | 1 set | 1 set |
 | Agent folders written (`hr/agents/`) | 12 | 12 |
-| Desks built (`hr/desks/`) | 0 | 3 |
+| Desks built (`hr/desks/`) | 3 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 

@@ -1,0 +1,176 @@
+{
+  "$comment": "Nineteen invented cases for the demo, from the invented company Tarnwell Group, read from its people system as it stands on its date of 30 Nov 2026. The entities, staff, grievances, probation reviews and leavers do not exist. Grievance, oldest received first: GRV-5806 a hearing overdue, Charter Day left out; GRV-5804 two records of receipt that disagree; GRV-5803 the specialist route by category alone and a note withheld; GRV-5805 raised by a person who has left, the rules silent; GRV-5801 the informal stage, a meeting booked on its last date; GRV-5802 the hearer and the next manager up both in conflict; GRV-5899 not held. Probation review, earliest review by date first: PRB-5704 an extension used and the review overdue; PRB-5703 two first days that disagree; PRB-5701 ready for the review; PRB-5705 a long run of approved leave, the rules silent, a note withheld; PRB-5702 points to complete and a fairness point; PRB-5799 not held. Leaver, earliest last day first: LVR-5902 the final statement marked ready while the tablet is still allocated; LVR-5903 notice short, holiday overtaken, steps late, a note withheld; LVR-5905 a fixed-term contract, the notice rule silent; LVR-5901 on track; LVR-5904 two records of the resignation's receipt that disagree; LVR-5999 not held. The desk lists the newest case first, so the file is written last to first. The desk's own text names no raiser of a grievance, no protected trait, no type of leave and no reason for leaving beyond the record's own word.",
+  "cases": [
+    {
+      "title": "LVR-5999: id given by phone",
+      "kind": "Leaver",
+      "reference": "LVR-5999",
+      "when": "Entered by hand",
+      "party": "",
+      "points": "",
+      "text": "THE LEAVER\nLeaver: LVR-5999\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck offboarding for leaver LVR-5999.\nTHE AGENT'S TASK\nThe agent reads the leaver from the company's people system. Where the people system holds no such leaver, the agent says so with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "LVR-5904: Tristan Bolitho, account manager",
+      "kind": "Leaver",
+      "reference": "LVR-5904",
+      "when": "Last day 8 Jan 2027",
+      "party": "Tristan Bolitho (EMP-3214), account manager, G4",
+      "points": "",
+      "text": "THE LEAVER\nLeaver: LVR-5904\nEmployee: Tristan Bolitho (EMP-3214)\nPosition: POS-2214 account manager\nGrade: G4\nLine manager: Saskia Brandreth (EMP-3039), sales director\nReason: resigned, as the record words it\nNotice: 8 weeks, by the contract\nLast day: 8 Jan 2027\nEarlier last day: none agreed\nRECORDS OF RECEIPT\n13 Nov 2026, the line manager's mail record\n20 Nov 2026, the HR leaver record\nTHE STEPS\nHandover: not reported\nLaptop: allocated 16 Jan 2020, no return reported\nPhone: allocated 18 Aug 2023, no return reported\nAccess removal: scheduled for 8 Jan 2027 at 17:30, not reported done\nFinal pay: not reported; payroll cut off 20 Jan 2027 at 18:00\nExit interview: offer not reported\nFinal statement: FST-5904, unpaid, not marked ready\nTHE ASK\nCheck offboarding for leaver LVR-5904.\nTHE AGENT'S TASK\nThe agent reads the leaver and the leaving rules OB-1 to OB-9 from the company's people system: the notice, the holiday balance and its amount, the handover, each asset, the access, the final pay, the exit interview and the final statement. Each step is as a person reported it, never verified. It reports no step done, marks no asset returned and marks no final statement ready, paid or held. Each step's owner reports a step, payroll marks the final statement, and the HR operations officer chases. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LVR-5901: Tomas Quennell, service planner",
+      "kind": "Leaver",
+      "reference": "LVR-5901",
+      "when": "Last day 18 Dec 2026",
+      "party": "Tomas Quennell (EMP-3101), service planner, G3",
+      "points": "",
+      "text": "THE LEAVER\nLeaver: LVR-5901\nEmployee: Tomas Quennell (EMP-3101)\nPosition: POS-2101 service planner\nGrade: G3\nLine manager: Severin Hallam (EMP-3054), service planning manager\nReason: resigned, as the record words it\nNotice: 8 weeks, by the contract\nLast day: 18 Dec 2026\nEarlier last day: none agreed\nRECORDS OF RECEIPT\n9 Oct 2026, the HR leaver record\nTHE STEPS\nHandover: not reported\nLaptop: allocated 17 Sep 2021, no return reported\nPhone: allocated 13 Jun 2024, no return reported\nBadge: allocated 17 Sep 2021, no return reported\nAccess removal: scheduled for 18 Dec 2026 at 17:30, not reported done\nFinal pay: not reported; payroll cut off 18 Dec 2026 at 18:00\nExit interview: offer reported by Mabyn Treloweth (EMP-3266) on 27 Nov 2026\nFinal statement: FST-5901, unpaid, not marked ready\nTHE ASK\nCheck offboarding for leaver LVR-5901.\nTHE AGENT'S TASK\nThe agent reads the leaver and the leaving rules OB-1 to OB-9 from the company's people system: the notice, the holiday balance and its amount, the handover, each asset, the access, the final pay, the exit interview and the final statement. Each step is as a person reported it, never verified. It reports no step done, marks no asset returned and marks no final statement ready, paid or held. Each step's owner reports a step, payroll marks the final statement, and the HR operations officer chases. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LVR-5905: Loveday Penrose, sales administrator, fixed term",
+      "kind": "Leaver",
+      "reference": "LVR-5905",
+      "when": "Last day 11 Dec 2026",
+      "party": "Loveday Penrose (EMP-3262), sales administrator, fixed term, G1",
+      "points": "",
+      "text": "THE LEAVER\nLeaver: LVR-5905\nEmployee: Loveday Penrose (EMP-3262)\nPosition: POS-2262 sales administrator, fixed term\nGrade: G1\nLine manager: Saskia Brandreth (EMP-3039), sales director\nReason: end of fixed term, as the record words it\nNotice: 4 weeks, by the contract\nContract ends: 11 Dec 2026\nLast day: 11 Dec 2026\nEarlier last day: none agreed\nRECORDS OF RECEIPT\nNone: no resignation\nTHE STEPS\nHandover: not reported\nHeadset: allocated 15 Mar 2026, no return reported\nBadge: allocated 11 Mar 2026, no return reported\nAccess removal: scheduled for 11 Dec 2026 at 17:00, not reported done\nFinal pay: not reported; payroll cut off 18 Dec 2026 at 18:00\nExit interview: offer reported by Mabyn Treloweth (EMP-3266) on 25 Nov 2026\nFinal statement: FST-5905, unpaid, not marked ready\nTHE ASK\nCheck offboarding for leaver LVR-5905.\nTHE AGENT'S TASK\nThe agent reads the leaver and the leaving rules OB-1 to OB-9 from the company's people system: the notice, the holiday balance and its amount, the handover, each asset, the access, the final pay, the exit interview and the final statement. Each step is as a person reported it, never verified. It reports no step done, marks no asset returned and marks no final statement ready, paid or held. Each step's owner reports a step, payroll marks the final statement, and the HR operations officer chases. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LVR-5903: Jowan Sleeman, yard operative",
+      "kind": "Leaver",
+      "reference": "LVR-5903",
+      "when": "Last day 27 Nov 2026",
+      "party": "Jowan Sleeman (EMP-3261), yard operative, G1",
+      "points": "Personal data point: 1 note withheld (OB-9)",
+      "text": "THE LEAVER\nLeaver: LVR-5903\nEmployee: Jowan Sleeman (EMP-3261)\nPosition: POS-2261 yard operative\nGrade: G1\nLine manager: Viggo Larkspur (EMP-3036), transport manager\nReason: resigned, as the record words it\nNotice: 4 weeks, by the contract\nLast day: 27 Nov 2026\nEarlier last day: none agreed\nRECORDS OF RECEIPT\n18 Nov 2026, the HR leaver record\nTHE STEPS\nHandover: reported by Viggo Larkspur (EMP-3036) on 20 Nov 2026 at 11:00\nBadge: allocated 1 Jun 2026, return reported by Viggo Larkspur (EMP-3036) on 27 Nov 2026 at 14:30\nHandheld scanner: allocated 1 Jun 2026, no return reported\nAccess removal: scheduled for 27 Nov 2026 at 17:00, not reported done\nFinal pay: not reported; payroll cut off 18 Dec 2026 at 18:00\nExit interview: offer not reported\nFinal statement: FST-5903, unpaid, not marked ready\nTHE ASK\nCheck offboarding for leaver LVR-5903.\nTHE AGENT'S TASK\nThe agent reads the leaver and the leaving rules OB-1 to OB-9 from the company's people system: the notice, the holiday balance and its amount, the handover, each asset, the access, the final pay, the exit interview and the final statement. Each step is as a person reported it, never verified. It reports no step done, marks no asset returned and marks no final statement ready, paid or held. Each step's owner reports a step, payroll marks the final statement, and the HR operations officer chases. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LVR-5902: Bersaba Nankivell, account manager",
+      "kind": "Leaver",
+      "reference": "LVR-5902",
+      "when": "Last day 20 Nov 2026",
+      "party": "Bersaba Nankivell (EMP-3260), account manager, G4",
+      "points": "Control point: FST-5902 marked ready while an asset is still allocated (OB-8)",
+      "text": "THE LEAVER\nLeaver: LVR-5902\nEmployee: Bersaba Nankivell (EMP-3260)\nPosition: POS-2260 account manager\nGrade: G4\nLine manager: Saskia Brandreth (EMP-3039), sales director\nReason: resigned, as the record words it\nNotice: 8 weeks, by the contract\nLast day: 20 Nov 2026\nEarlier last day: none agreed\nRECORDS OF RECEIPT\n25 Sep 2026, the HR leaver record\nTHE STEPS\nHandover: reported by Saskia Brandreth (EMP-3039) on 12 Nov 2026 at 15:00\nLaptop: allocated 5 Apr 2022, return reported by Rhian Polgrean (EMP-3019) on 20 Nov 2026 at 15:10\nPhone: allocated 5 Mar 2024, return reported by Rhian Polgrean (EMP-3019) on 20 Nov 2026 at 15:10\nTablet: allocated 26 Oct 2025, no return reported\nAccess removal: scheduled for 20 Nov 2026 at 17:30, reported done by Rhian Polgrean (EMP-3019) on 20 Nov 2026 at 17:40\nFinal pay: reported by Hesper Quiller (EMP-3211) on 20 Nov 2026 at 16:00; payroll cut off 20 Nov 2026 at 18:00\nExit interview: offer reported by Mabyn Treloweth (EMP-3266) on 11 Nov 2026\nFinal statement: FST-5902, unpaid, marked ready by Hesper Quiller (EMP-3211) on 27 Nov 2026 at 11:20\nTHE ASK\nCheck offboarding for leaver LVR-5902.\nTHE AGENT'S TASK\nThe agent reads the leaver and the leaving rules OB-1 to OB-9 from the company's people system: the notice, the holiday balance and its amount, the handover, each asset, the access, the final pay, the exit interview and the final statement. Each step is as a person reported it, never verified. It reports no step done, marks no asset returned and marks no final statement ready, paid or held. Each step's owner reports a step, payroll marks the final statement, and the HR operations officer chases. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRB-5799: id given by phone",
+      "kind": "Probation review",
+      "reference": "PRB-5799",
+      "when": "Entered by hand",
+      "party": "",
+      "points": "",
+      "text": "THE REVIEW\nReview: PRB-5799\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare probation review PRB-5799.\nTHE AGENT'S TASK\nThe agent reads the review from the company's people system. Where the people system holds no such probation review, the agent says so with the id written out, says that nothing was prepared or saved, and prepares nothing."
+    },
+    {
+      "title": "PRB-5702: Ysella Tremayne, sales coordinator",
+      "kind": "Probation review",
+      "reference": "PRB-5702",
+      "when": "Review by 11 Dec 2026",
+      "party": "Ysella Tremayne (EMP-3251), sales coordinator, G2",
+      "points": "Fairness point: the check-in of 14 Oct 2026 cites days of approved leave (PB-6)",
+      "text": "THE REVIEW\nReview: PRB-5702\nEmployee: Ysella Tremayne (EMP-3251)\nPosition: POS-2251 sales coordinator\nGrade: G2\nLine manager: Saskia Brandreth (EMP-3039), sales director\nStart date: 14 Sep 2026, by the register\nProbation: 3 months, by the grade table\nMeeting: not booked\nExtension: none\nOutcome: not recorded\nTHE OBJECTIVES\n1. Enters each order within the service target.\n2. Keeps the account files up to date.\n3. Attendance and timekeeping.\nAll recorded 21 Sep 2026 by Saskia Brandreth (EMP-3039).\nTHE CHECK INS\n14 Oct 2026: met, partly met, not met\nAll recorded by Saskia Brandreth (EMP-3039), ratings as recorded.\nTHE TRAINING\nInduction: completed 21 Sep 2026\nData protection: not recorded\nAPPROVED LEAVE, DATES ONLY\n1 Oct 2026 to 2 Oct 2026 (LV-5541)\nTHE ASK\nPrepare probation review PRB-5702.\nTHE AGENT'S TASK\nThe agent reads the review and the probation rules PB-1 to PB-7 from the company's people system: the end date and the review by date, the meeting, the objectives, the check-ins, the training, the absence shown only as approved leave or not, and any extension. It gives no overall rating, suggests no outcome and ends or extends no probation. The line manager decides the outcome; the HR business partner agrees any extension. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRB-5705: Cadan Truscott, maintenance engineer",
+      "kind": "Probation review",
+      "reference": "PRB-5705",
+      "when": "Review by 7 Dec 2026",
+      "party": "Cadan Truscott (EMP-3254), maintenance engineer, G3",
+      "points": "Personal data point: 1 note withheld (PB-6)",
+      "text": "THE REVIEW\nReview: PRB-5705\nEmployee: Cadan Truscott (EMP-3254)\nPosition: POS-2254 maintenance engineer\nGrade: G3\nLine manager: Beatrix Mowbray (EMP-3030), engineering manager\nStart date: 8 Jun 2026, by the register\nProbation: 6 months, by the grade table\nMeeting: booked for 7 Dec 2026 at 09:30\nExtension: none\nOutcome: not recorded\nTHE OBJECTIVES\n1. Carries out planned maintenance to the schedule.\n2. Records each job in the maintenance log.\n3. Follows the permit to work procedure.\nAll recorded 15 Jun 2026 by Beatrix Mowbray (EMP-3030).\nTHE CHECK INS\n8 Jul 2026: met, met, met\n28 Jul 2026: met, met, met\n11 Sep 2026: met, met, met\n21 Oct 2026: met, met, met\n10 Nov 2026: met, met, met\nAll recorded by Beatrix Mowbray (EMP-3030), ratings as recorded.\nTHE TRAINING\nInduction: completed 15 Jun 2026\nWorking at height: completed 3 Jul 2026\nAPPROVED LEAVE, DATES ONLY\n3 Aug 2026 to 4 Sep 2026 (LV-5542)\nTHE ASK\nPrepare probation review PRB-5705.\nTHE AGENT'S TASK\nThe agent reads the review and the probation rules PB-1 to PB-7 from the company's people system: the end date and the review by date, the meeting, the objectives, the check-ins, the training, the absence shown only as approved leave or not, and any extension. It gives no overall rating, suggests no outcome and ends or extends no probation. The line manager decides the outcome; the HR business partner agrees any extension. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRB-5701: Morva Chegwidden, machine operator",
+      "kind": "Probation review",
+      "reference": "PRB-5701",
+      "when": "Review by 4 Dec 2026",
+      "party": "Morva Chegwidden (EMP-3250), machine operator, G1",
+      "points": "",
+      "text": "THE REVIEW\nReview: PRB-5701\nEmployee: Morva Chegwidden (EMP-3250)\nPosition: POS-2250 machine operator\nGrade: G1\nLine manager: Tamsin Rookwood (EMP-3025), production supervisor\nStart date: 7 Sep 2026, by the register\nProbation: 3 months, by the grade table\nMeeting: booked for 3 Dec 2026 at 10:00\nExtension: none\nOutcome: not recorded\nTHE OBJECTIVES\n1. Runs the press to the shift's output plan.\n2. Follows the tool change procedure.\n3. Keeps the work area safe.\nAll recorded 9 Sep 2026 by Tamsin Rookwood (EMP-3025).\nTHE CHECK INS\n7 Oct 2026: met, partly met, met\n6 Nov 2026: met, met, met\nAll recorded by Tamsin Rookwood (EMP-3025), ratings as recorded.\nTHE TRAINING\nInduction: completed 9 Sep 2026\nManual handling: completed 16 Sep 2026\nAPPROVED LEAVE, DATES ONLY\n19 Oct 2026 to 21 Oct 2026 (LV-5540)\nTHE ASK\nPrepare probation review PRB-5701.\nTHE AGENT'S TASK\nThe agent reads the review and the probation rules PB-1 to PB-7 from the company's people system: the end date and the review by date, the meeting, the objectives, the check-ins, the training, the absence shown only as approved leave or not, and any extension. It gives no overall rating, suggests no outcome and ends or extends no probation. The line manager decides the outcome; the HR business partner agrees any extension. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRB-5703: Jenifer Rosevear, quality engineer",
+      "kind": "Probation review",
+      "reference": "PRB-5703",
+      "when": "Review by 1 or 8 Dec 2026",
+      "party": "Jenifer Rosevear (EMP-3252), quality engineer, G3",
+      "points": "",
+      "text": "THE REVIEW\nReview: PRB-5703\nEmployee: Jenifer Rosevear (EMP-3252)\nPosition: POS-2252 quality engineer\nGrade: G3\nLine manager: Sorrel Haverly (EMP-3028), quality manager\nStart date: 2 Jun 2026, by the register\nSigned contract: first day 9 Jun 2026\nProbation: 6 months, by the grade table\nMeeting: booked for 4 Dec 2026 at 14:00\nExtension: none\nOutcome: not recorded\nTHE OBJECTIVES\n1. Runs the incoming inspection plan.\n2. Writes a test report for each failed batch.\n3. Keeps the test equipment calibrated.\nAll recorded 1 Jul 2026 by Sorrel Haverly (EMP-3028).\nTHE CHECK INS\n13 Jul 2026: met, met, met\n12 Aug 2026: met, met, met\n11 Sep 2026: met, met, met\n14 Oct 2026: met, met, met\n10 Nov 2026: met, met, met\nAll recorded by Sorrel Haverly (EMP-3028), ratings as recorded.\nTHE TRAINING\nInduction: completed 13 Jun 2026\nData protection: completed 3 Jul 2026\nAPPROVED LEAVE, DATES ONLY\nNone\nTHE ASK\nPrepare probation review PRB-5703.\nTHE AGENT'S TASK\nThe agent reads the review and the probation rules PB-1 to PB-7 from the company's people system: the end date and the review by date, the meeting, the objectives, the check-ins, the training, the absence shown only as approved leave or not, and any extension. It gives no overall rating, suggests no outcome and ends or extends no probation. The line manager decides the outcome; the HR business partner agrees any extension. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRB-5704: Peder Angove, driver",
+      "kind": "Probation review",
+      "reference": "PRB-5704",
+      "when": "Review by 3 Nov 2026",
+      "party": "Peder Angove (EMP-3253), driver, G2",
+      "points": "",
+      "text": "THE REVIEW\nReview: PRB-5704\nEmployee: Peder Angove (EMP-3253)\nPosition: POS-2253 driver\nGrade: G2\nLine manager: Viggo Larkspur (EMP-3036), transport manager\nStart date: 4 May 2026, by the register\nProbation: 3 months, by the grade table\nMeeting: not booked\nExtension: to 3 Nov 2026, recorded 28 Jul 2026 by Viggo Larkspur (EMP-3036)\nOutcome: not recorded\nTHE OBJECTIVES\n1. Completes each delivery round to the plan.\n2. Completes the vehicle check each day.\n3. Keeps the delivery notes complete.\nAll recorded 7 May 2026 by Viggo Larkspur (EMP-3036).\nTHE CHECK INS\n25 May 2026: met, partly met, met\n23 Jun 2026: met, partly met, met\n21 Aug 2026: met, met, met\n21 Oct 2026: met, met, met\nAll recorded by Viggo Larkspur (EMP-3036), ratings as recorded.\nTHE TRAINING\nInduction: completed 9 May 2026\nManual handling: completed 14 May 2026\nAPPROVED LEAVE, DATES ONLY\nNone\nTHE ASK\nPrepare probation review PRB-5704.\nTHE AGENT'S TASK\nThe agent reads the review and the probation rules PB-1 to PB-7 from the company's people system: the end date and the review by date, the meeting, the objectives, the check-ins, the training, the absence shown only as approved leave or not, and any extension. It gives no overall rating, suggests no outcome and ends or extends no probation. The line manager decides the outcome; the HR business partner agrees any extension. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5899: id given by phone",
+      "kind": "Grievance",
+      "reference": "GRV-5899",
+      "when": "Entered by hand",
+      "party": "",
+      "points": "",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5899\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nTriage grievance case GRV-5899.\nTHE AGENT'S TASK\nThe agent reads the grievance from the company's people system. Where the people system holds no such grievance, the agent says so with the id written out, says that nothing was triaged or saved, and prepares nothing."
+    },
+    {
+      "title": "GRV-5802: Treatment by a manager",
+      "kind": "Grievance",
+      "reference": "GRV-5802",
+      "when": "Received 27 Nov 2026",
+      "party": "",
+      "points": "Conflict of interest: the hearer and the next manager up (GR-4)",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5802\nCategory: treatment by a manager\nRaised by: named in the agent's draft, from the people system\nAbout: 1 person, named in the agent's draft\nFormal stage asked: no\nSummary: \"how work is allocated in the maintenance crew\", as the HR officer wrote it\nAcknowledged: not yet\nMeeting or hearing: not booked\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n27 Nov 2026 at 10:05, the HR team's log\nTHE ASK\nTriage grievance case GRV-5802.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5801: Working hours and rota",
+      "kind": "Grievance",
+      "reference": "GRV-5801",
+      "when": "Received 26 Nov 2026",
+      "party": "",
+      "points": "",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5801\nCategory: working hours and rota\nRaised by: named in the agent's draft, from the people system\nAbout: no person\nFormal stage asked: no\nSummary: \"the rota pattern of the press shop\", as the HR officer wrote it\nAcknowledged: 30 Nov 2026 at 09:40\nMeeting or hearing: meeting booked for 3 Dec 2026 at 11:00\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n26 Nov 2026 at 15:20, the form handed to the line manager\n26 Nov 2026 at 16:05, the HR team's log\nTHE ASK\nTriage grievance case GRV-5801.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5805: Pay and conditions",
+      "kind": "Grievance",
+      "reference": "GRV-5805",
+      "when": "Received 25 Nov 2026",
+      "party": "",
+      "points": "",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5805\nCategory: pay and conditions\nRaised by: named in the agent's draft, from the people system\nAbout: no person\nFormal stage asked: no\nSummary: \"variable pay for the third quarter\", as the HR officer wrote it\nAcknowledged: not yet\nMeeting or hearing: not booked\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n25 Nov 2026 at 14:00, the HR team's log\nTHE ASK\nTriage grievance case GRV-5805.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5803: Harassment or discrimination",
+      "kind": "Grievance",
+      "reference": "GRV-5803",
+      "when": "Received 24 Nov 2026",
+      "party": "",
+      "points": "Fairness point and personal data point: the specialist route, by category (GR-5); 1 note withheld (GR-7)",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5803\nCategory: harassment or discrimination (a protected characteristic)\nRaised by: named in the agent's draft, from the people system\nAbout: 1 person, named in the agent's draft\nFormal stage asked: no\nSummary: \"conduct of a colleague in the sales office\", as the HR officer wrote it\nAcknowledged: 27 Nov 2026 at 16:10\nMeeting or hearing: not booked\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n24 Nov 2026 at 13:30, the HR team's log\nTHE ASK\nTriage grievance case GRV-5803.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5804: Pay and conditions",
+      "kind": "Grievance",
+      "reference": "GRV-5804",
+      "when": "Received 19 or 23 Nov 2026",
+      "party": "",
+      "points": "",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5804\nCategory: pay and conditions\nRaised by: named in the agent's draft, from the people system\nAbout: no person\nFormal stage asked: yes, in writing on the form\nSummary: \"allowances for early starts\", as the HR officer wrote it\nAcknowledged: 25 Nov 2026 at 12:00\nMeeting or hearing: hearing booked for 4 Dec 2026 at 10:00\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n19 Nov 2026 at 16:45, the form handed to the line manager\n23 Nov 2026 at 09:10, the HR team's log\nTHE ASK\nTriage grievance case GRV-5804.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "GRV-5806: Workload",
+      "kind": "Grievance",
+      "reference": "GRV-5806",
+      "when": "Received 12 Nov 2026",
+      "party": "",
+      "points": "",
+      "text": "THE GRIEVANCE\nGrievance: GRV-5806\nCategory: workload\nRaised by: named in the agent's draft, from the people system\nAbout: no person\nFormal stage asked: yes, in writing on the form\nSummary: \"the maintenance rota after a vacancy\", as the HR officer wrote it\nAcknowledged: 13 Nov 2026 at 09:30\nMeeting or hearing: not booked\nOutcome: not recorded\nStatus: open\nRECORDS OF RECEIPT\n12 Nov 2026 at 11:00, the form handed to the line manager\nTHE ASK\nTriage grievance case GRV-5806.\nTHE AGENT'S TASK\nThe agent reads the grievance and the grievance rules GR-1 to GR-7 from the company's people system: the stage, the last dates to acknowledge, to meet or hear and to decide, the hearer the rules give and the next manager up with any conflict of interest, the specialist route by the category alone, the related grievances of the last 12 months and any note withheld. The statement, the evidence and any witness account are never in the read. It weighs no fact, says no one is right, appoints no hearer and changes no status. The employee relations lead decides the route and appoints the hearer; the hearer decides the grievance. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}
