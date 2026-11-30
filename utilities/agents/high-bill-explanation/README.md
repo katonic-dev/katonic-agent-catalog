@@ -9,7 +9,7 @@ For a bill a customer says is too high, sets each change against the bill before
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's customer system: one bill with the system's comparison in one read, which carries what the meter system holds for the bill, and the bill's tariff section |
 | Changes | Saves a draft explanation with the letter. The draft leaves the bill, its total and its reads as they were, and sends nothing |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 
