@@ -19,6 +19,7 @@ steps checks that the files on disk are the ones this script writes.
 """
 import ast
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +39,11 @@ def load_spec() -> dict:
 
 def _names_used(node) -> set:
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)}
+
+
+def _parsable(tail: str):
+    """The tail as Python a parser accepts: each placeholder of another step stands in as None."""
+    return ast.parse(re.sub(r"\{\{n_[a-z_]+\}\}|\$n_[a-z_]+(?:\.[a-z_]+)*|\$trigger\.[a-z_]+", "None", tail))
 
 
 def code_text(source: str, wanted: list, header: list, tail: str) -> str:
@@ -64,14 +70,14 @@ def code_text(source: str, wanted: list, header: list, tail: str) -> str:
         need.add(name)
         todo.extend(_names_used(blocks[name]) & set(blocks))
     todo = set()
-    for name in _names_used(ast.parse(tail)) & set(blocks):
+    for name in _names_used(_parsable(tail)) & set(blocks):
         todo.add(name)
     while todo:
         name = todo.pop()
         if name not in need:
             need.add(name)
             todo |= _names_used(blocks[name]) & set(blocks)
-    used_modules = {m for name in need for m in _names_used(blocks[name])} | _names_used(ast.parse(tail))
+    used_modules = {m for name in need for m in _names_used(blocks[name])} | _names_used(_parsable(tail))
     imports = [i for i in imports if set(i.replace(",", " ").split()[1:2]) & used_modules or "from" in i.split()[:1]]
     out = list(header) + imports + [""]
     constants = [n for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].__class__ is ast.Name and n.targets[0].id in need]
