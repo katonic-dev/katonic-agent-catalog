@@ -1,0 +1,20 @@
+# Coding Query Review, Code step 1: the one coding query id in the message. The same text as find_query_id in step.py.
+
+import re
+
+QUERY_ID = r"\bCQ-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_query_id(message):
+    """The one coding query id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(QUERY_ID, (message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one coding query by its id, for example CQ-8401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The form's field reaches the step as $trigger.query_id, a message typed by hand as $trigger.message: read both.
+message = r'''$trigger.message $trigger.query_id'''
+print(find_query_id(message), end="")
