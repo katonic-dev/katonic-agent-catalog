@@ -9,7 +9,7 @@ Sets out what the utility's records hold about an outage the control room has op
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole triage case of an outage in one read, which carries what the network model and the meter system hold for it |
 | Changes | Saves a draft triage. The draft leaves the outage's status, device and counts as they were |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; started from Work Room, Automations; not yet started by its event |
 
 ## What it does
 
