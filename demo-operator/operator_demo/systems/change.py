@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Literal
 
@@ -329,6 +330,39 @@ def build(ctx: Ctx):
                                       "resource": r, "other_path_through": through, "sentence": s["sentence"]}
         return dict(sorted(out.items()))
 
+    def ids_not_on_the_request(c: dict, document_id: str | None) -> list[dict]:
+        """Every equipment or link id a numbered step of the document names that the request does not name, letter for letter.
+
+        A plain comparison of ids: it does not say whether the step does work on that equipment or only checks it,
+        and it does not say that the document and the request disagree. That is left to reading."""
+        if not document_id:
+            return []
+        text = next((x.get("text", "") for x in c["documents"] if x["id"] == document_id), "")
+        named = set(c["resources"])
+        inv = d().get("inv_resources", {})
+        link_of = {e: rid for rid in named for e in (inv.get(rid, {}).get("ends") or [])}
+        out = []
+        for line in text.splitlines():
+            m = re.match(r"^(\d+)\.\s+(.*)$", line.strip())
+            if not m:
+                continue
+            for rid in dict.fromkeys(re.findall(r"\bRES-\d{4}\b", m.group(2))):
+                if rid not in named:
+                    out.append({"step": int(m.group(1)), "id": rid, "step_text": m.group(2),
+                                "one_end_of_a_link_the_request_names": link_of.get(rid)})
+        return out
+
+    def ids_sentence(document_id: str, found: list[dict]) -> str:
+        if not found:
+            return f"Every equipment or link id named in a numbered step of {document_id} is one the request names."
+        parts = "; ".join(f"step {f['step']} names {f['id']}"
+                          + (f", which is one end of {f['one_end_of_a_link_the_request_names']}, a link the request names"
+                             if f["one_end_of_a_link_the_request_names"] else "")
+                          for f in found)
+        return (f"Ids named in a numbered step of {document_id} that the request does not name, compared letter for letter: {parts}. "
+                "Whether a step does work on that equipment, or only checks it, is left to reading, and so is whether the document "
+                "and the request disagree.")
+
     def reading_rules(c, core, standing):
         rules = d()["ch_rules"]
         doc = {x["kind"]: x["id"] for x in c["documents"]}
@@ -343,11 +377,16 @@ def build(ctx: Ctx):
                     "sentence": f"The system measures nothing for {rid}. {read}", "facts": facts}
 
         mop, rbk = doc.get("method of procedure"), doc.get("rollback plan")
+        mop_ids, rbk_ids = ids_not_on_the_request(c, mop), ids_not_on_the_request(c, rbk)
         return [
-            row("CR-1", (f"Read the method of procedure, document {mop}." if mop else "No method of procedure is attached to the request."),
-                {"method_of_procedure_attached": bool(mop), "document_id": mop}),
-            row("CR-2", (f"Read the rollback plan, document {rbk}." if rbk else "No rollback plan is attached to the request."),
-                {"rollback_plan_attached": bool(rbk), "document_id": rbk}),
+            row("CR-1", (f"Read the method of procedure, document {mop}. " + ids_sentence(mop, mop_ids)
+                         if mop else "No method of procedure is attached to the request."),
+                {"method_of_procedure_attached": bool(mop), "document_id": mop,
+                 "ids_in_its_steps_that_the_request_does_not_name": mop_ids}),
+            row("CR-2", (f"Read the rollback plan, document {rbk}. " + ids_sentence(rbk, rbk_ids)
+                         if rbk else "No rollback plan is attached to the request."),
+                {"rollback_plan_attached": bool(rbk), "document_id": rbk,
+                 "ids_in_its_steps_that_the_request_does_not_name": rbk_ids}),
             row("CR-4", ("Read the approvals on the request. " + (
                 f"Equipment of the request stands at a core site: {', '.join(core)}." if core
                 else "No equipment of the request stands at a core site, so the rule asks for nothing.")),
@@ -468,9 +507,12 @@ def build(ctx: Ctx):
          "from the planned start to the end of the window: exactly equal fits, and with no rollback time on the request it cannot be "
          "told. CR-9: the first and last day of a freeze are in the freeze. "
          "rules_left_to_reading holds CR-1, CR-2, CR-4 and CR-6: the system measures nothing for them and gives the facts to read "
-         "with (which document to read, whether equipment stands at a core site, which services lose their only path). For a request "
-         "raised by a partner operator the system gives no measure at all and says so. The system does not compare the documents "
-         "with the request, does not judge the request and decides nothing. Saved reviews and notices are not part of this read: "
+         "with (which document to read, whether equipment stands at a core site, which services lose their only path). For CR-1 "
+         "and CR-2 it also lists each equipment or link id that a numbered step of the document names and the request does not, "
+         "compared letter for letter, with the step's number and text; it does not say whether that step does work on the "
+         "equipment or only checks it. For a request raised by a partner operator the system gives no measure at all and says so. "
+         "The system does not judge whether a document and the request disagree, does not judge the request and decides "
+         "nothing. Saved reviews and notices are not part of this read: "
          "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_change_request(change_id: str = chg_p):
         return full_request(change_or_404(change_id))

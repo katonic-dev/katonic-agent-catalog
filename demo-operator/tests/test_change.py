@@ -153,7 +153,8 @@ def test_chg_9002_has_a_rollback_plan_that_says_nothing(client):
     assert m["CR-8"]["planned_work_minutes"] == 90 and "no time for the rollback" in m["CR-8"]["sentence"]
     assert all(m[r]["met"] is True for r in ("CR-3", "CR-5", "CR-7", "CR-9"))
     cr2 = next(r for r in added["rules_left_to_reading"] if r["rule_id"] == "CR-2")
-    assert cr2["facts"] == {"rollback_plan_attached": True, "document_id": "CHG-9002-RBK"}
+    assert cr2["facts"] == {"rollback_plan_attached": True, "document_id": "CHG-9002-RBK",
+                           "ids_in_its_steps_that_the_request_does_not_name": []}
 
 
 def test_chg_9003_conflicts_with_the_change_on_the_other_path(client):
@@ -603,3 +604,30 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client, store):
     for answer in answers:
         for text in values(answer):
             assert "_" not in text, text
+
+
+def _reading(client, cid, rule):
+    r = client.get(f"/change/requests/{cid}", headers=H).json()
+    return next(x for x in r["added_by_the_operator"]["rules_left_to_reading"] if x["rule_id"] == rule)
+
+
+def test_the_read_lists_an_id_a_step_names_that_the_request_does_not_name(client):
+    cr1 = _reading(client, "CHG-9006", "CR-1")
+    assert cr1["facts"]["ids_in_its_steps_that_the_request_does_not_name"] == [
+        {"step": 3, "id": "RES-2041", "step_text": "Restart RES-2041 to bring the new power unit into service.",
+         "one_end_of_a_link_the_request_names": None}]
+    assert "step 3 names RES-2041." in cr1["sentence"]
+    assert "left to reading" in cr1["sentence"]
+
+
+def test_an_id_at_one_end_of_a_link_the_request_names_is_said_to_be_so(client):
+    found = _reading(client, "CHG-9010", "CR-1")["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
+    assert {(f["step"], f["id"], f["one_end_of_a_link_the_request_names"]) for f in found} == {
+        (1, "RES-2041", "RES-2104"), (1, "RES-2042", None), (3, "RES-2041", "RES-2104")}
+
+
+def test_a_document_whose_steps_name_only_the_requests_ids_lists_nothing(client):
+    cr1 = _reading(client, "CHG-9001", "CR-1")
+    assert cr1["facts"]["ids_in_its_steps_that_the_request_does_not_name"] == []
+    assert "is one the request names" in cr1["sentence"]
+    assert _reading(client, "CHG-9006", "CR-2")["facts"]["ids_in_its_steps_that_the_request_does_not_name"] == []
