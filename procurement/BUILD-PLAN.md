@@ -9,10 +9,10 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
-| The procurement system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 2 | 3 |
+| The procurement system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 3 | 3 |
 | Documents written from the data (`procurement/library/policy/`) | 0 | 1 set |
-| Agent folders written (`procurement/agents/`), each workflow agent with its `workflow/` | 4 | 12 |
-| Desks built (`procurement/desks/`) | 0 | 3 |
+| Agent folders written (`procurement/agents/`), each workflow agent with its `workflow/` | 12 | 12 |
+| Desks built (`procurement/desks/`) | 1 | 3 |
 | The one chat agent built on a cluster | 0 | 1 |
 | Workflows built on a cluster and started from Automations | 0 | 11 |
 

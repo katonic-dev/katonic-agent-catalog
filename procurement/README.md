@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance and HR packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the procurement system is being built. Nothing is built on a cluster.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the procurement system, all twelve agent folders and the requisitions and sourcing desk are written. Nothing is built on a cluster.** The State column says where each agent stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [procurement's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -26,15 +26,15 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 3 | [Sole-Source Justification Check](agents/sole-source-justification-check/) | Sets out a request to buy from one supplier against the allowed reasons, limits and evidence | Workflow, event-triggered | Requisitions and sourcing desk | Written. Not yet built on a cluster |
 | 4 | [Purchase Order Change Review](agents/purchase-order-change-review/) | Checks a change to an issued purchase order against the original, the cumulative change and what was already received or invoiced | Workflow, event-triggered | Requisitions and sourcing desk | Written. Not yet built on a cluster |
 | | **Suppliers** ([spec](spec/02-suppliers.md)) | | | | |
-| 5 | Supplier Onboarding Check | Checks a new supplier's documents, screening record, bank confirmation and declared conflicts of interest | Workflow, event-triggered | Supplier desk | Designed. Folder not yet written |
-| 6 | Supplier Performance Scorecard | For a supplier and a quarter, on-time delivery, quality and invoice accuracy with the weighted score | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
-| 7 | Supplier Risk Review | Sets out a supplier's risk entries: expiring certificates, spend concentration, open incidents and recorded ratings | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
-| 8 | Catalogue Price Check | Checks each invoiced or ordered price against the contract price in force, with the overcharge the system works out | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
+| 5 | [Supplier Onboarding Check](agents/supplier-onboarding-check/) | Checks a new supplier's documents, screening record, bank confirmation and declared conflicts of interest | Workflow, event-triggered | Supplier desk | Written. Not yet built on a cluster |
+| 6 | [Supplier Performance Scorecard](agents/supplier-performance-scorecard/) | For a supplier and a quarter, on-time delivery, quality and invoice accuracy with the weighted score | Workflow, scheduled | Supplier desk | Written. Not yet built on a cluster |
+| 7 | [Supplier Risk Review](agents/supplier-risk-review/) | Sets out a supplier's risk entries: expiring certificates, spend concentration, open incidents and recorded ratings | Workflow, scheduled | Supplier desk | Written. Not yet built on a cluster |
+| 8 | [Catalogue Price Check](agents/catalogue-price-check/) | Checks each invoiced or ordered price against the contract price in force, with the overcharge the system works out | Workflow, scheduled | Supplier desk | Written. Not yet built on a cluster |
 | | **Contracts** ([spec](spec/03-contracts.md)) | | | | |
-| 9 | Contract Renewal Watch | Contracts reaching their notice date, with the spend under each and the renewal terms | Workflow, scheduled | Contracts desk | Designed. Folder not yet written |
-| 10 | Off-Contract Spend Review | For a cost centre and month, spend with suppliers outside the contract that covers it | Workflow, scheduled | Contracts desk | Designed. Folder not yet written |
-| 11 | Contract Clause Check | Checks a draft contract's clauses against the standard clause library and its limits | Workflow, event-triggered | Contracts desk | Designed. Folder not yet written |
-| 12 | Procurement Policy Q&A | Answers a question from the numbered sections of the procurement policy, with the section cited | Conversational, answering | Chat | Designed. Folder not yet written |
+| 9 | [Contract Renewal Watch](agents/contract-renewal-watch/) | Contracts reaching their notice date, with the spend under each and the renewal terms | Workflow, scheduled | Contracts desk | Written. Not yet built on a cluster |
+| 10 | [Off-Contract Spend Review](agents/off-contract-spend-review/) | For a cost centre and month, spend with suppliers outside the contract that covers it | Workflow, scheduled | Contracts desk | Written. Not yet built on a cluster |
+| 11 | [Contract Clause Check](agents/contract-clause-check/) | Checks a draft contract's clauses against the standard clause library and its limits | Workflow, event-triggered | Contracts desk | Written. Not yet built on a cluster |
+| 12 | [Procurement Policy Q&A](agents/procurement-policy-qa/) | Answers a question from the numbered sections of the procurement policy, with the section cited | Conversational, answering | Chat | Written. Not yet built on a cluster |
 
 ## Invented data
 
