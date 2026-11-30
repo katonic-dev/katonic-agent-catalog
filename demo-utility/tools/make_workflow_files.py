@@ -1,7 +1,7 @@
-"""Write the Code step files and the canvas of each utilities workflow from its step.py and workflows.yaml.
+"""Write the Code step files and the canvas of each utilities workflow from its step.py and tools/workflows/<agent>.yaml.
 
 Each workflow agent of the utilities pack has a folder utilities/agents/<agent>/workflow/ with step.py, the logic of
-its Code steps as plain Python. workflows.yaml, next to this script, says for each agent which steps the workflow has
+its Code steps as plain Python. workflows/<agent>.yaml, next to this script, says for that agent which steps the workflow has
 in order, which functions of step.py each Code step runs, what the last lines of each Code step are (where it takes
 the outputs of other steps), the arguments of each Tool step, and the model step's prompt where there is one. From
 those two this script writes:
@@ -26,13 +26,14 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 AGENTS = HERE.parents[1] / "utilities" / "agents"
-SPEC = HERE / "workflows.yaml"
+SPECS = HERE / "workflows"
 PASTE_LINE = "true, false, null = True, False, None   # a value pasted as JSON is then still Python"
 X_STEP = 260
 
 
 def load_spec() -> dict:
-    return yaml.safe_load(SPEC.read_text(encoding="utf-8"))
+    """Every agent's steps, from workflows/<agent>.yaml: one file for each workflow, named after its agent folder."""
+    return {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(SPECS.glob("*.yaml"))}
 
 
 def _names_used(node) -> set:
