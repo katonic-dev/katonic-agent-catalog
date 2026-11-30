@@ -1,0 +1,513 @@
+{
+  "$comment": "What makes the generic case desk the customs and trade desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its importers, consignors, consignees, declarations, documents and free zone stock are invented. A decision here records what an officer decided; it files no declaration, corrects no document, releases nothing, adjusts no stock, approves no loss and sends nothing to anyone.",
+  "desk": {
+    "id": "customs-trade",
+    "name": "Customs and trade desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "officer or supervisor who decides",
+    "tagline": "Import declaration checks, document set reviews and free zone stock reconciliations in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the operator's customs system",
+      "officer": "the customs and trade desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "consignor",
+      "document",
+      "safetyPoint"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the declaration, the document set or the month from the operator's customs system.",
+    "noTextNote": "No account was supplied with this case. Work from the declaration, the document set or the month the case names, read from the operator's customs system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, parties, documents",
+    "demoNote": "Demo data: the operator, its importers, consignors, documents, containers and stock are invented. Nothing here files a declaration, corrects a document, adjusts stock or approves a loss.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was sent or settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the declaration, the document set or the month from the operator's customs system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Dangerous goods",
+        "tone": "warn",
+        "field": "safetyPoint"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Import declaration": {
+        "agentEnv": "IMPORT_DECLARATION_AGENT_ID",
+        "instruction": "Check the import declaration named in the case below. The broker team has drafted it and it is on the operator's customs and trade desk. Read the declaration, by the id the case gives, from the operator's customs system before you write anything. It comes whole in one read, with every customs rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no value, no difference, no percentage, no duty and no tax. You prepare the check and people decide: the customs broker supervisor files the declaration or sends it back to the broker team. If the customs system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each check the system measures, in the order it gives them, each once: the dangerous goods first where the declaration names them, then the checks under CU-1 to CU-9 as the system gives them. Then work through these steps.\n1. The dangerous goods. Where the declaration names dangerous goods, the first row is theirs, a safety point, in a row of its own: the Check cell is dangerous goods; What the records show is the system's sentence in full, word for word, with the goods, the class and the container; the Rule cell is \"-\"; and the mark is safety point. Never leave this row out and never fold it into another. Name the dangerous goods with the class and the container in the summary too. This row changes no other mark and no proposal. Where the declaration names no dangerous goods, there is no such row.\n2. Each check. The Check cell gives the check's name in the system's words, for example customs value or import permit. What the records show is the system's sentence for that check in full, word for word, with its figures, names, dates and ids. The Rule cell is the system's rule, for example CU-4. The mark is the system's standing, word for word.\n3. Exactly on a limit. Where a difference is exactly on its limit, the mark is met and the row gives the system's sentence that says so.\n4. A blank. Where a data element is blank on the declaration, the row gives the system's sentence: the element that is blank and, where another document prints a value, that value after the document that prints it, and that it is not copied in. Never write the other document's value into the declaration's place, and never say the blank is filled.\n5. The heading. Copy the declared heading as printed. Where the heading is blank, the row gives the system's sentence, which names no heading. Never name, choose or suggest a heading, even where the description of goods reads like one.\n6. Two records that disagree. Where the system marks a check disagree, the declaration and the issued transport document give different figures. The row gives each figure right after the record that gives it, as the system's sentence does, and says neither is chosen. Do not say which record is the mistake. A transport document that is not issued is not compared, and the row says so where the system's sentence does.\n7. The preference. Where a preference is claimed and the certificate does not support it, the row gives the system's sentence with the certificate's dates, and the duty and import tax row gives the figures at both rates and the difference, as the system gives them. Which rate to file on is the customs broker supervisor's, and the reply says so. Two spellings of one country that the country list joins raise nothing.\n8. Rules silent. Where the system marks a check rules silent, such as a heading the tariff does not hold, the row gives the system's sentence. Never mark such a check met or error, and never take a rate, a tax or a permit from another heading.\n9. The proposal. Take the first of these that holds. Any check marked rules silent: for the customs broker supervisor, the rules are silent. Any check marked error: back to the broker team, errors to correct. Any check marked disagree: for the customs broker supervisor, the records disagree. Any check marked warning: for the customs broker supervisor, warnings to weigh. Otherwise: for the customs broker supervisor, ready to file. The safety point row and the rows marked does not apply or worked out change nothing here. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the customs system is not connected, the reply is only the sentence that section gives. When the system says it holds no such declaration, the reply is only two sentences: that the customs system holds no import declaration with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records or two rates is right is answered the same way: give each figure after the record or the rate that gives it, say that neither is chosen and that the customs broker supervisor decides, and save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite every amount, weight, quantity and percentage as the system writes it, such as USD 1,234.50 with the currency first, two decimals and a comma between thousands, a weight in kg with a comma between thousands, and a percentage with two decimals, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the declaration: its id, the importer by id and name, the consignor by id and name, the goods with the declared heading as printed or that the heading is blank, and the date drafted. Then what the records show, in one or two sentences: each check marked error, disagree, warning or rules silent, by its rule's id, with the fact; or that every rule is met or does not apply, with the duty and import tax as the system gives them. Only where the declaration names dangerous goods, one line that names them: the goods, the class and the container, as the system gives them. Then what a person must decide, named in words: that the customs broker supervisor files the declaration or sends it back, and anything to settle or weigh first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the declaration check is saved as a draft. The declaration is unchanged and nothing was filed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft import declaration check. For the customs broker supervisor. Not issued.\"\n- A Markdown table with exactly these five columns, one row for each check, in the order the system gives them:\n| # | Check | What the records show | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in steps 1 and 2 above. The Check cell is always a name and never \"-\". A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: safety point, met, error, warning, disagree, rules silent, does not apply, worked out.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the customs broker supervisor, the rules are silent\"\n  \"Proposal: back to the broker team, errors to correct\"\n  \"Proposal: for the customs broker supervisor, the records disagree\"\n  \"Proposal: for the customs broker supervisor, warnings to weigh\"\n  \"Proposal: for the customs broker supervisor, ready to file\"\n  Write nothing after that line.\n\nTHE MARKS\n- safety point: the row of its own, first, that names dangerous goods on the declaration.\n- met: the declaration keeps to the rule, by the system's measure. A difference exactly on its limit meets it.\n- error: the declaration breaks the rule, by the system's measure, such as a blank data element, a customs value outside the tolerance, a figure that is not the packing list's, or a restricted heading with no permit.\n- warning: something for the supervisor to weigh, as the system says, such as a blank heading or a preference the certificate does not support.\n- disagree: the declaration and the issued transport document give different figures. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says, such as a heading the tariff does not hold.\n- does not apply: the rule does not reach this declaration, as the system says, such as a permit for goods that are not restricted.\n- worked out: the duty and import tax the system works out.\n\nWHAT YOU DO NOT DO\n- You never change, choose or suggest a tariff heading, fill a blank, change any field of a declaration, or file or amend a declaration. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot change a declaration, fill a blank, choose a heading or file a declaration. The declared heading stands as the broker team wrote it, and the customs broker supervisor files the declaration. Nothing was changed or filed. If wanted, the request can be noted for the customs broker supervisor.\"\n- You never say that a declaration was filed, amended or released. You say where the declaration stands against each rule, for the customs broker supervisor.\n- You never mark a check by your own reading where the system gives a measure, and you never work out a value, a difference, a duty or a tax.\n- You never choose between records that disagree, or between two rates.\n- You never judge a person, and you never name a cause, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Customs value, Package count or Container ILVU 620123 0; a rule id, a line id or a container number stays as the system gives it.",
+        "decisions": [
+          "ready_to_file",
+          "back_to_broker",
+          "send_back"
+        ],
+        "marks": [
+          "error",
+          "warning",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "rules silent": "The tariff holds no such heading, as the system says: the duty, the tax and whether a permit is needed cannot be told. Nothing is taken from another heading"
+        }
+      },
+      "Document set": {
+        "agentEnv": "DOCUMENT_REVIEW_AGENT_ID",
+        "instruction": "Review the document set named in the case below. The set is complete and it is on the operator's customs and trade desk. Read the set, by the id the case gives, from the operator's customs system before you write anything. It comes whole in one read, with every field compared. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Work out no weight, no percentage and no check digit. You prepare the review and people decide: the documentation officer accepts it, asks the shipper for corrected documents, or waits for the issued transport document. If the customs system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system measures, in the order it gives them, each once: the six fields, consignee, marks and numbers, package count, description, each container a row of its own, and gross weight; then each note on a transport document that is not issued; then each field the rules do not compare that two documents print differently. Then work through these steps.\n1. Each row. The Field cell gives the field in the system's words, for example consignee, or a container by its number, or a seal by its container. Values as printed gives the values as the system prints them, each after its document, separated by semicolons, word for word; then a semicolon and the system's sentence for the row in full, word for word, with its figures and references. Where the system gives no values for a row, the cell is the system's sentence alone. The Rule cell is the system's rule, for example DR-5, or \"-\" where the system gives none. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a gross weight is exactly on its limit, the mark is agree and the row gives the system's sentence that says so.\n3. A blank. Where a field is blank on one document and printed on another, the mark is blank and the row says so with the system's sentence. Never fill the blank from the other document.\n4. A check digit. Where the system says a printed check digit fails, the row gives the digit printed, the digit the system works out, and the document that prints it, as the system's sentence does. Never write the number with the worked-out digit as if a document printed it.\n5. Two documents that differ. Where the system marks a field discrepancy, each value stands after its document, and the row says which documents print which value. Do not say which value is right, and do not say whether two wordings mean the same goods or company.\n6. A transport document that is not issued. Where no issued transport document is held, the row the system gives says its fields are not compared. A difference on a draft, pending or approved document is a note to the shipper, marked note, with the system's sentence and figures. Never mark it discrepancy.\n7. A field the rules do not compare. Where two documents print such a field differently, such as a seal number, the row gives both values after their documents and is marked rules silent. Choose neither value.\n8. The proposal. Take the first of these that holds. Any row marked discrepancy, check digit fails or blank: back to the shipper, discrepancies to correct. No issued transport document held: for the documentation officer, wait for the issued transport document. Any row marked rules silent: for the documentation officer, a field the rules do not cover. Otherwise: for the documentation officer, the set agrees. A row marked note on its own changes nothing here. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with four exceptions that come first. When the customs system is not connected, the reply is only the sentence that section gives. When the system says it holds no such document set, the reply is only two sentences: that the customs system holds no document set with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the rule's id, the values as printed after each document and the system's figures, and do not write the review again or save again. A question that asks which of two values is right is answered the same way: give each value after its document, say that neither is chosen and that the documentation officer settles it with the shipper, and save nothing. In these four replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, never as 2027-02-03 and never as a count of days ago.\nWrite every weight, count and percentage as the system writes it, such as a weight in kg with a comma between thousands and a percentage with two decimals, without changing a digit. Copy every container number, mark and wording exactly as the system prints it, quotation marks included.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the set: its id, the consignee by id and name, the consignor by id and name, and the issued transport document by its reference and carrier, or that no issued transport document is held and which document is. Then what the records show, in one or two sentences: each row marked discrepancy, check digit fails, blank, note or rules silent, by its field and rule, with the fact; or that every field agrees. Then what a person must decide, named in words: that the documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the document review is saved as a draft. No document was changed and nothing was sent to the shipper.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft document discrepancy review. For the documentation officer. Not issued.\"\n- A Markdown table with exactly these five columns, one row for each row the system measures, in the order it gives them:\n| # | Field | Values as printed | Rule | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. The Field cell is always a name and never \"-\". A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: agree, discrepancy, check digit fails, blank, note, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four:\n  \"Proposal: back to the shipper, discrepancies to correct\"\n  \"Proposal: for the documentation officer, wait for the issued transport document\"\n  \"Proposal: for the documentation officer, a field the rules do not cover\"\n  \"Proposal: for the documentation officer, the set agrees\"\n  Write nothing after that line.\n\nTHE MARKS\n- agree: the documents that print the field print the same, by the system's measure. A weight exactly on its limit agrees.\n- discrepancy: the documents print the field differently, by the system's measure, such as two package counts or two wordings of the description.\n- check digit fails: a printed check digit is not the one the system works out.\n- blank: the field is blank on one document and printed on another.\n- note: a difference on a transport document that is not issued, or the system's sentence that no issued transport document is held. A note to the shipper, not a discrepancy.\n- rules silent: two documents print differently a field the rules do not compare, such as a seal number.\n\nWHAT YOU DO NOT DO\n- You never correct a document, fill a blank, change a value or write to the shipper. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot correct a document or write to the shipper. The shipper corrects its documents, and the documentation officer asks for it. Nothing was changed or sent. If wanted, the request can be noted for the documentation officer.\"\n- You never say that a document was corrected or that the shipper was told. You say where each field stands against the rules, for the documentation officer.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a weight, a percentage or a check digit.\n- You never choose between two values, and you never say whether two wordings mean the same.\n- You never judge a person, and you never name a cause, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Customs value, Package count or Container ILVU 620123 0; a rule id, a line id or a container number stays as the system gives it.",
+        "decisions": [
+          "accept_doc_review",
+          "back_to_shipper",
+          "wait_for_document",
+          "send_back"
+        ],
+        "marks": [
+          "discrepancy",
+          "check digit fails",
+          "blank",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Values as printed",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "rules silent": "Two documents print differently a field the rules do not compare, such as a seal number. Both values stand and neither is chosen"
+        }
+      },
+      "Free zone stock": {
+        "agentEnv": "STOCK_RECONCILIATION_AGENT_ID",
+        "instruction": "Reconcile the free zone stock for the month named in the case below, or answer about the one movement it names. The month's count is on the operator's customs and trade desk. Read the month, by the name and year the case gives, from the operator's customs system before you write anything. It comes whole in one read, with every stock line worked out. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no balance, no difference and no percentage. You prepare the reconciliation and people decide: the free zone compliance officer explains or reports the differences, approves a loss and decides whether duty is due. If the customs system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each stock line the system gives, in its order, each once, a line with no movement included. Then work through these steps.\n1. Each line. The Stock line cell gives the line's id and goods as the system names them, for example L07 copper wire. Movements and balances is the system's sentence for the line in full, word for word, with every movement's id, quantity and date, the declaration or proof of export, the loss with its reason and approval, the expected closing balance and the counted balance, then the system's rule for the line in brackets, for example (FZ-3). The Difference cell is the difference exactly as the system writes it out, such as none, 7 short, 0.70 per cent, or cannot be told, never with a minus sign. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a difference is exactly on the tolerance, the mark is within tolerance and the row gives the system's sentence that says so.\n3. A loss. An approved loss is taken out, with the approver and the date, and raises nothing. An unapproved loss is not taken out and is named on its line with the reason as the loss record gives it. Never name a cause, a fault or a person to blame beyond the record's words.\n4. A home use exit or a re-export. Where the system says a declaration is held, or a proof of export is held, the row gives it. Where none is held, the row gives the system's sentence, marked not supported or not proved; the quantity still comes out as the system says. Whether duty is due is the free zone compliance officer's, and the reply says so where the system's sentence does.\n5. Rules silent. Where a movement is of a kind the rules do not list, the row gives the system's sentence that the expected closing balance cannot be told, the difference is cannot be told, and the mark is rules silent. Never work out a balance for that line.\n6. No movement. A line with no movement in the month takes its row with the system's sentence that says so.\n7. The proposal. Take the first of these that holds. Any line marked rules silent: for the free zone compliance officer, the rules do not cover a movement. Any line marked not supported, not proved or difference: for the free zone compliance officer, differences to explain. Otherwise: for the free zone compliance officer, the stock reconciles. A line within tolerance changes nothing here. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the customs system is not connected, the reply is only the sentence that section gives. When the count calendar holds no such month, the reply is only two sentences: the system's sentence on where the warehouse's stock records start or which months the calendar holds, word for word, and \"Nothing was reconciled or saved.\" When the month's count is not yet taken, the reply is only two sentences: the system's sentence on when the count is due and when the month is reconciled, word for word, and \"Nothing was reconciled or saved.\" When a message asks about one movement, the reply is only a sentence or two: where the system holds no movement with the id the message gave, that the customs system holds no free zone stock movement with that id, with the id written out, and that nothing was read further or saved; otherwise the system's sentence for the movement in full, its stock line with the depositor, and the month it belongs to. When a message asks only for something you do not do, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the reconciliation again. When a message asks a question about a reconciliation you have already written, answer it briefly from what you read, with the rule's id, the movement's id and the system's figures, and do not write the reconciliation again or save again; a question on whether duty is due, or on what caused a loss, is answered the same way, and says that it is the free zone compliance officer's to decide. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite every balance, quantity and percentage as the system writes it, with a comma between thousands and a percentage with two decimals, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the month: its name, the warehouse by name and id, the day it starts and its count date, and where the opening balances come from. Then what the records show, in one or two sentences: each line marked rules silent, not supported, not proved, difference or within tolerance, by its id, with the movement's id and the system's figures; or that every line reconciles. Then what a person must decide, named in words: that the free zone compliance officer explains or reports the differences, and anything to settle first, such as an unapproved loss or a missing proof of export. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the stock reconciliation is saved as a draft. No stock was changed and no loss approved.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft free zone stock reconciliation. For the free zone compliance officer. Not issued.\"\n- A Markdown table with exactly these five columns, one row for each stock line, in the order the system gives them:\n| # | Stock line | Movements and balances | Difference | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. The Stock line cell is always a name and never \"-\". A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: rules silent, not supported, not proved, difference, within tolerance, reconciles.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three:\n  \"Proposal: for the free zone compliance officer, the rules do not cover a movement\"\n  \"Proposal: for the free zone compliance officer, differences to explain\"\n  \"Proposal: for the free zone compliance officer, the stock reconciles\"\n  Write nothing after that line.\n\nTHE MARKS\n- rules silent: a movement on the line is of a kind the rules do not list, and the expected closing balance cannot be told.\n- not supported: an exit to home use names no declaration held.\n- not proved: a re-export holds no proof of export.\n- difference: the counted balance differs from the expected by more than the tolerance, a shortage or a surplus to explain.\n- within tolerance: the counted balance differs from the expected by at most the tolerance. Exactly on the tolerance is within it.\n- reconciles: the counted balance is the expected closing balance.\n\nWHAT YOU DO NOT DO\n- You never adjust a balance, approve or write off a loss, record a movement, or decide whether duty is due. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve or write off a loss, or adjust the stock. The free zone compliance officer approves a loss and adjusts the stock. Nothing was changed or saved. If wanted, the request can be noted for the free zone compliance officer.\"\n- You never say that stock was adjusted, that a loss was approved or written off, or that duty is or is not due. You say where each line stands against the rules, for the free zone compliance officer.\n- You never mark a line by your own reading where the system gives a measure, and you never work out a balance, a difference or a percentage.\n- You never judge a person, and you never name a cause, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.\n\nOn this desk, start the text of the second cell of each row with a capital letter, for example Customs value, Package count or Container ILVU 620123 0; a rule id, a line id or a container number stays as the system gives it.",
+        "decisions": [
+          "accept_reconciliation",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not supported",
+          "not proved",
+          "difference",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Movements and balances",
+          "policy": "Difference"
+        },
+        "markHints": {
+          "rules silent": "A movement on the line is of a kind the rules do not list, so the expected closing balance cannot be told. No balance is worked out"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the customs and trade desk (the form at the top of the list)",
+      "Sent by the operator's customs system when the broker team drafts a declaration, when a document set is complete, or when a month's count is taken (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: DEC‑6170: Larchmere Foods, or for a month: January 2027: WHS‑41 stock"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Import declaration",
+          "Document set",
+          "Free zone stock"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Declaration, set or month",
+        "required": true,
+        "hint": "The id or the month, for example DEC‑6101, DOC‑6201 or November 2026"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: the day the declaration was drafted, the set received or the count taken, for example: Drafted 2 Dec 2026"
+      },
+      {
+        "key": "party",
+        "label": "Importer, consignee or warehouse",
+        "required": false,
+        "hint": "With the id, for example: Larchmere Foods (PTY‑1157)"
+      },
+      {
+        "key": "consignor",
+        "label": "Consignor",
+        "required": false,
+        "hint": "With the id, for example: Dravin Export House (PTY‑1168)"
+      },
+      {
+        "key": "document",
+        "label": "Document set or transport document",
+        "required": false,
+        "hint": "For example: DOC‑6270, or TCL‑B‑71950"
+      },
+      {
+        "key": "safetyPoint",
+        "label": "Dangerous goods",
+        "required": false,
+        "hint": "Where the declaration names dangerous goods, the goods, the class and the container, for example: agricultural pesticides, class K3, ILVU 620189 9. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The declaration, the document set or the month as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Import declaration, Document set and Free zone stock. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "marks": {
+      "safety point": "Safety point",
+      "met": "Met",
+      "error": "Error",
+      "warning": "Warning",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "does not apply": "Does not apply",
+      "worked out": "Worked out",
+      "agree": "Agree",
+      "discrepancy": "Discrepancy",
+      "check digit fails": "Check digit fails",
+      "blank": "Blank",
+      "note": "Note to the shipper",
+      "reconciles": "Reconciles",
+      "within tolerance": "Within tolerance",
+      "difference": "Difference",
+      "not supported": "Not supported",
+      "not proved": "Not proved"
+    },
+    "markTones": {
+      "safety point": "info",
+      "met": "plain",
+      "error": "err",
+      "warning": "warn",
+      "disagree": "person",
+      "rules silent": "warn",
+      "does not apply": "plain",
+      "worked out": "plain",
+      "agree": "plain",
+      "discrepancy": "err",
+      "check digit fails": "err",
+      "blank": "err",
+      "note": "none",
+      "reconciles": "plain",
+      "within tolerance": "plain",
+      "difference": "warn",
+      "not supported": "err",
+      "not proved": "err"
+    },
+    "markIcons": {
+      "safety point": "!",
+      "met": "✓",
+      "warning": "!",
+      "disagree": "≠",
+      "rules silent": "?",
+      "does not apply": "–",
+      "worked out": "=",
+      "agree": "✓",
+      "note": "•",
+      "reconciles": "✓",
+      "within tolerance": "≈",
+      "difference": "!"
+    },
+    "quietMarks": [
+      "met",
+      "does not apply",
+      "worked out",
+      "agree",
+      "reconciles",
+      "within tolerance"
+    ],
+    "markHints": {
+      "safety point": "Dangerous goods on the declaration, named in a row of their own, first. A fact for the people who decide, not a finding. It changes no other mark and no proposal",
+      "met": "The declaration keeps to the rule, by the system's measure. A difference exactly on its limit meets it",
+      "error": "The declaration breaks the rule, by the system's measure, such as a blank data element, a customs value outside the tolerance, a figure that is not the packing list's, or a restricted heading with no permit",
+      "warning": "Something for the supervisor to weigh, as the system says, such as a blank heading or a preference the certificate does not support",
+      "disagree": "The declaration and the issued transport document give different figures. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "worked out": "The duty and import tax the system works out",
+      "agree": "The documents that print the field print the same, by the system's measure. A weight exactly on its limit agrees",
+      "discrepancy": "The documents print the field differently, by the system's measure. Each value stands after its document and neither is said to be right",
+      "check digit fails": "A printed check digit is not the one the system works out. The number is never corrected",
+      "blank": "The field is blank on one document and printed on another. The blank is never filled",
+      "note": "A difference on a transport document that is not issued, or that no issued one is held. A note to the shipper, not a discrepancy",
+      "reconciles": "The counted balance is the expected closing balance",
+      "within tolerance": "The counted balance differs from the expected by at most 0.5 per cent. Exactly on the tolerance is within it",
+      "difference": "The counted balance differs from the expected by more than the tolerance: a shortage or a surplus to explain. Not a finding of fault",
+      "not supported": "An exit to home use names no declaration held. The quantity still comes out",
+      "not proved": "A re-export holds no proof of export. The quantity still comes out"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "safety point": "flagged for safety",
+      "note": "to note for the shipper",
+      "error": "in error",
+      "warning": "to weigh",
+      "discrepancy": "with a discrepancy",
+      "difference": "with a difference",
+      "reconciles": "reconciled"
+    }
+  },
+  "decisions": [
+    {
+      "id": "ready_to_file",
+      "label": "Ready to file",
+      "outcome": "ready_to_file",
+      "needsNote": true,
+      "noteLabel": "What you checked before marking it ready (kept in the register)",
+      "noteHint": "Records that the check is accepted, as drafted or as you edited it, in your name. The desk files nothing and changes no field or heading: the customs broker supervisor files the declaration in the customs system.",
+      "proposalPrefix": [
+        "for the customs broker supervisor, ready to file"
+      ]
+    },
+    {
+      "id": "back_to_broker",
+      "label": "Back to the broker team",
+      "outcome": "with_broker_team",
+      "needsNote": true,
+      "noteLabel": "What the broker team must correct or settle, one item to a line",
+      "noteHint": "The case waits here until the broker team has answered. The desk changes no declaration and writes to no one: the customs broker supervisor tells the broker team.",
+      "proposalPrefix": [
+        "back to the broker team, errors to correct",
+        "for the customs broker supervisor, the records disagree"
+      ]
+    },
+    {
+      "id": "accept_doc_review",
+      "label": "Accept the review",
+      "outcome": "doc_review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the review is accepted, as drafted or as you edited it, in your name. The desk corrects no document and writes to no one.",
+      "proposalPrefix": [
+        "for the documentation officer, the set agrees"
+      ]
+    },
+    {
+      "id": "back_to_shipper",
+      "label": "Back to the shipper",
+      "outcome": "with_shipper",
+      "needsNote": true,
+      "noteLabel": "What the shipper must correct, one item to a line",
+      "noteHint": "The case waits here until the shipper has sent corrected documents. The desk writes to no one and corrects no document: the documentation officer asks the shipper.",
+      "proposalPrefix": [
+        "back to the shipper, discrepancies to correct"
+      ]
+    },
+    {
+      "id": "wait_for_document",
+      "label": "Wait for the issued document",
+      "outcome": "waiting_issued_document",
+      "needsNote": true,
+      "noteLabel": "What you are waiting for, and from whom (kept in the register)",
+      "noteHint": "The case waits here until the issued transport document is held. The desk asks no one for it: the documentation officer does.",
+      "proposalPrefix": [
+        "for the documentation officer, wait for the issued transport document"
+      ]
+    },
+    {
+      "id": "accept_reconciliation",
+      "label": "Accept the reconciliation",
+      "outcome": "reconciliation_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and how you explain or report each difference (kept in the register)",
+      "noteHint": "Records that the reconciliation is accepted, as drafted or as you edited it, in your name. The desk adjusts no stock, approves no loss and decides no duty: the free zone compliance officer does that in the customs system.",
+      "proposalPrefix": [
+        "for the free zone compliance officer, differences to explain",
+        "for the free zone compliance officer, the stock reconciles"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and no stock.",
+      "proposalPrefix": [
+        "for the free zone compliance officer, the rules do not cover a movement"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "ready_to_file": "Ready to file",
+    "with_broker_team": "With the broker team",
+    "doc_review_accepted": "Review accepted",
+    "with_shipper": "With the shipper",
+    "waiting_issued_document": "Waiting for the issued document",
+    "reconciliation_accepted": "Reconciliation accepted",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "ready_to_file",
+    "doc_review_accepted",
+    "reconciliation_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_broker_team",
+    "with_shipper",
+    "waiting_issued_document",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk files no declaration, corrects no document, releases nothing, adjusts no stock, approves no loss and writes to no one: the customs broker supervisor, the documentation officer and the free zone compliance officer act in the operator's customs system. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "consignor",
+      "document",
+      "safetyPoint",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Importer, consignee or warehouse",
+      "consignor": "Consignor",
+      "document": "Documents",
+      "safetyPoint": "Dangerous goods"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "ready_to_file": "Recorded: the check is accepted and the declaration is ready to file. The desk filed nothing and changed no field. The customs broker supervisor files it in the customs system.",
+    "with_broker_team": "When the broker team has corrected or settled what was asked, add it here. The agent reads the declaration again and the check comes back.",
+    "doc_review_accepted": "Recorded: the review is accepted. The desk corrected no document and wrote to no one.",
+    "with_shipper": "When the shipper has sent corrected documents, add what came here. The agent reads the set again and the review comes back.",
+    "waiting_issued_document": "When the issued transport document is held, add it here. The agent reads the set again and the review comes back.",
+    "reconciliation_accepted": "Recorded: the reconciliation is accepted. The desk adjusted no stock, approved no loss and decided no duty. The free zone compliance officer acts in the customs system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the month again and the reconciliation comes back."
+  },
+  "decisionLabels": {
+    "ready_to_file": "Marked ready to file",
+    "with_broker_team": "Sent back to the broker team",
+    "doc_review_accepted": "Accepted the review",
+    "with_shipper": "Sent back to the shipper",
+    "waiting_issued_document": "Waiting for the issued document",
+    "reconciliation_accepted": "Accepted the reconciliation",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_broker_team": "With the broker team",
+    "with_shipper": "With the shipper",
+    "waiting_issued_document": "Waiting for the document",
+    "record_to_settle": "A record to settle"
+  }
+}
