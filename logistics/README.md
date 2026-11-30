@@ -2,9 +2,9 @@
 
 A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
-**Status: the design is being written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
 
-- To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
+- To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
 
@@ -26,16 +26,16 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 2 | Berth and Yard Plan Review | Each morning, the berth plan, crane split, yard occupancy, reefer plugs and dangerous goods blocks against the plan rules | Workflow, scheduled | Port and terminal desk | Specified. Not yet written |
 | 3 | Dangerous Goods Declaration Check | Checks a dangerous goods declaration against the class and segregation table, with distances the system works out | Workflow, event-triggered | Port and terminal desk | Specified. Not yet written |
 | 4 | Demurrage and Detention Review | Sets out a disputed charge against the contract and the container's actual events, and drafts the reply; the commercial manager approves before it is sent | Workflow, event-triggered, with an approval | Port and terminal desk | Specified. Not yet written |
-| | **Customs and trade** | | | | |
-| 5 | Import Declaration Check | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Planned |
-| 6 | Shipment Document Discrepancy Review | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Planned |
-| 7 | Free Zone Stock Reconciliation | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk | Planned |
-| 8 | Customer Shipment Q&A | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat | Planned |
-| | **Freight and fleet** | | | | |
-| 9 | Shipment Exception Triage | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk | Planned |
-| 10 | Carrier Invoice Audit | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk | Planned |
-| 11 | Proof of Delivery Dispute Review | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk | Planned |
-| 12 | Driver Hours and Vehicle Check | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk | Planned |
+| | **Customs and trade** ([spec](spec/02-customs-and-trade.md)) | | | | |
+| 5 | Import Declaration Check | Checks a declaration against the invoice, packing list and transport document, and the tariff and origin rules | Workflow, event-triggered | Customs and trade desk | Specified. Not yet written |
+| 6 | Shipment Document Discrepancy Review | Sets the invoice, packing list and transport document side by side, field by field | Workflow, API | Customs and trade desk | Specified. Not yet written |
+| 7 | Free Zone Stock Reconciliation | For a month, each bonded stock line's movements against the counted balance | Workflow, scheduled | Customs and trade desk | Specified. Not yet written |
+| 8 | Customer Shipment Q&A | Answers a question from the numbered sections of the customer service guide, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
+| | **Freight and fleet** ([spec](spec/03-freight-and-fleet.md)) | | | | |
+| 9 | Shipment Exception Triage | Sets out a late, damaged, held or short shipment with the hours late the system works out, and proposes one route | Workflow, event-triggered | Freight and fleet desk | Specified. Not yet written |
+| 10 | Carrier Invoice Audit | Checks each invoice line against the rate card in force, accessorials and duplicates | Workflow, API | Freight and fleet desk | Specified. Not yet written |
+| 11 | Proof of Delivery Dispute Review | Sets out each disputed delivery fact as yes, no or unknown from the records | Workflow, event-triggered | Freight and fleet desk | Specified. Not yet written |
+| 12 | Driver Hours and Vehicle Check | Each morning, each driver's hours and each vehicle's inspection against the fleet rules | Workflow, scheduled | Freight and fleet desk | Specified. Not yet written |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 
@@ -43,9 +43,9 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Port and terminal desk | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Planned |
-| Customs and trade desk | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation | The customs broker supervisor; the documentation officer; the free zone compliance officer | Planned |
-| Freight and fleet desk | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Planned |
+| Port and terminal desk | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Specified. Not yet built |
+| Customs and trade desk | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation | The customs broker supervisor; the documentation officer; the free zone compliance officer | Specified. Not yet built |
+| Freight and fleet desk | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Specified. Not yet built |
 
 ## How an agent reaches the operator's systems
 

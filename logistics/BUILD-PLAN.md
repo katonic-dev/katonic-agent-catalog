@@ -8,7 +8,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 
 | | Done | Of |
 |---|---|---|
-| Design written ([spec](spec/00-operator-and-rules.md)) | 2 files | 5 |
+| Design written ([spec](spec/00-operator-and-rules.md)) | 5 files | 5 |
 | Systems of the invented operator ([`demo-port/`](../demo-port/README.md)) | 0 | 4 |
 | Documents written from the data (`logistics/library/guide/`) | 0 | 1 set |
 | Agent folders written (`logistics/agents/`) | 0 | 12 |
