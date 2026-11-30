@@ -1,0 +1,40 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an
+# application that is complete can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export, and it has not been built on a cluster yet.
+name: Candidate Screening Summary (automation)
+wraps: candidate-screening-summary
+summary: A run sets out one candidate's complete application against each criterion of the requisition, saves the summary as a draft and returns it for the hiring manager at the hiring and onboarding desk.
+trigger:
+  kind: webhook
+  also_by_hand: true            # staff start it from Work Room, Automations with the form
+  event: application-complete   # the company's arrival: POST /admin/simulate/application-complete adds a candidate, CAN-5270 onward
+  schedule: null
+  # The arrival's message carries the new candidate's id as its item id. That id fills the candidate field. The
+  # arrival names the requisition only in the words of its message, so a run the arrival starts leaves the
+  # requisition field empty, and the agent reads the requisition the candidate applied to.
+form:
+  - {id: candidate_id, label: Candidate, kind: text, required: true, example: CAN-0000}
+  # Not required. Left empty, the message ends "for requisition ." and the agent reads the candidate's own
+  # requisition: one test sends that message. Staff fill it in to name the requisition.
+  - {id: requisition_id, label: Requisition (leave empty for the one the candidate applied to), kind: text, required: false, example: REQ-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: candidate-screening-summary
+    tier: reasoning
+    message: "Summarise candidate {{candidate_id}} for requisition {{requisition_id}}."
+  # No approval step and no tool step. Nothing in a run shortlists, rejects or interviews anyone: the hiring
+  # manager does that, and no operation of the company does it.
+result: work                    # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CAN-5201 to CAN-5206 for REQ-5101, and CAN-5201 with the requisition field empty). A run passes when its result passes that test's checks.
+  - The runs of CAN-5203 and CAN-5204 give the same table row for row, with the same marks and the same proposal; only the candidate id differs. Put the two results side by side and record that they agree.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the summaries saved on a candidate, for REQ-5101, and the candidate is in the state they were. The draft of CAN-5202 holds one row marked personal data point, and the draft of CAN-5206 one marked fairness point.
+  - Started once with CAN-5299, and once with CAN-5201 for REQ-5102. Each result is the system's answer and the sentence that nothing was summarised or saved, and nothing is saved.
+  - Record what the work step's message looks like when the requisition field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "for requisition ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/application-complete on the company starts one run for the candidate who arrived (CAN-5270 and up), with the requisition field empty. Record what started, when, and the run it made.
+  - A candidate who arrives this way applied to REQ-5114 or REQ-5115 and was interviewed today after 08:00. CAN-5271, and every third after it, has criterion 1 not shown, and its result ends with the proposal back to the recruiter for what is not shown. That is the right answer for such a candidate, not a fault of the run.
+  - Record how the result reached the hiring and onboarding desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked fairness point or personal data point shows as a mark of its own.

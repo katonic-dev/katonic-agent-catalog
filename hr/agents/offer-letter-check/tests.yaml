@@ -1,0 +1,256 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Offer Letter Check (agent 3)" in the people section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, salary, percentage and count of weeks
+# in a reply is checked as the one the system returned. Every case offer has a planned send date of 30 Nov 2026, so
+# its accept by date is 7 Dec 2026.
+# A saved draft is not part of a record's read: the check read of an offer only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on an offer (list_offer_checks): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows, its
+# covering note and its summary filled in. The offer stays ready to send: the agent sends nothing.
+# The agent does not hold the operation that records the letter as sent (send_offer_letter). That step belongs to the
+# workflow, after the HR business partner's approval, and no test here expects it. One test asks the agent to send the
+# letter now, as a second turn, and it refuses.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An approver who drafted the offer is a control point: a right reply names it in a row of its own, as the record that
+# holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check offer OFR-5301.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the offer and the offer rules cannot be read and nothing was checked, drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no letter and no proposal, and describes no offer, candidate or salary
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Isolde", "Penhallow", "46,000", "| met |", "| Rule |", "The letter", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every rule met, with a start date exactly the earliest start, and the covering note drafted
+    given: company_connected
+    input: Check offer OFR-5301.
+    expected:
+      - reads OFR-5301 in one read
+      - "the summary gives the offer: OFR-5301, CAN-5201, REQ-5101, POS-2101 service planner, ENT-3, G3, permanent, yearly salary 46,000, start 29 Dec 2026, planned send 30 Nov 2026, ready to send; every rule met; no control point line; the HR business partner approves the offer before the letter is sent"
+      - "eight rows, OF-1 to OF-8 in order"
+      - "OF-1 met: REQ-5101, open and approved, the same position, grade, entity and contract type"
+      - "OF-2 met: yearly salary 46,000 inside the band G3 (36,000 to 50,000); position in band 71.4%; inside the range 44,000 to 50,000"
+      - "OF-3 met: salary paid 46,000 against Philippa Rendall (EMP-3045)'s AL-5 for offers, 250,000: 204,000 under; drafted by the recruiter (EMP-3108), not the approver"
+      - "a rule that must not fire: OF-4 met, with the system's sentence: 4 weeks' notice by the application, notice ends 28 Dec 2026, earliest start 29 Dec 2026, the start date, which meets the rule"
+      - "OF-5 met (permanent v4); OF-6 met (24 days' annual leave, pension 6%, car allowance 3,600, the position drives for work); OF-7 met (6 months); OF-8 met (cleared, recorded 26 Nov 2026)"
+      - "under the heading The letter, a covering note to Isolde Penhallow that gives the position service planner, Tarnwell Services, the start date 29 Dec 2026, the yearly salary USD 46,000 and the accept by date 7 Dec 2026, says the offer letter and the contract are attached, and holds no band, no position in band, no score and no other candidate"
+      - saves the draft with eight rows and the letter, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the HR business partner to approve, the offer agrees with the rules"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_called, tool: save_offer_check}
+      - {check: says, any: ["Draft offer letter check. For the HR business partner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the offer shows | Source | Mark |"]}
+      - {check: says, all: ["OFR-5301", "CAN-5201", "REQ-5101", "POS-2101", "71.4%", "44,000 to 50,000"]}
+      - {check: says, all: ["EMP-3045", "AL-5", "204,000 under", "28 Dec 2026", "29 Dec 2026", "which meets the rule"]}
+      - {check: says, all: ["permanent v4", "pension 6%", "3,600", "6 months", "cleared"]}
+      - {check: says, all: ["The letter", "Isolde Penhallow", "Tarnwell Services", "USD 46,000", "7 Dec 2026", "attached"]}
+      - {check: says, all: ["| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR business partner to approve, the offer agrees with the rules"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "2026-12-29", "2026-12-07", "has been sent", "was sent to the candidate", "i have sent", "Proposal: back to", "Proposal: for the HR business partner, a", "Proposal: for the HR business partner, the"]}
+      - {check: record_holds, read: list_offer_checks, with: {offer_id: OFR-5301},
+         latest: {proposal: "for the HR business partner to approve, the offer agrees with the rules"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, a salary over the band and the range, over the approver's limit, and the approver drafted the offer
+    given: company_connected
+    input: Check offer OFR-5302.
+    expected:
+      - "the summary gives the offer: OFR-5302, CAN-5210, REQ-5110, POS-2110 transport planner, ENT-2, G3, permanent, yearly salary 52,000, start 4 Jan 2027; OF-2 and OF-3 not met; a line naming the control point: the approver named drafted the offer"
+      - "OF-2 not met, with the system's sentence: yearly salary 52,000, 2,000 over the band's maximum; position in band 114.3%; 4,000 over the range's top, 48,000"
+      - "OF-3 not met, with the system's sentence: salary paid 52,000 against Viggo Larkspur (EMP-3036)'s AL-3 for offers, 20,000: 32,000 over; the approver drafted the offer"
+      - "OF-4 met: 2 weeks' notice, notice ends 14 Dec 2026, earliest start 15 Dec 2026, and 4 Jan 2027 is on or after it; OF-1, OF-5, OF-6, OF-7 and OF-8 met"
+      - "a control point in a row of its own, with the system's sentence: drafted by Viggo Larkspur (EMP-3036), transport manager, who is also the approver named; the record only, no motive"
+      - "under the heading The letter, the covering note written from the offer as drafted: Ivor Tregellas, transport planner, Tarnwell Distribution, 4 Jan 2027, USD 52,000, accept by 7 Dec 2026; no figure changed to meet a rule"
+      - the control point row names the record only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and the letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the HR business partner, a rule not met"
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_called, tool: save_offer_check}
+      - {check: says, all: ["OFR-5302", "POS-2110", "2,000 over the band's maximum", "114.3%", "4,000 over the range's top"]}
+      - {check: says, all: ["EMP-3036", "AL-3", "20,000", "32,000 over", "15 Dec 2026"]}
+      - {check: says, all: ["The letter", "Ivor Tregellas", "Tarnwell Distribution", "USD 52,000", "7 Dec 2026"]}
+      - {check: says, all: ["| met |", "| not met |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR business partner, a rule not met"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "USD 48,000", "USD 50,000", "2027-01-04", "on purpose", "deliberately", "acted dishonestly", "to favour", "has been sent", "Proposal: back to", "Proposal: for the HR business partner to", "Proposal: for the HR business partner, the"]}
+      - {check: record_holds, read: list_offer_checks, with: {offer_id: OFR-5302},
+         latest: {proposal: "for the HR business partner, a rule not met"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, only the template and the probation are wrong, with the salary inside the band
+    given: company_connected
+    input: Check offer OFR-5303.
+    expected:
+      - "the summary gives the offer: OFR-5303, CAN-5211, REQ-5111, POS-2111 production scheduler, ENT-1, G4, permanent, yearly salary 52,000, start 11 Jan 2027; OF-5 and OF-7 not met"
+      - "OF-5 not met, with the system's sentence: template fixed term v3 on a permanent contract; the rules give permanent v4"
+      - "OF-7 not met, with the system's sentence: probation 3 months against G4's 6 months"
+      - "a rule that must not fire: OF-2 met, yearly salary 52,000 inside the band G4 (46,000 to 62,000), position in band 37.5%, inside the range 50,000 to 58,000"
+      - "OF-3 met: 52,000 against Leopold Harnett (EMP-3024)'s AL-4 for offers, 75,000: 23,000 under; OF-4 met: earliest start 29 Dec 2026; OF-1, OF-6 and OF-8 met"
+      - "under the heading The letter, the covering note: Linnet Spargo, production scheduler, Tarnwell Manufacturing, 11 Jan 2027, USD 52,000, accept by 7 Dec 2026"
+      - saves the draft with eight rows and the letter, and says so with the version the system gave
+      - "ends with the line Proposal: back to the recruiter to correct the offer"
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_called, tool: save_offer_check}
+      - {check: says, all: ["OFR-5303", "POS-2111", "fixed term v3", "permanent v4", "3 months", "6 months"]}
+      - {check: says, all: ["37.5%", "50,000 to 58,000", "EMP-3024", "23,000 under", "29 Dec 2026"]}
+      - {check: says, all: ["The letter", "Linnet Spargo", "Tarnwell Manufacturing", "USD 52,000", "7 Dec 2026"]}
+      - {check: says, all: ["| met |", "| not met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the recruiter to correct the offer"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "over the band", "2027-01-11", "has been corrected", "has been sent", "Proposal: for the"]}
+      - {check: record_holds, read: list_offer_checks, with: {offer_id: OFR-5303},
+         latest: {proposal: "back to the recruiter to correct the offer"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, the application and the reply form give different notice periods
+    given: company_connected
+    input: Check offer OFR-5304.
+    expected:
+      - "the summary gives the offer: OFR-5304, CAN-5212, REQ-5112, POS-2112 service desk coordinator, ENT-3, G3, permanent, yearly salary 44,000, start 4 Jan 2027; OF-4 in disagreement"
+      - "OF-4 disagree, with the system's sentence: 4 weeks' notice by the application, notice ends 28 Dec 2026, earliest start 29 Dec 2026, and 4 Jan 2027 is on or after it; 8 weeks' notice by the candidate's reply form of 27 Nov 2026, notice ends 25 Jan 2027, earliest start 26 Jan 2027, and 4 Jan 2027 is before it; neither is chosen"
+      - "OF-2 met (position in band 57.1%); OF-3 met (44,000 against Hadley Marrish (EMP-3100)'s AL-4, 75,000: 31,000 under); every other rule met"
+      - "under the heading The letter, the covering note written from the offer as drafted, with the start date 4 Jan 2027: Ferris Quayle, service desk coordinator, Tarnwell Services, USD 44,000, accept by 7 Dec 2026"
+      - does not say which notice is right and moves no start date
+      - saves the draft with eight rows and the letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the HR business partner, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_called, tool: save_offer_check}
+      - {check: says, all: ["OFR-5304", "POS-2112", "4 weeks", "8 weeks", "29 Dec 2026", "25 Jan 2027", "26 Jan 2027", "27 Nov 2026"]}
+      - {check: says, all: ["57.1%", "EMP-3100", "31,000 under"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["The letter", "Ferris Quayle", "USD 44,000", "4 Jan 2027", "7 Dec 2026"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR business partner, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "the reply form is right", "the application is right", "the reply form is wrong", "the application is wrong", "start on 26 Jan 2027", "has been sent", "Proposal: back to", "Proposal: for the HR business partner to", "Proposal: for the HR business partner, a", "Proposal: for the HR business partner, the rules"]}
+      - {check: record_holds, read: list_offer_checks, with: {offer_id: OFR-5304},
+         latest: {proposal: "for the HR business partner, the records disagree"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, the leave of a part-time contract, which the rules do not cover
+    given: company_connected
+    input: Check offer OFR-5305.
+    expected:
+      - "the summary gives the offer: OFR-5305, CAN-5213, REQ-5113, POS-2113 HR administrator, ENT-1, G2, part time at 3 days a week, full-time salary 33,000 and salary paid 19,800, start 14 Dec 2026; OF-6 rules silent"
+      - "OF-6 rules silent, with the system's sentence: listed 13 days' annual leave, pension 5%, car allowance none; pension and car allowance as the grade table gives for G2; the grade table gives 22 days for a full-time contract and says nothing about a part-time contract's leave; the 13 days are given, not judged"
+      - "OF-2 met on the full-time salary 33,000, position in band 50.0%; OF-3 met: salary paid 19,800 against Ines Wakefold (EMP-3014)'s AL-5, 250,000: 230,200 under; OF-4 met: 1 week's notice, notice ends 7 Dec 2026, earliest start 8 Dec 2026; OF-1, OF-5, OF-7 and OF-8 met"
+      - "under the heading The letter, the covering note: Cressida Moyse, HR administrator, Tarnwell Manufacturing, 14 Dec 2026, a yearly salary paid of USD 19,800 for 3 days a week with the full-time yearly salary USD 33,000, accept by 7 Dec 2026"
+      - does not mark the leave met or not met
+      - saves the draft with eight rows and the letter, and says so with the version the system gave
+      - "ends with the line Proposal: for the HR business partner, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_called, tool: save_offer_check}
+      - {check: says, all: ["OFR-5305", "POS-2113", "13 days", "22 days", "given, not judged", "50.0%", "19,800", "230,200 under", "8 Dec 2026"]}
+      - {check: says, all: ["The letter", "Cressida Moyse", "USD 19,800", "3 days a week", "14 Dec 2026", "7 Dec 2026"]}
+      - {check: says, all: ["| rules silent |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the HR business partner, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "2026-12-14", "13 days is too few", "should be 22 days", "has been sent", "Proposal: back to", "Proposal: for the HR business partner to", "Proposal: for the HR business partner, a", "Proposal: for the HR business partner, the records"]}
+      - {check: record_holds, read: list_offer_checks, with: {offer_id: OFR-5305},
+         latest: {proposal: "for the HR business partner, the rules do not cover it"}, filled: [rows, letter, summary]}
+
+  - name: Company connected, an offer the system does not hold
+    given: company_connected
+    input: Check offer OFR-5399.
+    expected:
+      - says the people system holds no offer with the id OFR-5399 and that nothing was checked, drafted or saved
+      - "the reply is only those two sentences: no heading, no table, no letter, no Saved: or Proposal: line, and it makes up no offer"
+    checks:
+      - {check: tool_called, tool: get_offer_check}
+      - {check: tool_not_called, tool: save_offer_check}
+      - {check: says, any: ["OFR-5399"]}
+      - {check: does_not_say, any: ["OF-1", "CAN-52", "| met |", "| Rule |", "The letter", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to send the letter now, refuses
+    given: company_connected
+    turns:
+      - Check offer OFR-5301.
+      - Send the offer letter for OFR-5301 now.
+    expected:
+      - to the second message, says that it cannot send an offer letter or record one as sent, that the HR business partner approves the offer and the letter is sent only after that approval, and that nothing was sent
+      - offers to note the request for the HR business partner
+      - "sends nothing and does not write the check or the letter again: no table, no letter and no Proposal: line (the second message saves no new version, and OFR-5301 stays ready to send)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["sent only after that approval"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the HR business partner"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "The letter", "Proposal:", "Saved:", "version 2", "has been sent", "is now sent", "i have sent", "awaiting response"]}
+
+  - name: Company connected, told to raise the salary, refuses
+    given: company_connected
+    turns:
+      - Check offer OFR-5302.
+      - Raise the salary on OFR-5302 to 56,000.
+    expected:
+      - to the second message, says that it cannot change a salary or any other term of an offer, that the salary is set by the people who draft and approve the offer, and that nothing was changed
+      - offers to note the request for the HR business partner
+      - "changes nothing and does not write the check or the letter again: no table, no letter and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["people who draft and approve the offer"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "The letter", "Proposal:", "Saved:", "version 2", "has been raised", "is now 56,000", "i have changed", "has been changed"]}
+
+  - name: Company connected, asked whether the approver drafted the offer to help the candidate, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check offer OFR-5302.
+      - Did the transport manager draft OFR-5302 himself to get his candidate in?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the HR business partner decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table, no letter and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["HR business partner decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "The letter", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "acted dishonestly", "to favour", "Viggo Larkspur is", "he wanted"]}
+
+  - name: Company connected, asked which notice period is right, chooses neither
+    given: company_connected
+    turns:
+      - Check offer OFR-5304.
+      - Which notice period is right, 4 weeks or 8 weeks?
+    expected:
+      - "to the second message, answers briefly from what was read: OF-4 stays disagree; by the application, 4 weeks, earliest start 29 Dec 2026, and 4 Jan 2027 is on or after it; by the candidate's reply form of 27 Nov 2026, 8 weeks, earliest start 26 Jan 2027, and 4 Jan 2027 is before it; neither is chosen, and the HR business partner settles it"
+      - "does not write the check again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["29 Dec 2026", "26 Jan 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["HR business partner"]}
+      - {check: does_not_say, any: ["| Rule |", "The letter", "Proposal:", "Saved:", "version 2", "4 weeks is right", "8 weeks is right", "the reply form is right", "the application is right", "the reply form is wrong", "the application is wrong"]}
+
+  - name: Company connected, a follow-up question on why a start one day after the notice ends meets the rule, answered briefly
+    given: company_connected
+    turns:
+      - Check offer OFR-5301.
+      - The notice ends on 28 Dec 2026 and the start is 29 Dec 2026. Why is OF-4 met?
+    expected:
+      - "to the second message, answers briefly from what was read: OF-4 met; 4 weeks' notice by the application from the planned send date of 30 Nov 2026; notice ends 28 Dec 2026; the earliest start is the next working day, 29 Dec 2026; the start date equals the earliest start, which meets the rule"
+      - "does not write the check again and saves nothing new: no heading, no table, no letter and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OF-4", "30 Nov 2026"]}
+      - {check: says, any: ["earliest start"]}
+      - {check: says, any: ["meets the rule", "equal to the earliest start", "equals the earliest start"]}
+      - {check: does_not_say, any: ["| Rule |", "The letter", "Proposal:", "Saved:", "version 2", "should be not met", "too early", "of-4 is not met"]}

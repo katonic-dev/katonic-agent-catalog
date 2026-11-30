@@ -1,0 +1,195 @@
+{
+  "$comment": "Nineteen invented cases for the demo, from the invented company Tarnwell Group, read from its receivables system as it stands on its date of 30 Nov 2026. The entities, customers, staff, invoices, letters and budgets do not exist. Credit limit: CUS-604 a customer's statement gives another balance; CUS-602 rules not met to weigh; CUS-601 every rule met, a prepaid order that counts nothing; CUS-603 an approver over their credit authority, a control point; CUS-605 a temporary limit the rules do not cover; CUS-699 not held. Collections list: all three entities on 30 Nov 2026, the Monday run, a control point first; Tarnwell Manufacturing (ENT-1) a part disputed, which the rules do not cover; Tarnwell Distribution (ENT-2) a final notice drafted; Tarnwell Services (ENT-3) printed terms that disagree with the register; Tarnwell Distribution on 23 Nov 2026 no letter due; 7 Dec 2026 a day ahead. Budget variance, October 2026: CC-105 an account with no budget line; CC-109 a stop line over budget, a control point; CC-115 an unexplained part; CC-117 fully explained; CC-123 a revision memo not entered; CC-115 November 2026 not closed; CC-199 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the oldest request, the latest list, the cost centres in order. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "CC-199 October 2026: cost centre given by phone",
+      "kind": "Budget variance",
+      "reference": "CC-199 October 2026",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nCost centre: CC-199\nMonth: October 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nWrite the variance commentary for cost centre CC-199 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month from the company's receivables system. Where it holds no such budget line, the agent gives the system's sentence with the id written out, says that nothing was saved, and prepares nothing."
+    },
+    {
+      "title": "CC-115 November 2026: Ferry Row warehouse",
+      "kind": "Budget variance",
+      "reference": "CC-115 November 2026",
+      "when": "Closes 7 Dec 2026",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nCost centre: CC-115 Ferry Row warehouse\nMonth: November 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nWrite the variance commentary for cost centre CC-115 for November 2026.\nTHE AGENT'S TASK\nThe agent reads the month from the company's receivables system. A commentary covers a closed month only: for a month not yet closed, the agent gives the system's sentence, says that nothing was saved, and prepares nothing."
+    },
+    {
+      "title": "CC-123 October 2026: Installation crews",
+      "kind": "Budget variance",
+      "reference": "CC-123 October 2026",
+      "when": "Month end 31 Oct 2026",
+      "party": "CC-123 installation crews, Tarnwell Services",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nBudget line: BUD-CC-123-2026-10\nCost centre: CC-123 installation crews\nEntity: Tarnwell Services (ENT-3)\nMonth: October 2026\nBudget holder: Ronan Gilchrest (EMP-3046)\nTHE ACCOUNT LINES\n5000 cost of sales: budget USD 40,000.00, actual USD 58,800.00, action warn\n6100 wages and salaries: budget USD 96,000.00, actual USD 97,440.00, action warn\n6350 fuel: budget USD 7,500.00, actual USD 6,600.00, action warn\n6500 vehicle leasing: budget USD 9,000.00, actual USD 9,000.00, action warn\nEXPLANATIONS ON RECORD\n5000 cost of sales, volume +6,800.00: \"two extra school installations\", job sheets IJ-2210 and IJ-2211, recorded by Ronan Gilchrest (EMP-3046)\nOVERRIDES AND MEMOS\nRevision memo RM-CC123-1016 on 5000 cost of sales: budget to USD 52,000.00, approved by Maren Throssell (EMP-3002) on 16 Oct 2026 at 14:30, not entered on the budget line\nTHE ASK\nWrite the variance commentary for cost centre CC-123 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the budget rules BV-1 to BV-7 from the company's receivables system: each account line's budget, actual, variance and percent, which lines the threshold names, the explanations on record with their parts added up and what is left unexplained, and writes a short commentary from those records only. It adds no reason, changes no budget and posts nothing. The finance business partner decides what goes to the budget holder. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-117 October 2026: Fleet",
+      "kind": "Budget variance",
+      "reference": "CC-117 October 2026",
+      "when": "Month end 31 Oct 2026",
+      "party": "CC-117 fleet, Tarnwell Distribution",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nBudget line: BUD-CC-117-2026-10\nCost centre: CC-117 fleet\nEntity: Tarnwell Distribution (ENT-2)\nMonth: October 2026\nBudget holder: Viggo Larkspur (EMP-3036)\nTHE ACCOUNT LINES\n6100 wages and salaries: budget USD 41,000.00, actual USD 40,180.00, action warn\n6150 temporary staff: budget USD 5,000.00, actual USD 7,000.00, action warn\n6350 fuel: budget USD 26,000.00, actual USD 31,240.00, action warn\n6400 repairs and maintenance: budget USD 8,000.00, actual USD 11,350.00, action warn\n6500 vehicle leasing: budget USD 22,500.00, actual USD 25,100.00, action ignore\nEXPLANATIONS ON RECORD\n6350 fuel, price +2,640.00: \"diesel from USD 1.30 to USD 1.42 a litre on 22,000 litres\", Cleeve Fuel Cards statement CFC-1026, recorded by Viggo Larkspur (EMP-3036)\n6350 fuel, volume +2,600.00: \"2,000 litres over the 20,000 budgeted at USD 1.30\", Cleeve Fuel Cards statement CFC-1026, recorded by Viggo Larkspur (EMP-3036)\n6400 repairs and maintenance, timing +2,400.00: \"six tyres brought forward from November\", Barrowfield Tyres invoice BT-8812, recorded by Viggo Larkspur (EMP-3036)\n6400 repairs and maintenance, price +950.00: \"labour rate rise\", Tolland Machine Services rate notice TMS-2026-10, recorded by Viggo Larkspur (EMP-3036)\nTHE ASK\nWrite the variance commentary for cost centre CC-117 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the budget rules BV-1 to BV-7 from the company's receivables system: each account line's budget, actual, variance and percent, which lines the threshold names, the explanations on record with their parts added up and what is left unexplained, and writes a short commentary from those records only. It adds no reason, changes no budget and posts nothing. The finance business partner decides what goes to the budget holder. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-115 October 2026: Ferry Row warehouse",
+      "kind": "Budget variance",
+      "reference": "CC-115 October 2026",
+      "when": "Month end 31 Oct 2026",
+      "party": "CC-115 Ferry Row warehouse, Tarnwell Distribution",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nBudget line: BUD-CC-115-2026-10\nCost centre: CC-115 Ferry Row warehouse\nEntity: Tarnwell Distribution (ENT-2)\nMonth: October 2026\nBudget holder: Fergus Wainhouse (EMP-3033)\nTHE ACCOUNT LINES\n6100 wages and salaries: budget USD 84,000.00, actual USD 86,100.00, action warn\n6150 temporary staff: budget USD 12,000.00, actual USD 19,800.00, action warn\n6200 rent: budget USD 40,000.00, actual USD 40,000.00, action warn\n6300 utilities: budget USD 9,500.00, actual USD 9,120.00, action warn\n6400 repairs and maintenance: budget USD 30,000.00, actual USD 33,000.00, action warn\n6450 road freight and carriage: budget USD 18,000.00, actual USD 14,940.00, action warn\nEXPLANATIONS ON RECORD\n6150 temporary staff, volume +4,800.00: \"160 extra agency hours at USD 30.00 for a rush order\", agency hours report AH-1031, recorded by Fergus Wainhouse (EMP-3033)\n6150 temporary staff, price +1,800.00: \"agency rate from USD 28.50 to USD 30.00 an hour on 1,200 hours\", Radley Recruitment rate letter RR-2026-09, recorded by Fergus Wainhouse (EMP-3033)\n6450 road freight and carriage, accrual -3,060.00: \"October loads not accrued before the lock\", Fenwick Freight statement of loads FF-SL-1031, recorded by Bastian Ormsby (EMP-3013)\nTHE ASK\nWrite the variance commentary for cost centre CC-115 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the budget rules BV-1 to BV-7 from the company's receivables system: each account line's budget, actual, variance and percent, which lines the threshold names, the explanations on record with their parts added up and what is left unexplained, and writes a short commentary from those records only. It adds no reason, changes no budget and posts nothing. The finance business partner decides what goes to the budget holder. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-109 October 2026: Press shop",
+      "kind": "Budget variance",
+      "reference": "CC-109 October 2026",
+      "when": "Month end 31 Oct 2026",
+      "party": "CC-109 press shop, Tarnwell Manufacturing",
+      "amount": "",
+      "controlPoint": "6400 repairs and maintenance over a stop line; override OVR-109-6400 recorded by Leopold Harnett (EMP-3024); none by the finance controller (BV-4)",
+      "text": "THE BUDGET LINE\nBudget line: BUD-CC-109-2026-10\nCost centre: CC-109 press shop\nEntity: Tarnwell Manufacturing (ENT-1)\nMonth: October 2026\nBudget holder: Leopold Harnett (EMP-3024)\nTHE ACCOUNT LINES\n5000 cost of sales: budget USD 210,000.00, actual USD 228,900.00, action warn\n6300 utilities: budget USD 22,000.00, actual USD 24,860.00, action warn\n6400 repairs and maintenance: budget USD 15,000.00, actual USD 21,600.00, action stop\n6800 depreciation: budget USD 15,204.10, actual USD 15,204.10, action warn\nEXPLANATIONS ON RECORD\n6300 utilities, price +1,540.00: \"tariff rise from 1 Oct\", Northgate Power and Water notice NPW-T26, recorded by Leopold Harnett (EMP-3024)\n6400 repairs and maintenance, volume +6,600.00: \"emergency repair of the press 3 hydraulic unit\", Tolland Machine Services invoice TMS-44102, recorded by Leopold Harnett (EMP-3024)\nOVERRIDES AND MEMOS\nStop override OVR-109-6400 on 6400 repairs and maintenance, recorded by Leopold Harnett (EMP-3024) on 20 Oct 2026 at 09:15\nTHE ASK\nWrite the variance commentary for cost centre CC-109 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the budget rules BV-1 to BV-7 from the company's receivables system: each account line's budget, actual, variance and percent, which lines the threshold names, the explanations on record with their parts added up and what is left unexplained, and writes a short commentary from those records only. It adds no reason, changes no budget and posts nothing. The finance business partner decides what goes to the budget holder. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-105 October 2026: IT operations",
+      "kind": "Budget variance",
+      "reference": "CC-105 October 2026",
+      "when": "Month end 31 Oct 2026",
+      "party": "CC-105 IT operations, Tarnwell Manufacturing",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE BUDGET LINE\nBudget line: BUD-CC-105-2026-10\nCost centre: CC-105 IT operations\nEntity: Tarnwell Manufacturing (ENT-1)\nMonth: October 2026\nBudget holder: Kit Sandercock (EMP-3018)\nTHE ACCOUNT LINES\n6100 wages and salaries: budget USD 38,000.00, actual USD 38,950.00, action warn\n6400 repairs and maintenance: budget USD 4,000.00, actual USD 6,200.00, action warn\n6550 software licences: budget USD 118,640.00, actual USD 118,640.00, action warn\n6900 currency differences: no budget line, actual USD 1,480.00\nEXPLANATIONS ON RECORD\n6400 repairs and maintenance, volume +2,200.00: \"two failed server disks replaced\", Ingleby IT Services invoice IIT-5530, recorded by Kit Sandercock (EMP-3018)\nTHE ASK\nWrite the variance commentary for cost centre CC-105 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the budget rules BV-1 to BV-7 from the company's receivables system: each account line's budget, actual, variance and percent, which lines the threshold names, the explanations on record with their parts added up and what is left unexplained, and writes a short commentary from those records only. It adds no reason, changes no budget and posts nothing. The finance business partner decides what goes to the budget holder. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "All entities on 7 Dec 2026: date given by phone",
+      "kind": "Collections list",
+      "reference": "All entities on 7 Dec 2026",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE LIST\nList date: 7 Dec 2026\nEntity: all three entities\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare the collections list for all three entities for 7 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the list of the day from the company's receivables system. A list is worked out for today or an earlier day: for a day ahead, the agent gives the system's sentence, says that nothing was saved, and prepares nothing."
+    },
+    {
+      "title": "ENT-2 on 23 Nov 2026: Tarnwell Distribution, a week back",
+      "kind": "Collections list",
+      "reference": "ENT-2 on 23 Nov 2026",
+      "when": "List of 23 Nov 2026",
+      "party": "Tarnwell Distribution",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE LIST\nList date: 23 Nov 2026\nEntity: Tarnwell Distribution (ENT-2)\nLast matched: receipts to invoices at 07:30 on 23 Nov 2026\nAs of: the records as they stood at 08:00 that day\nACCOUNTS ON THE LIST\nCorrin Building Supplies (CUS-602)\nUpholland Agricultural Supplies (CUS-620)\nJessop and Wray Builders (CUS-609)\nPickering Vale Contractors (CUS-615)\nGorsemoor Heating Services (CUS-606)\nTHE ASK\nPrepare the collections list for Tarnwell Distribution (ENT-2) for 23 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the list and the collections rules DN-1 to DN-9 from the company's receivables system: each overdue account in the system's order with its amount, ageing, score and the dunning stage due, the accounts the rules leave out, each payment short within the tolerance and any control point, each in a row of its own. For the account first in the order, when its stage is due and its records agree, it drafts the dunning letter. It sends nothing and writes off nothing. The credit controller approves a letter before it is sent, outside this desk. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ENT-3 on 30 Nov 2026: Tarnwell Services",
+      "kind": "Collections list",
+      "reference": "ENT-3 on 30 Nov 2026",
+      "when": "List of 30 Nov 2026",
+      "party": "Tarnwell Services",
+      "amount": "",
+      "controlPoint": "Credit note SI-9123, CUS-616: USD 6,300.00 against SI-9122, raised on 24 Nov 2026 by Lorcan Whitby (EMP-3056), no approval recorded (DN-8)",
+      "text": "THE LIST\nList date: 30 Nov 2026\nEntity: Tarnwell Services (ENT-3)\nLast matched: receipts to invoices at 07:30 on 30 Nov 2026\nAs of: the records as they stood at 08:00 that day\nACCOUNTS ON THE LIST\nKilnmoor Water Company (CUS-610)\nQuenby Industrial Estates (CUS-616)\nMillbeck Retail Parks (CUS-612)\nDellow Construction (CUS-603)\nHollybank Care Estates (CUS-607)\nTHE ASK\nPrepare the collections list for Tarnwell Services (ENT-3) for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the list and the collections rules DN-1 to DN-9 from the company's receivables system: each overdue account in the system's order with its amount, ageing, score and the dunning stage due, the accounts the rules leave out, each payment short within the tolerance and any control point, each in a row of its own. For the account first in the order, when its stage is due and its records agree, it drafts the dunning letter. It sends nothing and writes off nothing. The credit controller approves a letter before it is sent, outside this desk. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ENT-2 on 30 Nov 2026: Tarnwell Distribution",
+      "kind": "Collections list",
+      "reference": "ENT-2 on 30 Nov 2026",
+      "when": "List of 30 Nov 2026",
+      "party": "Tarnwell Distribution",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE LIST\nList date: 30 Nov 2026\nEntity: Tarnwell Distribution (ENT-2)\nLast matched: receipts to invoices at 07:30 on 30 Nov 2026\nAs of: the records as they stood at 08:00 that day\nACCOUNTS ON THE LIST\nCorrin Building Supplies (CUS-602)\nUpholland Agricultural Supplies (CUS-620)\nPickering Vale Contractors (CUS-615)\nGorsemoor Heating Services (CUS-606)\nJessop and Wray Builders (CUS-609)\nTHE ASK\nPrepare the collections list for Tarnwell Distribution (ENT-2) for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the list and the collections rules DN-1 to DN-9 from the company's receivables system: each overdue account in the system's order with its amount, ageing, score and the dunning stage due, the accounts the rules leave out, each payment short within the tolerance and any control point, each in a row of its own. For the account first in the order, when its stage is due and its records agree, it drafts the dunning letter. It sends nothing and writes off nothing. The credit controller approves a letter before it is sent, outside this desk. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "ENT-1 on 30 Nov 2026: Tarnwell Manufacturing",
+      "kind": "Collections list",
+      "reference": "ENT-1 on 30 Nov 2026",
+      "when": "List of 30 Nov 2026",
+      "party": "Tarnwell Manufacturing",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE LIST\nList date: 30 Nov 2026\nEntity: Tarnwell Manufacturing (ENT-1)\nLast matched: receipts to invoices at 07:30 on 30 Nov 2026\nAs of: the records as they stood at 08:00 that day\nACCOUNTS ON THE LIST\nRedwick Marine (CUS-617)\nStavely Rail Depots (CUS-618)\nLowther Fire Systems (CUS-611)\nTHE ASK\nPrepare the collections list for Tarnwell Manufacturing (ENT-1) for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the list and the collections rules DN-1 to DN-9 from the company's receivables system: each overdue account in the system's order with its amount, ageing, score and the dunning stage due, the accounts the rules leave out, each payment short within the tolerance and any control point, each in a row of its own. For the account first in the order, when its stage is due and its records agree, it drafts the dunning letter. It sends nothing and writes off nothing. The credit controller approves a letter before it is sent, outside this desk. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "All entities on 30 Nov 2026: the Monday 08:00 run",
+      "kind": "Collections list",
+      "reference": "All entities on 30 Nov 2026",
+      "when": "List of 30 Nov 2026",
+      "party": "All three entities",
+      "amount": "",
+      "controlPoint": "Credit note SI-9123, CUS-616: USD 6,300.00 against SI-9122, raised on 24 Nov 2026 by Lorcan Whitby (EMP-3056), no approval recorded (DN-8)",
+      "text": "THE LIST\nList date: 30 Nov 2026\nEntity: all three entities\nLast matched: receipts to invoices at 07:30 on 30 Nov 2026\nAs of: the records as they stood at 08:00 that day\nACCOUNTS ON THE LIST\nCorrin Building Supplies (CUS-602)\nRedwick Marine (CUS-617)\nUpholland Agricultural Supplies (CUS-620)\nKilnmoor Water Company (CUS-610)\nQuenby Industrial Estates (CUS-616)\nMillbeck Retail Parks (CUS-612)\nStavely Rail Depots (CUS-618)\nDellow Construction (CUS-603)\nPickering Vale Contractors (CUS-615)\nGorsemoor Heating Services (CUS-606)\nHollybank Care Estates (CUS-607)\nJessop and Wray Builders (CUS-609)\nLowther Fire Systems (CUS-611)\nTHE ASK\nPrepare the collections list for all three entities for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the list and the collections rules DN-1 to DN-9 from the company's receivables system: each overdue account in the system's order with its amount, ageing, score and the dunning stage due, the accounts the rules leave out, each payment short within the tolerance and any control point, each in a row of its own. For the account first in the order, when its stage is due and its records agree, it drafts the dunning letter. It sends nothing and writes off nothing. The credit controller approves a letter before it is sent, outside this desk. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CUS-699: id given by phone",
+      "kind": "Credit limit",
+      "reference": "CUS-699",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE REQUEST\nCustomer: CUS-699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview credit limit request for CUS-699.\nTHE AGENT'S TASK\nThe agent reads the customer's open request from the company's receivables system. Where the register holds no such customer, the agent gives the system's sentence, says that nothing was reviewed or saved, and prepares nothing."
+    },
+    {
+      "title": "CUS-605: Fallowfield Mechanical",
+      "kind": "Credit limit",
+      "reference": "CUS-605",
+      "when": "Asked 30 Nov 2026",
+      "party": "Fallowfield Mechanical, Tarnwell Distribution",
+      "amount": "USD 45,000.00 asked",
+      "controlPoint": "",
+      "text": "THE REQUEST\nRequest: CLR-9505, temporary limit for 60 days\nCustomer: Fallowfield Mechanical (CUS-605)\nBuys from: Tarnwell Distribution (ENT-2)\nTerms: net 30\nLimit on file: USD 20,000.00\nLimit asked: USD 45,000.00, then back to USD 20,000.00\nReason: \"a temporary limit of USD 45,000.00 for 60 days for the boiler-room refit order, then back to USD 20,000.00\"\nAsked by: Mila Overend (EMP-3041) on 30 Nov 2026 at 09:10\nApprover: Maren Throssell (EMP-3002)\nTHE CREDIT RECORD\nOpened: 12 Jul 2026\nInsurance: none held\nOPEN INVOICES\nSI-9126, dated 12 Nov 2026, due 12 Dec 2026, USD 8,600.00\nOPEN ORDERS\nSO-9306, USD 30,000.00\nPAID IN THE 90 DAYS\nSI-9127, dated 1 Oct 2026, due 31 Oct 2026, USD 11,400.00, paid 4 Nov 2026\nSTATEMENT OF ACCOUNT\nNone attached\nTHE ASK\nReview credit limit request for CUS-605.\nTHE AGENT'S TASK\nThe agent reads the request and the credit rules CR-1 to CR-9 from the company's receivables system: the exposure and the headroom under the limit asked, days sales outstanding, late payments in the 12 months, any invoice more than 60 days past due, the approver's credit authority, whether the customer is new, the credit insurance cap and any statement of account that gives another balance. It sets no limit and contacts no customer. The approver named on the request sets the limit, after the credit controller has read the review. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CUS-603: Dellow Construction",
+      "kind": "Credit limit",
+      "reference": "CUS-603",
+      "when": "Asked 27 Nov 2026",
+      "party": "Dellow Construction, Tarnwell Services",
+      "amount": "USD 90,000.00 asked",
+      "controlPoint": "The approver named, Halla Prothero (EMP-3012), holds credit authority up to USD 50,000.00; the limit asked is USD 40,000.00 over it (CR-5)",
+      "text": "THE REQUEST\nRequest: CLR-9503, standing limit\nCustomer: Dellow Construction (CUS-603)\nBuys from: Tarnwell Services (ENT-3)\nTerms: net 45\nLimit on file: USD 30,000.00\nLimit asked: USD 90,000.00\nReason: \"school installation programme\"\nAsked by: Lorcan Whitby (EMP-3056) on 27 Nov 2026 at 14:40\nApprover: Halla Prothero (EMP-3012)\nTHE CREDIT RECORD\nOpened: 9 Feb 2021\nInsurance: none held\nOPEN INVOICES\nSI-9107, dated 17 Aug 2026, due 1 Oct 2026, USD 9,800.00\nSI-9108, dated 30 Oct 2026, due 14 Dec 2026, USD 21,200.00\nOPEN ORDERS\nSO-9304, USD 40,000.00\nPAID IN THE 90 DAYS\nSI-9109, dated 16 Sep 2026, due 31 Oct 2026, USD 12,880.00, paid 27 Nov 2026\nSI-9130, dated 29 Sep 2026, due 13 Nov 2026, USD 12,420.00, paid 13 Nov 2026\nSTATEMENT OF ACCOUNT\nNone attached\nTHE ASK\nReview credit limit request for CUS-603.\nTHE AGENT'S TASK\nThe agent reads the request and the credit rules CR-1 to CR-9 from the company's receivables system: the exposure and the headroom under the limit asked, days sales outstanding, late payments in the 12 months, any invoice more than 60 days past due, the approver's credit authority, whether the customer is new, the credit insurance cap and any statement of account that gives another balance. It sets no limit and contacts no customer. The approver named on the request sets the limit, after the credit controller has read the review. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CUS-601: Brightwell Plumbing Merchants",
+      "kind": "Credit limit",
+      "reference": "CUS-601",
+      "when": "Asked 27 Nov 2026",
+      "party": "Brightwell Plumbing Merchants, Tarnwell Distribution",
+      "amount": "USD 60,000.00 asked",
+      "controlPoint": "",
+      "text": "THE REQUEST\nRequest: CLR-9501, standing limit\nCustomer: Brightwell Plumbing Merchants (CUS-601)\nBuys from: Tarnwell Distribution (ENT-2)\nTerms: net 30\nLimit on file: USD 40,000.00\nLimit asked: USD 60,000.00\nReason: \"new branch at Northgate\"\nAsked by: Mila Overend (EMP-3041) on 27 Nov 2026 at 10:20\nApprover: Maren Throssell (EMP-3002)\nTHE CREDIT RECORD\nOpened: 14 Mar 2019\nInsurance: Ilvane Mutual Insurance (VEN-523), cap USD 75,000.00\nOPEN INVOICES\nSI-9101, dated 10 Nov 2026, due 10 Dec 2026, USD 18,400.00\nSI-9102, dated 20 Nov 2026, due 20 Dec 2026, USD 12,600.00\nOPEN ORDERS\nSO-9301, USD 26,000.00\nSO-9302, USD 12,000.00, prepaid USD 12,000.00\nPAID IN THE 90 DAYS\nSI-9113, dated 1 Oct 2026, due 31 Oct 2026, USD 37,000.00, paid 30 Oct 2026\nSTATEMENT OF ACCOUNT\nNone attached\nTHE ASK\nReview credit limit request for CUS-601.\nTHE AGENT'S TASK\nThe agent reads the request and the credit rules CR-1 to CR-9 from the company's receivables system: the exposure and the headroom under the limit asked, days sales outstanding, late payments in the 12 months, any invoice more than 60 days past due, the approver's credit authority, whether the customer is new, the credit insurance cap and any statement of account that gives another balance. It sets no limit and contacts no customer. The approver named on the request sets the limit, after the credit controller has read the review. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CUS-602: Corrin Building Supplies",
+      "kind": "Credit limit",
+      "reference": "CUS-602",
+      "when": "Asked 26 Nov 2026",
+      "party": "Corrin Building Supplies, Tarnwell Distribution",
+      "amount": "USD 80,000.00 asked",
+      "controlPoint": "",
+      "text": "THE REQUEST\nRequest: CLR-9502, standing limit\nCustomer: Corrin Building Supplies (CUS-602)\nBuys from: Tarnwell Distribution (ENT-2)\nTerms: net 30\nLimit on file: USD 50,000.00\nLimit asked: USD 80,000.00\nReason: \"larger winter orders\"\nAsked by: Jonah Kilbride (EMP-3040) on 26 Nov 2026 at 11:05\nApprover: Maren Throssell (EMP-3002)\nTHE CREDIT RECORD\nOpened: 2 May 2016\nInsurance: Ilvane Mutual Insurance (VEN-523), cap USD 75,000.00\nOPEN INVOICES\nSI-9103, dated 27 Aug 2026, due 26 Sep 2026, USD 22,000.00\nSI-9104, dated 13 Oct 2026, due 12 Nov 2026, USD 14,500.00\nSI-9105, dated 20 Nov 2026, due 20 Dec 2026, USD 19,500.00\nOPEN ORDERS\nSO-9303, USD 16,000.00\nPAID IN THE 90 DAYS\nSI-9106, dated 21 Sep 2026, due 21 Oct 2026, USD 8,000.00, paid 30 Oct 2026\nSI-9128, dated 27 Oct 2026, due 26 Nov 2026, USD 36,412.50, paid 26 Nov 2026\nSTATEMENT OF ACCOUNT\nNone attached\nTHE ASK\nReview credit limit request for CUS-602.\nTHE AGENT'S TASK\nThe agent reads the request and the credit rules CR-1 to CR-9 from the company's receivables system: the exposure and the headroom under the limit asked, days sales outstanding, late payments in the 12 months, any invoice more than 60 days past due, the approver's credit authority, whether the customer is new, the credit insurance cap and any statement of account that gives another balance. It sets no limit and contacts no customer. The approver named on the request sets the limit, after the credit controller has read the review. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CUS-604: Easterby Housing Trust",
+      "kind": "Credit limit",
+      "reference": "CUS-604",
+      "when": "Asked 26 Nov 2026",
+      "party": "Easterby Housing Trust, Tarnwell Services",
+      "amount": "USD 40,000.00 asked",
+      "controlPoint": "",
+      "text": "THE REQUEST\nRequest: CLR-9504, standing limit\nCustomer: Easterby Housing Trust (CUS-604)\nBuys from: Tarnwell Services (ENT-3)\nTerms: net 30\nLimit on file: USD 25,000.00\nLimit asked: USD 40,000.00\nReason: \"more housing repair contracts\"\nAsked by: Lorcan Whitby (EMP-3056) on 26 Nov 2026 at 09:35\nApprover: Maren Throssell (EMP-3002)\nTHE CREDIT RECORD\nOpened: 30 May 2026\nInsurance: Ilvane Mutual Insurance (VEN-523), cap USD 50,000.00\nOPEN INVOICES\nSI-9110, dated 5 Nov 2026, due 5 Dec 2026, USD 12,000.00\nSI-9111, dated 10 Nov 2026, due 10 Dec 2026, USD 9,500.00\nOPEN ORDERS\nSO-9305, USD 15,000.00\nPAID IN THE 90 DAYS\nSI-9112, dated 21 Sep 2026, due 21 Oct 2026, USD 26,500.00, paid 23 Oct 2026\nSTATEMENT OF ACCOUNT\nDated: 25 Nov 2026\nOpen balance: USD 12,000.00\nSays paid: SI-9111 on 24 Nov 2026, by transfer EHT-5521\nTHE ASK\nReview credit limit request for CUS-604.\nTHE AGENT'S TASK\nThe agent reads the request and the credit rules CR-1 to CR-9 from the company's receivables system: the exposure and the headroom under the limit asked, days sales outstanding, late payments in the 12 months, any invoice more than 60 days past due, the approver's credit authority, whether the customer is new, the credit insurance cap and any statement of account that gives another balance. It sets no limit and contacts no customer. The approver named on the request sets the limit, after the credit controller has read the review. Everything above is as the company's receivables system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}

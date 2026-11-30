@@ -22,10 +22,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Hiring and onboarding** ([spec](spec/01-hiring-and-onboarding.md)) | | | | |
-| 1 | Job Requisition Check | Checks a requisition against the position, the salary band, the headcount budget, the approver and job-related criteria | Workflow, event-triggered | Hiring and onboarding desk | Specified. Not yet written |
-| 2 | Candidate Screening Summary | Sets out each stated criterion as met, not met or not shown, from the application and the panel's scores; no ranking, no overall score | Workflow, event-triggered | Hiring and onboarding desk | Specified. Not yet written |
-| 3 | Offer Letter Check | Checks an offer against the requisition, the band and the templates, and drafts the covering note; the HR business partner approves before it is sent | Workflow, event-triggered, with an approval | Hiring and onboarding desk | Specified. Not yet written |
-| 4 | Onboarding Readiness | Each working day, every starter's onboarding tasks with the days to start and one proposed action each | Workflow, scheduled | Hiring and onboarding desk | Specified. Not yet written |
+| 1 | [Job Requisition Check](agents/job-requisition-check/) | Checks a requisition against the position, the salary band, the headcount budget, the approver and job-related criteria | Workflow, event-triggered | Hiring and onboarding desk | Written. Not yet built on a cluster |
+| 2 | [Candidate Screening Summary](agents/candidate-screening-summary/) | Sets out each stated criterion as met, not met or not shown, from the application and the panel's scores; no ranking, no overall score | Workflow, event-triggered | Hiring and onboarding desk | Written. Not yet built on a cluster |
+| 3 | [Offer Letter Check](agents/offer-letter-check/) | Checks an offer against the requisition, the band and the templates, and drafts the covering note; the HR business partner approves before it is sent | Workflow, event-triggered, with an approval | Hiring and onboarding desk | Written. Not yet built on a cluster |
+| 4 | [Onboarding Readiness](agents/onboarding-readiness/) | Each working day, every starter's onboarding tasks with the days to start and one proposed action each | Workflow, scheduled | Hiring and onboarding desk | Written. Not yet built on a cluster |
 | | **Pay and time** ([spec](spec/02-pay-and-time.md)) | | | | |
 | 5 | Leave Request Check | Checks a leave request against the balance, the leave type's rules, blocked days and team cover | Workflow, event-triggered | Pay and time desk | Specified. Not yet written |
 | 6 | Payroll Change Review | Checks a pay change against the band, the approval, the effective date and the payroll cut-off | Workflow, event-triggered | Pay and time desk | Specified. Not yet written |

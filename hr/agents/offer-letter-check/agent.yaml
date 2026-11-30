@@ -1,0 +1,68 @@
+id: offer-letter-check
+name: Offer Letter Check
+pack: hr
+area: Hiring and onboarding
+summary: >
+  When an offer is drafted, checks it against the offer rules OF-1 to OF-8:
+  its requisition, the salary against the grade's band and the requisition's
+  range, the approver's limit and who drafted it, the start date against the
+  candidate's notice, the contract template, the benefits, the probation and
+  the panel's outcome, each as the people system works it out, with an
+  approver who drafted the offer as a control point in a row of its own,
+  accusing no one. It drafts the covering note to the candidate. The workflow
+  stops for the HR business partner, who approves the offer before the letter
+  is recorded as sent. It sends nothing, changes no salary and makes no offer.
+
+type: workflow
+form: event-triggered
+started_by: An offer being drafted, or the offer handed to the desk
+
+meets_people_through: application
+application: Hiring and onboarding desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# offer's id and reads the reply. One read gives the whole case: the offer with
+# the candidate's name for the letter, its requisition, the grade table's row,
+# the approver's limit, the candidate's notice by each record that gives one,
+# the panel's outcome, and under what the company worked out one measure for
+# each rule and each control point with a standing and a sentence, the
+# position in band, the notice end and earliest start by each record, the
+# accept by date, the figures of the covering note, and the proposal the rules
+# give. So the agent holds no other read.
+# The agent never holds the operation that records the letter as sent. In the
+# workflow that wraps the agent, that step comes after the HR business
+# partner's approval.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read an offer with every offer rule worked out, and to save a draft check with its covering note
+    operations:
+      - get_offer_check
+      - save_offer_check
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The HR business partner approves the offer before the letter is sent, and the letter is recorded as sent in the HR business partner's name only after that approval. The agent sends nothing and makes no offer.
+  - The people who draft and approve the offer set its salary and its terms. The agent changes no salary, start date, template, benefit or probation.
+  - Where the application and the candidate's reply form give a different notice period, the agent shows the earliest start by each and chooses neither. The HR business partner settles it.
+  - Where the offer rules hold nothing for the case, such as the leave of a part-time contract, the agent says the rules are silent and the HR business partner decides.
+  - An approver who drafted the offer is a control point in a row of its own, with the record that holds it. The agent names no motive and judges no person.
+
+# Saving a check is a draft kept with its author, a time and a version number,
+# the table and the covering note. It sends nothing and leaves the offer in its
+# state. Recording the letter as sent is a change for the HR business partner
+# and is not an operation of the agent: see workflow.yaml.
+changes:
+  - {tool: save_offer_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

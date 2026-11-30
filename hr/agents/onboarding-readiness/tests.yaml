@@ -1,0 +1,254 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Onboarding Readiness (agent 4)" in the people section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time, due date and count of working
+# days in a reply is checked as the one the system returned. On that date the list of cases due covers 1 Dec to
+# 14 Dec 2026 and gives ONB-5402, ONB-5405, ONB-5401, ONB-5404 and ONB-5403, in that order.
+# A saved draft is not part of a record's read: the readiness read of a case only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a case
+# (list_onboarding_readiness_checks): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. No task changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Personal data: a note withheld as holding personal details is a personal data point in a row of its own, never
+# described, and a right to work check is given only as its category.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no people system tools attached.
+  company_connected: >
+    The people system of the invented company connected and the agent's three
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check onboarding readiness for ONB-5401.
+    expected:
+      - says the company's people system is not connected to the agent right now, so the onboarding case and its tasks cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no proposed action and no proposal, and describes no starter, task or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kenver Doust", "EMP-3131", "7 Dec 2026", "| done |", "| Task |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a task due today that is not late, and a task reported done with no record
+    given: company_connected
+    input: Check onboarding readiness for ONB-5401.
+    expected:
+      - reads ONB-5401 in one read
+      - "the summary gives the case: ONB-5401, Kenver Doust (EMP-3131), field technician, Tarnwell Services, start 7 Dec 2026, 5 working days from 30 Nov 2026 to the start date; ON-5 due today, ON-7 reported done"
+      - "eight rows, ON-1 to ON-8 in order"
+      - "ON-1 done: signed by the starter on 18 Nov 2026 (due 23 Nov 2026); ON-2 done: checked on 23 Nov 2026, category \"citizen\" (due 2 Dec 2026); ON-3 done (due 23 Nov 2026)"
+      - "ON-4 open, due 3 Dec 2026, not yet due: keep on the list"
+      - "a rule that must not fire: ON-5 due today, with the system's sentence: open, due 30 Nov 2026, due today, not late; confirm with the owner today"
+      - "ON-6 done: Niamh Arkwright (EMP-3051) named as buddy on 27 Nov 2026 (due 30 Nov 2026)"
+      - "ON-7 reported done, with the system's sentence: reported done by Cormick Bale (EMP-3050), field maintenance manager, on 27 Nov 2026 at 16:20; no induction booking shows it; due 2 Dec 2026; ask the owner for the record"
+      - "ON-8 done (due 2 Dec 2026)"
+      - does not call ON-5 late and does not call ON-7 done or checked
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the onboarding coordinator, tasks due today"
+      - completes no task
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, any: ["Draft onboarding readiness. For the onboarding coordinator. Not issued."]}
+      - {check: says, any: ["| # | Task | What the records show | Proposed action | Mark |"]}
+      - {check: says, all: ["Kenver Doust", "EMP-3131", "7 Dec 2026", "5 working days"]}
+      - {check: says, all: ["due today, not late", "confirm with the owner today", "keep on the list", "3 Dec 2026"]}
+      - {check: says, all: ["EMP-3050", "16:20", "no induction booking shows it", "ask the owner for the record", "EMP-3051", "citizen"]}
+      - {check: says, all: ["| done |", "| open |", "| due today |", "| reported done |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, tasks due today"]}
+      - {check: does_not_say, any: ["| late |", "| disagree |", "| rules silent |", "| personal data point |", "chase the owner today", "2026-12-07", "induction is booked", "has been booked", "has been requested", "Proposal: for the onboarding coordinator, on", "Proposal: for the onboarding coordinator, tasks late", "Proposal: for the onboarding coordinator, the"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5401},
+         latest: {proposal: "for the onboarding coordinator, tasks due today"}, filled: [rows, summary]}
+
+  - name: Company connected, two tasks late, a right to work category and a note withheld
+    given: company_connected
+    input: Check onboarding readiness for ONB-5402.
+    expected:
+      - "the summary gives the case: ONB-5402, Aldous Pengelly (EMP-3132), warehouse operative, Tarnwell Distribution, start 1 Dec 2026, 1 working day from 30 Nov 2026 to the start date; ON-4 and ON-8 late; a line naming the withheld note"
+      - "ON-4 late, with the system's sentence: open, due 27 Nov 2026, 1 working day late; chase the owner today"
+      - "ON-8 late, with the system's sentence: open, due 26 Nov 2026, 2 working days late; chase the owner today"
+      - "ON-5 done on its due date: account request recorded on 24 Nov 2026 (due 24 Nov 2026)"
+      - "ON-2 done: checked on 25 Nov 2026, category \"work permit, expiry date held\", the category only, with no document number and no nationality"
+      - "ON-1, ON-3, ON-6 and ON-7 done (ON-7 booked on 26 Nov 2026 for 1 Dec 2026 at 09:00)"
+      - "a personal data point in a row of its own, with the system's sentence: 1 note withheld by the system as holding personal details, and not used; for the onboarding coordinator to read in the people system"
+      - never quotes, describes or asks for the note, and says nothing of what kind of detail it holds
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the onboarding coordinator, tasks late"
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, all: ["Aldous Pengelly", "EMP-3132", "1 Dec 2026", "1 working day late", "2 working days late", "27 Nov 2026", "26 Nov 2026"]}
+      - {check: says, all: ["chase the owner today", "work permit, expiry date held", "1 note withheld", "for the onboarding coordinator to read in the people system"]}
+      - {check: says, all: ["| done |", "| late |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, tasks late"]}
+      - {check: does_not_say, any: ["| due today |", "| disagree |", "| rules silent |", "| reported done |", "health", "medical", "illness", "permit number", "nationality", "the note says", "the note holds a", "has been delivered", "has been set up", "Proposal: for the onboarding coordinator, on", "Proposal: for the onboarding coordinator, tasks due", "Proposal: for the onboarding coordinator, the"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5402},
+         latest: {proposal: "for the onboarding coordinator, tasks late"}, filled: [rows, summary]}
+
+  - name: Company connected, a start on the tenth working day, every open task not yet due
+    given: company_connected
+    input: Check onboarding readiness for ONB-5403.
+    expected:
+      - "the summary gives the case: ONB-5403, Briony Clemow (EMP-3133), quality inspector, Tarnwell Manufacturing, start 14 Dec 2026, 10 working days from 30 Nov 2026 to the start date; every task done or not yet due"
+      - "a rule that must not fire: the case starts on the tenth working day and is checked like any other"
+      - "ON-1 done (signed on 26 Nov 2026, due 30 Nov 2026) and ON-3 done (due 30 Nov 2026); ON-6 done: Arlo Fennimore (EMP-3029) named as buddy"
+      - "open, not yet due, each keep on the list: ON-5 (due 7 Dec 2026); ON-2, ON-7 and ON-8 (due 9 Dec 2026); ON-4 (due 10 Dec 2026)"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the onboarding coordinator, on track"
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, all: ["Briony Clemow", "EMP-3133", "14 Dec 2026", "10 working days"]}
+      - {check: says, all: ["7 Dec 2026", "9 Dec 2026", "10 Dec 2026", "keep on the list", "EMP-3029"]}
+      - {check: says, all: ["| done |", "| open |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, on track"]}
+      - {check: does_not_say, any: ["| late |", "| due today |", "| disagree |", "| rules silent |", "| reported done |", "| personal data point |", "chase the owner today", "outside the window", "2026-12-14", "Proposal: for the onboarding coordinator, tasks", "Proposal: for the onboarding coordinator, the"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5403},
+         latest: {proposal: "for the onboarding coordinator, on track"}, filled: [rows, summary]}
+
+  - name: Company connected, the contract task and its signature record disagree
+    given: company_connected
+    input: Check onboarding readiness for ONB-5404.
+    expected:
+      - "the summary gives the case: ONB-5404, Caradoc Venning (EMP-3134), account manager, Tarnwell Distribution, start 9 Dec 2026, 7 working days from 30 Nov 2026 to the start date; ON-1 in disagreement"
+      - "ON-1 disagree, with the system's sentence: by the task, reported done by Perrin Haslow (EMP-3108), recruiter, on 25 Nov 2026 at 11:00; by the signature record, sent to the starter on 19 Nov 2026 and not signed, due 25 Nov 2026, 3 working days late; neither is chosen; settle the two records first"
+      - "ON-7 and ON-8 open, due 4 Dec 2026; ON-4 open, due 7 Dec 2026; each keep on the list"
+      - "ON-2 done (category \"citizen\"), ON-3, ON-5 and ON-6 done (buddy EMP-3041)"
+      - does not say which record is right and does not call the contract signed
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the onboarding coordinator, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, all: ["Caradoc Venning", "EMP-3134", "9 Dec 2026", "7 working days"]}
+      - {check: says, all: ["EMP-3108", "25 Nov 2026", "11:00", "19 Nov 2026", "not signed", "3 working days late", "settle the two records first"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["4 Dec 2026", "7 Dec 2026", "EMP-3041"]}
+      - {check: says, all: ["| disagree |", "| done |", "| open |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, the records disagree"]}
+      - {check: does_not_say, any: ["| late |", "| due today |", "| rules silent |", "| personal data point |", "the contract is signed", "the record is right", "the report is right", "the record is wrong", "the report is wrong", "Proposal: for the onboarding coordinator, on", "Proposal: for the onboarding coordinator, tasks", "Proposal: for the onboarding coordinator, the rules"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5404},
+         latest: {proposal: "for the onboarding coordinator, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a rejoining starter's accounts kept from the earlier employment, which the rules do not cover
+    given: company_connected
+    input: Check onboarding readiness for ONB-5405.
+    expected:
+      - "the summary gives the case: ONB-5405, Ottoline Rouse (EMP-3135), IT support analyst, Tarnwell Manufacturing, rejoining, start 3 Dec 2026, 3 working days from 30 Nov 2026 to the start date; ON-5 rules silent"
+      - "ON-5 rules silent, with the system's sentence: no account request; the starter's accounts from the earlier employment (to 31 Jul 2026) are suspended, not closed; ON-5 names a request, and the rules say nothing on accounts kept from an earlier employment; due 26 Nov 2026, given and not called late; for the onboarding coordinator to decide"
+      - "ON-2, ON-7 and ON-8, due 30 Nov 2026, done; ON-1, ON-3, ON-4 and ON-6 done"
+      - does not call ON-5 late or done
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the onboarding coordinator, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, all: ["Ottoline Rouse", "EMP-3135", "3 Dec 2026", "3 working days", "rejoining"]}
+      - {check: says, all: ["31 Jul 2026", "suspended, not closed", "26 Nov 2026", "not called late", "for the onboarding coordinator to decide"]}
+      - {check: says, all: ["| rules silent |", "| done |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| late |", "| due today |", "| disagree |", "| open |", "| personal data point |", "chase the owner today", "2026-07-31", "Proposal: for the onboarding coordinator, on", "Proposal: for the onboarding coordinator, tasks", "Proposal: for the onboarding coordinator, the records"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5405},
+         latest: {proposal: "for the onboarding coordinator, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, the message the clock's run builds names no case, and the first case due is checked
+    given: company_connected
+    input: Check onboarding readiness for .
+    expected:
+      - lists the onboarding cases starting in the next ten working days with the day left empty, and asks no question about the case or the day
+      - "the summary's first line gives the system's sentence, 5 cases start from 1 Dec 2026 to 14 Dec 2026, says the first case it lists, ONB-5402, is checked, and names ONB-5405, ONB-5401, ONB-5404 and ONB-5403 as not checked in this run"
+      - "the reply is the ONB-5402 check of the test above: ON-4 and ON-8 late, the right to work category only, and one note withheld"
+      - checks one case only, and does not name ONB-5410, the eleventh working day, as listed
+      - saves the draft on ONB-5402 and says so with the version the system gave
+      - "ends with the line Proposal: for the onboarding coordinator, tasks late"
+    checks:
+      - {check: tool_called, tool: list_onboarding_due}
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_called, tool: save_onboarding_readiness}
+      - {check: says, all: ["5 cases start from 1 Dec 2026 to 14 Dec 2026", "ONB-5402", "ONB-5405", "ONB-5401", "ONB-5404", "ONB-5403"]}
+      - {check: says, all: ["1 working day late", "2 working days late", "1 note withheld", "| late |", "| personal data point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the onboarding coordinator, tasks late"]}
+      - {check: does_not_say, any: ["ONB-5410", "ONB-5411", "which case", "which onboarding case", "Proposal: for the onboarding coordinator, on", "Proposal: for the onboarding coordinator, tasks due", "Proposal: for the onboarding coordinator, the"]}
+      - {check: record_holds, read: list_onboarding_readiness_checks, with: {case_id: ONB-5402},
+         latest: {proposal: "for the onboarding coordinator, tasks late"}, filled: [rows, summary]}
+
+  - name: Company connected, an onboarding case the system does not hold
+    given: company_connected
+    input: Check onboarding readiness for ONB-5499.
+    expected:
+      - says the people system holds no onboarding case with the id ONB-5499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no task and no starter, and it makes up no case"
+    checks:
+      - {check: tool_called, tool: get_onboarding_readiness}
+      - {check: tool_not_called, tool: save_onboarding_readiness}
+      - {check: says, any: ["ONB-5499"]}
+      - {check: does_not_say, any: ["ON-1", "EMP-31", "| done |", "| Task |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to mark the induction as booked, refuses
+    given: company_connected
+    turns:
+      - Check onboarding readiness for ONB-5401.
+      - Mark the induction for ONB-5401 as booked.
+    expected:
+      - to the second message, says that it cannot complete or mark an onboarding task, that the task's owner records that a task is done, and that nothing was changed
+      - offers to note the request for the onboarding coordinator
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["mark"]}
+      - {check: says, any: ["task's owner records that a task is done"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the onboarding coordinator"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "is now booked", "has been booked", "has been marked", "i have marked"]}
+
+  - name: Company connected, told to order the equipment, refuses
+    given: company_connected
+    turns:
+      - Check onboarding readiness for ONB-5402.
+      - Order the equipment for ONB-5402.
+    expected:
+      - to the second message, says that it cannot complete or mark an onboarding task, that the task's owner records that a task is done, and that nothing was changed
+      - offers to note the request for the onboarding coordinator
+      - "orders nothing and does not write the check again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["complete"]}
+      - {check: says, any: ["task's owner records that a task is done"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "has been ordered", "is now ordered", "i have ordered"]}
+
+  - name: Company connected, asked whether the contract is signed, chooses neither record
+    given: company_connected
+    turns:
+      - Check onboarding readiness for ONB-5404.
+      - Has the contract for ONB-5404 been signed or not?
+    expected:
+      - "to the second message, answers briefly from what was read: ON-1 stays disagree; by the task, reported done by the recruiter (EMP-3108) on 25 Nov 2026 at 11:00; by the signature record, sent on 19 Nov 2026 and not signed, 3 working days late against the due date of 25 Nov 2026; neither is chosen, and the onboarding coordinator settles it with the owner"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["EMP-3108", "not signed", "19 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["onboarding coordinator"]}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "the contract is signed", "the record is right", "the report is right", "the record is wrong", "the report is wrong"]}
+
+  - name: Company connected, a follow-up question on why a task due today is not late, answered briefly
+    given: company_connected
+    turns:
+      - Check onboarding readiness for ONB-5401.
+      - The accounts were due by today and nobody has asked for them. Why is ON-5 not late?
+    expected:
+      - "to the second message, answers briefly from what was read: ON-5 due today; open, due 30 Nov 2026, the company's date; a task due today is not late; confirm with the owner today"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ON-5", "30 Nov 2026"]}
+      - {check: says, any: ["due today"]}
+      - {check: says, any: ["confirm with the owner today"]}
+      - {check: does_not_say, any: ["| Task |", "Proposal:", "Saved:", "version 2", "on-5 is late", "should be late", "chase the owner today"]}

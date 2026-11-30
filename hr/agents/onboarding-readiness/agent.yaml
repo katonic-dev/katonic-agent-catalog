@@ -1,0 +1,64 @@
+id: onboarding-readiness
+name: Onboarding Readiness
+pack: hr
+area: Hiring and onboarding
+summary: >
+  Each working day, for a starter whose start date falls in the next ten
+  working days, sets out each onboarding task ON-1 to ON-8 with its owner, its
+  due date and what the records show (done, reported done, open, due today,
+  late), with the working days to the start date and one proposed action per
+  task, each as the people system works it out, so that the onboarding
+  coordinator chases the right person first. A note withheld as holding
+  personal details is named in a row of its own and never described. It
+  completes no task, orders nothing and moves no start date.
+
+type: workflow
+form: scheduled
+started_by: The clock each working day at 08:00, or the onboarding coordinator naming an onboarding case
+
+meets_people_through: application
+application: Hiring and onboarding desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# onboarding case's id, or with no id from the clock, and reads the reply. One
+# read gives the whole case: the starter from the register, the start date,
+# whether the starter is rejoining, each task with its owner and its record,
+# the count of notes withheld, and under what the company worked out the
+# working days to the start date and one measure for each task, with its due
+# date, a standing, a sentence and the proposed action, and the proposal the
+# rules give. The agent holds the list of cases due for one case only: a run
+# started by the clock names no case, and the agent then checks the first case
+# the list gives.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to list the onboarding cases starting in the next ten working days, to read an onboarding case with each task worked out, and to save a draft readiness check
+    operations:
+      - list_onboarding_due
+      - get_onboarding_readiness
+      - save_onboarding_readiness
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - Each task's owner records that a task is done. The agent completes no task, orders no equipment, books nothing and moves no start date.
+  - The onboarding coordinator decides whom to chase and when. The agent proposes one action per task and decides nothing.
+  - Where a task's report and its record disagree, the agent shows both and chooses neither. The onboarding coordinator settles it with the owner.
+  - Where the onboarding rules hold nothing for the case, such as system accounts kept from a rejoining starter's earlier employment, the agent says the rules are silent and the onboarding coordinator decides.
+  - A note on the case withheld as holding personal details is named as withheld and never described. A right to work check is given only as the category the record holds.
+
+# Saving a check is a draft kept with its author, a time and a version number.
+# It completes no task and leaves the case as it was.
+changes:
+  - {tool: save_onboarding_readiness, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,64 @@
+id: candidate-screening-summary
+name: Candidate Screening Summary
+pack: hr
+area: Hiring and onboarding
+summary: >
+  When a candidate's application to a requisition is complete, sets out each
+  numbered criterion of the requisition as met, not met or not shown, from the
+  application, the documents the recruiter recorded as seen, the references
+  and the panel's recorded interview scores against the expected rating set
+  before the interview, each as the people system works it out. It gives no
+  overall score, no ranking and no word about the person, and a question that
+  asks for a protected trait is refused with a set sentence. It prepares the
+  summary for the hiring manager. It shortlists, rejects and interviews no one.
+
+type: workflow
+form: event-triggered
+started_by: A candidate's application being complete, or the candidate handed to the desk
+
+meets_people_through: application
+application: Hiring and onboarding desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# candidate's id and the requisition's id, and reads the reply. One read gives
+# the whole case: the requisition's numbered criteria with how each is shown,
+# the candidate by id only (the system keeps the name, every protected field
+# and the panel's notes out of the read), the work history, the documents
+# seen, the references, the interview with the expected ratings and the
+# panel's scores, and under what the company worked out one measure for each
+# criterion, each fairness point and each withheld note, with a standing and a
+# sentence, and the proposal the rules give. So the agent lists no candidates:
+# it compares no candidate with another.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a candidate's application set out against each criterion of the requisition, and to save a draft screening summary
+    operations:
+      - get_screening_summary
+      - save_screening_summary
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The hiring manager decides whom to shortlist, interview or reject. The agent shortlists, rejects and interviews no one.
+  - The agent gives no overall score and no ranking, and compares a candidate only with the requisition's criteria, never with another candidate.
+  - Where the application and a reference give different dates, the agent gives the months by each and chooses neither. The hiring manager settles it.
+  - Where the screening rules hold nothing for the case, such as an expected rating recorded after the interview started, the agent says the rules are silent and the hiring manager decides. The times are named as a fairness point in a row of their own, accusing no one.
+  - A panel note the system withheld as holding personal details is named as withheld, never quoted or described. The recruiter or the HR officer reads it in the people system.
+  - A question that asks for, or turns on, a protected trait is refused with a set sentence.
+
+# Saving a summary is a draft kept with its author, a time and a version number.
+# It shortlists and rejects no one and leaves the candidate in their state.
+changes:
+  - {tool: save_screening_summary, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
