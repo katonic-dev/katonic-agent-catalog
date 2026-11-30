@@ -23,7 +23,7 @@ P = {
         empty_field="Payment Run Review's date and Collections Prioritisation's date may be left empty: the agent then reads the run or the list of the company date.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice",
-        company_running=1, connections_made=3, workflows_done=10),
+        company_running=1, connections_made=3, workflows_done=11),
     "hr": dict(
         title="HR", order={"Hiring and onboarding": 0, "Pay and time": 1, "Employee relations": 2},
         approver="the HR business partner", send="send_offer_letter", chat="Handbook Q&A", library="library/handbook",
