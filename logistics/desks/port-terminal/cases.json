@@ -1,0 +1,258 @@
+{
+  "$comment": "Twenty-three invented cases for the demo, from the invented operator Ilvane Ports and Logistics, read from its terminal system as it stands on its date of 30 Nov 2026. The vessels, lines, shippers, customers, containers and documents do not exist. Vessel call: VC-5102 a late notice, an overlap on the berth and an account on hold; VC-5105 a vessel with no previous port, which the rules do not cover; VC-5101 every rule met, the length exactly on the limit; VC-5104 two records give a different draught; VC-5103 documents not held; VC-5199 not held. Berth and yard plan: PLAN-2026-11-30 a record to settle first; PLAN-2026-11-29 a dangerous goods pair short of the table's distance; PLAN-2026-11-28 a berth conflict; PLAN-2026-11-27 a block at or above the threshold; PLAN-2026-11-26 nothing to act on; PLAN-2026-12-01 not held. Dangerous goods declaration: DGD-5202 a distance short of the table's; DGD-5204 the declaration and the booking give different classes; DGD-5205 a class the table does not hold; DGD-5201 every rule met under the limited quantity mark; DGD-5203 the contact and the signature missing; DGD-5299 not held. Charge dispute: DND-5304 a contract that says nothing about public holidays; DND-5301 days under a hold not counted, the charge lower than invoiced; DND-5302 the charge as invoiced; DND-5303 two gate records give different times; DND-5399 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the nearest arrival, today's plan, the nearest call, the oldest claim. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "DND-5399: id given by phone",
+      "kind": "Charge dispute",
+      "reference": "DND-5399",
+      "when": "Entered by hand",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nCase: DND-5399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview demurrage and detention case DND-5399.\nTHE AGENT'S TASK\nThe agent reads the dispute from the operator's terminal system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "DND-5303: Coppervane Appliances",
+      "kind": "Charge dispute",
+      "reference": "DND-5303",
+      "when": "Claim of 30 Nov 2026",
+      "vessel": "",
+      "party": "Coppervane Appliances (PTY-1116)",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nCase: DND-5303, open\nCustomer: Coppervane Appliances (PTY-1116)\nCharge disputed: demurrage and detention\nContainers: ILVU 410234 6 (40 ft), discharged from VC-5142 on 18 Nov 2026 at 06:40\nContract: Demurrage free time 3 calendar days; detention free time 3 calendar days. Public holidays count as days of free time and as chargeable days.\nInvoice: DDI-9303, issued 29 Nov 2026, USD 370.00: ILVU 410234 6 demurrage, 4 chargeable days, USD 320.00; ILVU 410234 6 detention, 1 chargeable day, USD 50.00\nClaim: received 30 Nov 2026 at 08:40, USD 340.00: \"The container left on 24 Nov 2026 before midnight. The charge should be USD 340.\"\nTHE ASK\nReview demurrage and detention case DND-5303.\nTHE AGENT'S TASK\nThe agent reads the dispute, the contract, the containers' events, the holds and closures, and the charge rules DD-1 to DD-9 from the operator's terminal system, sets out each charge against the invoice and the claim, and drafts the reply to the customer. It sends nothing and waives, credits or changes no charge. The commercial manager approves the reply and sends it after approving. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DND-5302: Ropewalk Electronics",
+      "kind": "Charge dispute",
+      "reference": "DND-5302",
+      "when": "Claim of 29 Nov 2026",
+      "vessel": "",
+      "party": "Ropewalk Electronics Trading (PTY-1114)",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nCase: DND-5302, open\nCustomer: Ropewalk Electronics Trading (PTY-1114)\nCharge disputed: demurrage\nContainers: ILVU 410212 0 (20 ft), discharged from VC-5141 on 15 Nov 2026 at 22:10; ILVU 410223 8 (20 ft), discharged from VC-5141 on 15 Nov 2026 at 22:10\nContract: Demurrage free time 4 calendar days; detention free time 4 calendar days. Public holidays of Meridia are not counted.\nInvoice: DDI-9302, issued 28 Nov 2026, USD 700.00: ILVU 410212 0 demurrage, 7 chargeable days, USD 350.00; ILVU 410223 8 demurrage, 7 chargeable days, USD 350.00\nClaim: received 29 Nov 2026 at 14:05, USD 400.00: \"Free time should not count Saturdays and Sundays. The charge should be USD 400.\"\nTHE ASK\nReview demurrage and detention case DND-5302.\nTHE AGENT'S TASK\nThe agent reads the dispute, the contract, the containers' events, the holds and closures, and the charge rules DD-1 to DD-9 from the operator's terminal system, sets out each charge against the invoice and the claim, and drafts the reply to the customer. It sends nothing and waives, credits or changes no charge. The commercial manager approves the reply and sends it after approving. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DND-5301: Larkfield Furniture",
+      "kind": "Charge dispute",
+      "reference": "DND-5301",
+      "when": "Claim of 29 Nov 2026",
+      "vessel": "",
+      "party": "Larkfield Furniture Imports (PTY-1112)",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nCase: DND-5301, open\nCustomer: Larkfield Furniture Imports (PTY-1112)\nCharge disputed: demurrage\nContainers: ILVU 410201 1 (40 ft), discharged from VC-5140 on 10 Nov 2026 at 14:30\nContract: Demurrage free time 5 calendar days; detention free time 4 calendar days. Public holidays count as days of free time and as chargeable days.\nInvoice: DDI-9301, issued 29 Nov 2026, USD 1,870.00: ILVU 410201 1 demurrage, 13 chargeable days, USD 1,870.00\nClaim: received 29 Nov 2026 at 11:20, USD 240.00: \"The container sat under your hold from 12 Nov 2026 to 21 Nov 2026 and we could not collect it. We accept the days after. The charge should be USD 240.\"\nTHE ASK\nReview demurrage and detention case DND-5301.\nTHE AGENT'S TASK\nThe agent reads the dispute, the contract, the containers' events, the holds and closures, and the charge rules DD-1 to DD-9 from the operator's terminal system, sets out each charge against the invoice and the claim, and drafts the reply to the customer. It sends nothing and waives, credits or changes no charge. The commercial manager approves the reply and sends it after approving. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DND-5304: Ferry Row Textiles",
+      "kind": "Charge dispute",
+      "reference": "DND-5304",
+      "when": "Claim of 28 Nov 2026",
+      "vessel": "",
+      "party": "Ferry Row Textiles (PTY-1118)",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nCase: DND-5304, open\nCustomer: Ferry Row Textiles (PTY-1118)\nCharge disputed: demurrage\nContainers: ILVU 410245 4 (20 ft), discharged from VC-5143 on 12 Nov 2026 at 11:00\nContract: Demurrage free time 5 calendar days; detention free time 5 calendar days.\nInvoice: DDI-9304, issued 26 Nov 2026, USD 200.00: ILVU 410245 4 demurrage, 5 chargeable days, USD 200.00\nClaim: received 28 Nov 2026 at 10:15, USD 160.00: \"16 Nov 2026 was Charter Day and should not count. The charge should be USD 160.\"\nTHE ASK\nReview demurrage and detention case DND-5304.\nTHE AGENT'S TASK\nThe agent reads the dispute, the contract, the containers' events, the holds and closures, and the charge rules DD-1 to DD-9 from the operator's terminal system, sets out each charge against the invoice and the claim, and drafts the reply to the customer. It sends nothing and waives, credits or changes no charge. The commercial manager approves the reply and sends it after approving. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DGD-5299: id given by phone",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5299",
+      "when": "Entered by hand",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DGD-5299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck dangerous goods declaration DGD-5299.\nTHE AGENT'S TASK\nThe agent reads the declaration from the operator's terminal system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "DGD-5203: Descaling acid",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5203",
+      "when": "Call arrives 1 Dec 2026",
+      "vessel": "",
+      "party": "Kestrin Chemicals (PTY-1109)",
+      "berth": "",
+      "safetyPoint": "Dangerous goods: class K4, ILVU 400434 0",
+      "text": "THE DECLARATION\nDeclaration: DGD-5203, received 29 Nov 2026 at 10:00\nShipper: Kestrin Chemicals (PTY-1109)\nContainer: ILVU 400434 0 (20 ft), export\nGoods: class K4, packing group III, industrial descaling acid, 6,000 kg net\nLimited quantity: not marked on the declaration; not marked on the booking\nBooking class: K4\nYard: BLK-D1 slot D1-07 (planned)\nVessel call: VC-5122, Corvane Lumen (VSL-205)\nEmergency contact: box empty\nSignature: box empty, dated 29 Nov 2026\nTHE ASK\nCheck dangerous goods declaration DGD-5203.\nTHE AGENT'S TASK\nThe agent reads the declaration, the class table and the rules SG-1 to SG-9 from the operator's terminal system: the class and packing group, the emergency contact, the quantity against the class's limit, the distances in the yard and on board, the signature, the limited quantity mark and the class on the booking. It accepts or rejects no dangerous goods and moves no container. The dangerous goods officer accepts or rejects the goods. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DGD-5201: Hand sanitiser",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5201",
+      "when": "Call arrives 1 Dec 2026",
+      "vessel": "",
+      "party": "Ardmoor Hygiene Products (PTY-1110)",
+      "berth": "",
+      "safetyPoint": "Dangerous goods: class K1, ILVU 400401 5",
+      "text": "THE DECLARATION\nDeclaration: DGD-5201, received 29 Nov 2026 at 10:00\nShipper: Ardmoor Hygiene Products (PTY-1110)\nContainer: ILVU 400401 5 (40 ft), export\nGoods: class K1, packing group II, hand sanitiser in 500 ml bottles, 21,000 kg net\nLimited quantity: marked on the declaration; marked on the booking\nBooking class: K1\nYard: BLK-B1 slot B1-12 (planned)\nVessel call: VC-5122, Corvane Lumen (VSL-205)\nEmergency contact: the shipper's duty chemist, +00 41 555 0140\nSignature: Odile Branscombe, export manager, dated 29 Nov 2026\nTHE ASK\nCheck dangerous goods declaration DGD-5201.\nTHE AGENT'S TASK\nThe agent reads the declaration, the class table and the rules SG-1 to SG-9 from the operator's terminal system: the class and packing group, the emergency contact, the quantity against the class's limit, the distances in the yard and on board, the signature, the limited quantity mark and the class on the booking. It accepts or rejects no dangerous goods and moves no container. The dangerous goods officer accepts or rejects the goods. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DGD-5205: Self-heating powder",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5205",
+      "when": "Call arrives 1 Dec 2026",
+      "vessel": "",
+      "party": "Pellmoor Research Supplies (PTY-1113)",
+      "berth": "",
+      "safetyPoint": "Dangerous goods: class K8, ILVU 400355 4",
+      "text": "THE DECLARATION\nDeclaration: DGD-5205, received 28 Nov 2026 at 10:00\nShipper: Pellmoor Research Supplies (PTY-1113)\nContainer: ILVU 400355 4 (20 ft), export\nGoods: class K8, packing group II, self-heating powder, 4,200 kg net\nLimited quantity: not marked on the declaration; not marked on the booking\nBooking class: K8\nYard: BLK-D2 slot D2-07 (held now)\nVessel call: VC-5124, Teskar Quill (VSL-208)\nEmergency contact: the shipper's laboratory office, +00 41 555 0193\nSignature: Halvard Pryce, laboratory manager, dated 28 Nov 2026\nTHE ASK\nCheck dangerous goods declaration DGD-5205.\nTHE AGENT'S TASK\nThe agent reads the declaration, the class table and the rules SG-1 to SG-9 from the operator's terminal system: the class and packing group, the emergency contact, the quantity against the class's limit, the distances in the yard and on board, the signature, the limited quantity mark and the class on the booking. It accepts or rejects no dangerous goods and moves no container. The dangerous goods officer accepts or rejects the goods. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DGD-5204: Crop treatment liquid",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5204",
+      "when": "Call arrives 1 Dec 2026",
+      "vessel": "",
+      "party": "Vellacott Agrochemicals (PTY-1111)",
+      "berth": "",
+      "safetyPoint": "Dangerous goods: class K3, ILVU 400445 8",
+      "text": "THE DECLARATION\nDeclaration: DGD-5204, received 29 Nov 2026 at 10:00\nShipper: Vellacott Agrochemicals (PTY-1111)\nContainer: ILVU 400445 8 (20 ft), export\nGoods: class K3, packing group III, crop treatment liquid, 8,000 kg net\nLimited quantity: not marked on the declaration; not marked on the booking\nBooking class: K4\nYard: BLK-D1 slot D1-06 (planned)\nVessel call: VC-5124, Teskar Quill (VSL-208)\nEmergency contact: the shipper's emergency desk, +00 41 555 0167\nSignature: Marit Okonkwo, dispatch manager, dated 29 Nov 2026\nTHE ASK\nCheck dangerous goods declaration DGD-5204.\nTHE AGENT'S TASK\nThe agent reads the declaration, the class table and the rules SG-1 to SG-9 from the operator's terminal system: the class and packing group, the emergency contact, the quantity against the class's limit, the distances in the yard and on board, the signature, the limited quantity mark and the class on the booking. It accepts or rejects no dangerous goods and moves no container. The dangerous goods officer accepts or rejects the goods. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "DGD-5202: Pool chlorine",
+      "kind": "Dangerous goods declaration",
+      "reference": "DGD-5202",
+      "when": "Call arrives 1 Dec 2026",
+      "vessel": "",
+      "party": "Northgate Pool Supplies (PTY-1108)",
+      "berth": "",
+      "safetyPoint": "Dangerous goods: class K5, ILVU 400412 3",
+      "text": "THE DECLARATION\nDeclaration: DGD-5202, received 28 Nov 2026 at 10:00\nShipper: Northgate Pool Supplies (PTY-1108)\nContainer: ILVU 400412 3 (20 ft), export\nGoods: class K5, packing group II, pool chlorine granules, 14,000 kg net\nLimited quantity: not marked on the declaration; not marked on the booking\nBooking class: K5\nYard: BLK-D2 slot D2-05 (planned)\nVessel call: VC-5124, Teskar Quill (VSL-208)\nEmergency contact: the shipper's safety office, +00 41 555 0182\nSignature: Ewart Lindqvist, logistics manager, dated 28 Nov 2026\nTHE ASK\nCheck dangerous goods declaration DGD-5202.\nTHE AGENT'S TASK\nThe agent reads the declaration, the class table and the rules SG-1 to SG-9 from the operator's terminal system: the class and packing group, the emergency contact, the quantity against the class's limit, the distances in the yard and on board, the signature, the limited quantity mark and the class on the booking. It accepts or rejects no dangerous goods and moves no container. The dangerous goods officer accepts or rejects the goods. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "PLAN-2026-12-01: Plan of 1 Dec",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-12-01",
+      "when": "Entered by hand",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE PLAN\nPlan: PLAN-2026-12-01\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview the berth and yard plan for 1 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan from the operator's terminal system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "PLAN-2026-11-26: Plan of 26 Nov",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-11-26",
+      "when": "Built 26 Nov 2026",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE PLAN\nPlan: PLAN-2026-11-26, built 26 Nov 2026 at 05:30\nCovers: 26 Nov 2026 06:00 to 28 Nov 2026 06:00\nCalls by berth: BER-31 VC-5130; BER-32 VC-5133; BER-33 VC-5131\nReefers: 140 on plug; due 10 with VC-5130; 8 with VC-5131\nDangerous goods: in the yard at 05:30, ILVU 400311 1 class K1 in BLK-D1; ILVU 400322 0 class K5 in BLK-D1; ILVU 400366 2 class K3 in BLK-D1; ILVU 400456 6 class K4 in BLK-D1; ILVU 400333 8 class K2 in BLK-D2\nEngineering record: none\nTHE ASK\nReview the berth and yard plan for 26 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan and the plan rules PL-1 to PL-5 from the operator's terminal system: each berth and any overlap, the crane split against the terminal's 10 cranes, the blocks at or above the threshold, the reefer plugs, and the dangerous goods pairs against the class table. It changes no plan, moves no call or container and assigns no crane. The terminal planning manager changes the plan. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "PLAN-2026-11-27: Plan of 27 Nov",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-11-27",
+      "when": "Built 27 Nov 2026",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE PLAN\nPlan: PLAN-2026-11-27, built 27 Nov 2026 at 05:30\nCovers: 27 Nov 2026 06:00 to 29 Nov 2026 06:00\nCalls by berth: BER-31 VC-5130; BER-32 VC-5133; BER-33 VC-5131\nReefers: 145 on plug; due 12 with VC-5131; 8 with VC-5133\nDangerous goods: in the yard at 05:30, ILVU 400311 1 class K1 in BLK-D1; ILVU 400322 0 class K5 in BLK-D1; ILVU 400366 2 class K3 in BLK-D1; ILVU 400456 6 class K4 in BLK-D1; ILVU 400333 8 class K2 in BLK-D2; ILVU 400423 1 class K1 in BLK-D2\nEngineering record: none\nTHE ASK\nReview the berth and yard plan for 27 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan and the plan rules PL-1 to PL-5 from the operator's terminal system: each berth and any overlap, the crane split against the terminal's 10 cranes, the blocks at or above the threshold, the reefer plugs, and the dangerous goods pairs against the class table. It changes no plan, moves no call or container and assigns no crane. The terminal planning manager changes the plan. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "PLAN-2026-11-28: Plan of 28 Nov",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-11-28",
+      "when": "Built 28 Nov 2026",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE PLAN\nPlan: PLAN-2026-11-28, built 28 Nov 2026 at 05:30\nCovers: 28 Nov 2026 06:00 to 30 Nov 2026 06:00\nCalls by berth: BER-31 VC-5120; BER-32 VC-5133; BER-33 VC-5131, VC-5132\nReefers: 148 on plug; due 9 with VC-5132; 7 with VC-5120\nDangerous goods: in the yard at 05:30, ILVU 400311 1 class K1 in BLK-D1; ILVU 400322 0 class K5 in BLK-D1; ILVU 400366 2 class K3 in BLK-D1; ILVU 400456 6 class K4 in BLK-D1; ILVU 400333 8 class K2 in BLK-D2; ILVU 400423 1 class K1 in BLK-D2\nEngineering record: none\nTHE ASK\nReview the berth and yard plan for 28 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan and the plan rules PL-1 to PL-5 from the operator's terminal system: each berth and any overlap, the crane split against the terminal's 10 cranes, the blocks at or above the threshold, the reefer plugs, and the dangerous goods pairs against the class table. It changes no plan, moves no call or container and assigns no crane. The terminal planning manager changes the plan. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "PLAN-2026-11-29: Plan of 29 Nov",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-11-29",
+      "when": "Built 29 Nov 2026",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "Dangerous goods pair short of the table's distance: BLK-D1, ILVU 400366 2 (K3) and ILVU 400377 0 (K4), 4.5 m apart",
+      "text": "THE PLAN\nPlan: PLAN-2026-11-29, built 29 Nov 2026 at 05:30\nCovers: 29 Nov 2026 06:00 to 1 Dec 2026 06:00\nCalls by berth: BER-31 VC-5120, VC-5121; BER-32 VC-5133, VC-5110; BER-33 VC-5132, VC-5123; BER-34 VC-5125; BER-35 VC-5126\nReefers: 150 on plug; due 15 with VC-5120; 10 with VC-5121\nDangerous goods: in the yard at 05:30, ILVU 400311 1 class K1 in BLK-D1; ILVU 400322 0 class K5 in BLK-D1; ILVU 400366 2 class K3 in BLK-D1; ILVU 400456 6 class K4 in BLK-D1; ILVU 400377 0 class K4 in BLK-D1; ILVU 400333 8 class K2 in BLK-D2; ILVU 400423 1 class K1 in BLK-D2\nEngineering record: none\nTHE ASK\nReview the berth and yard plan for 29 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan and the plan rules PL-1 to PL-5 from the operator's terminal system: each berth and any overlap, the crane split against the terminal's 10 cranes, the blocks at or above the threshold, the reefer plugs, and the dangerous goods pairs against the class table. It changes no plan, moves no call or container and assigns no crane. The terminal planning manager changes the plan. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "PLAN-2026-11-30: Plan of 30 Nov",
+      "kind": "Berth and yard plan",
+      "reference": "PLAN-2026-11-30",
+      "when": "Built 30 Nov 2026",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "Dangerous goods pair short of the table's distance: BLK-D2, ILVU 400333 8 (K2) and ILVU 400344 6 (K5), 8.0 m apart",
+      "text": "THE PLAN\nPlan: PLAN-2026-11-30, built 30 Nov 2026 at 05:30\nCovers: 30 Nov 2026 06:00 to 2 Dec 2026 06:00\nCalls by berth: BER-31 VC-5120, VC-5121, VC-5122; BER-32 VC-5110, VC-5102; BER-33 VC-5123, VC-5124; BER-34 VC-5125; BER-35 VC-5126, VC-5127\nReefers: 150 on plug; due 14 with VC-5121; 8 with VC-5124\nDangerous goods: in the yard at 05:30, ILVU 400311 1 class K1 in BLK-D1; ILVU 400322 0 class K5 in BLK-D1; ILVU 400366 2 class K3 in BLK-D1; ILVU 400456 6 class K4 in BLK-D1; ILVU 400333 8 class K2 in BLK-D2; ILVU 400344 6 class K5 in BLK-D2; ILVU 400423 1 class K1 in BLK-D2; ILVU 400355 4 class K8 in BLK-D2\nEngineering record: ENG-3001 of 30 Nov 2026 at 05:40: 12 reefer plugs of BLK-C2 out of service after a fault on the block's power supply; the electrician's repair is booked.\nTHE ASK\nReview the berth and yard plan for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's plan and the plan rules PL-1 to PL-5 from the operator's terminal system: each berth and any overlap, the crane split against the terminal's 10 cranes, the blocks at or above the threshold, the reefer plugs, and the dangerous goods pairs against the class table. It changes no plan, moves no call or container and assigns no crane. The terminal planning manager changes the plan. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "VC-5199: id given by phone",
+      "kind": "Vessel call",
+      "reference": "VC-5199",
+      "when": "Entered by hand",
+      "vessel": "",
+      "party": "",
+      "berth": "",
+      "safetyPoint": "",
+      "text": "THE CALL\nVessel call: VC-5199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck readiness for vessel call VC-5199.\nTHE AGENT'S TASK\nThe agent reads the call from the operator's terminal system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "VC-5103: Brindlemoor Thorn",
+      "kind": "Vessel call",
+      "reference": "VC-5103",
+      "when": "Arrives 4 Dec 2026",
+      "vessel": "VSL-212 Brindlemoor Thorn",
+      "party": "Brindlemoor Sea Lines (PTY-1103)",
+      "berth": "BER-33 Main Quay 3",
+      "safetyPoint": "Dangerous goods on the manifest: ILVU 400534 6 class K1; ILVU 400545 4 class K3; ILVU 400556 2 class K5; ILVU 400567 0 class K2",
+      "text": "THE CALL\nVessel call: VC-5103\nVessel: VSL-212 Brindlemoor Thorn, container ship, length overall 248.0 m\nShipping line: Brindlemoor Sea Lines (PTY-1103)\nBerth: BER-33 Main Quay 3\nWindow: 4 Dec 2026 09:30 to 5 Dec 2026 08:00\nPrevious port: Varrow Bay\nPurpose: container discharge and loading\nArrival notice: received 30 Nov 2026 at 09:30, arrival draught 11.6 m\nDeparture report: from Varrow Bay, draught 11.6 m, sent 30 Nov 2026 at 02:00\nDocuments held: crew list for VC-5144; port clearance from Varrow Bay; no waste notice\nManifest: ILVU 400534 6 class K1; ILVU 400545 4 class K3; ILVU 400556 2 class K5; ILVU 400567 0 class K2\nTHE ASK\nCheck readiness for vessel call VC-5103.\nTHE AGENT'S TASK\nThe agent reads the call and the berth and call rules BR-1 to BR-9 from the operator's terminal system: the notice time, the vessel's length and draught against the berth, the berth window, the dangerous goods declarations, the crew list, the port clearance, the waste notice and the line's account. It clears no vessel and allocates no berth. The harbour master's office clears the vessel and allocates the berth. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "VC-5104: Teskar Morrow",
+      "kind": "Vessel call",
+      "reference": "VC-5104",
+      "when": "Arrives 3 Dec 2026",
+      "vessel": "VSL-213 Teskar Morrow",
+      "party": "Teskar Container Line (PTY-1104)",
+      "berth": "BER-34 North Quay",
+      "safetyPoint": "Dangerous goods on the manifest: ILVU 400578 9 class K3",
+      "text": "THE CALL\nVessel call: VC-5104\nVessel: VSL-213 Teskar Morrow, container ship, length overall 218.0 m\nShipping line: Teskar Container Line (PTY-1104)\nBerth: BER-34 North Quay\nWindow: 3 Dec 2026 12:00 to 4 Dec 2026 02:00\nPrevious port: Ostrel Roads\nPurpose: container discharge and loading\nArrival notice: received 29 Nov 2026 at 18:00, arrival draught 10.8 m\nDeparture report: from Ostrel Roads, draught 11.3 m, sent 29 Nov 2026 at 02:00\nDocuments held: crew list for VC-5104; port clearance from Ostrel Roads; waste notice\nManifest: ILVU 400578 9 class K3\nTHE ASK\nCheck readiness for vessel call VC-5104.\nTHE AGENT'S TASK\nThe agent reads the call and the berth and call rules BR-1 to BR-9 from the operator's terminal system: the notice time, the vessel's length and draught against the berth, the berth window, the dangerous goods declarations, the crew list, the port clearance, the waste notice and the line's account. It clears no vessel and allocates no berth. The harbour master's office clears the vessel and allocates the berth. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "VC-5101: Corvane Ardent",
+      "kind": "Vessel call",
+      "reference": "VC-5101",
+      "when": "Arrives 3 Dec 2026",
+      "vessel": "VSL-201 Corvane Ardent",
+      "party": "Corvane Line (PTY-1101)",
+      "berth": "BER-31 Main Quay 1",
+      "safetyPoint": "Dangerous goods on the manifest: ILVU 400501 1 class K1; ILVU 400512 0 class K4; ILVU 400523 8 class K6",
+      "text": "THE CALL\nVessel call: VC-5101\nVessel: VSL-201 Corvane Ardent, container ship, length overall 300.0 m\nShipping line: Corvane Line (PTY-1101)\nBerth: BER-31 Main Quay 1\nWindow: 3 Dec 2026 06:00 to 4 Dec 2026 04:00\nPrevious port: Port Calder\nPurpose: container discharge and loading\nArrival notice: received 30 Nov 2026 at 06:00, arrival draught 13.1 m\nDeparture report: from Port Calder, draught 13.1 m, sent 30 Nov 2026 at 02:00\nDocuments held: crew list for VC-5101; port clearance from Port Calder; waste notice\nManifest: ILVU 400501 1 class K1; ILVU 400512 0 class K4; ILVU 400523 8 class K6\nTHE ASK\nCheck readiness for vessel call VC-5101.\nTHE AGENT'S TASK\nThe agent reads the call and the berth and call rules BR-1 to BR-9 from the operator's terminal system: the notice time, the vessel's length and draught against the berth, the berth window, the dangerous goods declarations, the crew list, the port clearance, the waste notice and the line's account. It clears no vessel and allocates no berth. The harbour master's office clears the vessel and allocates the berth. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "VC-5105: Merrowind Spool",
+      "kind": "Vessel call",
+      "reference": "VC-5105",
+      "when": "Arrives 2 Dec 2026",
+      "vessel": "VSL-219 Merrowind Spool",
+      "party": "Merrowind Offshore (PTY-1106)",
+      "berth": "BER-36 Lay-by Quay",
+      "safetyPoint": "",
+      "text": "THE CALL\nVessel call: VC-5105\nVessel: VSL-219 Merrowind Spool, cable-laying vessel, length overall 140.0 m\nShipping line: Merrowind Offshore (PTY-1106)\nBerth: BER-36 Lay-by Quay\nWindow: 2 Dec 2026 15:00 to 6 Dec 2026 15:00\nPrevious port: none given\nPurpose: crew change and stores, no cargo\nArrival notice: received 30 Nov 2026 at 10:00, arrival draught 6.9 m\nDeparture report: none held\nDocuments held: crew list for VC-5105; no port clearance; waste notice\nManifest: none\nTHE ASK\nCheck readiness for vessel call VC-5105.\nTHE AGENT'S TASK\nThe agent reads the call and the berth and call rules BR-1 to BR-9 from the operator's terminal system: the notice time, the vessel's length and draught against the berth, the berth window, the dangerous goods declarations, the crew list, the port clearance, the waste notice and the line's account. It clears no vessel and allocates no berth. The harbour master's office clears the vessel and allocates the berth. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    },
+    {
+      "title": "VC-5102: Saltreach Pilgrim",
+      "kind": "Vessel call",
+      "reference": "VC-5102",
+      "when": "Arrives 1 Dec 2026",
+      "vessel": "VSL-202 Saltreach Pilgrim",
+      "party": "Saltreach Shipping (PTY-1102)",
+      "berth": "BER-32 Main Quay 2",
+      "safetyPoint": "",
+      "text": "THE CALL\nVessel call: VC-5102\nVessel: VSL-202 Saltreach Pilgrim, container ship, length overall 294.0 m\nShipping line: Saltreach Shipping (PTY-1102)\nBerth: BER-32 Main Quay 2\nWindow: 1 Dec 2026 01:00 to 20:00\nPrevious port: Sennet Harbour\nPurpose: container discharge and loading\nArrival notice: received 30 Nov 2026 at 07:00, arrival draught 13.0 m\nDeparture report: from Sennet Harbour, draught 13.0 m, sent 30 Nov 2026 at 02:00\nDocuments held: crew list for VC-5102; port clearance from Sennet Harbour; waste notice\nManifest: none\nTHE ASK\nCheck readiness for vessel call VC-5102.\nTHE AGENT'S TASK\nThe agent reads the call and the berth and call rules BR-1 to BR-9 from the operator's terminal system: the notice time, the vessel's length and draught against the berth, the berth window, the dangerous goods declarations, the crew list, the port clearance, the waste notice and the line's account. It clears no vessel and allocates no berth. The harbour master's office clears the vessel and allocates the berth. Everything above is as the operator's systems hold it. The agent reads the record itself from the terminal system."
+    }
+  ]
+}
