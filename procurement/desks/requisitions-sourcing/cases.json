@@ -1,0 +1,302 @@
+{
+  "$comment": "Twenty-seven invented cases for the demo, from the invented company Tarnwell Group, read from its procurement system as it stands on its date of 30 Nov 2026. The entities, suppliers, staff, requisitions, requests, quotes and orders do not exist. Purchase requisition: PRQ-7601 ready to approve, the total exactly the budget left; PRQ-7602 back to the requester; PRQ-7603 a control point first, the approver is the requester and a split requisition with PRQ-7613; PRQ-7604 the catalogue and the contract price disagree; PRQ-7605 a monthly charge the rules do not cover; PRQ-7699 not held. Request for quotation: RFQ-7701 an award drafted with the award notice; RFQ-7702 too few compliant quotes; RFQ-7703 a quote 40 minutes late, a control point; RFQ-7704 the portal entry and the quote document disagree; RFQ-7705 a price tied to an index; RFQ-7706 closes on 3 Dec 2026; RFQ-7799 not held. Sole-source request: SSR-7901 complete; SSR-7902 back for evidence; SSR-7903 to a buyer for a request for quotation; SSR-7904 earlier sole sources above the limit, a control point; SSR-7905 the request form and the quote disagree; SSR-7906 a reason the rules do not hold; SSR-7999 not held. Purchase order change: POC-8001 exactly 10.0%, within the buyer's authority; POC-8002 re-approval needed; POC-8003 back to the requester; POC-8004 requested by the buyer and above the next-ranked quote, a control point; POC-8005 the receipt and the delivery note disagree; POC-8006 a change of entity the rules do not cover; POC-8099 not held. The queue is by kind of work in the order of the desk's table, and within a kind the oldest first, the set reply and the case not held last. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "POC-8099: id given by phone",
+      "kind": "Purchase order change",
+      "reference": "POC-8099",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8099\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview purchase order change request POC-8099.\nTHE AGENT'S TASK\nThe agent reads the purchase order change request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "POC-8003: PO-7162, Bramwell Hand Tools, unit price and quantity",
+      "kind": "Purchase order change",
+      "reference": "POC-8003",
+      "when": "Requested 29 Nov 2026",
+      "party": "Bramwell Hand Tools, PO-7162",
+      "amount": "USD 6,750.00 to USD 5,660.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8003\nOrder: PO-7162, Bramwell Hand Tools (VEN-539)\nEntity: Tarnwell Services (ENT-3)\nRequested by: Elodie Sparrowe (EMP-3047) on 29 Nov 2026 at 15:30\nReason: \"The vendor agreed a lower price after late delivery; 10 sets not needed\"\nBuyer: Tobias Rennard (EMP-3302)\nTHE CHANGES ASKED\nLine 1: unit price to USD 132.00 on 30\nLine 2: quantity to 20\nTHE ORDER AS APPROVED\nApproved: 6 Nov 2026 by Ronan Gilchrest (EMP-3046)\nLine 1, torque wrenches: 30 at USD 140.00, USD 4,200.00\nLine 2, socket sets: 30 at USD 85.00, USD 2,550.00\nTotal: USD 6,750.00\nRECEIPTS AND INVOICES\nGR-7262 on 20 Nov 2026 at Port Ilvane: line 1 30, line 2 30\nINV-7362 of 23 Nov 2026: line 1 30, line 2 30\nTHE ASK\nReview purchase order change request POC-8003.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "POC-8001: PO-7160, Calloway Fasteners, quantity and delivery date",
+      "kind": "Purchase order change",
+      "reference": "POC-8001",
+      "when": "Requested 29 Nov 2026",
+      "party": "Calloway Fasteners, PO-7160",
+      "amount": "USD 12,000.00 to USD 13,200.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8001\nOrder: PO-7160, Calloway Fasteners (VEN-502)\nEntity: Tarnwell Manufacturing (ENT-1)\nRequested by: Ewan Stallard (EMP-3031) on 29 Nov 2026 at 10:00\nReason: \"The press line uses more bolts and nuts than planned\"\nBuyer: Ottilie Varden (EMP-3021)\nTHE CHANGES ASKED\nLine 1: quantity to 22,000\nLine 2: quantity to 22,000\nDelivery date of what remains of lines 1 and 2: 10 Dec 2026 to 24 Dec 2026\nTHE ORDER AS APPROVED\nApproved: 21 Oct 2026 by Beatrix Mowbray (EMP-3030)\nLine 1, hex bolts M16: 20,000 at USD 0.42, USD 8,400.00\nLine 2, nuts M16: 20,000 at USD 0.18, USD 3,600.00\nTotal: USD 12,000.00\nRECEIPTS AND INVOICES\nGR-7260 on 10 Nov 2026 at Northgate: line 1 10,000, line 2 10,000\nINV-7360 of 12 Nov 2026: line 1 10,000, line 2 10,000\nTHE ASK\nReview purchase order change request POC-8001.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "POC-8005: PO-7164, Barrowfield Tyres, quantity",
+      "kind": "Purchase order change",
+      "reference": "POC-8005",
+      "when": "Requested 29 Nov 2026",
+      "party": "Barrowfield Tyres, PO-7164",
+      "amount": "USD 19,680.00 to USD 11,480.00",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: Line 1 (CO-4, CO-8)",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8005\nOrder: PO-7164, Barrowfield Tyres (VEN-515)\nEntity: Tarnwell Distribution (ENT-2)\nRequested by: Viggo Larkspur (EMP-3036) on 29 Nov 2026 at 08:50\nReason: \"Two trucks taken off the road\"\nBuyer: Caspar Nolloth (EMP-3022)\nTHE CHANGES ASKED\nLine 1: quantity to 28\nTHE ORDER AS APPROVED\nApproved: 31 Oct 2026 by Viggo Larkspur (EMP-3036)\nLine 1, truck tyres 315/80: 48 at USD 410.00, USD 19,680.00\nTotal: USD 19,680.00\nRECEIPTS AND INVOICES\nGR-7264 on 18 Nov 2026 at Ferry Row: line 1 24\nBT-DN-7731 signed on 18 Nov 2026 at Ferry Row: line 1 30\nTHE ASK\nReview purchase order change request POC-8005.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "POC-8006: PO-7165, Marston Cleaning Services, entity",
+      "kind": "Purchase order change",
+      "reference": "POC-8006",
+      "when": "Requested 28 Nov 2026",
+      "party": "Marston Cleaning Services, PO-7165",
+      "amount": "USD 25,800.00 to USD 25,800.00",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: Change asked (CO-9)",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8006\nOrder: PO-7165, Marston Cleaning Services (VEN-529)\nEntity: Tarnwell Services (ENT-3)\nRequested by: Severin Hallam (EMP-3054) on 28 Nov 2026 at 16:00\nReason: \"The depot passes to Distribution on 1 Jan 2027\"\nBuyer: Tobias Rennard (EMP-3302)\nTHE CHANGES ASKED\nLine 1: move the 4 months that remain, USD 8,600.00, from Tarnwell Services (ENT-3) to Tarnwell Distribution (ENT-2)\nTHE ORDER AS APPROVED\nApproved: 3 Jul 2026 by Philippa Rendall (EMP-3045)\nLine 1, cleaning of the Port Ilvane depot, a month: 12 at USD 2,150.00, USD 25,800.00\nTotal: USD 25,800.00\nRECEIPTS AND INVOICES\nGR-7265 on 27 Nov 2026 at Port Ilvane: line 1 8\nINV-7365 of 28 Nov 2026: line 1 8\nTHE ASK\nReview purchase order change request POC-8006.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "POC-8002: PO-7161, Pennard Coatings, unit price",
+      "kind": "Purchase order change",
+      "reference": "POC-8002",
+      "when": "Requested 28 Nov 2026",
+      "party": "Pennard Coatings, PO-7161",
+      "amount": "USD 14,000.00 to USD 16,120.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8002\nOrder: PO-7161, Pennard Coatings (VEN-505)\nEntity: Tarnwell Manufacturing (ENT-1)\nRequested by: Caspar Nolloth (EMP-3022) on 28 Nov 2026 at 09:40\nReason: \"The vendor's surcharge notice PCN-118\"\nBuyer: Caspar Nolloth (EMP-3022)\nApprover named: Leopold Harnett (EMP-3024)\nTHE CHANGES ASKED\nLine 1: unit price to USD 0.38 on 24,000\nTHE ORDER AS APPROVED\nApproved: 2 Oct 2026 by Leopold Harnett (EMP-3024)\nLine 1, zinc plating of brackets: 40,000 at USD 0.35, USD 14,000.00\nTotal: USD 14,000.00\nCHANGES APPROVED BEFORE\nPOC-8011, approved on 31 Oct 2026: Line 1: quantity to 44,000\nRECEIPTS AND INVOICES\nGR-7261 on 15 Nov 2026 at Northgate: line 1 20,000\nINV-7361 of 17 Nov 2026: line 1 20,000\nTHE ASK\nReview purchase order change request POC-8002.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "POC-8004: PO-7163, Hesketh Pipe and Fitting, unit price",
+      "kind": "Purchase order change",
+      "reference": "POC-8004",
+      "when": "Requested 27 Nov 2026",
+      "party": "Hesketh Pipe and Fitting, PO-7163",
+      "amount": "USD 62,000.00 to USD 63,800.00",
+      "controlPoint": "Who decides (CO-5): The change was requested by Ottilie Varden (EMP-3021), the buyer who decides it; Award (CO-6): USD 63,800.00 is USD 400.00 above QTE-7832's USD 63,400.00, Brackwater Steel Supplies, ranked second on RFQ-7711",
+      "settleFirst": "",
+      "text": "THE CHANGE REQUEST\nChange request: POC-8004\nOrder: PO-7163, Hesketh Pipe and Fitting (VEN-503)\nEntity: Tarnwell Manufacturing (ENT-1)\nRequested by: Ottilie Varden (EMP-3021) on 27 Nov 2026 at 14:10\nReason: \"The vendor's price notice\"\nBuyer: Ottilie Varden (EMP-3021)\nTHE CHANGES ASKED\nLine 1: unit price to USD 32.50 on 1,200\nTHE ORDER AS APPROVED\nApproved: 4 Oct 2026 by Leopold Harnett (EMP-3024)\nLine 1, pipe blanks 80 mm: 2,000 at USD 31.00, USD 62,000.00\nTotal: USD 62,000.00\nRECEIPTS AND INVOICES\nGR-7263 on 10 Nov 2026 at Northgate: line 1 800\nINV-7363 of 12 Nov 2026: line 1 800\nTHE ASK\nReview purchase order change request POC-8004.\nTHE AGENT'S TASK\nThe agent reads the change request, the order and the change rules CO-1 to CO-9 from the company's procurement system: each line changed against what is received and invoiced, the cumulative change against the total first approved, whether re-approval is needed, who decides, and the award and contract price the order rests on. It changes no order. The buyer named on the order decides, or the approver named where re-approval is needed. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7999: id given by phone",
+      "kind": "Sole-source request",
+      "reference": "SSR-7999",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: SSR-7999\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck sole-source request SSR-7999.\nTHE AGENT'S TASK\nThe agent reads the sole-source request from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "SSR-7901: Rebuild of progressive press die PD-14",
+      "kind": "Sole-source request",
+      "reference": "SSR-7901",
+      "when": "Submitted 30 Nov 2026",
+      "party": "Quarrington Tooling, for tooling",
+      "amount": "USD 100,000.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: SSR-7901\nRequester: Beatrix Mowbray (EMP-3030), engineering manager\nCost centre: CC-114 tooling\nSubmitted: 30 Nov 2026 at 08:40\nCategory manager: Imelda Garrow (EMP-3300)\nSupplier: Quarrington Tooling (VEN-506)\nWhat: rebuild of progressive press die PD-14 to its original drawings\nTerm: one-off\nValue asked: USD 100,000.00\nReason ticked: sole maker or rights\nReason given: \"Quarrington Tooling holds the drawings and rights of die PD-14\"\nTHE EVIDENCE\nMaker's letter QT-L-2025-118, dated 30 Nov 2025: \"Quarrington Tooling holds the drawings and rights of die PD-14 and is the only source of its rebuild\"\nTHE MARKET CHECK\nRecorded by Caspar Nolloth (EMP-3022) on 21 Nov 2026\nAsked Ellerby Toolmakers, declined, holds no drawings of die PD-14\nAsked Grantham Die Works, declined, holds no drawings of die PD-14\nTHE ASK\nCheck sole-source request SSR-7901.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7905: Rebuild of the press 2 clutch",
+      "kind": "Sole-source request",
+      "reference": "SSR-7905",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Tolland Machine Services, for press shop",
+      "amount": "USD 23,500.00",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: Value (SS-8)",
+      "text": "THE REQUEST\nRequest: SSR-7905\nRequester: Leopold Harnett (EMP-3024), production manager\nCost centre: CC-109 press shop\nSubmitted: 29 Nov 2026 at 11:20\nCategory manager: Imelda Garrow (EMP-3300)\nSupplier: Tolland Machine Services (VEN-509)\nWhat: rebuild of the press 2 clutch after it failed\nTerm: one-off\nValue asked: USD 23,500.00\nReason ticked: urgent need\nReason given: \"Press 2 is stopped until its clutch is rebuilt\"\nTHE EVIDENCE\nIncident record PB-2207, dated 28 Nov 2026: \"Breakdown report: the press 2 clutch failed\"\nTHE VALUE BY RECORD\nBy the request form: USD 23,500.00\nBy the supplier's quote TMS-Q-3318: USD 26,320.00\nTHE MARKET CHECK\nNone recorded\nTHE ASK\nCheck sole-source request SSR-7905.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7904: Repair of racking bays 14 to 16",
+      "kind": "Sole-source request",
+      "reference": "SSR-7904",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Dunmore Racking, for Ferry Row warehouse",
+      "amount": "USD 24,800.00",
+      "controlPoint": "Earlier sole sources (SS-6): SSR-7911 of 4 May 2026, USD 38,500.00 and SSR-7912 of 27 Aug 2026, USD 41,200.00; with this one USD 104,500.00, USD 4,500.00 above USD 100,000.00",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: SSR-7904\nRequester: Fergus Wainhouse (EMP-3033), warehouse manager\nCost centre: CC-115 Ferry Row warehouse\nSubmitted: 29 Nov 2026 at 08:15\nCategory manager: Fenella Wyke (EMP-3301)\nSupplier: Dunmore Racking (VEN-517)\nWhat: repair of racking bays 14 to 16 after a forklift struck them\nTerm: one-off\nValue asked: USD 24,800.00\nReason ticked: urgent need\nReason given: \"The bays are taped off and unloaded until they are repaired\"\nTHE EVIDENCE\nIncident record WH-INC-0412, dated 25 Nov 2026: \"A forklift struck racking bays 14 to 16. The bays are taped off and unloaded\"\nTHE MARKET CHECK\nNone recorded\nTHE ASK\nCheck sole-source request SSR-7904.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7906: Thermostatic radiator valves",
+      "kind": "Sole-source request",
+      "reference": "SSR-7906",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Pellow Valve Company, for installation projects",
+      "amount": "USD 31,400.00",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: Reason (SS-9)",
+      "text": "THE REQUEST\nRequest: SSR-7906\nRequester: Ronan Gilchrest (EMP-3046), installation manager\nCost centre: CC-124 installation projects\nSubmitted: 28 Nov 2026 at 14:00\nCategory manager: Fenella Wyke (EMP-3301)\nSupplier: Pellow Valve Company (VEN-571)\nWhat: thermostatic radiator valves for the Orchard Lane Schools Trust (CUS-614) installation\nTerm: one-off\nValue asked: USD 31,400.00\nReason ticked: None\nReason given: \"the customer's contract names Pellow valves\"\nTHE EVIDENCE\nContract clause the customer's contract with CUS-614, clause 7.3: \"Radiator valves are to be of the Pellow make\"\nTHE MARKET CHECK\nRecorded by Tobias Rennard (EMP-3302) on 27 Nov 2026\nAsked Rosewarne Heating Supplies, can supply an equivalent valve\nAsked Tregony Valves, can supply an equivalent valve\nTHE ASK\nCheck sole-source request SSR-7906.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7903: Warehouse system project, stage 3",
+      "kind": "Sole-source request",
+      "reference": "SSR-7903",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Ingleby IT Services, for IT projects",
+      "amount": "USD 164,000.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: SSR-7903\nRequester: Kit Sandercock (EMP-3018), IT manager\nCost centre: CC-106 IT projects\nSubmitted: 28 Nov 2026 at 09:30\nCategory manager: Fenella Wyke (EMP-3301)\nSupplier: Ingleby IT Services (VEN-526)\nWhat: warehouse system project, stage 3: handheld scanner rollout at Ferry Row\nTerm: 8 months\nValue asked: USD 164,000.00\nReason ticked: continuation of work under way\nReason given: \"Ingleby IT Services built stages 1 and 2 of the warehouse system\"\nTHE EVIDENCE\nPurchase order PO-7124: \"the warehouse system project, milestone 2\"\nTHE MARKET CHECK\nRecorded by Ottilie Varden (EMP-3021) on 24 Nov 2026\nAsked Corbridge Systems, declined to quote for a stage of another firm's system\nAsked Halewood Data, declined to quote for a stage of another firm's system\nTHE ASK\nCheck sole-source request SSR-7903.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "SSR-7902: Calibration gas kits and sensor heads",
+      "kind": "Sole-source request",
+      "reference": "SSR-7902",
+      "when": "Submitted 27 Nov 2026",
+      "party": "Castleton Instruments, for maintenance crews",
+      "amount": "USD 18,600.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: SSR-7902\nRequester: Cormick Bale (EMP-3050), field maintenance manager\nCost centre: CC-125 maintenance crews\nSubmitted: 27 Nov 2026 at 10:00\nCategory manager: Fenella Wyke (EMP-3301)\nSupplier: Castleton Instruments (VEN-540)\nWhat: calibration gas kits and sensor heads for 14 Castleton CI-400 gas analysers\nTerm: 12 months\nValue asked: USD 18,600.00\nReason ticked: fit with equipment installed\nReason given: \"Only Castleton parts fit the CI-400 analysers installed on site\"\nTHE EVIDENCE\nEquipment list FM-EQ-114, dated 26 Nov 2026: \"14 CI-400 gas analysers with their serial numbers, CI4-20817 to CI4-20830\"\nTHE MARKET CHECK\nNone recorded\nTHE ASK\nCheck sole-source request SSR-7902.\nTHE AGENT'S TASK\nThe agent reads the request and the sole-source rules SS-1 to SS-9 from the company's procurement system: the reason against the four reasons, the evidence each reason needs, the market check, the value against the limit, who recorded the check, earlier sole sources to the same supplier and the supplier in the register. It approves and refuses nothing. The category manager named on the request decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7799: id given by phone",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7799",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: RFQ-7799\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCompare the quotes for RFQ-7799.\nTHE AGENT'S TASK\nThe agent reads the request for quotation from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "RFQ-7706: Safety harnesses, 120",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7706",
+      "when": "Closes 3 Dec 2026",
+      "party": "Tarnwell Services; category manager Fenella Wyke (EMP-3301)",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: RFQ-7706, safety harnesses, 120\nEntity: Tarnwell Services (ENT-3)\nCategory manager: Fenella Wyke (EMP-3301)\nBuyer: Tobias Rennard (EMP-3302)\nIssued: 24 Nov 2026\nCloses: 3 Dec 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 70, quality 30\nRequirements: none\nInvited: Upwell Safety Wear (VEN-510), Axholme Lifting Gear (VEN-538), Hollins Safety Supply (VEN-568)\nTHE LINES\nLine 1, safety harness, full body: 120 harnesss\nTHE QUOTES, IN THE ORDER RECEIVED\nQuotes are compared once the request closes\nTHE ASK\nCompare the quotes for RFQ-7706.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7701: Bright mild steel bar, 25 mm, 40 tonnes",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7701",
+      "when": "Closed 27 Nov 2026",
+      "party": "Tarnwell Manufacturing; category manager Imelda Garrow (EMP-3300)",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: RFQ-7701, bright mild steel bar, 25 mm, 40 tonnes\nEntity: Tarnwell Manufacturing (ENT-1)\nCategory manager: Imelda Garrow (EMP-3300)\nBuyer: Ottilie Varden (EMP-3021)\nIssued: 13 Nov 2026\nClosed: 27 Nov 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 60, delivery 20, quality 20\nRequirements: a mill certificate with each lot\nInvited: Brackwater Steel Supplies (VEN-501), Kirkstone Steel Stockholders (VEN-560), Lowmoor Metals (VEN-561)\nTHE LINES\nLine 1, bright mild steel bar, 25 mm: 40 tonnes\nTHE QUOTES, IN THE ORDER RECEIVED\nQTE-7803 from Lowmoor Metals (VEN-561): received 25 Nov 2026 at 09:45, USD 45,200.00, 8 days, a fixed price for the lines quoted\nQTE-7801 from Brackwater Steel Supplies (VEN-501): received 26 Nov 2026 at 15:20, USD 46,400.00, 10 days, a fixed price for the lines quoted\nQTE-7802 from Kirkstone Steel Stockholders (VEN-560): received 27 Nov 2026 at 12:00, USD 44,000.00, 14 days, a fixed price for the lines quoted\nTHE ASK\nCompare the quotes for RFQ-7701.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7704: Coveralls, 1,500 sets",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7704",
+      "when": "Closed 26 Nov 2026",
+      "party": "Tarnwell Manufacturing; category manager Fenella Wyke (EMP-3301)",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: Garrick Workwear, QTE-7812 (SO-8)",
+      "text": "THE REQUEST\nRequest: RFQ-7704, coveralls, 1,500 sets\nEntity: Tarnwell Manufacturing (ENT-1)\nCategory manager: Fenella Wyke (EMP-3301)\nBuyer: Tobias Rennard (EMP-3302)\nIssued: 12 Nov 2026\nClosed: 26 Nov 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 60, delivery 10, quality 30\nRequirements: none\nInvited: Upwell Safety Wear (VEN-510), Garrick Workwear (VEN-567), Hollins Safety Supply (VEN-568)\nTHE LINES\nLine 1, coveralls, set: 1,500 sets\nTHE QUOTES, IN THE ORDER RECEIVED\nQTE-7813 from Hollins Safety Supply (VEN-568): received 24 Nov 2026 at 15:00, USD 34,500.00, 7 days, a fixed price for the lines quoted\nQTE-7811 from Upwell Safety Wear (VEN-510): received 25 Nov 2026 at 10:20, USD 33,000.00, 10 days, a fixed price for the lines quoted\nQTE-7812 from Garrick Workwear (VEN-567): received 26 Nov 2026 at 09:15, USD 31,500.00, 12 days, a fixed price for the lines quoted; by the supplier portal entry USD 31,500.00; by the quote document attached USD 32,700.00\nTHE ASK\nCompare the quotes for RFQ-7704.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7702: Forklift hire, 6 counterbalance trucks for 12 months",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7702",
+      "when": "Closed 24 Nov 2026",
+      "party": "Tarnwell Distribution; category manager Fenella Wyke (EMP-3301)",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: RFQ-7702, forklift hire, 6 counterbalance trucks for 12 months\nEntity: Tarnwell Distribution (ENT-2)\nCategory manager: Fenella Wyke (EMP-3301)\nBuyer: Tobias Rennard (EMP-3302)\nIssued: 10 Nov 2026\nClosed: 24 Nov 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 70, quality 30\nRequirements: a current thorough examination certificate for each truck\nInvited: Elsworth Forklift Hire (VEN-518), Brindle Materials Handling (VEN-562), Coldharbour Lift Trucks (VEN-563)\nTHE LINES\nLine 1, counterbalance forklift truck, hire for 12 months: 6 trucks\nTHE QUOTES, IN THE ORDER RECEIVED\nQTE-7804 from Elsworth Forklift Hire (VEN-518): received 22 Nov 2026 at 10:00, USD 47,520.00, a fixed price a truck a month for 12 months\nQTE-7805 from Brindle Materials Handling (VEN-562): received 23 Nov 2026 at 16:30, USD 45,360.00, a fixed price a truck a month for 12 months\nQTE-7806 from Coldharbour Lift Trucks (VEN-563): received 24 Nov 2026 at 11:05, USD 49,500.00, a fixed price a truck a month for 12 months\nTHE ASK\nCompare the quotes for RFQ-7702.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7703: Double-wall cartons, three sizes, 60,000 for the year",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7703",
+      "when": "Closed 23 Nov 2026",
+      "party": "Tarnwell Distribution; category manager Imelda Garrow (EMP-3300)",
+      "amount": "",
+      "controlPoint": "Treleven Packaging, QTE-7810 (SO-1): received 40 minutes after the closing time, not scored",
+      "settleFirst": "",
+      "text": "THE REQUEST\nRequest: RFQ-7703, double-wall cartons, three sizes, 60,000 for the year\nEntity: Tarnwell Distribution (ENT-2)\nCategory manager: Imelda Garrow (EMP-3300)\nBuyer: Ottilie Varden (EMP-3021)\nIssued: 9 Nov 2026\nClosed: 23 Nov 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 70, quality 30\nRequirements: none\nInvited: Rushmere Packaging (VEN-507), Ashby Corrugated (VEN-564), Penhallow Box Company (VEN-565), Treleven Packaging (VEN-566)\nTHE LINES\nLine 1, double-wall carton, small: 30,000 cartons\nLine 2, double-wall carton, medium: 20,000 cartons\nLine 3, double-wall carton, large: 10,000 cartons\nTHE QUOTES, IN THE ORDER RECEIVED\nQTE-7807 from Rushmere Packaging (VEN-507): received 21 Nov 2026 at 14:10, USD 46,800.00, a fixed price for the lines quoted\nQTE-7808 from Ashby Corrugated (VEN-564): received 22 Nov 2026 at 09:30, USD 44,400.00, a fixed price for the lines quoted\nQTE-7809 from Penhallow Box Company (VEN-565): received 23 Nov 2026 at 11:50, USD 47,700.00, a fixed price for the lines quoted\nQTE-7810 from Treleven Packaging (VEN-566): received 23 Nov 2026 at 12:40, USD 41,900.00, a fixed price for the lines quoted\nTHE ASK\nCompare the quotes for RFQ-7703.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "RFQ-7705: Forged brackets, 12,000 for the year",
+      "kind": "Request for quotation",
+      "reference": "RFQ-7705",
+      "when": "Closed 20 Nov 2026",
+      "party": "Tarnwell Manufacturing; category manager Imelda Garrow (EMP-3300)",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: Marbury Drop Forgings, QTE-7816 (SO-9), Required number (SO-3)",
+      "text": "THE REQUEST\nRequest: RFQ-7705, forged brackets, 12,000 for the year\nEntity: Tarnwell Manufacturing (ENT-1)\nCategory manager: Imelda Garrow (EMP-3300)\nBuyer: Caspar Nolloth (EMP-3022)\nIssued: 6 Nov 2026\nClosed: 20 Nov 2026 at 12:00\nQuotes needed: 3 compliant\nCriteria: price 70, quality 30\nRequirements: none\nInvited: Wexcombe Forgings (VEN-512), Dunstall Forge (VEN-569), Marbury Drop Forgings (VEN-570)\nTHE LINES\nLine 1, forged bracket: 12,000 brackets\nTHE QUOTES, IN THE ORDER RECEIVED\nQTE-7816 from Marbury Drop Forgings (VEN-570): received 17 Nov 2026 at 16:00, USD 177,600.00, USD 14.80 each, adjusted each quarter by the published steel bar index\nQTE-7814 from Wexcombe Forgings (VEN-512): received 18 Nov 2026 at 10:30, USD 186,000.00, USD 15.50 each, fixed\nQTE-7815 from Dunstall Forge (VEN-569): received 19 Nov 2026 at 14:00, USD 190,800.00, USD 15.90 each, fixed\nTHE ASK\nCompare the quotes for RFQ-7705.\nTHE AGENT'S TASK\nThe agent reads the request, its quotes and the sourcing rules SO-1 to SO-9 from the company's procurement system: each quote in the order received, whether it came by the closing time, whether it is compliant and its scores, then whether the required number of compliant quotes was reached. Where the records allow an award, it drafts the award recommendation and the award notice. It records no award and sends nothing. The category manager approves an award before it is recorded. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRQ-7699: id given by phone",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7699",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUISITION\nRequisition: PRQ-7699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck purchase requisition PRQ-7699.\nTHE AGENT'S TASK\nThe agent reads the purchase requisition from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "PRQ-7604: Isolation valve 22 mm",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7604",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Whitlow Spares, for installation crews",
+      "amount": "USD 4,200.00",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: Line 1 (PU-1, PU-2)",
+      "text": "THE REQUISITION\nRequisition: PRQ-7604\nRequester: Elodie Sparrowe (EMP-3047), installation engineer, grade G3\nManager: Ronan Gilchrest (EMP-3046)\nCost centre: CC-123 installation crews\nEntity: Tarnwell Services (ENT-3)\nSubmitted: 29 Nov 2026 at 13:40\nApprover named: Ronan Gilchrest (EMP-3046)\nSupplier proposed: Whitlow Spares (VEN-537)\nReason: \"Isolation valves for the installation crews' van stock\"\nTHE LINES\nLine 1, isolation valve 22 mm: 300 valves at USD 14.00, price from CAT-8441\nQUOTES ATTACHED\nNone\nTHE ASK\nCheck purchase requisition PRQ-7604.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules PU-1 to PU-9 from the company's procurement system: each line against the catalogue and contract prices and the contract's supplier, the budget left on the cost centre, the quotes the value needs, the approver's purchase order limit, the approver against the requester and the management line, a split requisition and the supplier in the register. It approves nothing and raises no order. The approver named on the requisition decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRQ-7601: Hydraulic oil ISO 46 and more",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7601",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Yarrow Lubricants, for plant maintenance",
+      "amount": "USD 5,000.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUISITION\nRequisition: PRQ-7601\nRequester: Ewan Stallard (EMP-3031), maintenance technician, grade G2\nManager: Beatrix Mowbray (EMP-3030)\nCost centre: CC-113 plant maintenance\nEntity: Tarnwell Manufacturing (ENT-1)\nSubmitted: 29 Nov 2026 at 09:10\nApprover named: Beatrix Mowbray (EMP-3030)\nSupplier proposed: Yarrow Lubricants (VEN-513)\nReason: \"Hydraulic oil and grease for the plant maintenance stock\"\nTHE LINES\nLine 1, hydraulic oil ISO 46, 20 litre drum: 40 drums at USD 86.00, price from CPL-8540\nLine 2, grease cartridge, 400 g: 240 cartridges at USD 6.50, price from CPL-8541\nQUOTES ATTACHED\nNone\nTHE ASK\nCheck purchase requisition PRQ-7601.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules PU-1 to PU-9 from the company's procurement system: each line against the catalogue and contract prices and the contract's supplier, the budget left on the cost centre, the quotes the value needs, the approver's purchase order limit, the approver against the requester and the management line, a split requisition and the supplier in the register. It approves nothing and raises no order. The approver named on the requisition decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRQ-7603: Cut-resistant gloves and more",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7603",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Upwell Safety Wear, for press shop",
+      "amount": "USD 4,800.00",
+      "controlPoint": "Approver (PU-6): The approver named, Tamsin Rookwood (EMP-3025), is the requester; Split check (PU-7): PRQ-7603 and PRQ-7613, same cost centre and supplier, together USD 9,450.00",
+      "settleFirst": "",
+      "text": "THE REQUISITION\nRequisition: PRQ-7603\nRequester: Tamsin Rookwood (EMP-3025), production supervisor, grade G4\nManager: Leopold Harnett (EMP-3024)\nCost centre: CC-109 press shop\nEntity: Tarnwell Manufacturing (ENT-1)\nSubmitted: 28 Nov 2026 at 11:15\nApprover named: Tamsin Rookwood (EMP-3025)\nSupplier proposed: Upwell Safety Wear (VEN-510)\nReason: \"Gloves and safety glasses for the press shop\"\nTHE LINES\nLine 1, cut-resistant gloves, pair: 600 pairs at USD 4.80, priced by quote\nLine 2, safety glasses, pair: 160 pairs at USD 12.00, priced by quote\nQUOTES ATTACHED\nUW-Q-2231 from Upwell Safety Wear (VEN-510), dated 26 Nov 2026\nTHE ASK\nCheck purchase requisition PRQ-7603.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules PU-1 to PU-9 from the company's procurement system: each line against the catalogue and contract prices and the contract's supplier, the budget left on the cost centre, the quotes the value needs, the approver's purchase order limit, the approver against the requester and the management line, a split requisition and the supplier in the register. It approves nothing and raises no order. The approver named on the requisition decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRQ-7602: Pallet racking bay and more",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7602",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Dunmore Racking, for Ferry Row warehouse",
+      "amount": "USD 8,790.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE REQUISITION\nRequisition: PRQ-7602\nRequester: Linnea Torbett (EMP-3034), warehouse supervisor, grade G3\nManager: Fergus Wainhouse (EMP-3033)\nCost centre: CC-115 Ferry Row warehouse\nEntity: Tarnwell Distribution (ENT-2)\nSubmitted: 28 Nov 2026 at 10:30\nApprover named: Fergus Wainhouse (EMP-3033)\nSupplier proposed: Dunmore Racking (VEN-517)\nReason: \"Racking for the new returns aisle at Ferry Row\"\nTHE LINES\nLine 1, pallet racking bay, 3 m beam, 4 levels: 6 bays at USD 1,450.00, priced by quote\nLine 2, beam lock pins, box of 50: 4 boxs at USD 22.50, price from CAT-8440\nQUOTES ATTACHED\nDR-Q-5512 from Dunmore Racking (VEN-517), dated 21 Nov 2026\nTHE ASK\nCheck purchase requisition PRQ-7602.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules PU-1 to PU-9 from the company's procurement system: each line against the catalogue and contract prices and the contract's supplier, the budget left on the cost centre, the quotes the value needs, the approver's purchase order limit, the approver against the requester and the management line, a split requisition and the supplier in the register. It approves nothing and raises no order. The approver named on the requisition decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PRQ-7605: Remote support software",
+      "kind": "Purchase requisition",
+      "reference": "PRQ-7605",
+      "when": "Submitted 27 Nov 2026",
+      "party": "Kelsall Software Licensing, for IT operations",
+      "amount": "USD 900.00 a month, USD 21,600.00 over the term",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: Line 1 (PU-9), Budget (PU-3), Quotes (PU-4), Approver's limit (PU-5)",
+      "text": "THE REQUISITION\nRequisition: PRQ-7605\nRequester: Rhian Polgrean (EMP-3019), IT support analyst, grade G3\nManager: Kit Sandercock (EMP-3018)\nCost centre: CC-105 IT operations\nEntity: Tarnwell Manufacturing (ENT-1)\nSubmitted: 27 Nov 2026 at 15:05\nApprover named: Kit Sandercock (EMP-3018)\nSupplier proposed: Kelsall Software Licensing (VEN-527)\nReason: \"Remote support software for the IT service desk\"\nTHE LINES\nLine 1, remote support software, 40 users, monthly subscription for 24 months: 40 users a month at USD 22.50, priced by quote\nQUOTES ATTACHED\nKS-Q-0871 from Kelsall Software Licensing (VEN-527), dated 24 Nov 2026\nTHE ASK\nCheck purchase requisition PRQ-7605.\nTHE AGENT'S TASK\nThe agent reads the requisition and the requisition rules PU-1 to PU-9 from the company's procurement system: each line against the catalogue and contract prices and the contract's supplier, the budget left on the cost centre, the quotes the value needs, the approver's purchase order limit, the approver against the requester and the management line, a split requisition and the supplier in the register. It approves nothing and raises no order. The approver named on the requisition decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}

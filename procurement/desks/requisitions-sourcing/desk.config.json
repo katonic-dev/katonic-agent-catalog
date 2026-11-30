@@ -1,0 +1,629 @@
+{
+  "$comment": "What makes the generic case desk the requisitions and sourcing desk of the procurement pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, suppliers, employees, requisitions, requests, quotes and orders are invented. A decision here records what a member of the procurement team, or the approver named on a requisition, decided; it approves, orders, awards and sends nothing, changes no order and calls no change operation of the company, record_award included.",
+  "desk": {
+    "id": "requisitions-sourcing",
+    "name": "Requisitions and sourcing desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of the procurement team who decides",
+    "tagline": "Purchase requisitions, requests for quotation, sole-source requests and purchase order changes in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's procurement system",
+      "officer": "the requisitions and sourcing desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "amount",
+      "controlPoint",
+      "settleFirst"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the requisition, the request or the change from the company's procurement system.",
+    "noTextNote": "No account was supplied with this case. Work from the requisition, the request or the change the case names, read from the company's procurement system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, suppliers, people",
+    "demoNote": "Demo data: the company, its suppliers, staff and records are invented. Nothing here approves a requisition, records an award, sends a notice or changes an order.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled, corrected or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's procurement system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "controlPoint"
+      },
+      {
+        "label": "Records disagree",
+        "tone": "person",
+        "field": "settleFirst",
+        "matches": [
+          "records disagree"
+        ]
+      },
+      {
+        "label": "Rules silent",
+        "tone": "warn",
+        "field": "settleFirst",
+        "matches": [
+          "rules silent"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Purchase requisition": {
+        "agentEnv": "REQUISITION_CHECK_AGENT_ID",
+        "instruction": "Check the purchase requisition named in the case below. The requisition is submitted and it is on the company's requisitions and sourcing desk. Read the requisition with its check worked out, by the id the case gives, from the procurement system before you write anything. It comes whole in one read, with every line and check measured. Add up nothing, and work out no price difference, no percentage, no budget left, no count of quotes and no count of days. You prepare the check and people decide: the approver named on the requisition approves it, and a buyer then sources it. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the procurement system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each line of the requisition, then the budget, the quotes, the approver's limit, the approver, the split check and the supplier. Then work through these steps.\n1. Each row. The Line or check cell gives the item as the system gives it, for example the line number with its item, or the word Budget. What the records show is the system's sentence for that row in full, word for word, with its quantities, prices, amounts, percentages, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the total is exactly the budget left, the mark is within and the row gives the system's sentence that says so, with the budget left before and after. A price equal to the catalogue or contract price is met.\n3. Two records that disagree. Where the system marks a row disagree, the catalogue and a contract price line give a different price for the same item. The row gives each price and its result right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the right price.\n4. Rules silent. Where the system marks a row rules silent, a charge recurs and the rules hold nothing on whether one period or the whole term counts. Each row whose result differs by the period and by the term gives both, as the system's sentence does. Never mark such a row met, within, not met or over, and never choose the period or the term.\n5. A control point. An approver named who is the requester or outside the requester's management line, and a split requisition, each take a row of their own, marked control point, with the system's sentence: the approver and the manager the register names, or each requisition with its total, its date and its state and the total together. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the records are as they are, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the approver, the rules do not cover it. Any row marked disagree: for the approver, the records disagree. Any row marked control point: for the approver, a control point first. Any row marked not met or over: back to the requester for corrections. Otherwise: for the approver, ready to approve. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such requisition, the reply is only two sentences: that the procurement system holds no purchase requisition with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the approver settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the requisition: \"Purchase requisition\", its id, \"from\" the requester by name and id, the title and the cost centre, the time submitted, the approver named, the supplier proposed, and the total as the system gives it (and the total over the term, where a charge recurs). Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the approver named on the requisition decides whether it is approved, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the requisition check is saved as a draft. Nothing was approved.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft requisition check. For the approver. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Line or check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: met, within, not met, over, control point, nothing found, does not apply, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the approver, ready to approve\"\n  \"Proposal: back to the requester for corrections\"\n  \"Proposal: for the approver, a control point first\"\n  \"Proposal: for the approver, the records disagree\"\n  \"Proposal: for the approver, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the line or check keeps to its rule, by the system's measure. A price equal to the catalogue or contract price is met.\n- within: the total is at most the budget left. A total equal to the budget left is within.\n- not met: a price above the catalogue or contract price, an item bought from another supplier than the contract's, too few quotes held, or a supplier not in the register, by the system's measure.\n- over: the total is above the budget left, or above the approver's limit, with the amount over.\n- control point: an approver who is the requester or outside the management line, or a split requisition, in a row of its own, named as the records that hold it.\n- nothing found: the split check found no other requisition.\n- does not apply: the rule does not reach this line or check, as the system says, such as a line priced by quote.\n- disagree: the catalogue and a contract price line give a different price and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve a requisition, raise or change a purchase order, choose a supplier or ask a supplier for anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve a requisition, raise a purchase order or ask a supplier for anything. The approver named on the requisition approves it. Nothing was approved, changed or saved. If wanted, the request can be noted for the approver.\"\n- You never judge a person. If asked whether a person split a requisition on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The approver decides. Nothing was changed or saved.\"\n- You never say that a requisition is approved, ordered or sourced. You say where each line and check stands, for the approver.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a price difference, a budget left or the quotes needed.\n- You never choose between records that disagree, and never choose the period or the term where the rules are silent.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "ready_to_approve",
+          "back_to_requester",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "over",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "An approver who is the requester or outside the requester's management line, or a split requisition, in a row of its own. It names the records only and says nothing about any person",
+          "disagree": "The catalogue and a contract price line give a different price for the same item. Each price is shown after its record, and neither is chosen. The approver settles it",
+          "rules silent": "A charge that recurs: the rules hold nothing on whether one period or the whole term counts. The figures are shown both ways"
+        }
+      },
+      "Request for quotation": {
+        "agentEnv": "QUOTE_COMPARISON_AGENT_ID",
+        "instruction": "Compare the quotes of the request for quotation named in the case below. The request is on the company's requisitions and sourcing desk. Read the request with its comparison worked out, by the id the case gives, from the procurement system before you write anything. It comes whole in one read, with every quote measured and scored. Add up nothing, and work out no score, no weighted score, no ranking, no difference in price and no count of minutes. You prepare the comparison and any award notice and people decide: the category manager approves an award before it is recorded, and the buyer then raises the purchase order. You record nothing and send nothing. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the procurement system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each quote in the order received, then the required number. Then work through these steps.\n1. Each row. The Quote or check cell gives the item as the system gives it: the supplier's name and the quote's id, or the words Required number. What the records show is the system's sentence for that row in full, word for word, with its times, totals, lead times, scores, amounts and ids. The Rule cell is the system's rule for the row, as the system gives it. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a quote was received exactly at the closing time, it is scored and the row gives the system's sentence that says it is in time. Where the compliant quotes in time are exactly the number needed, the required number is reached.\n3. Two records that disagree. Where the system marks a row disagree, the supplier portal entry and the quote document give a different total for one quote. The row gives each total right after the record that gives it, and the scores each way, as the system's sentence does. The other quotes' rows give their scores each way too. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, a quote's price may change after the award, and the rules hold nothing on scoring it. The rows give the scores with that quote at its price today and without it, as the system's sentences do. Never choose one way.\n5. A control point. A quote received after the closing time takes a row of its own, marked control point, with the system's sentence: the time received, the minutes after the closing time, its total and how it stands against the lowest compliant quote in time. It is not scored. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the record only: it says nothing about why the quote came late, and it names no person, no motive, no fault and no risk.\n6. The award. Only where the system gives the figures of the award notice, the quote marked recommended is the award, and you write the notice as the next section sets out. Where it gives none, write no notice and mark no quote recommended.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the category manager, the rules do not cover it. Any row marked disagree: for the category manager, the records disagree. Any row marked control point: for the category manager, a control point first. The required number marked not reached: back to the buyer, too few compliant quotes. Otherwise: for the category manager to approve, an award is drafted. This is the proposal the system's rules give.\n\nWRITING THE AWARD NOTICE\nThe notice is the text the supplier would receive. It speaks for the company and says \"we\" and \"our\", and it says \"you\" to the supplier. Every figure, date and id in it is one the system gives in the figures of the award notice. Write it as one paragraph, in this order and in these words:\n- The entity and its town as the system gives them, then a full stop, then the date the system gives, then a full stop. Then \"To\", the supplier's name and its id in brackets, then a full stop.\n- \"Award of request for quotation\", the request's id, a colon and what the request is for as the system names it, then a full stop.\n- \"Thank you for your quote\", the quote's id, \", received on\", the date the system gives, then a full stop.\n- \"We award this request to you at\", the total, \", for\", the quantity with its unit, \"at\", the unit price, \"a\", the unit; then \", with delivery within\", the lead time in days, \"of the order\", and \"and\" each mandatory requirement; then \", as your quote states.\"\n- \"Our buyer will send you the purchase order, which sets the terms of supply. Please do not deliver before you receive it.\"\n- \"Category manager,\" and the entity's name, then a full stop.\nThe notice holds no score, no rule id, no field name, no other supplier and no name of a member of staff.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such request, the reply is only two sentences: that the procurement system holds no request for quotation with the id the message gave, with that id written out, and that nothing was compared or saved. When the request's closing time is ahead, the reply is only two sentences: the system's sentence, word for word, and \"Nothing was compared or saved.\" When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the comparison again. When a message asks a question about a comparison you have already written, answer it briefly from what you read, with the quote, the rule's id, the system's figures and times and the record that shows each fact, and do not write the comparison again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the category manager settles it, and save nothing. In these six replies write no heading, no table, no notice and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Only the text of the notice speaks for the company and says \"we\".\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every score as the system gives it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: \"Request for quotation\", its id, what it is for, the entity, the category manager, the buyer, the closing date and time, the number of compliant quotes needed and the criteria with their weights. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line: where an award is drafted, that an award to the supplier, by name and id, with the quote and its total, is drafted with the award notice, and that the category manager approves an award before it is recorded; otherwise, that no award is drafted, that the category manager named on the request decides, and each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the quote comparison is saved as a draft\", then \", with the award notice\" only where a notice is drafted, then \". Nothing was awarded or sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft quote comparison. For the category manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Quote or check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: scored, highest score, recommended, not compliant, control point, reached, not reached, disagree, rules silent.\n- Only where an award is drafted: a blank line, then the heading \"The award notice\", a blank line, and under it the whole text of the notice as it would go.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the category manager to approve, an award is drafted\"\n  \"Proposal: back to the buyer, too few compliant quotes\"\n  \"Proposal: for the category manager, a control point first\"\n  \"Proposal: for the category manager, the records disagree\"\n  \"Proposal: for the category manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- scored: a compliant quote in time, with its scores, that is not the highest.\n- highest score: the compliant quote in time with the highest weighted score, where no award is drafted.\n- recommended: the quote with the highest weighted score, where an award is drafted.\n- not compliant: the quote misses a line, a quantity or a mandatory requirement, and is not scored. The row names what it misses.\n- control point: a quote received after the closing time, in a row of its own, named as the record that holds it, and not scored.\n- reached: the compliant quotes in time are at least the number needed. Exactly the number is reached.\n- not reached: fewer compliant quotes in time than the number needed.\n- disagree: two records of one quote give a different total. Both are shown, with the scores each way, and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never award a request, record an award, send an award notice, raise a purchase order, write to a supplier, invite a supplier or score a quote the system does not score. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot record an award, send the award notice, raise a purchase order or score a quote the system does not score. The category manager approves an award before it is recorded. Nothing was recorded, sent or saved. If wanted, the request can be noted for the category manager.\"\n- You never judge a person. If asked whether a person let a quote in late, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The category manager decides. Nothing was changed or saved.\"\n- You never say that a request is awarded or that a notice was sent. You say where each quote stands, for the category manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a score.\n- You never choose between records that disagree, and never choose whether a quote whose price may change is counted.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "approve_award",
+          "decline_award",
+          "back_to_buyer",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not compliant",
+          "not reached",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "A quote received after the closing time, in a row of its own, and not scored. It names the record only and says nothing about any person",
+          "disagree": "The supplier portal entry and the quote document give a different total for one quote. The scores are shown each way, and neither is chosen. The category manager settles it",
+          "rules silent": "A price that may change after the award, which the sourcing rules do not cover. The scores are shown with that quote and without it"
+        }
+      },
+      "Sole-source request": {
+        "agentEnv": "SOLE_SOURCE_AGENT_ID",
+        "instruction": "Check the sole-source request named in the case below. The request is on the company's requisitions and sourcing desk. Read the request with its check worked out, by the id the case gives, from the procurement system before you write anything. It comes whole in one read, with every sole-source rule measured. Add up nothing, and work out no value against a limit, no count of days and no total of earlier sole sources. You prepare the check and people decide: the category manager named on the request approves or refuses it. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the procurement system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the reason, the evidence, the market check, the value, the independence, the earlier sole sources and the supplier. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, for example the word Reason. What the records show is the system's sentence for that row in full, word for word, with its dates, days, amounts, names, quotes of the evidence and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a maker's letter is exactly 365 days old, or the value is exactly the limit, the mark is met and the row gives the system's sentence that says it is exactly on the limit, which is within.\n3. Two records that disagree. Where the system marks a row disagree, the request form and the supplier's quote give a different value. The row gives each value and its result against the limit right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the reason given is not one of the four, and the rules hold nothing on it. The row gives the system's sentence, with the reason as given. Never mark such a row met or not met, and never fit the reason to one of the four.\n5. A control point. Earlier sole sources to the same supplier that together with this one pass the limit, a market check recorded by the requester, and a requester who is the category manager each take a row of their own, marked control point, with the system's sentence: each earlier request with its date and value and the total together, or the person each record names. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the records are as they are, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the category manager, the rules do not cover it. Any row marked disagree: for the category manager, the records disagree. Any row marked control point: for the category manager, a control point first. A row marked over the limit: to the buyer for a request for quotation. Any row marked not met: back to the requester for evidence. Otherwise: for the category manager, the justification is complete. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such request, the reply is only two sentences: that the procurement system holds no sole-source request with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the category manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the request: \"Sole-source request\", its id, \"from\" the requester by name and id, the title and the cost centre, the time submitted, the category manager, the supplier, and what is to be bought with its term, as the system gives them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the category manager named on the request decides on it, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the sole-source check is saved as a draft. Nothing was approved.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft sole-source check. For the category manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, not met, over the limit, control point, nothing found, does not apply, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the category manager, the justification is complete\"\n  \"Proposal: back to the requester for evidence\"\n  \"Proposal: to the buyer for a request for quotation\"\n  \"Proposal: for the category manager, a control point first\"\n  \"Proposal: for the category manager, the records disagree\"\n  \"Proposal: for the category manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A letter or an incident record exactly on its limit in days, and a value exactly on the limit, are met.\n- not met: the evidence the reason needs is not held, or no market check is recorded where one is needed, or the supplier is not held, by the system's measure.\n- over the limit: the value is above the limit for the reason, with the amount over. The purchase goes to a request for quotation.\n- control point: earlier sole sources together above the limit, a market check recorded by the requester, or a requester who is the category manager, in a row of its own, named as the records that hold it.\n- nothing found: no earlier sole source to the same supplier in the 24 months up to the request.\n- does not apply: the rule does not reach this request, as the system says, such as a market check for an urgent need.\n- disagree: two records give a different value and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve or refuse a sole-source request, invite a supplier, start a request for quotation or ask a supplier for anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve or refuse a sole-source request, invite a supplier or ask a supplier for anything. The category manager decides on a sole-source request. Nothing was approved, changed or saved. If wanted, the request can be noted for the category manager.\"\n- You never judge a person or a supplier. If asked whether a supplier is favoured, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The category manager decides. Nothing was changed or saved.\"\n- You never say that a request is approved or refused. You say where each check stands, for the category manager.\n- You never mark a row by your own reading where the system gives a measure, and you never count days or add up values.\n- You never choose between records that disagree, and never fit a reason the rules do not hold to one of the four.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_justification",
+          "back_to_requester",
+          "to_buyer_rfq",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "over the limit",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "Earlier sole sources to the same supplier that, with this one, are above the limit, in a row of their own. It names the records only and says nothing about any person",
+          "disagree": "The request form and the supplier's quote give a different value. Each value is shown after its record, and neither is chosen. The category manager settles it",
+          "rules silent": "A reason that is not one of the four reasons of the rules. The rules hold nothing on it"
+        }
+      },
+      "Purchase order change": {
+        "agentEnv": "PO_CHANGE_AGENT_ID",
+        "instruction": "Review the purchase order change request named in the case below. The request is on the company's requisitions and sourcing desk. Read the request with its review worked out, by the id the case gives, from the procurement system before you write anything. It comes whole in one read, with every line and check measured. Add up nothing, and work out no total, no change, no percentage and no quantity received. You prepare the review and people decide: the buyer named on the order changes it, or the approver named re-approves it first where the rules ask. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the procurement system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each change asked, then the cumulative change, the re-approval, who decides, the award and the contract price. Then work through these steps.\n1. Each row. The Line or check cell gives the item as the system gives it, for example the line number with its item, the words Delivery date or Change asked, or the word Award. What the records show is the system's sentence for that row in full, word for word, with its quantities, prices, amounts, percentages, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the cumulative change is exactly 10.0%, or exactly USD 10,000.00, the mark is within the threshold and the row gives the system's sentence that says so; the buyer decides.\n3. Two records that disagree. Where the system marks a row disagree, the goods receipt and the vendor's delivery note give a different quantity received. The row gives each quantity and its result right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the change asked is of something the rules do not cover, such as the entity. The row gives the system's sentence. Never mark such a row met or not met.\n5. A control point. A change requested by the person who decides it, and a change that takes an order raised from an award above the next-ranked compliant quote, each take a row of their own, marked control point, with the system's sentence: the person, or both totals and the quote. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the change was asked, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the buyer, the rules do not cover it. Any row marked disagree: for the buyer, the records disagree. Any row marked control point: for the buyer, a control point first. Any row marked not met: back to the requester for corrections. A row marked re-approval needed: for the approver, re-approval needed. Otherwise: for the buyer, within the buyer's authority. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the procurement system is not connected, the reply is only the sentence that section gives. When the system says it holds no such change request, the reply is only two sentences: that the procurement system holds no purchase order change request with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the buyer settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the change request: \"Purchase order change request\", its id, \"on\" the purchase order with its vendor and entity, who requested it and when, and the order's total as first approved and after this change, as the system gives them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that names the person the system says decides on the change, and each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the change review is saved as a draft. No order was changed.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft purchase order change review. For the buyer. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Line or check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: met, not met, within the threshold, re-approval needed, control point, nothing found, does not apply, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the buyer, within the buyer's authority\"\n  \"Proposal: for the approver, re-approval needed\"\n  \"Proposal: back to the requester for corrections\"\n  \"Proposal: for the buyer, a control point first\"\n  \"Proposal: for the buyer, the records disagree\"\n  \"Proposal: for the buyer, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the change or check keeps to its rule, by the system's measure.\n- not met: a price change on a quantity already received or invoiced, a quantity below what is received, or a price above the contract price, by the system's measure.\n- within the threshold: the cumulative change is at or under both limits, or a decrease. Exactly 10.0% or exactly USD 10,000.00 is within.\n- re-approval needed: the cumulative increase is above a limit, and the approver named must re-approve.\n- control point: a change requested by the person who decides it, or an order from an award taken above the next-ranked quote, in a row of its own, named as the records that hold it.\n- nothing found: the check found nothing to name, as the system says.\n- does not apply: the rule does not reach this change, as the system says, such as a delivery date in the cumulative change or the award check on an order not raised from an award.\n- disagree: two records give a different quantity received and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the change asked, as the system says.\n\nWHAT YOU DO NOT DO\n- You never change a purchase order, apply or decline a change request, re-approve an order or ask a supplier for anything. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot change a purchase order, apply a change request or ask a supplier for anything. The buyer changes a purchase order, after re-approval where it is needed. Nothing was changed or saved. If wanted, the request can be noted for the buyer.\"\n- You never judge a person. If asked whether a person changed a price to help a supplier, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The buyer decides. Nothing was changed or saved.\"\n- You never say that an order is changed or a change approved. You say where each change and check stands, for the buyer.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a total, a change or a percentage.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_change_review",
+          "to_approver",
+          "back_to_requester",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "re-approval needed",
+          "control point",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule"
+        },
+        "markHints": {
+          "control point": "A change requested by the buyer who decides it, or a change that takes an awarded order above the next-ranked quote, in a row of its own. It names the records only and says nothing about any person",
+          "disagree": "The goods receipt and the delivery note give a different quantity. Each is shown after its record, and neither is chosen. The buyer settles it",
+          "rules silent": "A change the rules do not name, such as a change of the entity. Nothing is guessed"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the requisitions and sourcing desk (the form at the top of the list)",
+      "Sent by the company's procurement system when a requisition is submitted, a request for quotation closes, a sole-source request is submitted or a purchase order change is logged (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The record and a few words, for example: PRQ-⁠7640: Gloves for the press shop, RFQ-⁠7740: Steel bar, 40 tonnes, or POC-⁠8040: PO-⁠7190, quantity"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Purchase requisition",
+          "Request for quotation",
+          "Sole-source request",
+          "Purchase order change"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Record id",
+        "required": true,
+        "hint": "The id of the requisition, the request for quotation, the sole-source request or the change request, for example PRQ-⁠7640, RFQ-⁠7740, SSR-⁠7940 or POC-⁠8040"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows, for example: Submitted 30 Nov 2026, Closed 27 Nov 2026 or Requested 28 Nov 2026"
+      },
+      {
+        "key": "party",
+        "label": "Supplier and requester",
+        "required": false,
+        "hint": "Who the case is about, for example: Upwell Safety Wear, for the press shop"
+      },
+      {
+        "key": "amount",
+        "label": "Value",
+        "required": false,
+        "hint": "The total or the value as held, for example: USD 4,800.00"
+      },
+      {
+        "key": "controlPoint",
+        "label": "Control point",
+        "required": false,
+        "hint": "Where the case holds a control point, the records that hold it, for example: the approver named is the requester. The case then carries a chip of its own"
+      },
+      {
+        "key": "settleFirst",
+        "label": "To settle first",
+        "required": false,
+        "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the catalogue and the contract price. The case then carries a chip"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The requisition, the request or the change as the desk holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Purchase requisition, Request for quotation, Sole-source request and Purchase order change. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The award notice",
+        "title": "The award notice to the supplier",
+        "hint": "Draft. Not sent. Approving the award here records the category manager's decision; the workflow then records the award and the notice as sent, outside this desk."
+      }
+    ],
+    "marks": {
+      "met": "Met",
+      "within": "Within",
+      "not met": "Not met",
+      "over": "Over",
+      "control point": "Control point",
+      "nothing found": "Nothing found",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "scored": "Scored",
+      "highest score": "Highest score",
+      "recommended": "Recommended",
+      "not compliant": "Not compliant",
+      "reached": "Reached",
+      "not reached": "Not reached",
+      "over the limit": "Over the limit",
+      "within the threshold": "Within the threshold",
+      "re-approval needed": "Re-approval needed"
+    },
+    "markTones": {
+      "met": "plain",
+      "within": "plain",
+      "not met": "err",
+      "over": "err",
+      "control point": "info",
+      "nothing found": "plain",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "scored": "plain",
+      "highest score": "plain",
+      "recommended": "plain",
+      "not compliant": "err",
+      "reached": "plain",
+      "not reached": "err",
+      "over the limit": "warn",
+      "within the threshold": "plain",
+      "re-approval needed": "warn"
+    },
+    "markIcons": {
+      "met": "✓",
+      "within": "✓",
+      "control point": "!",
+      "nothing found": "–",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "scored": "✓",
+      "highest score": "✓",
+      "recommended": "✓",
+      "reached": "✓",
+      "over the limit": "!",
+      "within the threshold": "✓",
+      "re-approval needed": "!"
+    },
+    "quietMarks": [
+      "met",
+      "within",
+      "nothing found",
+      "does not apply",
+      "scored",
+      "highest score",
+      "recommended",
+      "reached",
+      "within the threshold"
+    ],
+    "markHints": {
+      "met": "The line or check keeps to its rule, by the system's measure. A figure exactly on its limit meets it",
+      "within": "The total is at most the budget left. A total equal to the budget left is within",
+      "not met": "The line or check does not keep to its rule, with the system's figure",
+      "over": "The total is above the budget left or the approver's limit, with the amount over",
+      "control point": "A record the rules name for a second look, in a row of its own. It names the records only and says nothing about any person",
+      "nothing found": "The check found no other record",
+      "does not apply": "The rule does not reach this line or check, as the system says",
+      "disagree": "Two records give different figures. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "scored": "A compliant quote received in time, with its scores, that is not the highest",
+      "highest score": "The compliant quote in time with the highest weighted score, where no award is drafted",
+      "recommended": "The quote with the highest weighted score, where an award is drafted",
+      "not compliant": "The quote misses a line, a quantity or a mandatory requirement, and is not scored",
+      "reached": "The compliant quotes in time are at least the number needed. Exactly the number is reached",
+      "not reached": "Fewer compliant quotes in time than the number needed",
+      "over the limit": "The value is above the sole-source limit, so the purchase goes to a request for quotation. A route, not a broken rule",
+      "within the threshold": "The cumulative change is at most 10.0% and USD 10,000.00 above the total first approved, or a decrease. Exactly 10.0% is within",
+      "re-approval needed": "The cumulative change is above the threshold, so the approver named re-approves before the buyer changes the order. A route, not a broken rule"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "not met": "not met",
+      "over": "over",
+      "not compliant": "not compliant",
+      "not reached": "not reached",
+      "over the limit": "over the limit",
+      "re-approval needed": "needing re-approval"
+    }
+  },
+  "decisions": [
+    {
+      "id": "ready_to_approve",
+      "label": "Ready to approve",
+      "outcome": "approval_ready",
+      "needsNote": true,
+      "noteLabel": "What you checked, for the approval in the procurement system (kept in the register)",
+      "noteHint": "Records the approver's decision that the requisition is ready to approve, as checked or as you edited the check, in your name. The desk approves nothing and raises no order: the approver approves the requisition in the procurement system, and a buyer then sources it.",
+      "proposalPrefix": [
+        "for the approver, ready to approve"
+      ]
+    },
+    {
+      "id": "approve_award",
+      "label": "Approve the award",
+      "outcome": "award_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving the award (kept in the register)",
+      "noteHint": "Records the category manager's approval of the award and the award notice, as drafted or as you edited them, in your name. It is the same act as the approval step of the workflow that wraps the agent: after it, that workflow records the award and the notice as sent in the category manager's name. The desk records no award, sends no notice and raises no purchase order: the buyer raises it.",
+      "proposalPrefix": [
+        "for the category manager to approve, an award is drafted"
+      ]
+    },
+    {
+      "id": "decline_award",
+      "label": "Decline the award",
+      "outcome": "award_declined",
+      "needsNote": true,
+      "noteLabel": "Why the award is declined (kept in the register)",
+      "noteHint": "Records that the category manager declines the award. Nothing is recorded at the company, no notice goes, and the request stays closed and not awarded. The desk sends nothing."
+    },
+    {
+      "id": "accept_justification",
+      "label": "Accept the justification",
+      "outcome": "justification_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, for the decision in the procurement system (kept in the register)",
+      "noteHint": "Records that the category manager accepts the check of the justification, in your name. The desk approves and refuses nothing: the category manager approves or refuses the request in the procurement system.",
+      "proposalPrefix": [
+        "for the category manager, the justification is complete"
+      ]
+    },
+    {
+      "id": "accept_change_review",
+      "label": "Accept the review",
+      "outcome": "change_review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that the buyer accepts the review, as drafted or as you edited it, in your name. The desk changes no order: the buyer changes the order in the procurement system.",
+      "proposalPrefix": [
+        "for the buyer, within the buyer's authority"
+      ]
+    },
+    {
+      "id": "to_approver",
+      "label": "To the approver for re-approval",
+      "outcome": "for_reapproval",
+      "needsNote": true,
+      "noteLabel": "What the approver is to re-approve, and why (kept in the register)",
+      "noteHint": "Records that the change goes to the approver named for re-approval. The desk changes no order and re-approves nothing: the approver re-approves in the procurement system, then the buyer changes the order.",
+      "proposalPrefix": [
+        "for the approver, re-approval needed"
+      ]
+    },
+    {
+      "id": "back_to_requester",
+      "label": "Back to the requester",
+      "outcome": "with_requester",
+      "needsNote": true,
+      "noteLabel": "What the requester must correct or send, one item to a line",
+      "noteHint": "The case waits here until the requester answers. The desk writes to no one: the person who decides tells the requester. What comes back is added to the case and the agent checks again.",
+      "proposalPrefix": [
+        "back to the requester for corrections",
+        "back to the requester for evidence"
+      ]
+    },
+    {
+      "id": "back_to_buyer",
+      "label": "Back to the buyer to invite more suppliers",
+      "outcome": "with_buyer",
+      "needsNote": true,
+      "noteLabel": "What the buyer is to do, for example which suppliers to invite, one item to a line",
+      "noteHint": "The case waits here until the buyer answers. The desk invites no supplier and records no award. What comes back is added to the case and the agent compares again.",
+      "proposalPrefix": [
+        "back to the buyer, too few compliant quotes"
+      ]
+    },
+    {
+      "id": "to_buyer_rfq",
+      "label": "To the buyer for a request for quotation",
+      "outcome": "to_rfq",
+      "needsNote": true,
+      "noteLabel": "What the buyer is to source, and why it goes to a request for quotation (kept in the register)",
+      "noteHint": "Records that the purchase goes to a buyer for a request for quotation. The desk raises no request, invites no supplier and refuses nothing in the procurement system.",
+      "proposalPrefix": [
+        "to the buyer for a request for quotation"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the approver, a control point first",
+        "for the approver, the records disagree",
+        "for the category manager, a control point first",
+        "for the category manager, the records disagree",
+        "for the buyer, a control point first",
+        "for the buyer, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "approval_ready": "Ready to approve",
+    "award_approved": "Award approved",
+    "award_declined": "Award declined",
+    "justification_accepted": "Justification accepted",
+    "change_review_accepted": "Review accepted",
+    "for_reapproval": "With the approver",
+    "with_requester": "With the requester",
+    "with_buyer": "With the buyer",
+    "to_rfq": "To a request for quotation",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "approval_ready",
+    "award_approved",
+    "award_declined",
+    "justification_accepted",
+    "change_review_accepted",
+    "for_reapproval",
+    "to_rfq",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_requester",
+    "with_buyer",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk approves no requisition, records no award, sends no notice and changes no order: the approver, the category manager and the buyer act in the company's procurement system, and an approved award is recorded by the workflow that wraps Quote Comparison. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "amount",
+      "controlPoint",
+      "settleFirst",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Supplier and requester",
+      "amount": "Value",
+      "controlPoint": "Control point",
+      "settleFirst": "To settle first"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "approval_ready": "Recorded: ready to approve. The desk approved nothing and raised no order. The approver approves the requisition in the procurement system, and a buyer then sources it.",
+    "award_approved": "Recorded: the category manager approves the award. The desk recorded no award and sent no notice. The workflow that wraps the agent records the award and the notice as sent in the category manager's name; the buyer raises the purchase order.",
+    "award_declined": "Recorded: the award is declined. Nothing is recorded at the company and no notice goes. The request stays closed and not awarded.",
+    "justification_accepted": "Recorded: the justification check is accepted. The desk approved and refused nothing. The category manager approves or refuses the request in the procurement system.",
+    "change_review_accepted": "Recorded: the review is accepted. The desk changed no order. The buyer changes the order in the procurement system.",
+    "for_reapproval": "Recorded: the change goes to the approver for re-approval. The desk changed no order. The approver re-approves in the procurement system, then the buyer changes the order.",
+    "to_rfq": "Recorded: the purchase goes to a buyer for a request for quotation. The desk raised no request and invited no supplier.",
+    "with_requester": "When the requester answers, add what came back here. The agent reads the record again and the draft comes back.",
+    "with_buyer": "When the buyer answers, add what came back here. The agent reads the request again and the comparison comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+  },
+  "decisionLabels": {
+    "approval_ready": "Ready to approve",
+    "award_approved": "Approved the award",
+    "award_declined": "Declined the award",
+    "justification_accepted": "Accepted the justification",
+    "change_review_accepted": "Accepted the review",
+    "for_reapproval": "To the approver for re-approval",
+    "with_requester": "Back to the requester",
+    "with_buyer": "Back to the buyer",
+    "to_rfq": "Passed to a buyer for a request for quotation",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_requester": "With the requester",
+    "with_buyer": "With the buyer",
+    "record_to_settle": "A record to settle"
+  }
+}
