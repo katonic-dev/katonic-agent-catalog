@@ -31,7 +31,7 @@ P = {
         empty_field="A date or period field of a clock workflow may be left empty where the area file allows it: the agent then reads the company date or the current period.",
         calls="No workflow of this pack starts by a call.",
         clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition",
-        company_running=0, connections_made=0, workflows_done=0),
+        company_running=1, connections_made=2, workflows_done=0),
 }[PACK_NAME]
 sys.path.insert(0, str(ROOT))
 
