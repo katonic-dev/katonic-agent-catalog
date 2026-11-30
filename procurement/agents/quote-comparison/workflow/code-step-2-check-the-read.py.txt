@@ -1,0 +1,151 @@
+# Quote Comparison, Code step 2: hold the system's rows to the request and its quotes, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Quote Comparison (workflow form)"
+NOTHING = "Nothing was compared or saved."
+MARKS = ("scored", "highest score", "recommended", "not compliant", "control point", "reached", "not reached", "disagree",
+         "rules silent")
+AWARD = "for the category manager to approve, an award is drafted"
+ORDER = ((("rules silent",), "for the category manager, the rules do not cover it"),
+         (("disagree",), "for the category manager, the records disagree"),
+         (("control point",), "for the category manager, a control point first"),
+         (("not reached",), "back to the buyer, too few compliant quotes"))
+OTHERWISE = AWARD
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+LAST_ROW = "Required number"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def units(quantity, unit):
+    """40 tonnes, 1 tonne, 6 boxes."""
+    head, _, rest = str(unit).partition(" ")
+    if quantity != 1 and not head.endswith("s"):
+        head += "es" if head.endswith(("x", "ch", "sh")) else "s"
+    return "{:,} {}".format(quantity, head) + (" " + rest if rest else "")
+
+
+def proposal_of(marks):
+    """The proposal the rules give for these marks: the first group in ORDER that is among them."""
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    return OTHERWISE
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the request and the quotes that were read. Returns the rows: one for each quote in the
+    order received, then the required number. A request still open stops with the system's sentence. Any fault stops
+    the run before anything is saved. No score is worked out here and no row is judged again."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id"):
+        raise SystemExit("The request for quotation was not read. %s" % NOTHING)
+    rid = read["id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, rid, NOTHING))
+    if read.get("closed") is False:
+        raise SystemExit("%s %s" % (_plain(read.get("sentence")) or "%s has not closed." % rid, NOTHING))
+    added = read.get("added_by_the_company")
+    rows = added.get("rule_measures") if isinstance(added, dict) else None
+    quotes = read.get("quotes") or []
+    if not isinstance(rows, list) or not rows or not quotes:
+        raise SystemExit("The system gave no rows or no quote for request %s. %s" % (rid, NOTHING))
+    faults = []
+    names = [r.get("item") if isinstance(r, dict) else None for r in rows]
+    if len(names) != len(quotes) + 1 or names[-1] != LAST_ROW or not all(
+            isinstance(n, str) and n.endswith(", " + str(q.get("id"))) for n, q in zip(names, quotes)):
+        faults.append("the rows are not one for each quote in the order received and then the required number")
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    proposal = added.get("proposal_the_rules_give")
+    if proposal != proposal_of(marks):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (proposal, proposal_of(marks)))
+    figures, best = added.get("award_notice_figures"), added.get("highest_weighted") or {}
+    recommended = [n for n, r in zip(names, rows) if isinstance(r, dict) and r.get("standing") == "recommended"]
+    if proposal == AWARD:
+        if not isinstance(figures, dict) or figures.get("quote_id") != best.get("quote_id") or len(recommended) != 1 \
+                or not str(recommended[0]).endswith(", " + str(figures.get("quote_id"))):
+            faults.append("an award is proposed and the quote recommended, the highest score and the notice's figures do not name one quote")
+    elif figures or recommended:
+        faults.append("no award is proposed and a quote is recommended or the notice's figures are given")
+    if faults:
+        raise SystemExit("The system's comparison of request %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def award_notice(read):
+    """The award notice to the supplier, from the system's figures in a fixed pattern, or an empty text where no award is drafted."""
+    f = read["added_by_the_company"].get("award_notice_figures")
+    if not f:
+        return ""
+    bought = "; ".join("%s at %s a %s" % (units(x["quantity"], x["unit"]), usd(x["unit_price"]), x["unit"]) for x in f["lines"])
+    terms = ["delivery within %s of the order" % units(f["lead_time_days"], "day")] if f.get("lead_time_days") else []
+    terms += [_plain(x) for x in f.get("mandatory_requirements") or []]
+    company = f["from"].split(", ")[0]
+    return ("%s. %s. To %s (%s). Award of request for quotation %s: %s. Thank you for your quote %s, received on %s. "
+            "We award this request to you at %s, for %s%s, as your quote states. Our buyer will send you the purchase order, "
+            "which sets the terms of supply. Please do not deliver before you receive it. Category manager, %s."
+            % (f["from"], f["dated_written_out"], f["vendor"], f["vendor_id"], read["id"], _plain(read.get("title")), f["quote_id"],
+               f["received_on_written_out"], usd(f["total"]), bought, (", with " + " and ".join(terms)) if terms else "", company))
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the request, the rows by mark, the control points, the award or who decides."""
+    added = read["added_by_the_company"]
+    criteria = ", ".join("%s %s" % (c.get("criterion"), c.get("weight")) for c in read.get("criteria") or [])
+    out = ["Request for quotation %s, %s, for %s; category manager %s; buyer %s; closed %s; %s compliant quotes needed; criteria %s."
+           % (read["id"], _plain(read.get("title")), read.get("entity_id"), read.get("category_manager"), read.get("buyer"),
+              added["closes_written_out"], added.get("compliant_quotes_needed"), criteria),
+           "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(control))
+    f = added.get("award_notice_figures")
+    if f:
+        out.append("An award to %s (%s), %s, %s, is drafted with the award notice; the category manager approves an award before it "
+                   "is recorded." % (f["vendor"], f["vendor_id"], f["quote_id"], usd(f["total"])))
+    else:
+        settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+        out.append("No award is drafted. The category manager named on the request decides%s."
+                   % ((", after settling: " + "; ".join(settle)) if settle else ""))
+    return out
+
+
+def save_body(read, asked_for=""):
+    """The body of save_quote_comparison: one row for each row the system gives, with its quote or check, sentence, rule
+    and mark as given, the system's proposal, the quote and notice where an award is drafted, and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    figures = read["added_by_the_company"].get("award_notice_figures")
+    return {"rows": [{"quote_or_check": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "award_quote_id": figures["quote_id"] if figures else "", "award_notice": award_notice(read),
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_quote_comparison}}
+print(json.dumps(save_body(read, "$n_find_the_request.result")), end="")

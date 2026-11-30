@@ -1,0 +1,63 @@
+id: sole-source-justification-check
+name: Sole-Source Justification Check
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  Checks a request to buy from one supplier without competition, one row for
+  each check: the reason given against the four reasons the rules allow, the
+  evidence the reason needs, the market check, the value against the limit,
+  who recorded the market check and who decides, the earlier sole sources to
+  the same supplier, and the supplier in the register. Earlier sole sources
+  that together pass the limit are named as a control point in a row of their
+  own, accusing no one. It prepares the check for the category manager. It
+  approves nothing and asks no supplier for anything.
+
+type: workflow
+form: event-triggered
+started_by: A sole-source request being submitted (the arrival sole-source-request), or the request handed to the desk
+
+meets_people_through: application
+application: Requisitions and sourcing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the request's id and reads
+# the reply. One read gives the whole case: the request with the requester from
+# the register, the category manager, the supplier, what is to be bought, the
+# value and the term, the reason, each piece of evidence, every record that
+# gives the value and the market check; and under what the company worked out
+# whether the reason is one of the four, the days from each dated piece of
+# evidence to the request, the value against the limit by each record, the
+# earlier sole sources to the same supplier with the total, and one measure
+# for each check with a standing and a sentence, then the proposal the rules
+# give. So the agent holds no operation of the register or of payables.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a sole-source request with every sole-source rule worked out, and to save a draft check
+    operations:
+      - get_sole_source_check
+      - save_sole_source_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The category manager named on the request approves or refuses it. The agent approves nothing and asks no supplier for anything.
+  - Where the request form and the supplier's quote give a different value, the agent gives the rule each way and chooses neither. The category manager settles it.
+  - Where the reason given is not one of the four the rules allow, the agent says the rules are silent and the category manager decides.
+  - Earlier sole sources to the same supplier that together pass the limit, a market check recorded by the requester, and a requester who is the category manager are each named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+  - A value over the limit goes to a buyer for a request for quotation. The agent invites no supplier.
+
+# Saving a check is a draft kept on the request with its author, a time and a
+# version number. It approves nothing and leaves the request in its state.
+changes:
+  - {tool: save_sole_source_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

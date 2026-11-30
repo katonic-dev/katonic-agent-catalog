@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a purchase
+# requisition that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Purchase Requisition Check (automation)
+wraps: purchase-requisition-check
+summary: A run checks one purchase requisition against the requisition rules when it is submitted, saves the check as a draft and returns it for the approver named on the requisition at the requisitions and sourcing desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: purchase-requisition  # the company's arrival: POST /admin/simulate/purchase-requisition adds a requisition, PRQ-7670 onward
+  schedule: null
+  # The arrival's message carries the new requisition's id as its item id. That id fills the form's field.
+form:
+  - {id: requisition_id, label: Purchase requisition, kind: text, required: true, example: PRQ-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: purchase-requisition-check
+    tier: reasoning
+    message: "Check purchase requisition {{requisition_id}}."
+  # No approval step and no tool step. Nothing in a run approves a requisition or raises a purchase order: the
+  # approver named on the requisition approves it, the buyer sources it, and no operation of the company does either.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (PRQ-7601 to PRQ-7605). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a requisition, and the requisition is in the state it was. The draft of PRQ-7603 holds two rows marked control point.
+  - Started once with PRQ-7699. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/purchase-requisition on the company starts one run for the requisition that arrived (PRQ-7670 and up). Record what started, when, and the run it made.
+  - Requisitions arrive from two templates in turn. PRQ-7670 has one catalogue line at the catalogue price (proposal ready to approve); PRQ-7671 has one catalogue line 10.0% above it (proposal back to the requester for corrections). Those are the right answers for those requisitions, not faults of the run.
+  - Record how the result reached the requisitions and sourcing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

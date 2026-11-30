@@ -1,0 +1,70 @@
+id: quote-comparison
+name: Quote Comparison
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  For a closed request for quotation, sets out each quote received in the
+  order received: whether it came by the closing time, whether it is
+  compliant, and its score on each criterion and weighted, as the procurement
+  system works them out; then whether the required number of compliant quotes
+  was reached. A quote received after the closing time is named as a control
+  point in a row of its own, accusing no one. When the records allow an award,
+  it drafts the award recommendation and the award notice to the supplier. The
+  workflow stops for the category manager, who approves the award before it
+  is recorded in the category manager's name. It awards nothing, raises no
+  purchase order and writes to no supplier.
+
+type: workflow
+form: event-triggered
+started_by: A request for quotation closing (the arrival rfq-closed), or the request handed to the desk
+
+meets_people_through: application
+application: Requisitions and sourcing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the request's id and reads
+# the reply. One read gives the whole case: the request with its criteria and
+# weights, the mandatory requirements and the number of compliant quotes it
+# needs, each quote in the order received with its supplier, time, total, lead
+# time and panel scores; and under what the company worked out whether each
+# quote is in time and compliant, every score each way the rules ask for, the
+# count against the number needed, the highest weighted score, one measure for
+# each quote and the required number with a standing and a sentence, the
+# proposal the rules give and, where an award is drafted, the figures of the
+# award notice. So the agent holds no other read.
+# The agent never holds the operation that records an award. In the workflow,
+# that step comes after the category manager's approval.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a request for quotation with its quotes compared under every sourcing rule, and to save a draft comparison with any award notice
+    operations:
+      - get_quote_comparison
+      - save_quote_comparison
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The category manager approves an award before it is recorded, and the award and the notice are recorded only after that approval, in the category manager's name. The agent records nothing and writes to no supplier.
+  - The buyer raises the purchase order under the approval matrix after an award. The agent raises no purchase order.
+  - Where the supplier portal entry and the quote document give a different total for the same quote, the agent gives the scores each way and chooses neither. The category manager settles it.
+  - Where a quote's price may change after the award, the agent gives the scores with it and without it, marks it rules silent, and the category manager decides.
+  - A quote received after the closing time is named as a control point in a row of its own, with the record that holds it, and is not scored. The agent names no person and no motive.
+  - Where too few compliant quotes came in time, the request goes back to the buyer to invite more suppliers. The agent invites no one.
+
+# Saving a comparison is a draft kept on the request with its author, a time
+# and a version number, the table, the quote recommended and the award notice.
+# It awards nothing and sends nothing. Recording the award is a change for the
+# category manager: it is a step of the workflow, after an approval step.
+changes:
+  - {tool: save_quote_comparison, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

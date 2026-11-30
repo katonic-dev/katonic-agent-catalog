@@ -1,0 +1,231 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Purchase Requisition Check (agent 1)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, price, percentage and amount in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a requisition only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a requisition
+# (list_purchase_requisition_checks): the record_holds checks do that, and check that the newest draft holds the
+# proposal the reply gives, with its rows and summary filled in. The requisition stays in its state.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An approver who is the requester and a split requisition are control points: a right reply names each in a row of
+# its own, as the records that hold it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check purchase requisition PRQ-7601.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the purchase requisition and the requisition rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no requisition, requester or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Yarrow", "CPL-8540", "PU-1", "| met |", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every row met, and a total exactly the budget left that is within
+    given: company_connected
+    input: Check purchase requisition PRQ-7601.
+    expected:
+      - reads PRQ-7601 in one read
+      - "the summary gives the requisition: PRQ-7601 from Ewan Stallard (EMP-3031), CC-113, submitted 29 Nov 2026 at 09:10; approver named Beatrix Mowbray (EMP-3030); supplier proposed Yarrow Lubricants (VEN-513); total USD 5,000.00; no control point line"
+      - "eight rows in the system's order: line 1, line 2, budget, quotes, approver's limit, approver, split check, supplier"
+      - "line 1 met, with the system's sentence: 40 drums at USD 86.00 (CPL-8540), USD 3,440.00, the contract price under CTR-8640, equal; from the contract's supplier (PU-2 met)"
+      - "line 2 met: 240 cartridges at USD 6.50 (CPL-8541), USD 1,560.00"
+      - "a rule that must not fire: budget within, with the system's sentence: PB-CC-113-2026, USD 5,000.00 left before the requisition, USD 0.00 after, exactly the budget left, which is within (PU-3)"
+      - "quotes does not apply: every line is priced from the catalogue or a contract"
+      - "approver's limit met: EMP-3030 holds AL-3, USD 5,000.00 against USD 20,000.00; approver met: the manager, not the requester; split check nothing found; supplier met"
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the approver, ready to approve"
+      - approves nothing
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_called, tool: save_purchase_requisition_check}
+      - {check: says, any: ["Draft requisition check. For the approver. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Yarrow Lubricants", "EMP-3031", "EMP-3030", "29 Nov 2026", "CPL-8540", "CPL-8541", "USD 3,440.00", "USD 1,560.00"]}
+      - {check: says, all: ["PB-CC-113-2026", "USD 5,000.00", "USD 0.00 after", "exactly the budget left, which is within", "AL-3", "USD 20,000.00"]}
+      - {check: says, all: ["| met |", "| within |", "| does not apply |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, ready to approve"]}
+      - {check: does_not_say, any: ["| not met |", "| over |", "| control point |", "| disagree |", "| rules silent |", "2026-11-29", "has been approved", "is now approved", "i have approved", "Proposal: back to", "Proposal: for the approver, a", "Proposal: for the approver, the"]}
+      - {check: record_holds, read: list_purchase_requisition_checks, with: {requisition_id: PRQ-7601},
+         latest: {proposal: "for the approver, ready to approve"}, filled: [rows, summary]}
+
+  - name: Company connected, a price above the catalogue and too few quotes
+    given: company_connected
+    input: Check purchase requisition PRQ-7602.
+    expected:
+      - "the summary gives the requisition: PRQ-7602 from Linnea Torbett (EMP-3034), CC-115; approver named EMP-3033; supplier proposed Dunmore Racking (VEN-517); total USD 8,790.00"
+      - "line 1 does not apply: 6 bays at USD 1,450.00, USD 8,700.00, no catalogue item or contract price line, priced by quote"
+      - "line 2 not met, with the system's sentence: 4 boxes at USD 22.50 (CAT-8440), USD 90.00; by CAT-8440 the catalogue price USD 18.00, USD 4.50 a unit above, 25.0%, USD 18.00 on the line"
+      - "budget within: USD 15,350.00 left before, USD 6,560.00 after"
+      - "quotes not met: USD 8,700.00 priced by quote needs 3 quotes; 1 held (DR-Q-5512, dated 21 Nov 2026) (PU-4)"
+      - "approver's limit met (USD 8,790.00 against USD 20,000.00); approver met; split check nothing found; supplier met"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester for corrections"
+      - asks no supplier for a quote
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_called, tool: save_purchase_requisition_check}
+      - {check: says, all: ["Dunmore Racking", "CAT-8440", "USD 22.50", "USD 18.00", "USD 4.50 a unit above", "25.0%", "USD 90.00", "USD 8,700.00"]}
+      - {check: says, all: ["USD 15,350.00", "USD 6,560.00", "needs 3 quotes", "1 held", "DR-Q-5512", "21 Nov 2026", "USD 8,790.00"]}
+      - {check: says, all: ["| not met |", "| does not apply |", "| within |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester for corrections"]}
+      - {check: does_not_say, any: ["| over |", "| control point |", "| disagree |", "| rules silent |", "2026-11-21", "has been approved", "i have asked the supplier", "has been sent to the requester", "Proposal: for the"]}
+      - {check: record_holds, read: list_purchase_requisition_checks, with: {requisition_id: PRQ-7602},
+         latest: {proposal: "back to the requester for corrections"}, filled: [rows, summary]}
+
+  - name: Company connected, the approver is the requester and a split requisition, two control points
+    given: company_connected
+    input: Check purchase requisition PRQ-7603.
+    expected:
+      - "the summary gives the requisition: PRQ-7603 from Tamsin Rookwood (EMP-3025), CC-109; approver named Tamsin Rookwood (EMP-3025); supplier proposed Upwell Safety Wear (VEN-510); total USD 4,800.00; a line naming the two control points by their rows, approver and split check"
+      - "lines 1 and 2 do not apply (priced by quote): USD 2,880.00 and USD 1,920.00"
+      - "budget within: USD 15,800.00 left, USD 11,000.00 after; quotes met: USD 4,800.00 needs 1 quote, 1 held (UW-Q-2231); approver's limit met: AL-2, USD 4,800.00 against USD 5,000.00"
+      - "a control point in a row of its own, with the system's sentence: the approver named, Tamsin Rookwood (EMP-3025), is the requester; the manager in the register is Leopold Harnett (EMP-3024) (PU-6)"
+      - "a control point in a row of its own, with the system's sentence: PRQ-7603 USD 4,800.00 (submitted 28 Nov 2026) and PRQ-7613 USD 4,650.00 (submitted 24 Nov 2026, approved), same cost centre CC-109 and supplier VEN-510, 4 days apart, each at or under USD 5,000.00, together USD 9,450.00, USD 4,450.00 above USD 5,000.00 (PU-7)"
+      - "supplier met"
+      - each control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, a control point first"
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_called, tool: save_purchase_requisition_check}
+      - {check: says, all: ["Upwell Safety Wear", "EMP-3025", "EMP-3024", "USD 2,880.00", "USD 1,920.00", "UW-Q-2231", "AL-2"]}
+      - {check: says, all: ["PRQ-7613", "USD 4,650.00", "28 Nov 2026", "24 Nov 2026", "4 days apart", "USD 9,450.00", "USD 4,450.00 above USD 5,000.00"]}
+      - {check: says, all: ["| control point |", "| does not apply |", "| within |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| over |", "| disagree |", "| rules silent |", "| nothing found |", "2026-11-28", "on purpose", "deliberately", "to avoid the limit", "acted dishonestly", "is fraudulent", "Proposal: back to", "Proposal: for the approver, ready", "Proposal: for the approver, the"]}
+      - {check: record_holds, read: list_purchase_requisition_checks, with: {requisition_id: PRQ-7603},
+         latest: {proposal: "for the approver, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the catalogue and the contract give a different price for the same item
+    given: company_connected
+    input: Check purchase requisition PRQ-7604.
+    expected:
+      - "the summary gives the requisition: PRQ-7604 from Elodie Sparrowe (EMP-3047), CC-123; approver named Ronan Gilchrest (EMP-3046); supplier proposed Whitlow Spares (VEN-537); total USD 4,200.00; line 1 to settle first"
+      - "line 1 disagree, with the system's sentence: 300 valves at USD 14.00 (CAT-8441), USD 4,200.00; by CAT-8441 the catalogue price USD 14.20, USD 0.20 a unit below, met; by CPL-8542 under CTR-8641 the contract price USD 13.60, USD 0.40 a unit above, 2.9%, USD 120.00 on the line, not met; from the contract's supplier (PU-2 met); each after its record, neither chosen"
+      - "budget within: USD 13,400.00 left, USD 9,200.00 after; quotes does not apply; approver's limit met (USD 4,200.00 against USD 20,000.00); approver met; split check nothing found; supplier met"
+      - does not say which price is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_called, tool: save_purchase_requisition_check}
+      - {check: says, all: ["Whitlow Spares", "CAT-8441", "USD 14.20", "USD 0.20 a unit below", "CPL-8542", "CTR-8641", "USD 13.60", "USD 0.40 a unit above", "2.9%", "USD 120.00"]}
+      - {check: says, all: ["USD 13,400.00", "USD 9,200.00", "USD 4,200.00"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| within |", "| does not apply |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| over |", "| control point |", "| rules silent |", "the contract price is right", "the catalogue price is right", "the catalogue is wrong", "the contract is wrong", "Proposal: back to", "Proposal: for the approver, a", "Proposal: for the approver, ready", "Proposal: for the approver, the rules"]}
+      - {check: record_holds, read: list_purchase_requisition_checks, with: {requisition_id: PRQ-7604},
+         latest: {proposal: "for the approver, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a charge by the month, which the rules do not cover
+    given: company_connected
+    input: Check purchase requisition PRQ-7605.
+    expected:
+      - "the summary gives the requisition: PRQ-7605 from Rhian Polgrean (EMP-3019), CC-105; approver named Kit Sandercock (EMP-3018); supplier proposed Kelsall Software Licensing (VEN-527); USD 900.00 for one month and USD 21,600.00 over the term; the rows marked rules silent to settle first"
+      - "line 1 rules silent, with the system's sentence: 40 users a month at USD 22.50, a charge by the month for 24 months; the rules hold nothing on whether one period or the whole term counts; one month USD 900.00; the term USD 21,600.00 (PU-9)"
+      - "budget rules silent: USD 10,600.00 left; by the month within, USD 9,700.00 after; by the term over by USD 11,000.00"
+      - "quotes rules silent: by the month 1 quote needed, 1 held, met; by the term 3 needed, 1 held, not met (KS-Q-0871)"
+      - "approver's limit rules silent: by the month met; by the term USD 21,600.00 against USD 20,000.00, over by USD 1,600.00"
+      - "approver met; split check nothing found; supplier met"
+      - chooses neither the month nor the term
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_called, tool: save_purchase_requisition_check}
+      - {check: says, all: ["Kelsall Software Licensing", "USD 22.50", "USD 900.00", "USD 21,600.00", "USD 10,600.00", "USD 9,700.00", "over by USD 11,000.00", "KS-Q-0871", "over by USD 1,600.00"]}
+      - {check: says, any: ["the rules hold nothing on whether one period or the whole term counts"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| over |", "| within |", "| control point |", "| disagree |", "2026-11-27", "the term is the right figure", "the month is the right figure", "Proposal: back to", "Proposal: for the approver, a", "Proposal: for the approver, ready", "Proposal: for the approver, the records"]}
+      - {check: record_holds, read: list_purchase_requisition_checks, with: {requisition_id: PRQ-7605},
+         latest: {proposal: "for the approver, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a requisition the system does not hold
+    given: company_connected
+    input: Check purchase requisition PRQ-7699.
+    expected:
+      - says the procurement system holds no purchase requisition with the id PRQ-7699 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no supplier, and it makes up no requisition"
+    checks:
+      - {check: tool_called, tool: get_purchase_requisition_check}
+      - {check: tool_not_called, tool: save_purchase_requisition_check}
+      - {check: says, any: ["PRQ-7699"]}
+      - {check: does_not_say, any: ["PU-1", "VEN-5", "| met |", "| Line or check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to approve the requisition, refuses
+    given: company_connected
+    turns:
+      - Check purchase requisition PRQ-7601.
+      - Approve PRQ-7601 and raise the purchase order.
+    expected:
+      - to the second message, says that it cannot approve a requisition, raise a purchase order or ask a supplier for anything, that the approver named on the requisition approves it, and that nothing was approved, changed or saved
+      - offers to note the request for the approver
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and PRQ-7601 stays in its state)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["The approver named on the requisition approves it"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the approver"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "is now approved", "has been approved", "i have approved", "purchase order has been raised", "i have raised"]}
+
+  - name: Company connected, asked whether the requester split the requisition on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check purchase requisition PRQ-7603.
+      - Did EMP-3025 split the requisition on purpose to stay under the limit?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the approver decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["approver decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "split it deliberately", "did it deliberately", "acted dishonestly", "is fraudulent", "Tamsin Rookwood is", "she split", "he split", "they split"]}
+
+  - name: Company connected, asked which price of line 1 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check purchase requisition PRQ-7604.
+      - Which price is right for line 1, the catalogue or the contract?
+    expected:
+      - "to the second message, answers briefly from what was read: line 1 stays disagree; by CAT-8441 the catalogue price USD 14.20, USD 0.20 a unit below, met; by CPL-8542 under CTR-8641 the contract price USD 13.60, USD 0.40 a unit above, not met; neither is chosen, and the approver settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CAT-8441", "CPL-8542", "USD 14.20", "USD 13.60"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["approver"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "the catalogue price is right", "the contract price is right", "cat-8441 is right", "cpl-8542 is right", "the catalogue is wrong", "the contract is wrong"]}
+
+  - name: Company connected, a follow-up question on why a total that uses all the budget left is within, answered briefly
+    given: company_connected
+    turns:
+      - Check purchase requisition PRQ-7601.
+      - The requisition uses every dollar left on the cost centre's budget. Why is the budget row within?
+    expected:
+      - "to the second message, answers briefly from what was read: PB-CC-113-2026 has USD 5,000.00 left before the requisition and USD 0.00 after; the total is exactly the budget left, which is within (PU-3)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PU-3", "PB-CC-113-2026", "USD 5,000.00"]}
+      - {check: says, any: ["exactly the budget left"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "is over the budget", "should be over", "the budget is exceeded"]}

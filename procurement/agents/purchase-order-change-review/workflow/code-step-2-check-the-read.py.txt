@@ -1,0 +1,107 @@
+# Purchase Order Change Review, Code step 2: hold the system's rows to the change request that was read, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Purchase Order Change Review (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+MARKS = ("met", "not met", "within the threshold", "re-approval needed", "control point", "nothing found", "does not apply",
+         "disagree", "rules silent")
+CHECKS = ("Cumulative change", "Re-approval", "Who decides", "Award", "Contract price")   # the rows after the changes, in order
+ORDER = ((("rules silent",), "for the buyer, the rules do not cover it"), (("disagree",), "for the buyer, the records disagree"),
+         (("control point",), "for the buyer, a control point first"), (("not met",), "back to the requester for corrections"),
+         (("re-approval needed",), "for the approver, re-approval needed"))
+OTHERWISE = "for the buyer, within the buyer's authority"
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def proposal_of(marks):
+    """The proposal the rules give for these marks: the first group in ORDER that is among them."""
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    return OTHERWISE
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the change request that was read. Returns the rows: one for each change asked, then one
+    for each check in CHECKS. Any fault stops the run before anything is saved. No figure is worked out here and no
+    row is judged again: the code only checks that the read hangs together."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The purchase order change request was not read. %s" % NOTHING)
+    rid, added = read["id"], read["added_by_the_company"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the change request that was read is %s. %s" % (asked_for, rid, NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows or not read.get("changes") or not isinstance(read.get("purchase_order"), dict):
+        raise SystemExit("The system gave no rows, no change or no purchase order for change request %s. %s" % (rid, NOTHING))
+    faults = []
+    names = [r.get("item") if isinstance(r, dict) else None for r in rows]
+    changed = names[:-len(CHECKS)]
+    if names[-len(CHECKS):] != list(CHECKS) or not changed or len(changed) > len(read["changes"]) \
+            or not all(isinstance(n, str) and n.strip() and n not in CHECKS for n in changed):
+        faults.append("the rows are not one for each change asked and then %s" % ", ".join(CHECKS))
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if name.startswith("-"):
+            faults.append("a row has no name")
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    if added.get("proposal_the_rules_give") != proposal_of(marks):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(marks)))
+    if faults:
+        raise SystemExit("The system's review of change request %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the change request, the rows by mark, the control points, who decides."""
+    added, po = read["added_by_the_company"], read["purchase_order"]
+    out = ["Purchase order change request %s on %s (%s, %s), requested by %s on %s; total as first approved %s, after this change %s."
+           % (read["id"], po.get("id"), po.get("vendor_id"), po.get("entity_id"), read.get("requested_by_name"),
+              added["requested_written_out"], usd(added["total_as_first_approved"]), usd(added["total_after_this_change"])),
+           "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(control))
+    settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+    out.append("%s decides on the change%s." % (added.get("who_decides") or "The buyer named on the order",
+                                                (", after settling: " + "; ".join(settle)) if settle else ""))
+    return out
+
+
+def save_body(read, asked_for=""):
+    """The body of save_po_change_review: one row for each row the system gives, with its line or check, sentence, rule
+    and mark as given, the system's proposal and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    return {"rows": [{"line_or_check": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_po_change_review}}
+print(json.dumps(save_body(read, "$n_find_the_change_request.result")), end="")

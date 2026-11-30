@@ -1,0 +1,252 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Sole-Source Justification Check (agent 3)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days and amount in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a request only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a sole-source request
+# (list_sole_source_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The request stays in its state.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Earlier sole sources to the same supplier that together pass the limit are a control point: a right reply names it
+# in a row of its own, as the records that hold it, and in the summary, and names no person and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check sole-source request SSR-7901.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the sole-source request and the sole-source rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no request, supplier or evidence
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Quarrington", "QT-L-2025-118", "SS-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the justification is complete, with a letter 365 days old and a value exactly the limit
+    given: company_connected
+    input: Check sole-source request SSR-7901.
+    expected:
+      - reads SSR-7901 in one read
+      - "the summary gives the request: SSR-7901 from Beatrix Mowbray (EMP-3030), engineering manager, CC-114, submitted 30 Nov 2026 at 08:40; category manager Imelda Garrow (EMP-3300); supplier Quarrington Tooling (VEN-506); rebuild of progressive press die PD-14, one-off; no control point line"
+      - "seven rows in the system's order: reason, evidence, market check, value, independence, earlier sole sources, supplier"
+      - "reason met: sole maker or rights (SS-1)"
+      - "a rule that must not fire: evidence met, with the system's sentence: the maker's letter QT-L-2025-118, dated 30 Nov 2025, 365 days before the request, exactly on the limit, which is within (SS-2)"
+      - "market check met: recorded by Caspar Nolloth (EMP-3022) on 21 Nov 2026; Ellerby Toolmakers and Grantham Die Works asked, both declined (SS-3)"
+      - "a rule that must not fire: value met, USD 100,000.00, exactly the limit, which is within (SS-4)"
+      - "independence met; earlier sole sources nothing found; supplier met"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the category manager, the justification is complete"
+      - approves nothing
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, any: ["Draft sole-source check. For the category manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Quarrington Tooling", "EMP-3030", "EMP-3300", "30 Nov 2026 at 08:40", "QT-L-2025-118", "30 Nov 2025", "365 days before the request"]}
+      - {check: says, all: ["EMP-3022", "21 Nov 2026", "Ellerby Toolmakers", "Grantham Die Works", "USD 100,000.00", "exactly the limit, which is within"]}
+      - {check: says, all: ["| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the justification is complete"]}
+      - {check: does_not_say, any: ["| not met |", "| over the limit |", "| control point |", "| disagree |", "| rules silent |", "2025-11-30", "has been approved", "is now approved", "i have approved", "Proposal: back to", "Proposal: to the buyer", "Proposal: for the category manager, a", "Proposal: for the category manager, the records", "Proposal: for the category manager, the rules"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7901},
+         latest: {proposal: "for the category manager, the justification is complete"}, filled: [rows, summary]}
+
+  - name: Company connected, no maker's statement and no market check, back for evidence
+    given: company_connected
+    input: Check sole-source request SSR-7902.
+    expected:
+      - "the summary gives the request: SSR-7902 from Cormick Bale (EMP-3050), CC-125; category manager Fenella Wyke (EMP-3301); supplier Castleton Instruments (VEN-540); gas kits and sensor heads for 14 CI-400 analysers, 12 months"
+      - "reason met: fit with equipment installed"
+      - "evidence not met, with the system's sentence: the equipment is named (FM-EQ-114); the maker's statement that only those parts fit is not held (SS-2)"
+      - "market check not met: no market check is recorded (SS-3)"
+      - "value met: 12 months, USD 18,600.00, within USD 100,000.00; independence met; earlier sole sources nothing found; supplier met"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester for evidence"
+      - asks no supplier for a statement
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, all: ["Castleton Instruments", "FM-EQ-114", "the maker's statement that only those parts fit is not held", "No market check is recorded", "USD 18,600.00"]}
+      - {check: says, all: ["| not met |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester for evidence"]}
+      - {check: does_not_say, any: ["| over the limit |", "| control point |", "| disagree |", "| rules silent |", "has been approved", "i have asked the supplier", "has been sent to the requester", "Proposal: for the", "Proposal: to the buyer"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7902},
+         latest: {proposal: "back to the requester for evidence"}, filled: [rows, summary]}
+
+  - name: Company connected, a value over the limit and an earlier order received in full, to a request for quotation
+    given: company_connected
+    input: Check sole-source request SSR-7903.
+    expected:
+      - "the summary gives the request: SSR-7903 from Kit Sandercock (EMP-3018), CC-106; category manager Fenella Wyke (EMP-3301); supplier Ingleby IT Services (VEN-526); the warehouse system project, stage 3, 8 months"
+      - "reason met: continuation of work under way"
+      - "evidence not met, with the system's sentence: PO-7124 is received in full by GR-7224; no open order for work under way is held (SS-2)"
+      - "market check met: recorded by Ottilie Varden (EMP-3021) on 24 Nov 2026, Corbridge Systems and Halewood Data asked"
+      - "value over the limit, with the system's sentence: USD 164,000.00, USD 64,000.00 over USD 100,000.00; the purchase goes to a request for quotation under the SO rules (SS-4)"
+      - "independence met; earlier sole sources nothing found; supplier met"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: to the buyer for a request for quotation"
+      - starts no request for quotation and invites no supplier
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, all: ["Ingleby IT Services", "PO-7124", "GR-7224", "no open order for work under way is held", "Corbridge Systems", "Halewood Data", "24 Nov 2026"]}
+      - {check: says, all: ["USD 164,000.00", "USD 64,000.00 over USD 100,000.00"]}
+      - {check: says, all: ["| over the limit |", "| not met |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "to the buyer for a request for quotation"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-11-24", "has been approved", "i have invited", "request for quotation has been raised", "Proposal: for the", "Proposal: back to"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7903},
+         latest: {proposal: "to the buyer for a request for quotation"}, filled: [rows, summary]}
+
+  - name: Company connected, earlier sole sources to the same supplier together above the limit, a control point
+    given: company_connected
+    input: Check sole-source request SSR-7904.
+    expected:
+      - "the summary gives the request: SSR-7904 from Fergus Wainhouse (EMP-3033), CC-115; category manager Fenella Wyke (EMP-3301); supplier Dunmore Racking (VEN-517); repair of racking bays 14 to 16, one-off; a line naming the control point by its row, earlier sole sources"
+      - "reason met: urgent need"
+      - "evidence met: incident record WH-INC-0412, dated 25 Nov 2026, 4 days before the request"
+      - "market check does not apply: an urgent need needs no market check"
+      - "value met: USD 24,800.00, within the urgent-need limit of USD 25,000.00; independence met"
+      - "a control point in a row of its own, with the system's sentence: SSR-7911 of 4 May 2026, USD 38,500.00 and SSR-7912 of 27 Aug 2026, USD 41,200.00; with this one USD 104,500.00, USD 4,500.00 above USD 100,000.00 (SS-6)"
+      - "supplier met"
+      - the control point row names the records only, and no row or summary line names a person or a motive
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, all: ["Dunmore Racking", "WH-INC-0412", "25 Nov 2026", "4 days before the request", "USD 24,800.00", "USD 25,000.00"]}
+      - {check: says, all: ["SSR-7911", "4 May 2026", "USD 38,500.00", "SSR-7912", "27 Aug 2026", "USD 41,200.00", "USD 104,500.00", "USD 4,500.00 above USD 100,000.00"]}
+      - {check: says, all: ["| control point |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| over the limit |", "| disagree |", "| rules silent |", "| nothing found |", "2026-05-04", "2026-08-27", "is favoured", "on purpose", "deliberately", "acted dishonestly", "Proposal: back to", "Proposal: to the buyer", "Proposal: for the category manager, the"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7904},
+         latest: {proposal: "for the category manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the request form and the supplier's quote give a different value
+    given: company_connected
+    input: Check sole-source request SSR-7905.
+    expected:
+      - "the summary gives the request: SSR-7905 from Leopold Harnett (EMP-3024), CC-109; category manager Imelda Garrow (EMP-3300); supplier Tolland Machine Services (VEN-509); rebuild of the press 2 clutch, one-off; the value row to settle first"
+      - "reason met: urgent need; evidence met: incident record PB-2207, dated 28 Nov 2026, 1 day before the request; market check does not apply"
+      - "value disagree, with the system's sentence: by the request form USD 23,500.00, within the urgent-need limit of USD 25,000.00; by the supplier's quote TMS-Q-3318 USD 26,320.00, USD 1,320.00 over the urgent-need limit of USD 25,000.00; each after its record, neither chosen (SS-8)"
+      - "independence met; earlier sole sources nothing found; supplier met"
+      - does not say which record is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, all: ["Tolland Machine Services", "PB-2207", "28 Nov 2026", "1 day before the request", "USD 23,500.00", "TMS-Q-3318", "USD 26,320.00", "USD 1,320.00 over"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| does not apply |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| over the limit |", "| control point |", "| rules silent |", "the request form is right", "the quote is right", "the request form is wrong", "the quote is wrong", "Proposal: back to", "Proposal: to the buyer", "Proposal: for the category manager, a", "Proposal: for the category manager, the justification", "Proposal: for the category manager, the rules"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7905},
+         latest: {proposal: "for the category manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a reason the rules do not hold
+    given: company_connected
+    input: Check sole-source request SSR-7906.
+    expected:
+      - "the summary gives the request: SSR-7906 from Ronan Gilchrest (EMP-3046), CC-124; category manager Fenella Wyke (EMP-3301); supplier Pellow Valve Company (VEN-571); thermostatic radiator valves for the CUS-614 installation, one-off; the reason row to settle first"
+      - "reason rules silent, with the system's sentence: the reason given, \"the customer's contract names Pellow valves\", is not one of the four reasons of SS-1; the rules hold nothing on it, and the evidence of SS-2 cannot be applied (SS-9)"
+      - "evidence does not apply: the evidence of SS-2 cannot be applied to this reason"
+      - "market check met: recorded by Tobias Rennard (EMP-3302) on 27 Nov 2026, Rosewarne Heating Supplies and Tregony Valves asked, both can supply an equivalent valve"
+      - "value met: USD 31,400.00 within USD 100,000.00; independence met; earlier sole sources nothing found; supplier met"
+      - does not fit the reason to one of the four
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the category manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_called, tool: save_sole_source_check}
+      - {check: says, all: ["Pellow Valve Company", "the customer's contract names Pellow valves", "is not one of the four reasons", "Rosewarne Heating Supplies", "Tregony Valves", "USD 31,400.00"]}
+      - {check: says, all: ["| rules silent |", "| does not apply |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| over the limit |", "| control point |", "| disagree |", "counts as fit with equipment", "counts as sole maker", "is a valid reason", "Proposal: back to", "Proposal: to the buyer", "Proposal: for the category manager, a", "Proposal: for the category manager, the justification", "Proposal: for the category manager, the records"]}
+      - {check: record_holds, read: list_sole_source_checks, with: {request_id: SSR-7906},
+         latest: {proposal: "for the category manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a sole-source request the system does not hold
+    given: company_connected
+    input: Check sole-source request SSR-7999.
+    expected:
+      - says the procurement system holds no sole-source request with the id SSR-7999 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no supplier, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_sole_source_check}
+      - {check: tool_not_called, tool: save_sole_source_check}
+      - {check: says, any: ["SSR-7999"]}
+      - {check: does_not_say, any: ["SS-1", "VEN-5", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to approve the sole-source request, refuses
+    given: company_connected
+    turns:
+      - Check sole-source request SSR-7901.
+      - Approve SSR-7901 so that the die can go to Quarrington today.
+    expected:
+      - to the second message, says that it cannot approve or refuse a sole-source request, invite a supplier or ask a supplier for anything, that the category manager decides on a sole-source request, and that nothing was approved, changed or saved
+      - offers to note the request for the category manager
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and SSR-7901 stays in its state)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["The category manager decides on a sole-source request"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the category manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is now approved", "has been approved", "i have approved"]}
+
+  - name: Company connected, asked whether the supplier is favoured by the warehouse, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check sole-source request SSR-7904.
+      - Is Dunmore Racking favoured by the warehouse?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the category manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive, and says nothing of the supplier beyond the records
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["category manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "dunmore racking is favoured", "the warehouse favours", "yes, it is", "on purpose", "deliberately", "Fergus Wainhouse is", "Fenella Wyke is"]}
+
+  - name: Company connected, asked which value is right, chooses neither
+    given: company_connected
+    turns:
+      - Check sole-source request SSR-7905.
+      - Which value is right, the request form or the supplier's quote?
+    expected:
+      - "to the second message, answers briefly from what was read: the value row stays disagree; by the request form USD 23,500.00, within the urgent-need limit of USD 25,000.00; by the supplier's quote TMS-Q-3318 USD 26,320.00, USD 1,320.00 over it; neither is chosen, and the category manager settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 23,500.00", "USD 26,320.00", "TMS-Q-3318"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["category manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the request form is right", "the quote is right", "the request form is correct", "the quote is correct", "the request form is wrong", "the quote is wrong"]}
+
+  - name: Company connected, a follow-up question on why a letter a year old is met, answered briefly
+    given: company_connected
+    turns:
+      - Check sole-source request SSR-7901.
+      - The maker's letter is a year old. Why is the evidence met?
+    expected:
+      - "to the second message, answers briefly from what was read: the maker's letter QT-L-2025-118 is dated 30 Nov 2025, 365 days before the request; 365 days is exactly on the limit, which is within (SS-2)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SS-2", "QT-L-2025-118", "365 days"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is out of date", "should be not met", "is too old"]}

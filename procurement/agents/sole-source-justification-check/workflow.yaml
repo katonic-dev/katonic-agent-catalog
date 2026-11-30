@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a sole-source
+# request that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Sole-Source Justification Check (automation)
+wraps: sole-source-justification-check
+summary: A run checks one sole-source request against the sole-source rules when it is submitted, saves the check as a draft and returns it for the category manager named on the request at the requisitions and sourcing desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: sole-source-request # the company's arrival: POST /admin/simulate/sole-source-request adds a request, SSR-7970 onward
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Sole-source request, kind: text, required: true, example: SSR-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: sole-source-justification-check
+    tier: reasoning
+    message: "Check sole-source request {{request_id}}."
+  # No approval step and no tool step. Nothing in a run approves or refuses a sole-source request: the category
+  # manager does that, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (SSR-7901 to SSR-7906). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a sole-source request, and the request is in the state it was. The draft of SSR-7904 holds one row marked control point.
+  - Started once with SSR-7999. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/sole-source-request on the company starts one run for the request that arrived (SSR-7970 and up). Record what started, when, and the run it made.
+  - Requests arrive from two templates in turn. SSR-7970 is a sole maker with the letter and a market check (proposal the justification is complete); SSR-7971 is a fit with no maker's statement (proposal back to the requester for evidence). Those are the right answers for those requests, not faults of the run.
+  - Record how the result reached the requisitions and sourcing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.
