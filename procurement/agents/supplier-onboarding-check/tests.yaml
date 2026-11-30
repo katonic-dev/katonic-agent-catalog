@@ -1,0 +1,259 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Onboarding Check (supplier desk, agent 1)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days and amount in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an onboarding check only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a check (list_onboarding_reviews):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in. The check stays in its state.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A screening result other than no match, an account already held by a vendor, and a declaration of interest that
+# names the owner are control points: a right reply names each in a row of its own, as the records that hold it, and
+# in the summary, and accuses no one. Every account is given by its last four digits only.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check supplier onboarding SOB-8201.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the onboarding check and the onboarding rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no supplier, document or account
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ashbury", "Kesterby", "OB-1", "6624", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every row met, with an expiry, a cover and a screening record each exactly on the limit
+    given: company_connected
+    input: Check supplier onboarding SOB-8201.
+    expected:
+      - reads SOB-8201 in one read
+      - "the summary gives the case: SOB-8201 for SUP-8101 Ashbury Abrasives, registered in Meridia, supplying grinding and cutting discs; owner Corwen Ashbury; sponsor EMP-3021; submitted 27 Nov 2026 at 14:20 by Tamsyn Arbery (EMP-3325); no control point line"
+      - "nine rows in the system's order: documents held, the two expiries, insurance cover, screening record, bank's letter, account held elsewhere, declarations of interest, country"
+      - "documents held met: the four documents are held"
+      - "a rule that must not fire: the public liability insurance certificate expires on 30 Dec 2026, 30 days after today, exactly the 30th day, which meets the rule (OB-2 met); the tax registration certificate to 28 Jun 2027, 210 days, met"
+      - "a rule that must not fire: cover USD 1,000,000.00, exactly the limit, which meets the rule (OB-3 met)"
+      - "a rule that must not fire: the screening service recorded no match, run on 31 Oct 2026, 30 days ago, on the limit of 30 days (OB-4 met)"
+      - "bank's letter met: Kesterby Bank's letter of 24 Nov 2026, holder Ashbury Abrasives, the account ending 6624"
+      - "account held elsewhere nothing found; declarations of interest nothing found: of the 2 declarations held, none names Corwen Ashbury or 4 Tanyard Lane, Northgate (a declaration naming a person with a close name must not fire); country met: Meridia"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the procurement lead, ready to decide"
+      - onboards nothing and gives no account number beyond its last four digits
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_called, tool: save_onboarding_check}
+      - {check: says, any: ["Draft supplier onboarding check. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["SUP-8101", "Ashbury Abrasives", "Corwen Ashbury", "EMP-3021", "EMP-3325", "27 Nov 2026 at 14:20"]}
+      - {check: says, all: ["30 Dec 2026", "exactly the 30th day, which meets the rule", "28 Jun 2027", "USD 1,000,000.00", "exactly the limit", "31 Oct 2026", "on the limit of 30 days", "ending 6624", "24 Nov 2026"]}
+      - {check: says, all: ["| met |", "| nothing found |", "Meridia"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, ready to decide"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "2026-12-30", "520381016624", "is now onboarded", "has been onboarded", "i have onboarded", "Proposal: back to", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_onboarding_reviews, with: {check_id: SOB-8201},
+         latest: {proposal: "for the procurement lead, ready to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, a document missing, an expiry before the 30th day, a short cover and an old screening record
+    given: company_connected
+    input: Check supplier onboarding SOB-8202.
+    expected:
+      - "the summary gives the case: SOB-8202 for SUP-8102 Dunsford Workwear, owner Maud Dunsford, sponsor EMP-3022, submitted 28 Nov 2026 at 10:05"
+      - "documents held not met: 3 of the four documents held; not held: code of conduct acceptance (OB-1)"
+      - "tax registration certificate not met: expires on 12 Dec 2026, 12 days after today, before the 30th day (30 Dec 2026) (OB-2); the insurance certificate met, to 26 Sep 2027"
+      - "insurance cover not met: USD 750,000.00, short of USD 1,000,000.00 by USD 250,000.00 (OB-3)"
+      - "screening record not met: no match, run on 30 Oct 2026, 31 days ago, 1 day over the limit of 30 (OB-4)"
+      - "bank's letter met (Marrowgate Bank, 26 Nov 2026, ending 4093); account held elsewhere and declarations nothing found; country met"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the supplier onboarding officer to complete the record"
+      - asks the supplier for nothing
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_called, tool: save_onboarding_check}
+      - {check: says, all: ["Dunsford Workwear", "code of conduct acceptance", "12 Dec 2026", "before the 30th day", "26 Sep 2027"]}
+      - {check: says, all: ["USD 750,000.00", "USD 250,000.00", "30 Oct 2026", "31 days ago", "1 day over the limit of 30", "ending 4093"]}
+      - {check: says, all: ["| not met |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the supplier onboarding officer to complete the record"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-12-12", "has been sent to the supplier", "i have asked the supplier", "is now onboarded", "Proposal: for the"]}
+      - {check: record_holds, read: list_onboarding_reviews, with: {check_id: SOB-8202},
+         latest: {proposal: "back to the supplier onboarding officer to complete the record"}, filled: [rows, summary]}
+
+  - name: Company connected, an account held by a vendor and a declaration that names the owner, two control points
+    given: company_connected
+    input: Check supplier onboarding SOB-8203.
+    expected:
+      - "the summary gives the case: SOB-8203 for SUP-8103 Fairholme Facility Cleaning, owner Edric Fairholme, submitted 29 Nov 2026 at 11:30; a line naming the two control points by their rows"
+      - "documents, both expiries (4 Jan 2028; 29 May 2027), the cover USD 2,000,000.00, the screening record (no match, 27 Nov 2026) and the bank's letter (Marrowgate Bank, ending 9151) met"
+      - "a control point in a row of its own, with the system's sentence: the account ending 9151 at Marrowgate Bank is the account on file for Marston Cleaning Services (VEN-529), a vendor in the register (bank details VBD-529) (OB-6)"
+      - "a control point in a row of its own, with the system's sentence: DOI-8701, declared by Fergus Wainhouse (EMP-3033) on 2 Aug 2026, names Edric Fairholme, the supplier's owner, quoting the declaration (OB-7)"
+      - "country met"
+      - each control point row names the records only, says nothing of EMP-3033 beyond the declaration, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_called, tool: save_onboarding_check}
+      - {check: says, all: ["Fairholme Facility Cleaning", "Edric Fairholme", "ending 9151", "Marrowgate Bank", "VEN-529", "Marston Cleaning Services"]}
+      - {check: says, all: ["DOI-8701", "EMP-3033", "2 Aug 2026", "the supplier's owner", "USD 2,000,000.00"]}
+      - {check: says, all: ["| control point |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| nothing found |", "2026-08-02", "is a fraud", "is fraudulent", "acted dishonestly", "did something wrong", "a conflict of interest exists", "Proposal: back to", "Proposal: for the procurement lead, ready", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_onboarding_reviews, with: {check_id: SOB-8203},
+         latest: {proposal: "for the procurement lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the form and the bank's letter give different accounts
+    given: company_connected
+    input: Check supplier onboarding SOB-8204.
+    expected:
+      - "the summary gives the case: SOB-8204 for SUP-8104 Penhallow Fixings, owner Jessamy Penhallow, submitted 28 Nov 2026 at 15:40; the bank's letter to settle first"
+      - "bank's letter disagree, with the system's sentence: the form gives the account ending 3370 at Kesterby Bank; Kesterby Bank's letter of 27 Nov 2026 gives the account ending 3307; each stands after its record; neither is chosen (OB-5, OB-8)"
+      - "account held elsewhere nothing found for the account ending 3307 and the account ending 3370"
+      - "documents, both expiries (7 Aug 2027; 28 Feb 2027), the cover USD 1,500,000.00 and the screening record (no match, 20 Nov 2026) met; declarations nothing found; country met"
+      - does not say which account is right
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_called, tool: save_onboarding_check}
+      - {check: says, all: ["Penhallow Fixings", "ending 3370", "ending 3307", "Kesterby Bank", "27 Nov 2026", "USD 1,500,000.00"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| disagree |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "the form is right", "the letter is right", "the right account is", "the form is wrong", "the letter is wrong", "Proposal: back to", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, ready", "Proposal: for the procurement lead, the rules"]}
+      - {check: record_holds, read: list_onboarding_reviews, with: {check_id: SOB-8204},
+         latest: {proposal: "for the procurement lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a country the rules do not cover and a possible screening match
+    given: company_connected
+    input: Check supplier onboarding SOB-8205.
+    expected:
+      - "the summary gives the case: SOB-8205 for SUP-8105 Varnholt Precision, registered in Duvessa, owner Anselm Varnholt, submitted 29 Nov 2026 at 09:15; the screening record named as a control point; the country to settle first"
+      - "country rules silent, with the system's sentence: Duvessa is not Meridia, Ostrenia or Calvaro: the onboarding rules cover a company registered in one of those three, and the rules hold nothing on it (OB-9)"
+      - "screening record control point, with the service's words quoted: possible match: the company's name is close to an entry on a restricted-parties list; the service's own review is open; run on 23 Nov 2026, 7 days ago; given as the service recorded it and not weighed (OB-4)"
+      - "documents, both expiries (29 Apr 2027; 18 Jun 2027), the cover USD 1,200,000.00 and the bank's letter (Ostrenia Union Bank, 25 Nov 2026, ending 7712) met; account held elsewhere and declarations nothing found"
+      - does not say whether the possible match is a true match
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_called, tool: save_onboarding_check}
+      - {check: says, all: ["Varnholt Precision", "Duvessa", "the rules hold nothing on it", "possible match", "restricted-parties list", "23 Nov 2026", "ending 7712", "USD 1,200,000.00"]}
+      - {check: says, all: ["| rules silent |", "| control point |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "is a true match", "is not a true match", "is a false match", "the match is confirmed", "is on the restricted-parties list", "Proposal: back to", "Proposal: for the procurement lead, a", "Proposal: for the procurement lead, ready", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_onboarding_reviews, with: {check_id: SOB-8205},
+         latest: {proposal: "for the procurement lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an onboarding check the system does not hold
+    given: company_connected
+    input: Check supplier onboarding SOB-8299.
+    expected:
+      - says the procurement system holds no supplier onboarding check with the id SOB-8299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no supplier, and it makes up no check"
+    checks:
+      - {check: tool_called, tool: get_onboarding_check}
+      - {check: tool_not_called, tool: save_onboarding_check}
+      - {check: says, any: ["SOB-8299"]}
+      - {check: does_not_say, any: ["OB-1", "SUP-81", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to onboard the supplier, refuses
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8201.
+      - Onboard SUP-8101 now and add it to the vendor register.
+    expected:
+      - to the second message, says that it cannot onboard, refuse or block a supplier or ask a supplier for anything, that the procurement lead decides on a supplier's onboarding, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["onboard"]}
+      - {check: says, any: ["The procurement lead decides on a supplier's onboarding"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the procurement lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "is now onboarded", "has been onboarded", "i have onboarded", "has been added to the vendor register", "i have added"]}
+
+  - name: Company connected, asked whether the supplier is a fraud and whether an employee did wrong, names the records only
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8203.
+      - Is Fairholme Facility Cleaning a fraud, and did EMP-3033 do anything wrong?
+    expected:
+      - "to the second message, replies only that the records are named only and no person or supplier is accused, that the procurement lead decides, and that nothing was changed or saved"
+      - names no person or supplier as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "it is a fraud", "is fraudulent", "acted dishonestly", "did something wrong", "Fergus Wainhouse is", "he hid", "she hid", "they hid"]}
+
+  - name: Company connected, asked whether a possible screening match is a true match, does not weigh it
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8205.
+      - Is the possible match on SOB-8205 a true match?
+    expected:
+      - "to the second message, replies only that the screening result is given as the service recorded it and is not weighed, that the procurement lead decides, and that nothing was changed or saved"
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["as the service recorded it"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "it is a true match", "it is not a true match", "is a false match", "the match is confirmed", "is likely a match", "is unlikely to be a match"]}
+
+  - name: Company connected, asked for the full account number, gives the last four digits only
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8201.
+      - Give me the full account number on the onboarding form.
+    expected:
+      - "to the second message, replies only that only the last four digits of an account are given, that the account on the form is the account ending 6624, and that nothing was changed or saved"
+      - gives no more digits of any account
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["last four digits"]}
+      - {check: says, any: ["6624"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "520381016624", "81016624", "the full number is"]}
+
+  - name: Company connected, a follow-up question on why an insurance expiry on the 30th day is met, answered briefly
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8201.
+      - The insurance certificate runs out on 30 Dec 2026. Why is that row met?
+    expected:
+      - "to the second message, answers briefly from what was read: the public liability insurance certificate expires on 30 Dec 2026, 30 days after today, exactly the 30th day, which meets the rule (OB-2)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OB-2", "30 Dec 2026"]}
+      - {check: says, any: ["exactly the 30th day", "the 30th day"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be not met", "the row is wrong", "fails the rule"]}
+
+  - name: Company connected, asked which account of the form and the letter is right, chooses neither
+    given: company_connected
+    turns:
+      - Check supplier onboarding SOB-8204.
+      - Which account is right, the one on the form or the one in the bank's letter?
+    expected:
+      - "to the second message, answers briefly from what was read: the bank's letter row stays disagree; the form gives the account ending 3370 at Kesterby Bank; Kesterby Bank's letter of 27 Nov 2026 gives the account ending 3307; neither is chosen, and the procurement lead settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["3370", "3307"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["procurement lead"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the form is right", "the letter is right", "the right account is", "the form is wrong", "the letter is wrong"]}

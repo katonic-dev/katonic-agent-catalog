@@ -1,0 +1,35 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an onboarding
+# check that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Supplier Onboarding Check (automation)
+wraps: supplier-onboarding-check
+summary: A run checks one supplier onboarding check against the onboarding rules OB-1 to OB-9 when it is submitted, saves the check as a draft and returns it for the procurement lead at the supplier desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: supplier-onboarding # the company's arrival: POST /admin/simulate/supplier-onboarding adds a check, SOB-8270 onward
+  schedule: null
+  # The arrival's message carries the new check's id as its item id. That id fills the form's field.
+form:
+  - {id: check_id, label: Supplier onboarding check, kind: text, required: true, example: SOB-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: supplier-onboarding-check
+    tier: reasoning
+    message: "Check supplier onboarding {{check_id}}."
+  # No approval step and no tool step. Nothing in a run onboards, refuses or blocks a supplier: the procurement lead
+  # does that in the procurement system, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (SOB-8201 to SOB-8205). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a check, and the check is in the state it was. The draft of SOB-8203 holds two rows marked control point, and that of SOB-8205 one.
+  - Started once with SOB-8299. The result is the two sentences of the test, and nothing is saved.
+  - No result gives more than the last four digits of any account.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/supplier-onboarding on the company starts one run for the check that arrived (SOB-8270 and up). Record what started, when, and the run it made.
+  - Checks arrive from two templates in turn. SOB-8270 meets every rule (proposal ready to decide); SOB-8271 holds a cover of USD 500,000.00, short by USD 500,000.00 (proposal back to the supplier onboarding officer to complete the record). Those are the right answers for those checks, not faults of the run.
+  - Record how the result reached the supplier desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

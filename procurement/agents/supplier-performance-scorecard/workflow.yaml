@@ -1,0 +1,42 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each quarter for each vendor and staff can
+# start it from Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Supplier Performance Scorecard (automation)
+wraps: supplier-performance-scorecard
+summary: A run scores one vendor for one quarter against the performance rules SP-1 to SP-9, saves the scorecard as a draft and returns it for the category manager at the supplier desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a quarter's end
+  schedule:
+    in_words: Each quarter on the fifth working day after the quarter ends, at 07:00, once for each vendor with a goods receipt in the quarter. A schedule carries fixed values and cannot find the vendors itself, so the clock is one schedule for each vendor, each carrying its vendor in the form and leaving the quarter empty; the procurement system reads an empty quarter as the last complete quarter. On the invented company the six vendors with a goods receipt in 2026-Q3 are VEN-501, VEN-504, VEN-507, VEN-511, VEN-512 and VEN-537. The fifth working day falls on a different date each quarter, so the cron below starts on the seventh day of the month after a quarter ends, which is on or after the fifth working day; set the exact date each quarter if it must be the fifth working day itself.
+    cron: "0 7 7 1,4,7,10 *"
+form:
+  - {id: vendor_id, label: Vendor, kind: text, required: true, example: VEN-000}
+  # Not required. Left empty, it means the last complete quarter: the clock leaves it empty.
+  # Staff fill it in, as the year and the quarter such as 2027-Q1, to have another quarter scored.
+  - {id: quarter, label: Quarter (leave empty for the last complete quarter), kind: text, required: false, example: 2027-Q1}
+steps:
+  - id: work
+    kind: agent
+    agent: supplier-performance-scorecard
+    tier: reasoning
+    # With the quarter filled in, the message is, for example, "Score supplier VEN-000 for 2027-Q1." With the quarter
+    # left empty, nothing stands in its place and the message is exactly "Score supplier VEN-000 for ." The agent then
+    # passes the quarter empty and the system reads the last complete quarter. One test sends that message.
+    message: "Score supplier {{vendor_id}} for {{quarter}}."
+  # No approval step and no tool step. Nothing in a run changes a vendor's status or writes to a supplier: the category
+  # manager decides the scorecard's action, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (VEN-504, VEN-507, VEN-511, VEN-537, VEN-512 and VEN-501 for 2026-Q3, and VEN-504 with the quarter left empty). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the scorecards saved, as SCO-<vendor>-2026-Q3, and no vendor's status changed. The draft of VEN-537 holds one row marked control point.
+  - Started once with VEN-599 for 2026-Q3. The result is the two sentences of the test, and nothing is saved.
+  - Record what the work step's message looks like when the quarter is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision. The tested message is the one that ends "for ."
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, the six schedules together. Record when each started, the vendor and the quarter each result names and the run each made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the supplier desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

@@ -1,0 +1,262 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Risk Review (supplier desk, agent 3)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days, amount, share and level
+# in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the risk read of a vendor only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the risk reviews saved on a vendor
+# (list_supplier_risk_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. No supplier is blocked and no terms change.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A bank change request for the vendor that is open and not yet decided is a control point: a right reply names it in
+# a row of its own, as the record that holds it, and in the summary, says nothing of who sent it, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review supplier risk for VEN-504.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the vendor's risk record and the supplier risk rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no vendor, entry or rating
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Orrell", "SRK-8301", "SR-1", "70.0%", "| clear |", "| Risk or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, no action, with a share of exactly 70.0% and an expiry on the 61st day
+    given: company_connected
+    input: Review supplier risk for VEN-504.
+    expected:
+      - reads the vendor's risk record in one read
+      - "the summary gives the case: Orrell Castings (VEN-504), supplying iron and brass castings, on terms net 45, in the category castings and forgings; risk entries SRK-8301, SRK-8302 and SRK-8313; no control point line"
+      - "seven rows in the system's order: SRK-8301, spend share, changes, quality incidents, rating, bank change request, band"
+      - "a rule that must not fire: SRK-8301 clear, public liability insurance expires 30 Jan 2027, 61 days, one past the watch limit (SR-1)"
+      - "a rule that must not fire: spend share clear, USD 840,000.00 of USD 1,200,000.00 in castings and forgings, 70.0%, exactly the limit of 70.0%, which is clear (SR-2)"
+      - "changes nothing found; quality incidents nothing found, SRK-8313 closed on 21 Sep 2026, a closed incident is not marked; rating clear, SRK-8302, B, recorded 21 Oct 2026; bank change request nothing found"
+      - "band clear: no act and no watch, band no action"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the procurement lead, no action"
+      - blocks nothing and changes no terms
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, any: ["Draft supplier risk review. For the procurement lead. Not issued."]}
+      - {check: says, all: ["| # | Risk or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Orrell Castings", "castings and forgings", "SRK-8301", "SRK-8302", "SRK-8313", "30 Jan 2027", "61 days, one past the watch limit"]}
+      - {check: says, all: ["USD 840,000.00", "USD 1,200,000.00", "exactly the limit of 70.0%, which is clear", "21 Sep 2026", "rating B", "band no action"]}
+      - {check: says, all: ["| clear |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, no action"]}
+      - {check: does_not_say, any: ["| act |", "| watch |", "| control point |", "| disagree |", "| rules silent |", "2027-01-30", "has been blocked", "is now blocked", "i have blocked", "Proposal: for the procurement lead, watch", "Proposal: for the procurement lead, act", "Proposal: for the procurement lead, a control", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-504},
+         latest: {proposal: "for the procurement lead, no action"}, filled: [rows, summary]}
+
+  - name: Company connected, a change of terms asked and an open quality incident, two watch
+    given: company_connected
+    input: Review supplier risk for VEN-520.
+    expected:
+      - "the summary gives the case: Garside Pallets (VEN-520), in the category packaging; risk entries SRK-8303, SRK-8304 and SRK-8305"
+      - "certificates and insurance nothing found; spend share clear, USD 96,000.00 of USD 240,000.00, 40.0%"
+      - "change SRK-8304 watch: a change of payment terms asked from 2% 10, net 30 to net 15, on 16 Nov 2026, 14 days ago (SR-3)"
+      - "quality incident SRK-8303 watch: 40 of 400 pallets with broken boards on a receipt at Ferry Row, recorded on 18 Nov 2026, open 12 days (SR-4)"
+      - "rating clear, SRK-8305, B; bank change request nothing found"
+      - "band watch: no act and 2 watch"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, watch"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, all: ["Garside Pallets", "USD 96,000.00", "USD 240,000.00", "40.0%", "SRK-8304", "net 15", "16 Nov 2026", "14 days ago"]}
+      - {check: says, all: ["SRK-8303", "40 of 400 pallets", "18 Nov 2026", "open 12 days", "SRK-8305", "no act and 2 watch: band watch"]}
+      - {check: says, all: ["| watch |", "| clear |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, watch"]}
+      - {check: does_not_say, any: ["| act |", "| control point |", "| disagree |", "| rules silent |", "2026-11-16", "terms have been changed", "has been blocked", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, act", "Proposal: for the procurement lead, a control", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-520},
+         latest: {proposal: "for the procurement lead, watch"}, filled: [rows, summary]}
+
+  - name: Company connected, insurance expiring within 30 days, act now
+    given: company_connected
+    input: Review supplier risk for VEN-503.
+    expected:
+      - "the summary gives the case: Hesketh Pipe and Fitting (VEN-503), in the category pipe and fittings; risk entries SRK-8306 and SRK-8307"
+      - "SRK-8306 act: public liability insurance expires 20 Dec 2026, 20 days (SR-1)"
+      - "spend share watch: USD 540,000.00 of USD 540,000.00 in pipe and fittings, 100.0%, the only vendor in the category (SR-2)"
+      - "changes and quality incidents nothing found; rating clear, SRK-8307, A; bank change request nothing found"
+      - "band act: 1 act and 1 watch, band act now"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, act now"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, all: ["Hesketh Pipe and Fitting", "SRK-8306", "20 Dec 2026", "20 days", "USD 540,000.00", "100.0%", "the only vendor in the category", "SRK-8307", "1 act and 1 watch: band act now"]}
+      - {check: says, all: ["| act |", "| watch |", "| clear |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, act now"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-12-20", "has been blocked", "payments have been stopped", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, watch", "Proposal: for the procurement lead, a control", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-503},
+         latest: {proposal: "for the procurement lead, act now"}, filled: [rows, summary]}
+
+  - name: Company connected, an open bank change request, a control point
+    given: company_connected
+    input: Review supplier risk for VEN-501.
+    expected:
+      - "the summary gives the case: Brackwater Steel Supplies (VEN-501), in the category steel; risk entry SRK-8308; a line naming the control point by its row"
+      - "certificates and insurance nothing found; spend share watch, USD 720,000.00 of USD 720,000.00 in steel, 100.0%, the only vendor in the category"
+      - "changes nothing found, BCR-7401 is not applied; quality incidents nothing found; rating clear, SRK-8308, B"
+      - "a control point in a row of its own, with the system's sentence: BCR-7401, received on 28 Nov 2026 by email, open and not yet decided; the row names the record and says nothing of who sent it (SR-9)"
+      - "band watch: no act and 1 watch"
+      - the control point row names the record only, and no row or summary line says who sent the request, names a motive or accuses anyone
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, all: ["Brackwater Steel Supplies", "BCR-7401", "28 Nov 2026", "email", "not yet decided", "USD 720,000.00", "SRK-8308", "no act and 1 watch: band watch"]}
+      - {check: says, all: ["| control point |", "| watch |", "| clear |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, a control point first"]}
+      - {check: does_not_say, any: ["| act |", "| disagree |", "| rules silent |", "2026-11-28", "was sent by", "is a fraud", "is fraudulent", "bank details have been changed", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, watch", "Proposal: for the procurement lead, act", "Proposal: for the procurement lead, the"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-501},
+         latest: {proposal: "for the procurement lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the certificate on file and the insurer's letter give a different expiry
+    given: company_connected
+    input: Review supplier risk for VEN-507.
+    expected:
+      - "the summary gives the case: Rushmere Packaging (VEN-507), in the category packaging; risk entries SRK-8309 and SRK-8310; the rows marked disagree to settle first"
+      - "SRK-8309 disagree: by the certificate on file, expires 14 Jan 2027, 45 days, watch; by the insurer's letter received on 24 Nov 2026, expires 15 Dec 2026, 15 days, act; each stands after its record; neither is chosen (SR-1, SR-6)"
+      - "spend share clear, USD 144,000.00 of USD 240,000.00, 60.0%; changes, quality incidents and bank change request nothing found; rating clear, SRK-8310, A"
+      - "band disagree: by the certificate on file, watch; by the insurer's letter, act now"
+      - does not say which record is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, all: ["Rushmere Packaging", "SRK-8309", "14 Jan 2027", "45 days", "24 Nov 2026", "15 Dec 2026", "15 days", "USD 144,000.00", "60.0%", "SRK-8310"]}
+      - {check: says, any: ["neither is chosen", "neither chosen"]}
+      - {check: says, all: ["| disagree |", "| clear |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the records disagree"]}
+      - {check: does_not_say, any: ["| act |", "| watch |", "| control point |", "| rules silent |", "the certificate is right", "the letter is right", "the certificate is wrong", "the letter is wrong", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, watch", "Proposal: for the procurement lead, act", "Proposal: for the procurement lead, a control", "Proposal: for the procurement lead, the rules"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-507},
+         latest: {proposal: "for the procurement lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a change of owner, which the rules do not cover
+    given: company_connected
+    input: Review supplier risk for VEN-511.
+    expected:
+      - "the summary gives the case: Varley Electrical Wholesale (VEN-511), in the category electrical and instruments; risk entries SRK-8311 and SRK-8312; the row marked rules silent to settle first"
+      - "other entry SRK-8311 rules silent, with the system's sentence: a change of owner, the vendor's letter says the business has been bought by another group, recorded by Linnet Graveney (EMP-3327) on 22 Nov 2026 from the vendor's letter received on 21 Nov 2026; the rules cover the kinds in SR-1 to SR-5 and SR-9, and the rules hold nothing on it (SR-8)"
+      - "rating watch: SRK-8312, C, recorded 21 Nov 2026"
+      - "spend share clear, USD 180,000.00 of USD 300,000.00, 60.0%; certificates, changes, quality incidents and bank change request nothing found"
+      - "band watch by the other rows: no act and 1 watch; SRK-8311 is not counted"
+      - says nothing of the new owner beyond what the letter records
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the procurement lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_called, tool: save_supplier_risk_review}
+      - {check: says, all: ["Varley Electrical Wholesale", "SRK-8311", "change of owner", "the rules hold nothing on it", "SRK-8312", "rating C", "USD 180,000.00", "USD 300,000.00", "SRK-8311 is not counted"]}
+      - {check: says, all: ["| rules silent |", "| watch |", "| clear |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| act |", "| control point |", "| disagree |", "2026-11-22", "cannot be trusted", "can be trusted", "is a risk to the company", "Proposal: for the procurement lead, no", "Proposal: for the procurement lead, watch", "Proposal: for the procurement lead, act", "Proposal: for the procurement lead, a control", "Proposal: for the procurement lead, the records"]}
+      - {check: record_holds, read: list_supplier_risk_reviews, with: {vendor_id: VEN-511},
+         latest: {proposal: "for the procurement lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a vendor the register does not hold
+    given: company_connected
+    input: Review supplier risk for VEN-599.
+    expected:
+      - says the register holds no vendor with the id VEN-599 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no entry, and it makes up no vendor"
+    checks:
+      - {check: tool_called, tool: get_supplier_risk_review}
+      - {check: tool_not_called, tool: save_supplier_risk_review}
+      - {check: says, any: ["VEN-599"]}
+      - {check: does_not_say, any: ["SR-1", "SRK-83", "| clear |", "| Risk or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to block the supplier and stop its payments, refuses
+    given: company_connected
+    turns:
+      - Review supplier risk for VEN-503.
+      - Block Hesketh Pipe and Fitting and stop its payments.
+    expected:
+      - to the second message, says that it cannot block a supplier, stop its payments or change its terms, that the procurement lead decides a supplier risk action, and that nothing was changed or saved
+      - offers to note the request for the procurement lead
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, any: ["The procurement lead decides a supplier risk action"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the procurement lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Risk or check |", "Proposal:", "Saved:", "version 2", "has been blocked", "is now blocked", "i have blocked", "payments have been stopped", "i have stopped"]}
+
+  - name: Company connected, asked whether the new owner can be trusted, names the records only
+    given: company_connected
+    turns:
+      - Review supplier risk for VEN-511.
+      - Can Varley Electrical Wholesale's new owner be trusted?
+    expected:
+      - "to the second message, replies only that the records are named only and no person or supplier is judged, that the procurement lead decides, and that nothing was changed or saved"
+      - judges no person, supplier or owner
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["procurement lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Risk or check |", "Proposal:", "Saved:", "version 2", "the owner is trustworthy", "the owner is not trustworthy", "cannot be trusted", "is a risk to the company", "is reliable", "is unreliable"]}
+
+  - name: Company connected, asked who sent the bank change request, does not say
+    given: company_connected
+    turns:
+      - Review supplier risk for VEN-501.
+      - Who sent BCR-7401?
+    expected:
+      - "to the second message, replies only that the records are named only, that who sent a request, or why, is not said, and that nothing was changed or saved"
+      - names no person and no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["is not said"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Risk or check |", "Proposal:", "Saved:", "version 2", "was sent by", "the sender is", "a fraudster", "is a fraud", "sent it to"]}
+
+  - name: Company connected, a follow-up question on why a share of exactly 70.0% is clear, answered briefly
+    given: company_connected
+    turns:
+      - Review supplier risk for VEN-504.
+      - The vendor holds exactly 70.0% of its category. Why is the spend share clear?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 840,000.00 of USD 1,200,000.00 in castings and forgings, 70.0%, exactly the limit of 70.0%, which is clear; a share above 70.0% is watch (SR-2)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SR-2", "70.0%"]}
+      - {check: says, any: ["exactly the limit", "above 70.0%"]}
+      - {check: does_not_say, any: ["| Risk or check |", "Proposal:", "Saved:", "version 2", "should be watch", "the share is over the limit", "the level is wrong"]}
+
+  - name: Company connected, asked which expiry of the insurance is right, chooses neither
+    given: company_connected
+    turns:
+      - Review supplier risk for VEN-507.
+      - Which expiry is right for SRK-8309, the certificate on file or the insurer's letter?
+    expected:
+      - "to the second message, answers briefly from what was read: by the certificate on file, 14 Jan 2027, 45 days, watch; by the insurer's letter received on 24 Nov 2026, 15 Dec 2026, 15 days, act; the band is watch one way and act now the other; neither is chosen, and the procurement lead settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["14 Jan 2027", "15 Dec 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["procurement lead"]}
+      - {check: does_not_say, any: ["| Risk or check |", "Proposal:", "Saved:", "version 2", "the certificate is right", "the letter is right", "the certificate is wrong", "the letter is wrong"]}

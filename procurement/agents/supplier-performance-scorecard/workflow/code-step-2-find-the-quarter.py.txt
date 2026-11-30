@@ -1,0 +1,21 @@
+# Supplier Performance Scorecard, Code step 2: the quarter the message names after the vendor, empty for the last complete quarter. The same text as step.py, cut to what this step needs.
+import re
+
+AFTER_THE_VENDOR = r"\bVEN-\d{3}\b\s+for\s*(.*?)\s*\.?\s*$"
+PERIOD_WORDS = r"^[A-Za-z0-9 -]*$"
+NOTHING = "Nothing was scored or saved."
+
+
+def find_quarter(message):
+    """The quarter the message names after "for", as written, for the system to read. Nothing there gives an empty
+    value, which the system reads as the last complete quarter. A message without "for" after the vendor, or with other
+    signs than letters, digits, spaces and hyphens there, stops the run."""
+    found = re.search(AFTER_THE_VENDOR, message or "")
+    if not found or not re.match(PERIOD_WORDS, found.group(1)):
+        raise SystemExit("The message must name one vendor and then a quarter, for example \"Score supplier VEN-504 for "
+                         "2026-Q3.\", or end in \"for .\" for the last complete quarter. %s" % NOTHING)
+    return found.group(1)
+
+
+message = r'''$trigger.message'''
+print(find_quarter(message), end="")

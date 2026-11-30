@@ -1,0 +1,36 @@
+# The workflow that wraps the tested chat agent, so that a clock starts it each month for each vendor with an open risk
+# entry and staff can start it from Work Room, Automations. It is written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
+name: Supplier Risk Review (automation)
+wraps: supplier-risk-review
+summary: A run reviews one vendor's risk record against the supplier risk rules SR-1 to SR-9, saves the review as a draft and returns it for the procurement lead at the supplier desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a risk entry
+  schedule:
+    in_words: Each month on the first working day at 07:00, once for each vendor with an open risk entry. A schedule carries fixed values and cannot find the vendors itself, so the clock is one schedule for each vendor, each carrying its vendor in the form. On the invented company the vendors with an open risk entry are VEN-501, VEN-503, VEN-504, VEN-507, VEN-511 and VEN-520. A cron line cannot name the first working day, so the cron below starts on the 1st of each month; in a month whose 1st is not a working day, move that run by hand to the first working day.
+    cron: "0 7 1 * *"
+form:
+  - {id: vendor_id, label: Vendor, kind: text, required: true, example: VEN-000}
+steps:
+  - id: work
+    kind: agent
+    agent: supplier-risk-review
+    tier: reasoning
+    message: "Review supplier risk for {{vendor_id}}."
+  # No approval step and no tool step. Nothing in a run blocks a supplier, stops a payment or changes terms: the
+  # procurement lead records the action on the supplier risk register, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (VEN-504, VEN-520, VEN-503, VEN-501, VEN-507 and VEN-511). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the risk reviews saved on a vendor, and no supplier is blocked and no terms changed. The draft of VEN-501 holds one row marked control point.
+  - Started once with VEN-599. The result is the two sentences of the test, and nothing is saved.
+  - No result gives more than the last four digits of any account, and no result says who sent a bank change request.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the clock, the six schedules together. Record when each started, the vendor each result names and the run each made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the supplier desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.
