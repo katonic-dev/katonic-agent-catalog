@@ -9,12 +9,12 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-operator-and-rules.md)) | 10 files | 10 |
-| Systems of the invented operator ([`demo-operator/`](../demo-operator/README.md)) | 10 | 14 |
-| Documents written from the data ([`telecom/library/`](library/runbooks/README.md)) | 2 | 4 sets |
-| Agent folders written (`telecom/agents/`) | 20 | 32 |
-| Desks built and tested against a stand-in agent (`telecom/desks/`) | 5 | 8 |
+| Systems of the invented operator ([`demo-operator/`](../demo-operator/README.md)) | 14 | 14 |
+| Documents written from the data ([`telecom/library/`](library/runbooks/README.md)) | 7 sets | 7 sets (runbooks, catalogue, fraud, site manuals, service assurance, wholesale, policies) |
+| Agent folders written (`telecom/agents/`) | 32 | 32 |
+| Desks built and tested against a stand-in agent (`telecom/desks/`) | 8 | 8 (and the settings folder `desks/regulatory-change/` for the catalog's regulatory change desk, not yet written) |
 | Agents that are not workflow agents, built on a cluster and passing every test five runs in a row | 0 | 7 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 5 | 25 |
+| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | 14 | 25 (the eleven left are the workflow agents of groups 2, 3 and 4, written before the plan of 30 November) |
 | Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 25 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
