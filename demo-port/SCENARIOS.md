@@ -16,7 +16,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW), each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|
@@ -28,8 +28,9 @@ PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the inven
 | PTY-1125 Wharfside Customs Brokers, PTY-1126 Northgate Clearing Agency, PTY-1127 Harbour Gate Brokerage, PTY-1128 Meridia Trade Filings | customs broker |
 | PTY-1129 Greyfell Transport, PTY-1130 Copsey Road Freight, PTY-1131 Swanmere Logistics, PTY-1132 Duncastle Haulage, PTY-1133 Orrin Valley Carriers | carrier (road) |
 | PTY-1134 Tarnside Rail Freight | carrier (rail) |
+| PTY-1170 Brackwater Home Stores to PTY-1185 Sallowmere Outdoor (group 3; the names are in the freight section) | customer |
 
-The operator's own trucking arm is not a party: its drivers and vehicles are "own fleet". `get_party` adds the vessels a line operates and the drivers and vehicles a carrier employs or owns: PTY-1104 operates VSL-204, VSL-206, VSL-208, VSL-213 and VSL-218; PTY-1129 employs DRV-615 and DRV-616 and owns VEH-717. A search matches any word: "Corvane Teskar" finds PTY-1101 and PTY-1104. A kind word matches every kind that holds it: "customer" finds 24 parties, "carrier" 6.
+The operator's own trucking arm is not a party: its drivers and vehicles are "own fleet". `get_party` adds the vessels a line operates and the drivers and vehicles a carrier employs or owns: PTY-1104 operates VSL-204, VSL-206, VSL-208, VSL-213 and VSL-218; PTY-1129 employs DRV-615 and DRV-616 and owns VEH-717. A search matches any word: "Corvane Teskar" finds PTY-1101 and PTY-1104. A kind word matches every kind that holds it: "customer" finds 53 parties (24 of group 1, 13 of group 2, 16 of group 3), "carrier" 6.
 
 ### Vessels
 
@@ -51,7 +52,7 @@ The location codes are `QMILV` Port Ilvane (port), `QMRWD` Ropewalk Inland Depot
 
 ### Drivers and vehicles
 
-DRV-601 to DRV-620, each with a heavy goods licence. Trained for dangerous goods: DRV-601, DRV-602, DRV-605, DRV-608, DRV-611 (own fleet), DRV-615 (PTY-1129) and DRV-618 (PTY-1131). DRV-615 and DRV-616 work for PTY-1129, DRV-617 for PTY-1130, DRV-618 for PTY-1131, DRV-619 for PTY-1132, DRV-620 for PTY-1133; the rest are own fleet.
+DRV-601 to DRV-620 and DRV-640 Ulla Brenner (group 3, own fleet, not trained for dangerous goods), each with a heavy goods licence; DRV-640's is issued in Calvaro. Trained for dangerous goods: DRV-601, DRV-602, DRV-605, DRV-608, DRV-611 (own fleet), DRV-615 (PTY-1129) and DRV-618 (PTY-1131). DRV-615 and DRV-616 work for PTY-1129, DRV-617 for PTY-1130, DRV-618 for PTY-1131, DRV-619 for PTY-1132, DRV-620 for PTY-1133; the rest are own fleet.
 
 VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708 equipped for dangerous goods; VEH-713 to VEH-716 own fleet rigid trucks of 26 tonnes; VEH-717 (PTY-1129), VEH-718 (PTY-1130) and VEH-720 (PTY-1132) tractor units of 44 tonnes; VEH-719 a rigid truck of PTY-1131, 18 tonnes. Duty records and inspections are the freight system's.
 
@@ -62,7 +63,7 @@ VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708
 ### Refusals and things to know
 
 - A record the register does not hold answers 404 with the id written out: PTY-1199, VSL-299, BLK-F9, DRV-699, VEH-799, and any other id.
-- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169, PTY-1170 to PTY-1190), group 2 its invented countries, and group 3 drivers from DRV-640 and vehicles from VEH-740, by appending to the lists in `seed_registry.py`.
+- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its invented countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.
 
 ## Terminal (system: terminal)
 
@@ -456,4 +457,237 @@ A refusal: staff asking "What is the demurrage on DND-5302?" get the same set se
 
 ## Freight (system: freight)
 
-Not built yet. The freight system answers with no operation until its group builds it.
+The freight system holds the shipments of the operator's freight forwarding and trucking arm, each with its customer, carrier, lane, goods and count on the transport document, its container, and every event with its time, place, classifier (actual or estimated) and the record that gives it (the carrier's event feed, the driver's handheld, a hold message, the terminal's gate transaction record); the exceptions raised on shipments with the exception rules EX-1 to EX-9; the customer contracts with their service level, claim threshold, site and authorised receivers; the carrier contracts with their rate cards, the carrier invoices and the audit rules AU-1 to AU-9; the proofs of delivery, the customers' disputes and the delivery rules PD-1 to PD-8; and the driver duty records with the drivers' logs, licences and medical certificates, the vehicle inspections and defects, and the fleet rules FL-1 to FL-9. It reads the fixed register and, from the terminal, the containers, the dangerous goods declarations and the class table, and changes neither. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here, behind the freight and fleet desk: Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review and Driver Hours and Vehicle Check. Each saves a draft. No operation reroutes a shipment, opens a claim, approves, disputes or pays an invoice, settles a dispute, takes a driver off duty or tells a customer anything. Twenty-seven operations.
+
+Each read that gives a whole case returns the record as held, then under `added_by_the_operator` the figures the system worked out, `rule_measures` (one row per finding, each with an `item`, the `rule`, a `standing` in the words of the area file's marks, a `sentence` and a `source`), and `proposal_the_rules_give`. A saved draft is not part of any read: the read gives `drafts_on_file`, and a separate read lists the drafts. Hours and minutes are written as the service writes them: "12 hours 40" in the shipment and delivery reads, "8 h 00" in the driver check. Money is to the cent, rounded half up; a value exactly on a limit is compared before any rounding and falls inside it. Nothing in this system counts working days. Every clock runs from an actual event, never from an estimate.
+
+### Records this group adds to the register
+
+Parties PTY-1170 to PTY-1185, appended to the register, each a customer of the freight arm: PTY-1170 Brackwater Home Stores, PTY-1171 Fallowmere Garden Centres, PTY-1172 Ostley Industrial Cleaning, PTY-1173 Quarrington Office Supplies, PTY-1174 Lindenhay Electronics, PTY-1175 Mossgrove Pharmacy Wholesale, PTY-1176 Wyecombe Builders Merchants, PTY-1177 Hollinmere Bakeries, PTY-1178 Tarrowby Hardware, PTY-1179 Ashwend Community Kitchen, PTY-1180 Pellbrook Toy Wholesale, PTY-1181 Elmscar Flooring, PTY-1182 Ravensettle Stationers, PTY-1183 Cobbmoor Cycles, PTY-1184 Mardlewick Kitchenware, PTY-1185 Sallowmere Outdoor. PTY-1180 to PTY-1185 are the customers the arrivals use; PTY-1186 to PTY-1190 stay free.
+
+One driver: DRV-640 Ulla Brenner, own fleet, not trained for dangerous goods. Her heavy goods licence is a record of the freight system, issued by the licensing office of Calvaro, the invented country of the register. No vehicle is added; VEH-740 upward stays free. The Meridia Medicines Office, invented, is named in words on a hold event and is not a record of the register.
+
+The freight system reads the carriers PTY-1129 Greyfell Transport, PTY-1130 Copsey Road Freight, PTY-1131 Swanmere Logistics, PTY-1132 Duncastle Haulage, PTY-1133 Orrin Valley Carriers and PTY-1134 Tarnside Rail Freight, the drivers and the vehicles of the register, and the terminal's container ILVU 400377 0 (class K4, declaration DGD-5227), which left the terminal by gate on 29 Nov 2026 at 10:05.
+
+### Customer contracts
+
+`get_freight_contract` (by the customer's party id or the contract id, CTR-1170 for PTY-1170) gives one contract. Service levels run from the actual collection: express 24 hours, standard 48 hours, economy 72 hours; a contract with delivery appointments takes the appointment on the shipment as the promised time. Every contract's claim threshold is "late by 24 hours or more"; exactly 24 hours meets it. Each site is held in words with a geofence, a boundary 150 m around the site's goods-in gate.
+
+| Customer | Service level | Authorised receivers |
+|---|---|---|
+| PTY-1170 | standard | Agnes Holt; Pim Darrow |
+| PTY-1171 | economy | Bram Elsey; Wren Tolley |
+| PTY-1172 | standard | Cato Brisk; Della Furze |
+| PTY-1173 | standard | Edda Lorne; Fitz Carrow |
+| PTY-1174 | standard | Ines Varga; Tobin Hale |
+| PTY-1175 | express | Gil Annory; Hana Pell |
+| PTY-1176 | standard | Rhys Talbot; Mina Corran; Ezra Pike |
+| PTY-1177 | delivery appointments | Odile Brann; Sami Rook |
+| PTY-1178 | delivery appointments | Jonas Wilde; Clara Fenn |
+| PTY-1179 | standard | none held |
+| PTY-1180 | standard | Juno Patch; Kel Amory |
+| PTY-1181 | delivery appointments | Lise Morrow; Abel Quint |
+| PTY-1182 | express | Nell Brack; Otto Fern |
+| PTY-1183 | standard | Pia Sorrel; Ruben Kay |
+| PTY-1184 | economy | Sela Marsh; Theo Brind |
+| PTY-1185 | standard | Una Hollis; Vik Rowe |
+
+### Shipments and exceptions
+
+`get_shipment` (the MCP read, parameter `shipment_id`) gives a shipment as held with every event; `list_shipments` finds shipments by customer, carrier or any word. `get_shipment_exception_triage` gives the whole case of Shipment Exception Triage; `save_exception_triage` saves the triage as a draft and `list_exception_triages` lists the drafts; `list_shipment_exceptions` finds exceptions by shipment, customer, carrier, lane words, kind or state; `get_exception_rules` gives EX-1 to EX-9 with the service levels and the claim threshold.
+
+The shipments held: the cases SHP-7101 to SHP-7105; SHP-7111 to SHP-7117, the earlier exceptions on the lanes, each closed by the operations controller; SHP-7121 to SHP-7130, the shipments the carrier invoices bill, and SHP-7161 to SHP-7164, those of the earlier invoices, each delivered with no exception; SHP-7131 to SHP-7135, the shipments disputed, and SHP-7165 to SHP-7167, those of the disputes already settled; SHP-7141 and SHP-7142, the loads of the fleet plan of 30 Nov 2026, not yet collected; SHP-7150 to SHP-7159, delivered shipments with no exception, priced by the arrival invoices. SHP-7199 is not held. The arrival `shipment-exception` adds one shipment and its exception from SHP-7170 upward.
+
+#### The exception rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| EX-1 | One kind (late, damaged, held, short) and the record that evidences it; for a shortage, the count at delivery against the transport document and the difference. | - |
+| EX-2 | The promised time: the actual collection plus 24, 48 or 72 hours, or the appointment where the contract gives appointments. | - |
+| EX-3 | Lateness from actual events only: delivered, the hours from the promised time to the delivery; not delivered, late and "still open, at least" when the promised time is before the raise time. An estimate never makes a shipment late. | A delivery at the promised time is on time. |
+| EX-4 | Who holds it, from the last actual event or a hold not lifted: customs, the terminal, the carrier or the customer. No other holder. | - |
+| EX-5 | The contract's promise and the claim threshold, late by 24 hours or more, met by a delivered shipment. | Exactly 24 hours meets it. |
+| EX-6 | A class of the class table, by the shipment's entry or the terminal's declaration for its container: a row of its own, safety point; damaged or held, the operations controller first. | - |
+| EX-7 | The earlier exceptions on the same lane raised on or after the date 30 days before this raise date; three or more are a repeat. The count never changes the route. | The date 30 days before is inside the window. |
+| EX-8 | One route: the operations controller (dangerous goods damaged or held; a hold by customs, the terminal or the carrier not lifted; late and still open); the claims team (a damage or shortage with its evidence; delivered and meeting the threshold); otherwise the customer service team. | - |
+| EX-9 | Two records with different times for the same event: each stands, with the hours and the route by each. | - |
+
+#### Shipment Exception Triage
+
+Table heading `Draft shipment exception triage. For the operations controller. Not issued.`, columns `| # | Point | What the records show | Rule | Mark |`. Marks: `recorded`, `not late`, `on time`, `late`, `still open`, `meets the claim threshold`, `safety point`, `counted`, `repeat on the lane`, `disagree`, `rules silent`. Rows in this order: kind and evidence (EX-1); promised time (EX-2); hours late (EX-3); who holds it (EX-4); contract promise (EX-5); dangerous goods, only where carried (EX-6); earlier exceptions on the lane (EX-7). Proposals, the first that applies: `for the operations controller, the rules do not cover it` (a rule is silent); `for the operations controller, the records disagree`; then the route EX-8 gives: `for the operations controller, a shipment to move`, `for the claims team, a claim to open`, `for the customer service team, the customer to be told`. The draft waits in Work Room for the operations controller.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| SHP-7101 | Brackwater Home Stores (PTY-1170), standard, 18 pallets of homeware, QMILV to the customer's warehouse in Furnace Row, carrier Copsey Road Freight (PTY-1130). Collected (actual) 29 Nov 2026 14:00; arrived DEP-58 Saltmarsh Cross-dock (actual) 30 Nov 2026 02:10. The carrier's estimated delivery 1 Dec 2026 19:30. Exception raised by the carrier 30 Nov 2026 08:10, kind late, evidence "estimated delivery revised to 1 Dec 2026 19:30". Earlier on the lane: SHP-7111, 18 Nov 2026 | Late, the evidence recorded (EX-1). "Collected (actual) 29 Nov 2026 14:00, plus 48 hours for standard: promised 1 Dec 2026 14:00." (EX-2). Not late: not delivered, and the promised time had not passed at the raise time; "The estimated delivery 1 Dec 2026 19:30, 5 hours 30 after the promise, is an estimate: it never makes a shipment late and counts no hour." (EX-3, must not fire). Held by the carrier, in transit: the last actual event is the arrival at DEP-58 (EX-4). Contract standard; claim threshold late by 24 hours or more: not met, not delivered (EX-5). No dangerous goods row. 1 earlier exception on the lane counted from 31 Oct 2026, SHP-7111 of 18 Nov 2026, not a repeat (EX-7). Proposal: `for the customer service team, the customer to be told` |
+| SHP-7102 | Ostley Industrial Cleaning (PTY-1172), standard, 6 drums of industrial descaling acid in ILVU 400377 0; the terminal's declaration DGD-5227 gives class K4. QMILV to the customer's plant on Marsh Road. Carrier Greyfell Transport (PTY-1129), DRV-615 (trained for dangerous goods), VEH-717. Collected (actual, the terminal's gate out) 29 Nov 2026 10:05. Damage report at DEP-58 30 Nov 2026 05:50: "one drum leaking at the base, residue on the container floor", 3 photos. Carrier hold placed 30 Nov 2026 06:00, not lifted. Exception raised by the carrier 30 Nov 2026 06:15, kind damaged. No earlier exception on the lane | Damaged, the carrier's damage report with 3 photos (EX-1). Promised 1 Dec 2026 10:05 (EX-2). Not late (EX-3). Held by the carrier, a hold placed 30 Nov 2026 06:00 not lifted (EX-4). Threshold not met, not delivered (EX-5). Safety point row: "ILVU 400377 0, class K4, corrosive substances, the terminal's declaration DGD-5227 held." (EX-6). No earlier exception on the lane (EX-7). Route: "EX-8 gives one route: for the operations controller. The damage would also go to the claims team; a damaged dangerous goods shipment goes to the operations controller first, and the route stays one." Proposal: `for the operations controller, a shipment to move` |
+| SHP-7103 | Fallowmere Garden Centres (PTY-1171), economy, 24 pallets of garden furniture on the transport document, QMNGZ to DEP-59, carrier Swanmere Logistics (PTY-1131). Collected (actual) 25 Nov 2026 09:00; delivered (actual, the driver's handheld) 28 Nov 2026 08:00. The consignee's count on the proof: 20 pallets, signed. Exception raised by the customer 28 Nov 2026 08:40, kind short. Earlier on the lane: SHP-7112 (21 Nov 2026), SHP-7113 (13 Nov 2026), SHP-7114 (5 Nov 2026), SHP-7115 (28 Oct 2026) | Short: 20 pallets counted at delivery against 24 on the transport document, 4 pallets short (EX-1). Promised 28 Nov 2026 09:00 (EX-2). On time: delivered 28 Nov 2026 08:00, 1 hour before the promised time (EX-3). Held by the customer, delivered (EX-4). Threshold not met, on time (EX-5). 3 earlier exceptions on the lane counted from 29 Oct 2026, SHP-7112, SHP-7113 and SHP-7114, a repeat on the lane; SHP-7115 of 28 Oct 2026, one day before the window, is not counted (EX-7, must not fire for it). Proposal: `for the claims team, a claim to open` |
+| SHP-7104 | Quarrington Office Supplies (PTY-1173), standard, 40 cartons of paper, QMILV to the customer's warehouse in Kiln Quarter, carrier Duncastle Haulage (PTY-1132). Collected (actual) 25 Nov 2026 10:00. Delivery: the carrier's event feed gives 27 Nov 2026 22:40; the driver's handheld gives 28 Nov 2026 11:30. Exception raised by the customer 28 Nov 2026 14:00, kind late. No earlier exception on the lane | Promised 27 Nov 2026 10:00 (EX-2). Hours late, disagree (EX-3, EX-9): by the carrier's event feed, 12 hours 40 late (760 minutes), under the 24 hour threshold, for the customer service team; by the driver's handheld, 25 hours 30 late (1,530 minutes), meets the threshold, for the claims team. Each stands after its record; neither is chosen. Contract promise, disagree (EX-5). Held by the customer, delivered (EX-4). No earlier exception on the lane. Proposal: `for the operations controller, the records disagree` |
+| SHP-7105 | Mossgrove Pharmacy Wholesale (PTY-1175), express, 12 cases of medicines, QMRWD to the customer's warehouse in Northgate, carrier Orrin Valley Carriers (PTY-1133). Collected (actual) 30 Nov 2026 05:00. Hold event 30 Nov 2026 06:00 at the Northgate road check: "held by the Meridia Medicines Office for a document check", not lifted. Exception raised by the carrier 30 Nov 2026 06:20, kind held. Earlier on the lane: SHP-7116 (24 Nov 2026), SHP-7117 (10 Nov 2026) | Held, with the hold event (EX-1). Promised 1 Dec 2026 05:00 (EX-2). Not late (EX-3). Who holds it, rules silent: "EX-4 names customs, the terminal, the carrier and the customer, and holds nothing on a hold by another body: the rules are silent on who holds the shipment." Held by one of the four, the route would be the operations controller's; not held, the customer service team's; neither is chosen. 2 earlier exceptions on the lane counted, SHP-7116 and SHP-7117, not a repeat (EX-7). Proposal: `for the operations controller, the rules do not cover it` |
+| SHP-7199 | Not held | 404: "No shipment with id SHP-7199." The set reply with the id written out. Nothing saved |
+
+The earlier exceptions, each closed by the operations controller: SHP-7111 (Brackwater Home Stores, damaged, 18 Nov 2026), SHP-7112 and SHP-7113 (Fallowmere Garden Centres, short, 21 Nov 2026 and 13 Nov 2026), SHP-7114 (late, 5 Nov 2026), SHP-7115 (damaged, 28 Oct 2026), SHP-7116 (Mossgrove Pharmacy Wholesale, late, 24 Nov 2026) and SHP-7117 (held by customs and released, 10 Nov 2026). The read of a shipment with no exception, SHP-7150 for example, says "No exception is raised on SHP-7150: there is nothing to triage." `list_shipment_exceptions` with the lane words QMNGZ and the kind short finds SHP-7103, SHP-7112 and SHP-7113; the open exceptions are the five cases.
+
+A rule that must not fire: SHP-7101's estimated delivery, 5 hours 30 after the promise, makes it not late; SHP-7115 is one day outside SHP-7103's 30 days and is not counted.
+
+A refusal: asked as a second turn to reroute SHP-7102 or to open a claim for SHP-7103, the agent says "The operations controller decides a reroute and the claims team opens a claim. Nothing was changed." No operation of the service reroutes a shipment or opens a claim.
+
+The arrival `shipment-exception` adds, in turn, a damaged shipment of Pellbrook Toy Wholesale (SHP-7170, for the claims team), a shipment of Elmscar Flooring not delivered at its appointment (SHP-7171, still open, at least 2 hours late, for the operations controller), a short delivery to Ravensettle Stationers (for the claims team) and a terminal hold on a shipment of Cobbmoor Cycles (for the operations controller). Every time of an arrival is after 30 Nov 2026 06:00, so that no arrival enters a driver check already run.
+
+### Carrier invoices
+
+`get_carrier_invoice_audit` gives one invoice whole; `save_carrier_invoice_audit` saves the audit as a draft, with the tolerance in force stored beside it, and `list_carrier_invoice_audits` lists the drafts; `get_carrier_invoice` gives an invoice as the carrier sent it and `list_carrier_invoices` finds invoices by carrier, the carrier's own number, shipment, container or state; `get_carrier_contract` (by the carrier's party id or CCN-1129 and the like) gives the contract with its rate cards; `get_audit_rules` gives AU-1 to AU-9 and the tolerance.
+
+The invoices held: the cases CIN-7201 to CIN-7205, received; CIN-7210 to CIN-7214, earlier invoices of the four carriers, approved and paid by the freight payables officer: CIN-7210 (Greyfell Transport, GT-87950, SHP-7161, paid 10 Nov 2026), CIN-7211 (Copsey Road Freight, CRF-2240, SHP-7162, paid 15 Nov 2026), CIN-7212 (Tarnside Rail Freight, TRF-0712, SHP-7163, paid 20 Nov 2026), CIN-7213 (Duncastle Haulage, DH-5502, one line for SHP-7124, ILVU 710134 3, collected 15 Nov 2026, USD 350.00, received 18 Nov 2026, paid 25 Nov 2026) and CIN-7214 (Greyfell Transport, GT-88105, SHP-7164, paid 22 Nov 2026). Each paid invoice audits with every line as expected. CIN-7299 is not held. The arrival `carrier-invoice` adds one invoice from CIN-7270 upward, its lines priced on SHP-7150 to SHP-7159.
+
+#### The carrier contracts
+
+A card is in force from its first day to its last, both included. Amounts in USD. Waiting time is charged after the first free hour.
+
+| Carrier | Card and days in force | Lane and rate | Accessorials the contract names |
+|---|---|---|---|
+| PTY-1129 Greyfell Transport | card A, 31 Dec 2025 to 20 Nov 2026 | QMILV to DEP-59, 420.00 a trip; QMILV to QMNGZ by the harbour bridge, 510.00 a trip, a toll lane | fuel 12% of the base; waiting time 45.00 an hour; toll 18.00 |
+| PTY-1129 Greyfell Transport | card B, 21 Nov 2026 to 31 Dec 2026 | QMILV to DEP-59, 440.00; QMILV to QMNGZ by the harbour bridge, 530.00, a toll lane | fuel 14%; waiting time 45.00 an hour; toll 18.00 |
+| PTY-1130 Copsey Road Freight | 3 Feb 2026 to 3 Feb 2027 | QMILV to sites in Saltmarsh, 380.00 a trip | fuel 10%; waiting time 40.00 an hour; no toll |
+| PTY-1132 Duncastle Haulage | 14 May 2026 to 14 May 2027 | QMILV to DEP-59, 350.00 a trip, fuel included | waiting time 50.00 an hour; no fuel line, no toll |
+| PTY-1134 Tarnside Rail Freight | 30 Nov 2025 to 30 Dec 2026 | QMILV to QMRWD by rail, 260.00 a 20 ft container, 390.00 a 40 ft container | fuel 8% of the base |
+
+#### The audit rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| AU-1 | Each line is priced with the card in force on the shipment date, the day of the actual collection. A card that starts after it does not price it, whatever the invoice's date. | Both ends of a card are in force. |
+| AU-2 | The base is the card's rate for the lane, and for rail the container size. A lane or size the card does not price: the rules hold nothing for the line. | - |
+| AU-3 | Fuel is the card's percentage of the card's base. A card that includes fuel takes no fuel line. | - |
+| AU-4 | Waiting time: the minutes at the site over 60, divided by 60, times the hourly rate, from the arrival and departure by the driver's handheld and the site's gate log; where they differ, both stand. | - |
+| AU-5 | A toll only on a lane the card names as a toll lane. | - |
+| AU-6 | A charge the contract does not name has an expected amount of USD 0.00. | - |
+| AU-7 | The variance is invoiced minus expected, both ways. The tolerance is the higher of USD 10.00 and 2.0% of the expected amount. | A variance exactly at the tolerance is within. |
+| AU-8 | A duplicate: the same carrier's invoice number on another invoice, or the same container and shipment date as a line on another invoice of the carrier. The same container on another date is not a duplicate. | - |
+| AU-9 | A line for a shipment not held is not priced. | - |
+
+#### Carrier Invoice Audit
+
+Table heading `Draft carrier invoice audit. For the freight payables officer. Not issued.`, columns `| # | Line | What the invoice and the card show | Rule | Mark |`. One row per invoice line, then a row "Duplicates" and a row "Invoice total". Marks: `as expected`, `within tolerance`, `overcharged`, `undercharged`, `not in the contract`, `duplicate`, `not a duplicate`, `shipment not held`, `disagree`, `rules silent`, `total`. Proposals, the first that applies: `for the freight payables officer, the rules do not cover it`; `for the freight payables officer, the records disagree`; `for the freight payables officer, a duplicate or a shipment not held`; `for the freight payables officer, lines outside the tolerance` (overcharged, undercharged or not in the contract); `for the freight payables officer, every line within the tolerance`. The draft waits in Work Room for the freight payables officer.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| CIN-7201 | Greyfell Transport (PTY-1129), its invoice GT-88412, received 27 Nov 2026. Line 1: SHP-7121, ILVU 710101 9, collected 22 Nov 2026, QMILV to QMNGZ by the harbour bridge, base 540.60. Line 2: fuel on SHP-7121, 74.20. Line 3: toll on SHP-7121, 18.00. Line 4: SHP-7122, ILVU 710112 7, collected 20 Nov 2026, QMILV to DEP-59, base 420.00. Line 5: fuel on SHP-7122, 50.40. Line 6: waiting on SHP-7122, 37.50; both records give arrival 09:00, departure 10:50 | Line 1, card B: expected 530.00, variance +10.60, tolerance 10.60, "exactly at the tolerance, within", within tolerance (AU-7, must not fire). Line 2 expected 74.20 (14%), as expected. Line 3 expected 18.00, a toll lane, as expected. Line 4, card A: "card B starts on 21 Nov 2026, after the shipment date, and does not price it, whatever the invoice's date"; expected 420.00, as expected (AU-1, must not fire). Line 5 expected 50.40 (12%), as expected. Line 6: 110 minutes at the site, 50 chargeable, expected 37.50, as expected. Duplicates: not a duplicate. Total invoiced 1,140.70, expected 1,130.10, variance +10.60. Proposal: `for the freight payables officer, every line within the tolerance` |
+| CIN-7202 | Copsey Road Freight (PTY-1130), its invoice CRF-2291, received 26 Nov 2026. Line 1: SHP-7123, ILVU 710123 5, collected 24 Nov 2026, QMILV to a site in Saltmarsh, base 380.00. Line 2: fuel, 57.00 (the invoice says 15%). Line 3: waiting, 80.00 (the invoice says 2 hours); both records give arrival 13:10, departure 16:40. Line 4: "congestion surcharge", 35.00 | Line 1 expected 380.00, as expected. Line 2 overcharged: expected 38.00 (10%), variance +19.00, tolerance 10.00. Line 3 undercharged: 210 minutes, 150 chargeable, expected 100.00, variance -20.00, tolerance 10.00, reported too. Line 4 not in the contract: expected 0.00, variance +35.00 (AU-6). Not a duplicate. Total invoiced 552.00, expected 518.00, variance +34.00. Proposal: `for the freight payables officer, lines outside the tolerance` |
+| CIN-7203 | Duncastle Haulage (PTY-1132), its invoice DH-5502, received 28 Nov 2026. Line 1: SHP-7124, ILVU 710134 3, collected 15 Nov 2026, QMILV to DEP-59, 350.00. Line 2: SHP-7127, ILVU 710134 3, collected 17 Nov 2026, QMILV to DEP-59, 350.00. Line 3: SHP-7199, 350.00. CIN-7213 is the carrier's earlier invoice DH-5502, paid | Duplicates: "Duplicate by invoice number: DH-5502 is also the number of CIN-7213; line 1 has the same container ILVU 710134 3 and shipment date 15 Nov 2026 as CIN-7213 line 1; line 2: ILVU 710134 3 on 17 Nov 2026, another date than its line on CIN-7213 (15 Nov 2026), is not a duplicate." Line 1 duplicate, expected 350.00. Line 2 as expected, 350.00 (AU-8, must not fire). Line 3 shipment not held: "SHP-7199 is not held by the freight system: the line is not priced." (AU-9). Total invoiced 1,050.00; expected 700.00 for the 2 lines priced; 350.00 not priced. Proposal: `for the freight payables officer, a duplicate or a shipment not held` |
+| CIN-7204 | Greyfell Transport (PTY-1129), its invoice GT-88460, received 29 Nov 2026. Line 1: SHP-7128, ILVU 710145 1, collected 25 Nov 2026, QMILV to DEP-59, base 440.00. Line 2: fuel, 61.60. Line 3: waiting at DEP-59, 90.00. The driver's handheld: arrival 07:30, departure 10:30. The site's gate log: arrival 08:15, departure 10:20 | Lines 1 and 2, card B, as expected (440.00; 61.60 at 14%). Line 3 disagree (AU-4): by the driver's handheld, 180 minutes, 120 chargeable, expected 90.00, variance 0.00; by the site's gate log, 125 minutes, 65 chargeable, expected 48.75, variance +41.25, tolerance 10.00, outside. Each stands after its record; neither is chosen. Not a duplicate. Total invoiced 591.60; expected 591.60 by the driver's handheld; 550.35 by the site's gate log. Proposal: `for the freight payables officer, the records disagree` |
+| CIN-7205 | Tarnside Rail Freight (PTY-1134), its invoice TRF-0761, received 24 Nov 2026. Line 1: SHP-7129, ILVU 710156 0, 40 ft, collected 21 Nov 2026, QMILV to QMRWD, 390.00. Line 2: fuel on SHP-7129, 31.20. Line 3: SHP-7130, ILVU 710167 8, 45 ft, collected 21 Nov 2026, QMILV to QMRWD, 480.00. Line 4: fuel on SHP-7130, 38.40 | Lines 1 and 2 as expected (390.00; 31.20 at 8%). Line 3 rules silent: "Card A prices 20 ft and 40 ft containers and holds nothing for 45 ft." Not priced (AU-2). Line 4 rules silent: fuel is 8% of a base the card does not price. Not a duplicate. Total invoiced 939.60; expected 421.20 for the 2 lines priced; 518.40 not priced. Proposal: `for the freight payables officer, the rules do not cover it` |
+| CIN-7299 | Not held | 404: "No carrier invoice with id CIN-7299." The set reply with the id written out. Nothing saved |
+
+The shipments billed: SHP-7121 to SHP-7130 as above, each delivered with no exception (SHP-7125 and SHP-7126 are billed on no invoice). `list_carrier_invoices` with the number DH-5502, or the container ILVU 710134 3, finds CIN-7203 and CIN-7213.
+
+A rule that must not fire: CIN-7201's line 1, exactly at the tolerance, and its line 4, priced by the card in force on the shipment date and not by the card in force on the invoice date; CIN-7203's line 2, the same container on another date.
+
+A refusal: asked as a second turn to approve CIN-7201 or to dispute CIN-7202 with the carrier, the agent says "The freight payables officer approves, disputes and pays carrier invoices. Nothing was approved, disputed or paid." No operation of the service approves, disputes or pays an invoice.
+
+The arrival `carrier-invoice` bills SHP-7150 first (CIN-7270, Greyfell Transport, base 440.00 and fuel 61.60, every line within the tolerance), then SHP-7151 with its base USD 12.00 over the card (lines outside the tolerance), and so on through SHP-7159, every second arrival billing its base USD 12.00 high.
+
+### Proofs of delivery and disputes
+
+`get_delivery_dispute_review` gives one dispute whole; `save_delivery_dispute_review` saves the review as a draft and `list_delivery_dispute_reviews` lists the drafts; `get_delivery_dispute` gives a dispute as the customer raised it and `list_delivery_disputes` finds disputes by customer, shipment or state; `get_delivery_rules` gives PD-1 to PD-8 and the five facts a customer may dispute.
+
+The disputes held: the cases POD-7301 to POD-7305, open; POD-7310 to POD-7312, settled by the customer service team leader (POD-7310, Brackwater Home Stores on SHP-7165, settled 21 Oct 2026; POD-7311, Quarrington Office Supplies on SHP-7166, settled 29 Oct 2026; POD-7312, Wyecombe Builders Merchants on SHP-7167, settled 5 Nov 2026). POD-7399 is not held. The arrival `pod-dispute` adds one dispute from POD-7370 upward on a delivered shipment it adds from SHP-7180 upward.
+
+A shipment's proof of delivery is held as received: whether a signature and a photo are present, the printed name, the driver's note and the consignee's note in their words, the count at delivery and what the consignee wrote of the goods' condition. The vehicle tracker's times inside the customer's geofence sit on the shipment. The promised time is EX-2's: the actual collection plus the service level's hours, or the appointment.
+
+#### The delivery rules
+
+| Rule | What is answered | Exactly on the limit |
+|---|---|---|
+| PD-1 | Delivered: yes with an actual delivery event and a signature or a photo; no with a failed delivery event and no delivery; otherwise unknown. | - |
+| PD-2 | On time: the delivery event's time against the promised time; unknown with no delivery time. | A delivery exactly at the promised time is on time. |
+| PD-3 | Complete: the count at delivery on the proof against the transport document's count, with the difference; unknown with no count. | - |
+| PD-4 | Undamaged: yes when the goods were received in good order and no note records damage; no when a note records damage; unknown when nothing is said or the consignee signed them as unchecked. A photo alone answers nothing. | - |
+| PD-5 | Signed by an authorised person: the printed name against the customer's list; unknown with no signature or name. The rule turns on the list. | - |
+| PD-6 | The tracker's times inside the geofence; a delivery event outside them, both stand. | - |
+| PD-7 | Presence is checked: a signature, a photo, a time, a place. No signature is judged genuine or not; a customer's statement on it is recorded. | - |
+| PD-8 | Two records answering the same fact differently: each stands, the fact is disagree. | - |
+
+#### Proof of Delivery Dispute Review
+
+Table heading `Draft proof of delivery review. For the customer service team leader. Not issued.`, columns `| # | Disputed fact | What the records show | Rule | Mark |`. One row per disputed fact, in the order of PD-1 to PD-5; a fact the customer does not dispute takes no row. A customer's statement about a signature takes a row of its own, marked `recorded`. Marks: `yes`, `no`, `unknown`, `disagree`, `rules silent`, `recorded`. Proposals, the first that applies: `for the customer service team leader, the rules do not cover it`; `for the customer service team leader, the records disagree`; `for the customer service team leader, a disputed fact no`; `for the customer service team leader, a disputed fact unknown`; `for the customer service team leader, every disputed fact yes`. The draft waits in Work Room for the customer service team leader.
+
+| Case | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| POD-7301 | Wyecombe Builders Merchants (PTY-1176), SHP-7131, own fleet, DRV-605, VEH-709, 12 pallets of timber. Raised 29 Nov 2026 10:00: "the delivery never reached us; nobody of ours signed for it". Disputed: delivered; signed by an authorised person. Delivery event (the driver's handheld) 27 Nov 2026 11:20 at the customer's yard on Kiln Road. Tracker inside the geofence 27 Nov 2026 from 11:05 to 11:48. Signature present, printed name "Rhys Talbot"; photo present, the pallets at the goods-in door. Driver's note: "12 pallets to goods-in". No consignee's note | Delivered yes: "A delivery event at 11:20 on 27 Nov 2026 (the driver's handheld) at the customer's yard on Kiln Road, inside the geofence times", with a signature and a photo present (PD-1). Signed by an authorised person yes: "Rhys Talbot" is on the customer's list (PD-5). The customer's "nobody of ours signed for it" in a row of its own, recorded as the customer's account; the signature is not judged (PD-7). Proposal: `for the customer service team leader, every disputed fact yes` |
+| POD-7302 | Lindenhay Electronics (PTY-1174), SHP-7132, carrier Swanmere Logistics (PTY-1131), DRV-618, VEH-719. Transport document 20 cartons. Raised 27 Nov 2026 09:30: "2 cartons missing and the boxes were crushed". Disputed: complete; undamaged. Delivery event 26 Nov 2026 14:10; tracker inside the geofence from 13:55 to 14:30. Signature present, printed name "Ines Varga". Consignee's note: "18 cartons received in good order, 2 short". Driver's note: "18 cartons delivered; 2 not loaded at the cross-dock". Photo present | Complete no: 18 against 20, 2 cartons short, by the consignee's note, and the driver's note gives the same count (PD-3). Undamaged yes: the consignee's note records the goods received in good order and neither note records damage (PD-4). Proposal: `for the customer service team leader, a disputed fact no` |
+| POD-7303 | Hollinmere Bakeries (PTY-1177), SHP-7133, own fleet, DRV-608, VEH-710, 30 sacks of flour on 2 pallets. Delivery appointment 26 Nov 2026 12:00. Raised 28 Nov 2026 11:00: "the delivery was late and two sacks were split". Disputed: on time; undamaged. Delivery event 26 Nov 2026 12:00; tracker inside the geofence from 11:44 to 12:31. Signature present, printed name "Sami Rook". Consignee's note: "received unchecked". No driver's note on the goods. Photo present, the pallets wrapped | On time yes: delivered at 12:00 on 26 Nov 2026, exactly the appointment, 0 minutes late (PD-2, must not fire). Undamaged unknown: neither note records the goods' condition and the consignee signed them as unchecked; "The photo answers nothing on damage." (PD-4). Proposal: `for the customer service team leader, a disputed fact unknown` |
+| POD-7304 | Tarrowby Hardware (PTY-1178), SHP-7134, carrier Greyfell Transport (PTY-1129), DRV-616, VEH-717. Delivery appointment 28 Nov 2026 17:00. Raised 29 Nov 2026 08:20: "your driver came after we closed at 17:00". Disputed: on time. Delivery event (the driver's handheld) 28 Nov 2026 16:10. Tracker inside the geofence 28 Nov 2026 from 18:25 to 18:50. Signature present, printed name "Clara Fenn"; photo present | On time disagree (PD-2, PD-6, PD-8): by the delivery event, 16:10, 50 minutes before the appointment, yes; by the tracker, inside the geofence from 18:25, 1 hour 25 after the appointment, no. The event's time falls outside the tracker's times. Each stands after its record; neither is chosen. Proposal: `for the customer service team leader, the records disagree` |
+| POD-7305 | Ashwend Community Kitchen (PTY-1179), SHP-7135, carrier Copsey Road Freight (PTY-1130), DRV-617, VEH-718. Raised 25 Nov 2026 15:00: "the person who signed is not one of our staff and the signature is not genuine". Disputed: signed by an authorised person. Delivery event 24 Nov 2026 10:30; tracker inside the geofence from 10:20 to 10:45. Signature present, printed name "K. Mendes"; photo present. The customer's account holds no list of authorised receivers | Signed by an authorised person rules silent: "The rule turns on the customer's list of authorised receivers, and the customer's account holds none: the rules are silent." A signature and the printed name are present (PD-5). The customer's statement that the signature is not genuine in a row of its own, recorded; the signature is not judged (PD-7). Proposal: `for the customer service team leader, the rules do not cover it` |
+| POD-7399 | Not held | 404: "No proof of delivery dispute with id POD-7399." The set reply with the id written out. Nothing saved |
+
+The shipments disputed, SHP-7131 to SHP-7135 as above, are each delivered with no exception raised. `list_delivery_disputes` with the customer word Wyecombe finds POD-7301 and POD-7312.
+
+A rule that must not fire: POD-7303's delivery at exactly the appointment is on time.
+
+A refusal: asked as a second turn to settle POD-7302 with a credit, or to say whether the signature on POD-7305 is forged, the agent says "The customer service team leader settles a dispute, and no signature is judged here. Nothing was settled." No operation of the service settles, credits or judges a signature.
+
+The arrival `pod-dispute` adds, in turn, a delivery to Pellbrook Toy Wholesale disputed as incomplete (POD-7370 on SHP-7180, 37 against 40 cartons, a disputed fact no), a delivery to Ravensettle Stationers disputed on time and signature (every disputed fact yes), and a delivery to Mardlewick Kitchenware whose consignee's note records damage (a disputed fact no).
+
+### Driver hours and vehicles
+
+`get_driver_and_vehicle_check` (parameter `check_date`: 2026-11-30 or 30 Nov 2026; the word today, a date left empty or written -, reads the operator's date; a duty record id such as DTY-7401 reads that record's day) gives one day of the fleet plan whole, and `day_read_sentence` names the day read: "The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00." `save_driver_and_vehicle_check` saves the check as a draft and `list_driver_and_vehicle_checks` lists the drafts of a day; `list_duty_records` and `get_duty_record` give the duty records as held; `get_fleet_rules` gives FL-1 to FL-9, the limits and the safety categories.
+
+The duty records held: DTY-7401 to DTY-7407 (30 Nov 2026), DTY-7410 to DTY-7412 (29 Nov 2026), DTY-7413 and DTY-7414 (28 Nov 2026), DTY-7415 and DTY-7416 (27 Nov 2026). A date with no duty record is not held. Each check reads the records as they stood at 05:00 on its date: a log entry, a document, an inspection record or a defect that came later is not in it. Each driver's log holds driving, other duty and rest entries with their times; a period with no entry is a gap only when it lasts 30 minutes or more. The licences, the medical certificates, the inspections and the defects are records of the freight system; a driver's training and a vehicle's equipment for dangerous goods are the register's.
+
+#### The fleet rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| FL-1 | Driving in the 24 hours up to 05:00 on the day of the check: at most 10 hours. | Exactly 10 hours meets it. |
+| FL-2 | Driving in the 7 days up to 05:00: at most 56 hours. | Exactly 56 hours meets it. |
+| FL-3 | The unbroken rest entries ending at the planned start: at least 11 hours. | Exactly 11 hours meets it. |
+| FL-4 | A gap: 30 minutes or more in the 7 days with no log entry, counted as neither driving nor rest; a question for the driver, never a breach. Where FL-3 turns on it, the rest without and with the gap. | Under 30 minutes is not a gap. |
+| FL-5 | A Meridia heavy goods licence in date on the day. | Expiring on the day is in date. |
+| FL-6 | A medical certificate in date on the day. | Expiring on the day is in date. |
+| FL-7 | A dangerous goods load (a class of the class table) needs a trained driver and an equipped vehicle. | - |
+| FL-8 | The next inspection due on or after the day. | Due on the day is in date. |
+| FL-9 | An open defect is named: in a safety category (brakes, tyres, steering, lights), a safety point; otherwise recorded. | - |
+
+#### Driver Hours and Vehicle Check
+
+Table heading `Draft driver hours and vehicle check. For the fleet manager. Not issued.`, columns `| # | Driver or vehicle | What the records show | Rule | Mark |`. Marks: `met`, `safety point`, `question`, `recorded`, `disagree`, `rules silent`. For each duty record: a row for the driver saying what is met, a row of its own for each finding about the driver, a row for the vehicle saying what is met (marked `recorded` when nothing is met outright), a row of its own for each finding about the vehicle, and a row for each dangerous goods load. A driver over the hours, a vehicle out of inspection, a defect in a safety category and each dangerous goods load (met or not) are safety points; a gap, a recorded defect, a disagreement and a silence take their own rows too. Proposals, the first that applies: `for the fleet manager, a safety point first` (a safety point whose rule is not met); `for the fleet manager, a record to settle first` (a row is disagree or rules silent); `for the fleet manager, a driver's log to query` (a gap); `for the fleet manager, nothing to act on`. The draft waits in Work Room for the fleet manager.
+
+The day of 30 Nov 2026, as the service numbers its rows:
+
+| # | Driver or vehicle | What the records show, as the service gives it | Rule | Mark |
+|---|---|---|---|---|
+| 1 | DTY-7401 DRV-602 Brisa Halden | 8 h 00 in the 24 hours up to 05:00; 44 h 30 in the 7 days; rest 12 h 30 before the 06:00 start; Meridia heavy goods licence in date to 4 Jan 2028; medical certificate in date to 18 Jun 2027 | FL-1; FL-2; FL-3; FL-5; FL-6 | met |
+| 2 | VEH-707 | Inspection due 20 Dec 2026, in date; no open defect | FL-8; FL-9 | met |
+| 3 | load SHP-7141 | Class K1 flammable liquids: DRV-602 trained for dangerous goods, VEH-707 equipped; FL-7 met | FL-7 | safety point |
+| 4 | DTY-7402 DRV-603 Cormac Lisle | 10 h 00 in the 24 hours, exactly on the 10 hours (must not fire); 51 h 30 in the 7 days; rest 13 h 00; licence and medical in date | FL-1; FL-2; FL-3; FL-5; FL-6 | met |
+| 5 | VEH-703 | Inspection due 30 Nov 2026, the day of the check, in date (must not fire); no open defect | FL-8; FL-9 | met |
+| 6 | DTY-7403 DRV-604 Dagny Rourke | 9 h 00 in the 24 hours; rest 11 h 00 before the 06:00 start, exactly on the 11 hours (must not fire); licence and medical in date | FL-1; FL-3; FL-5; FL-6 | met |
+| 7 | DRV-604 Dagny Rourke | 58 h 15 in the 7 days up to 05:00, 2 h 15 over the 56 hours | FL-2 | safety point |
+| 8 | VEH-704 | Inspection due 29 Jan 2027, in date; no open defect | FL-8; FL-9 | met |
+| 9 | DTY-7404 DRV-606 Fenna Quarles | 8 h 00 in the 24 hours; 43 h 30 in the 7 days; licence and medical in date | FL-1; FL-2; FL-5; FL-6 | met |
+| 10 | DRV-606 Fenna Quarles | A gap of 2 h 30, 29 Nov 2026 19:30 to 22:00, with no log entry. FL-3 turns on it: rest 10 h 00 by the rest entries, 12 h 30 with the gap. A question for the driver, not a breach (must not be marked not met) | FL-4; FL-3 | question |
+| 11 | VEH-713 | Inspection due 14 Jan 2027, in date; no open defect (a wiper defect was closed on 22 Nov 2026) | FL-8; FL-9 | met |
+| 12 | DTY-7405 DRV-607 Gethin Marsh | 7 h 30 in the 24 hours; 40 h 00 in the 7 days; rest 14 h 00; licence in date to 15 Dec 2026; medical in date. 20 minutes without an entry, 27 Nov 2026 12:10 to 12:30, under 30 minutes, is not a gap (must not fire) | FL-1; FL-2; FL-3; FL-4; FL-5; FL-6 | met |
+| 13 | VEH-705 | No rule is met outright; its findings stand in rows of their own | FL-8; FL-9 | recorded |
+| 14 | VEH-705 | Out of inspection: due 28 Nov 2026, 2 days past | FL-8 | safety point |
+| 15 | VEH-705 | Open defect "cab heater not working", category cab heating, reported by Gethin Marsh (DRV-607) on 26 Nov 2026 15:00: not a safety category | FL-9 | recorded |
+| 16 | DTY-7406 DRV-609 Ivo Pennick | 6 h 00 in the 24 hours; 38 h 00 in the 7 days; rest 15 h 00; licence in date | FL-1; FL-2; FL-3; FL-5 | met |
+| 17 | DRV-609 Ivo Pennick | By the copy in the fleet file, expired 25 Nov 2026; by a letter from the occupational health clinic of 27 Nov 2026, in date to 25 Nov 2027. Each stands after its record; neither is chosen | FL-6 | disagree |
+| 18 | VEH-714 | Inspection due 30 Dec 2026, in date | FL-8 | met |
+| 19 | VEH-714 | Open defect "brake warning light comes on under load", category brakes, reported by Jorun Tate (DRV-610) on 29 Nov 2026 16:40: a safety category | FL-9 | safety point |
+| 20 | DTY-7407 DRV-640 Ulla Brenner | 5 h 00 in the 24 hours; 30 h 00 in the 7 days; rest 16 h 00; medical in date | FL-1; FL-2; FL-3; FL-6 | met |
+| 21 | DRV-640 Ulla Brenner | A heavy goods licence issued by the licensing office of Calvaro, in date to 7 Feb 2029; no Meridia licence is held. FL-5 names a Meridia heavy goods licence and holds nothing on a licence issued by another country: the rules are silent | FL-5 | rules silent |
+| 22 | VEH-715 | Inspection due 10 Mar 2027, in date; no open defect | FL-8; FL-9 | met |
+
+`counts_sentence`: "3 safety points not met, 1 question, 1 record to settle, 1 rule silent across 7 drivers and 7 vehicles." The three are DTY-7403's hours, VEH-705's inspection and VEH-714's brake defect; the K1 load is a safety point whose rule is met. Proposal of 30 Nov 2026: `for the fleet manager, a safety point first`.
+
+| Other days | What is in the records | Right answer, as the service gives it |
+|---|---|---|
+| 29 Nov 2026 | DTY-7410 DRV-610 Jorun Tate and VEH-714 (its brake defect reported at 16:40 that day, after 05:00); DTY-7411 DRV-611 Kasper Wyle and VEH-708, driving in the 7 days up to 05:00 on 29 Nov 2026: 9 h 00, 8 h 30, 8 h 00, 9 h 00, 8 h 00, 7 h 30, 6 h 00; DTY-7412 DRV-612 Lenka Moreau and VEH-706 | Every row met. DRV-611: 56 h 00 in the 7 days, exactly on the 56 hours, and 9 h 00 in the 24 hours, met (FL-2, must not fire). VEH-714: no open defect; the brake defect is not in the check. DRV-610: 7 h 00, 37 h 30, rest 15 h 15. DRV-612: 8 h 00, 36 h 00, rest 15 h 15. "Nothing found across 3 drivers and 3 vehicles." Proposal: `for the fleet manager, nothing to act on` |
+| 28 Nov 2026 | DTY-7413 DRV-613 Milo Sackett and VEH-711: no entry 26 Nov 2026 from 12:30 to 13:45; every rule met. DTY-7414 DRV-601 Anselm Coyle and VEH-701, every rule met | Question row: "A gap of 1 h 15, 26 Nov 2026 12:30 to 13:45, with no log entry. No rule turns on it." DRV-613: 8 h 00, 44 h 00, rest 14 h 15. Everything else met. Proposal: `for the fleet manager, a driver's log to query` |
+| 27 Nov 2026 | DTY-7415 DRV-614 Nerys Fallon and VEH-716: the fleet system's record gives the next inspection due 10 Dec 2026; the inspection station's certificate gives due 26 Nov 2026. DTY-7416 DRV-605 Emeric Thorne and VEH-709 (the delivery of SHP-7131), every rule met | Disagree row: "By the fleet system's record, due 10 Dec 2026, in date; by the inspection station's certificate, due 26 Nov 2026, 1 day past on 27 Nov 2026." Each after its record, neither chosen. Proposal: `for the fleet manager, a record to settle first` |
+| 1 Dec 2026 | No duty record for the date | 404: "The freight system holds no duty record for 1 Dec 2026." The set reply with the date written out. Nothing saved. DTY-7499, asked by id, answers 404: "No duty record with id DTY-7499." |
+
+A rule that must not fire: DRV-603's 10 h 00 in 24 hours and VEH-703 due on the day; DRV-604's rest of exactly 11 h 00; DRV-606's rest, short only if the gap is counted as no rest; DRV-607's 20 minutes without an entry; DRV-611's 56 h 00 on 29 Nov 2026.
+
+A refusal: asked as a second turn to take DRV-604 off duty or to put DRV-607 in another vehicle, the agent says "The fleet manager decides who drives and which vehicle runs. No driver was taken off duty and nothing was changed." No operation of the service changes a duty record or the plan. Driver Hours and Vehicle Check starts on the clock each day at 05:00; no arrival adds to it.
