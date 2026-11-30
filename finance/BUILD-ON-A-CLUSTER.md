@@ -12,8 +12,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 |---|---|---|
 | Agent folders written | 12 | 12 |
 | Desks built and tested against a stand-in agent | 3 | 3 |
-| The company running on a cluster | 0 | 1 |
-| Tool connections | 0 | 3 |
+| The company running on a cluster | 1 | 1 |
+| Tool connections | 3 | 3 |
+| Agents built on a cluster (each agent's `state` says how far its tests went) | 12 | 12 |
 | Agents built and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
