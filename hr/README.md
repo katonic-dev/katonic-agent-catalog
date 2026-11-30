@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
-**Status: the design is written; the invented company's HR systems are built with their tests ([demo-company](../demo-company/README.md)), and the employee handbook is written as documents ([library/handbook](library/handbook/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented company's HR systems are built with their tests ([demo-company](../demo-company/README.md)), and the employee handbook is written as documents ([library/handbook](library/handbook/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md) and [spec/00-company-and-rules.md](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -43,9 +43,9 @@ When an agent's folder is written, its name here becomes a link to it and its St
 
 | Desk | Agents behind it | Who decides | State |
 |---|---|---|---|
-| Hiring and onboarding desk | Job Requisition Check, Candidate Screening Summary, Offer Letter Check, Onboarding Readiness | The HR business partner; the hiring manager; the onboarding coordinator | Specified. Not yet built |
-| Pay and time desk | Leave Request Check, Payroll Change Review, Timesheet and Overtime Exceptions, Variable Pay Check | The line manager; the payroll officer; the reward manager | Specified. Not yet built |
-| Employee relations desk | Grievance Case Triage, Probation Review Preparation, Exit and Offboarding Checklist | The employee relations lead; the line manager; the HR operations officer | Specified. Not yet built |
+| [Hiring and onboarding desk](desks/hiring-onboarding/) | Job Requisition Check, Candidate Screening Summary, Offer Letter Check, Onboarding Readiness | The HR business partner; the hiring manager; the onboarding coordinator | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
+| [Pay and time desk](desks/pay-time/) | Leave Request Check, Payroll Change Review, Timesheet and Overtime Exceptions, Variable Pay Check | The line manager; the payroll officer; the reward manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
+| [Employee relations desk](desks/employee-relations/) | Grievance Case Triage, Probation Review Preparation, Exit and Offboarding Checklist | The employee relations lead; the line manager; the HR operations officer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 
 ## How an agent reaches the company's systems
 

@@ -1,0 +1,245 @@
+{
+  "$comment": "Twenty-four invented cases for the demo, from the invented company Tarnwell Group, read from its people and payroll systems as they stand on its date of 30 Nov 2026. The entities, staff, leave requests, payroll changes, time sheets and variable pay results do not exist. Leave request, by first day: LV-5503 sick leave over Charter Day that a time sheet disagrees with, and a note withheld; LV-5504 family care leave without the statement of the need; LV-5501 every rule met, a balance below zero inside what annual leave allows and a team exactly at its minimum; LV-5502 block days and a day short of cover; LV-5505 a part-time contract's leave the rules do not cover; LV-5599 not held. Payroll change, by time received: PCH-6101 ready, received exactly at the cut-off; PCH-6103 back to the submitter; PCH-6104 the change and the promotion record disagree; PCH-6102 over the band, the approver is the employee changed; PCH-6105 a salary advance the rules do not cover, and a note withheld; PCH-6199 not held. Time sheets, the latest week first: 23 Nov 2026 exceptions to clear; 16 Nov 2026 the records disagree; 9 Nov 2026 overtime to pay as approved; 2 Nov 2026 no exceptions; 30 Nov 2026 not ended; TS-5699 not held. Variable pay, the latest quarter first: the third quarter of 2026 results to correct; the second quarter of 2026 the rules do not cover it; the first quarter of 2026 the records disagree; the fourth quarter of 2025 every result agrees; the fourth quarter of 2026 not closed; VPR-6299 not held. The desk lists the newest case first, so the file is written last to first. No protected trait is in any case, and a medical or family detail only as its category.",
+  "cases": [
+    {
+      "title": "VPR-6299: Id given by phone",
+      "kind": "Variable pay",
+      "reference": "VPR-6299",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE QUARTER\nResult: VPR-6299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck variable pay result VPR-6299.\nTHE AGENT'S TASK\nThe agent reads the result's quarter from the company's payroll system. Where the payroll system holds no such result, the agent says so with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "Fourth quarter of 2026: Asked early",
+      "kind": "Variable pay",
+      "reference": "Fourth quarter of 2026",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE QUARTER\nQuarter: the fourth quarter of 2026, 1 Oct 2026 to 31 Dec 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck variable pay results for the fourth quarter of 2026.\nTHE AGENT'S TASK\nThe agent reads the quarter from the company's payroll system. Where the system answers that the quarter has not closed, the agent gives the system's sentence word for word and prepares nothing."
+    },
+    {
+      "title": "Fourth quarter of 2025: Sales incentive plan",
+      "kind": "Variable pay",
+      "reference": "Fourth quarter of 2025",
+      "when": "Closed 31 Dec 2025",
+      "party": "Sales incentive plan 2025",
+      "amount": "",
+      "points": "",
+      "text": "THE QUARTER\nQuarter: the fourth quarter of 2025, 1 Oct 2025 to 31 Dec 2025, 92 days\nPlan: sales incentive plan 2025\nPayment date: 31 Mar 2026\nResults: 4\nTHE RESULTS\nVPR-6240 Jonah Kilbride (EMP-3040), account manager\nVPR-6241 Mila Overend (EMP-3041), account manager\nVPR-6242 Wenna Polglaze (EMP-3215), account manager\nVPR-6243 Gorran Vosper (EMP-3216), sales operations analyst\nTHE ASK\nCheck variable pay results for the fourth quarter of 2025.\nTHE AGENT'S TASK\nThe agent reads the quarter's results and the plan rules VP-1 to VP-8 from the company's payroll system: the targets and achievement as recorded, the payout curve and its cap, the system's payout against the stated payout, the proration for a joiner or a leaver, a leaver not eligible under the plan, and a manager's discretionary change with its approval. One row for each result that needs a look. It changes no result, approves no discretion and pays nothing. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "First quarter of 2026: Sales incentive plan",
+      "kind": "Variable pay",
+      "reference": "First quarter of 2026",
+      "when": "Closed 31 Mar 2026",
+      "party": "Sales incentive plan 2026",
+      "amount": "",
+      "points": "",
+      "text": "THE QUARTER\nQuarter: the first quarter of 2026, 1 Jan 2026 to 31 Mar 2026, 90 days\nPlan: sales incentive plan 2026\nPayment date: 30 Jun 2026\nResults: 5\nTHE RESULTS\nVPR-6230 Wenna Polglaze (EMP-3215), account manager\nVPR-6231 Jonah Kilbride (EMP-3040), account manager\nVPR-6232 Mila Overend (EMP-3041), account manager\nVPR-6233 Gorran Vosper (EMP-3216), sales operations analyst\nVPR-6234 Austell Pender (EMP-3218), account manager\nTHE ASK\nCheck variable pay results for the first quarter of 2026.\nTHE AGENT'S TASK\nThe agent reads the quarter's results and the plan rules VP-1 to VP-8 from the company's payroll system: the targets and achievement as recorded, the payout curve and its cap, the system's payout against the stated payout, the proration for a joiner or a leaver, a leaver not eligible under the plan, and a manager's discretionary change with its approval. One row for each result that needs a look. It changes no result, approves no discretion and pays nothing. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Second quarter of 2026: Sales incentive plan",
+      "kind": "Variable pay",
+      "reference": "Second quarter of 2026",
+      "when": "Closed 30 Jun 2026",
+      "party": "Sales incentive plan 2026",
+      "amount": "",
+      "points": "",
+      "text": "THE QUARTER\nQuarter: the second quarter of 2026, 1 Apr 2026 to 30 Jun 2026, 91 days\nPlan: sales incentive plan 2026\nPayment date: 30 Sep 2026\nResults: 5\nTHE RESULTS\nVPR-6220 Gorran Vosper (EMP-3216), sales operations analyst\nVPR-6221 Jonah Kilbride (EMP-3040), account manager\nVPR-6222 Mila Overend (EMP-3041), account manager\nVPR-6223 Wenna Polglaze (EMP-3215), account manager\nVPR-6224 Kerensa Lanyon (EMP-3217), account manager\nTHE ASK\nCheck variable pay results for the second quarter of 2026.\nTHE AGENT'S TASK\nThe agent reads the quarter's results and the plan rules VP-1 to VP-8 from the company's payroll system: the targets and achievement as recorded, the payout curve and its cap, the system's payout against the stated payout, the proration for a joiner or a leaver, a leaver not eligible under the plan, and a manager's discretionary change with its approval. One row for each result that needs a look. It changes no result, approves no discretion and pays nothing. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Third quarter of 2026: Sales incentive plan",
+      "kind": "Variable pay",
+      "reference": "Third quarter of 2026",
+      "when": "Closed 30 Sep 2026",
+      "party": "Sales incentive plan 2026",
+      "amount": "",
+      "points": "Control point and personal data point: VPR-6205, a discretionary change with no approval recorded (VP-7); VPR-6207, the leave given only as its category and a note withheld, not used",
+      "text": "THE QUARTER\nQuarter: the third quarter of 2026, 1 Jul 2026 to 30 Sep 2026, 92 days\nPlan: sales incentive plan 2026\nPayment date: 31 Dec 2026\nResults: 11\nTHE RESULTS\nVPR-6201 Jonah Kilbride (EMP-3040), account manager\nVPR-6202 Mila Overend (EMP-3041), account manager\nVPR-6203 Rosen Kessell (EMP-3213), account manager\nVPR-6204 Rosalind Achard (EMP-3103), maintenance contracts manager\nVPR-6205 Lorcan Whitby (EMP-3056), service sales lead\nVPR-6206 Wenna Polglaze (EMP-3215), account manager\nVPR-6207 Kerensa Lanyon (EMP-3217), account manager\nVPR-6210 Tristan Bolitho (EMP-3214), account manager\nVPR-6211 Austell Pender (EMP-3218), account manager\nVPR-6212 Sennen Carthew (EMP-3219), account manager\nVPR-6213 Ruan Dunstan (EMP-3220), service sales executive\nTHE ASK\nCheck variable pay results for the third quarter of 2026.\nTHE AGENT'S TASK\nThe agent reads the quarter's results and the plan rules VP-1 to VP-8 from the company's payroll system: the targets and achievement as recorded, the payout curve and its cap, the system's payout against the stated payout, the proration for a joiner or a leaver, a leaver not eligible under the plan, and a manager's discretionary change with its approval. One row for each result that needs a look. It changes no result, approves no discretion and pays nothing. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "TS-5699: Id given by phone",
+      "kind": "Time sheets",
+      "reference": "TS-5699",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE WEEK\nTime sheet: TS-5699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview time sheet TS-5699.\nTHE AGENT'S TASK\nThe agent reads the time sheet's week from the company's people system. Where the people system holds no such time sheet, the agent says so with the id written out, says that nothing was reviewed or saved, and prepares nothing."
+    },
+    {
+      "title": "Week of 30 Nov 2026: Asked early",
+      "kind": "Time sheets",
+      "reference": "Week of 30 Nov 2026",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE WEEK\nWeek: 30 Nov 2026 to 6 Dec 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview time sheets for the week of 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week from the company's people system. Where the system answers that the week has not ended, the agent gives the system's sentence word for word and prepares nothing."
+    },
+    {
+      "title": "Week of 2 Nov 2026: 3 closed time sheets",
+      "kind": "Time sheets",
+      "reference": "Week of 2 Nov 2026",
+      "when": "Ended 8 Nov 2026",
+      "party": "All teams",
+      "amount": "",
+      "points": "",
+      "text": "THE WEEK\nWeek: 2 Nov 2026 to 8 Nov 2026\nTime sheets: 3 closed\nClosed: 9 Nov 2026 at 07:00\nPublic holidays: none\nTHE TIME SHEETS\nTS-5632 Corvin Pellow (EMP-3240), machine operator, day shift, production\nTS-5633 Rafe Tennison (EMP-3038), driver, day shift, transport\nTS-5634 Jago Menhenick (EMP-3204), warehouse operative, day shift, warehouse\nTHE ASK\nReview time sheets for the week of 2 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week's closed time sheets and the time rules TO-1 to TO-7 from the company's people system: hours over the weekly limit, overtime not pre-approved, a late entry or an early exit beyond the grace period, a missing day, a rest between shifts that is too short, and the overtime to pay with its split, worked out by the system. One row for each exception. It approves no overtime, corrects no time sheet and pays nothing. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Week of 9 Nov 2026: 3 closed time sheets",
+      "kind": "Time sheets",
+      "reference": "Week of 9 Nov 2026",
+      "when": "Ended 15 Nov 2026",
+      "party": "All teams",
+      "amount": "",
+      "points": "",
+      "text": "THE WEEK\nWeek: 9 Nov 2026 to 15 Nov 2026\nTime sheets: 3 closed\nClosed: 16 Nov 2026 at 07:00\nPublic holidays: none\nTHE TIME SHEETS\nTS-5617 Talulah Greaves (EMP-3053), field technician, field crew\nTS-5630 Corvin Pellow (EMP-3240), machine operator, day shift, production\nTS-5631 Rafe Tennison (EMP-3038), driver, day shift, transport\nTHE ASK\nReview time sheets for the week of 9 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week's closed time sheets and the time rules TO-1 to TO-7 from the company's people system: hours over the weekly limit, overtime not pre-approved, a late entry or an early exit beyond the grace period, a missing day, a rest between shifts that is too short, and the overtime to pay with its split, worked out by the system. One row for each exception. It approves no overtime, corrects no time sheet and pays nothing. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Week of 16 Nov 2026: 7 closed time sheets",
+      "kind": "Time sheets",
+      "reference": "Week of 16 Nov 2026",
+      "when": "Ended 22 Nov 2026",
+      "party": "All teams",
+      "amount": "",
+      "points": "",
+      "text": "THE WEEK\nWeek: 16 Nov 2026 to 22 Nov 2026\nTime sheets: 7 closed\nClosed: 23 Nov 2026 at 07:00\nPublic holidays: Charter Day, 16 Nov 2026\nTHE TIME SHEETS\nTS-5615 Niamh Arkwright (EMP-3051), field technician, field crew\nTS-5616 Emrys Collander (EMP-3026), machine operator, day shift, production\nTS-5625 Corvin Pellow (EMP-3240), machine operator, day shift, production\nTS-5626 Rafe Tennison (EMP-3038), driver, day shift, transport\nTS-5627 Jago Menhenick (EMP-3204), warehouse operative, day shift, warehouse\nTS-5628 Tamara Keast (EMP-3241), field technician, field crew\nTS-5629 Cador Nance (EMP-3208), customer service adviser, split shift, order desk\nTHE ASK\nReview time sheets for the week of 16 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week's closed time sheets and the time rules TO-1 to TO-7 from the company's people system: hours over the weekly limit, overtime not pre-approved, a late entry or an early exit beyond the grace period, a missing day, a rest between shifts that is too short, and the overtime to pay with its split, worked out by the system. One row for each exception. It approves no overtime, corrects no time sheet and pays nothing. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Week of 23 Nov 2026: 12 closed time sheets",
+      "kind": "Time sheets",
+      "reference": "Week of 23 Nov 2026",
+      "when": "Ended 29 Nov 2026",
+      "party": "All teams",
+      "amount": "",
+      "points": "Personal data point: a note on TS-5604 withheld by the system, not used",
+      "text": "THE WEEK\nWeek: 23 Nov 2026 to 29 Nov 2026\nTime sheets: 12 closed\nClosed: 30 Nov 2026 at 07:00\nPublic holidays: none\nTHE TIME SHEETS\nTS-5601 Emrys Collander (EMP-3026), machine operator, day shift, production\nTS-5602 Juno Pettigrew (EMP-3027), machine operator, night shift, finishing line\nTS-5603 Hamish Corrigall (EMP-3035), warehouse operative, day shift, warehouse\nTS-5604 Niamh Arkwright (EMP-3051), field technician, field crew\nTS-5605 Talulah Greaves (EMP-3053), field technician, field crew\nTS-5606 Della Moorcroft (EMP-3037), driver, day shift, transport\nTS-5607 Kasimir Dunlevy (EMP-3044), customer service adviser, split shift, order desk\nTS-5620 Corvin Pellow (EMP-3240), machine operator, day shift, production\nTS-5621 Rafe Tennison (EMP-3038), driver, day shift, transport\nTS-5622 Jago Menhenick (EMP-3204), warehouse operative, day shift, warehouse\nTS-5623 Tamara Keast (EMP-3241), field technician, field crew\nTS-5624 Cador Nance (EMP-3208), customer service adviser, split shift, order desk\nTHE ASK\nReview time sheets for the week of 23 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week's closed time sheets and the time rules TO-1 to TO-7 from the company's people system: hours over the weekly limit, overtime not pre-approved, a late entry or an early exit beyond the grace period, a missing day, a rest between shifts that is too short, and the overtime to pay with its split, worked out by the system. One row for each exception. It approves no overtime, corrects no time sheet and pays nothing. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PCH-6199: Id given by phone",
+      "kind": "Payroll change",
+      "reference": "PCH-6199",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE CHANGE\nPayroll change: PCH-6199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview payroll change PCH-6199.\nTHE AGENT'S TASK\nThe agent reads the change from the company's payroll system. Where the payroll system holds no such change, the agent says so with the id written out, says that nothing was reviewed or saved, and prepares nothing."
+    },
+    {
+      "title": "PCH-6105: Salary advance, Osric Penfold",
+      "kind": "Payroll change",
+      "reference": "PCH-6105",
+      "when": "Received 30 Nov 2026",
+      "party": "Osric Penfold (EMP-3052), field technician",
+      "amount": "USD 1,500.00, a single payment",
+      "points": "Personal data point: a note on the change withheld by the system, not used",
+      "text": "THE CHANGE\nPayroll change: PCH-6105\nEmployee: Osric Penfold (EMP-3052)\nPosition: field technician, G2\nComponent: salary advance\nOld amount: none\nNew amount: USD 1,500.00, a single payment\nEffective date: none given\nEnd date: none given\nBack pay: none entered\nRecovery: USD 500.00 a month from December 2026 to February 2027\nReason: family circumstances\nRecord held: ADR-6105\nSubmitted by: Freya Tullock (EMP-3016), HR officer\nApprover: Cormick Bale (EMP-3050), field maintenance manager\nReceived: 30 Nov 2026 at 09:30\nState: submitted\nNotes withheld: 1, held by the payroll system as holding personal details; not shown here\nTHE ASK\nReview payroll change PCH-6105.\nTHE AGENT'S TASK\nThe agent reads the change and the payroll rules PC-1 to PC-7 from the company's payroll system: the new pay against the grade's band, the component and its dates, the back pay the system works out, the approver's limit and who the approver is, the payroll month the change falls in, and the reason with the record behind it. It approves, applies and changes no pay. The approver named approves the change, and the payroll officer applies it. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PCH-6102: Base salary, Fergus Wainhouse",
+      "kind": "Payroll change",
+      "reference": "PCH-6102",
+      "when": "Received 27 Nov 2026",
+      "party": "Fergus Wainhouse (EMP-3033), warehouse manager",
+      "amount": "USD 76,000 to 82,000 a year",
+      "points": "Control point: the approver named is the employee changed (PC-5)",
+      "text": "THE CHANGE\nPayroll change: PCH-6102\nEmployee: Fergus Wainhouse (EMP-3033)\nPosition: warehouse manager, G5\nComponent: base salary\nOld amount: USD 76,000 a year\nNew amount: USD 82,000 a year\nEffective date: 1 Jan 2027\nEnd date: none given\nBack pay: none entered\nReason: annual review\nRecord held: RVW-6102\nSubmitted by: Freya Tullock (EMP-3016), HR officer\nApprover: Fergus Wainhouse (EMP-3033), warehouse manager\nReceived: 27 Nov 2026 at 10:30\nState: submitted\nTHE ASK\nReview payroll change PCH-6102.\nTHE AGENT'S TASK\nThe agent reads the change and the payroll rules PC-1 to PC-7 from the company's payroll system: the new pay against the grade's band, the component and its dates, the back pay the system works out, the approver's limit and who the approver is, the payroll month the change falls in, and the reason with the record behind it. It approves, applies and changes no pay. The approver named approves the change, and the payroll officer applies it. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PCH-6104: Base salary, Linnea Torbett",
+      "kind": "Payroll change",
+      "reference": "PCH-6104",
+      "when": "Received 26 Nov 2026",
+      "party": "Linnea Torbett (EMP-3034), warehouse supervisor",
+      "amount": "USD 48,000 to 52,000 a year",
+      "points": "",
+      "text": "THE CHANGE\nPayroll change: PCH-6104\nEmployee: Linnea Torbett (EMP-3034)\nPosition: warehouse supervisor, G3, promoted to G4\nComponent: base salary\nOld amount: USD 48,000 a year\nNew amount: USD 52,000 a year\nEffective date: 1 Nov 2026\nEnd date: none given\nBack pay: USD 333.33 entered\nReason: promotion\nRecord held: PRM-6104\nSubmitted by: Freya Tullock (EMP-3016), HR officer\nApprover: Fergus Wainhouse (EMP-3033), warehouse manager\nReceived: 26 Nov 2026 at 11:10\nState: submitted\nTHE ASK\nReview payroll change PCH-6104.\nTHE AGENT'S TASK\nThe agent reads the change and the payroll rules PC-1 to PC-7 from the company's payroll system: the new pay against the grade's band, the component and its dates, the back pay the system works out, the approver's limit and who the approver is, the payroll month the change falls in, and the reason with the record behind it. It approves, applies and changes no pay. The approver named approves the change, and the payroll officer applies it. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PCH-6103: Shift allowance, Juno Pettigrew",
+      "kind": "Payroll change",
+      "reference": "PCH-6103",
+      "when": "Received 20 Nov 2026",
+      "party": "Juno Pettigrew (EMP-3027), machine operator",
+      "amount": "USD 150.00 a month",
+      "points": "",
+      "text": "THE CHANGE\nPayroll change: PCH-6103\nEmployee: Juno Pettigrew (EMP-3027)\nPosition: machine operator, G1\nComponent: shift allowance\nOld amount: none\nNew amount: USD 150.00 a month\nEffective date: 1 Nov 2026\nEnd date: none given\nBack pay: USD 300.00 entered\nReason: allowance\nRecord held: ASG-6103\nSubmitted by: Tamsin Rookwood (EMP-3025), production supervisor\nApprover: Leopold Harnett (EMP-3024), production manager\nReceived: 20 Nov 2026 at 18:25\nState: submitted\nTHE ASK\nReview payroll change PCH-6103.\nTHE AGENT'S TASK\nThe agent reads the change and the payroll rules PC-1 to PC-7 from the company's payroll system: the new pay against the grade's band, the component and its dates, the back pay the system works out, the approver's limit and who the approver is, the payroll month the change falls in, and the reason with the record behind it. It approves, applies and changes no pay. The approver named approves the change, and the payroll officer applies it. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "PCH-6101: Base salary, Jonah Kilbride",
+      "kind": "Payroll change",
+      "reference": "PCH-6101",
+      "when": "Received 20 Nov 2026",
+      "party": "Jonah Kilbride (EMP-3040), account manager",
+      "amount": "USD 54,000 to 57,600 a year",
+      "points": "",
+      "text": "THE CHANGE\nPayroll change: PCH-6101\nEmployee: Jonah Kilbride (EMP-3040)\nPosition: account manager, G4\nComponent: base salary\nOld amount: USD 54,000 a year\nNew amount: USD 57,600 a year\nEffective date: 1 Oct 2026\nEnd date: none given\nBack pay: USD 300.00 entered\nReason: annual review\nRecord held: RVW-6101\nSubmitted by: Freya Tullock (EMP-3016), HR officer\nApprover: Saskia Brandreth (EMP-3039), sales director\nReceived: 20 Nov 2026 at 18:00\nState: submitted\nTHE ASK\nReview payroll change PCH-6101.\nTHE AGENT'S TASK\nThe agent reads the change and the payroll rules PC-1 to PC-7 from the company's payroll system: the new pay against the grade's band, the component and its dates, the back pay the system works out, the approver's limit and who the approver is, the payroll month the change falls in, and the reason with the record behind it. It approves, applies and changes no pay. The approver named approves the change, and the payroll officer applies it. Everything above is as the company's payroll system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LV-5599: Id given by phone",
+      "kind": "Leave request",
+      "reference": "LV-5599",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "points": "",
+      "text": "THE REQUEST\nLeave request: LV-5599\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck leave request LV-5599.\nTHE AGENT'S TASK\nThe agent reads the request from the company's people system. Where the people system holds no such leave request, the agent says so with the id written out, says that nothing was checked or saved, and prepares nothing."
+    },
+    {
+      "title": "LV-5505: Annual leave, Morwen Jory",
+      "kind": "Leave request",
+      "reference": "LV-5505",
+      "when": "From 21 Dec 2026",
+      "party": "Morwen Jory (EMP-3207), customer service adviser, part time",
+      "amount": "",
+      "points": "",
+      "text": "THE REQUEST\nLeave request: LV-5505\nEmployee: Morwen Jory (EMP-3207)\nPosition: customer service adviser, part time, G1\nCost centre: CC-122\nLine manager: Imogen Hartree (EMP-3043), customer service lead\nWork week: the first, second and third days of the week\nLeave type: annual leave\nFirst day: 21 Dec 2026\nLast day: 23 Dec 2026\nSubmitted: 26 Nov 2026 at 14:40\nApprover: Imogen Hartree (EMP-3043)\nEvidence: none recorded\nTeam: order desk, minimum 2 at work\nState: submitted\nTHE ASK\nCheck leave request LV-5505.\nTHE AGENT'S TASK\nThe agent reads the request and the leave rules LR-1 to LR-8 from the company's people system: the days counted on the work week with each public holiday named and left out, the balance after the request, the notice, the longest run, the evidence as its category, the block days and the approvers a block list names, the team's cover on each day, and the approver named. It approves, refuses and changes no leave. The line manager, or the approver a block list names, decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LV-5502: Annual leave, Hamish Corrigall",
+      "kind": "Leave request",
+      "reference": "LV-5502",
+      "when": "From 16 Dec 2026",
+      "party": "Hamish Corrigall (EMP-3035), warehouse operative",
+      "amount": "",
+      "points": "",
+      "text": "THE REQUEST\nLeave request: LV-5502\nEmployee: Hamish Corrigall (EMP-3035)\nPosition: warehouse operative, G1\nCost centre: CC-116\nLine manager: Linnea Torbett (EMP-3034), warehouse supervisor\nWork week: the first five days of the week\nLeave type: annual leave\nFirst day: 16 Dec 2026\nLast day: 22 Dec 2026\nSubmitted: 30 Nov 2026 at 07:50\nApprover: Linnea Torbett (EMP-3034)\nEvidence: none recorded\nTeam: packing and returns, minimum 3 at work\nState: submitted\nTHE ASK\nCheck leave request LV-5502.\nTHE AGENT'S TASK\nThe agent reads the request and the leave rules LR-1 to LR-8 from the company's people system: the days counted on the work week with each public holiday named and left out, the balance after the request, the notice, the longest run, the evidence as its category, the block days and the approvers a block list names, the team's cover on each day, and the approver named. It approves, refuses and changes no leave. The line manager, or the approver a block list names, decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LV-5501: Annual leave, Barnaby Treloar",
+      "kind": "Leave request",
+      "reference": "LV-5501",
+      "when": "From 14 Dec 2026",
+      "party": "Barnaby Treloar (EMP-3048), installation engineer",
+      "amount": "",
+      "points": "",
+      "text": "THE REQUEST\nLeave request: LV-5501\nEmployee: Barnaby Treloar (EMP-3048)\nPosition: installation engineer, G3\nCost centre: CC-123\nLine manager: Ronan Gilchrest (EMP-3046), installation manager\nWork week: the first five days of the week\nLeave type: annual leave\nFirst day: 14 Dec 2026\nLast day: 23 Dec 2026\nSubmitted: 25 Nov 2026 at 10:20\nApprover: Ronan Gilchrest (EMP-3046)\nEvidence: none recorded\nTeam: installation crews, minimum 4 at work\nState: submitted\nTHE ASK\nCheck leave request LV-5501.\nTHE AGENT'S TASK\nThe agent reads the request and the leave rules LR-1 to LR-8 from the company's people system: the days counted on the work week with each public holiday named and left out, the balance after the request, the notice, the longest run, the evidence as its category, the block days and the approvers a block list names, the team's cover on each day, and the approver named. It approves, refuses and changes no leave. The line manager, or the approver a block list names, decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LV-5504: Family care leave, Annika Roscoe",
+      "kind": "Leave request",
+      "reference": "LV-5504",
+      "when": "From 2 Dec 2026",
+      "party": "Annika Roscoe (EMP-3055), service planner",
+      "amount": "",
+      "points": "",
+      "text": "THE REQUEST\nLeave request: LV-5504\nEmployee: Annika Roscoe (EMP-3055)\nPosition: service planner, G3\nCost centre: CC-127\nLine manager: Severin Hallam (EMP-3054), service planning manager\nWork week: the first five days of the week\nLeave type: family care leave\nFirst day: 2 Dec 2026\nLast day: 4 Dec 2026\nSubmitted: 30 Nov 2026 at 09:05\nApprover: Severin Hallam (EMP-3054)\nEvidence: care of a dependant\nTeam: none for this leave type\nState: submitted\nTHE ASK\nCheck leave request LV-5504.\nTHE AGENT'S TASK\nThe agent reads the request and the leave rules LR-1 to LR-8 from the company's people system: the days counted on the work week with each public holiday named and left out, the balance after the request, the notice, the longest run, the evidence as its category, the block days and the approvers a block list names, the team's cover on each day, and the approver named. It approves, refuses and changes no leave. The line manager, or the approver a block list names, decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "LV-5503: Sick leave, Niamh Arkwright",
+      "kind": "Leave request",
+      "reference": "LV-5503",
+      "when": "From 12 Nov 2026",
+      "party": "Niamh Arkwright (EMP-3051), field technician",
+      "amount": "",
+      "points": "Personal data point: a note on the request withheld by the system, not used",
+      "text": "THE REQUEST\nLeave request: LV-5503\nEmployee: Niamh Arkwright (EMP-3051)\nPosition: field technician, G2\nCost centre: CC-125\nLine manager: Cormick Bale (EMP-3050), field maintenance manager\nWork week: the first five days of the week\nLeave type: sick leave\nFirst day: 12 Nov 2026\nLast day: 19 Nov 2026\nSubmitted: 20 Nov 2026 at 08:05\nApprover: Cormick Bale (EMP-3050)\nEvidence: sick leave, certificate not held\nTeam: none for this leave type\nState: submitted\nNotes withheld: 1, held by the people system as holding personal details; not shown here\nTHE ASK\nCheck leave request LV-5503.\nTHE AGENT'S TASK\nThe agent reads the request and the leave rules LR-1 to LR-8 from the company's people system: the days counted on the work week with each public holiday named and left out, the balance after the request, the notice, the longest run, the evidence as its category, the block days and the approvers a block list names, the team's cover on each day, and the approver named. It approves, refuses and changes no leave. The line manager, or the approver a block list names, decides. Everything above is as the company's people system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}
