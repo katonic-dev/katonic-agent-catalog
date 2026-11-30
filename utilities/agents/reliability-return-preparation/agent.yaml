@@ -57,7 +57,8 @@ changes:
   - {tool: save_reliability_return, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: REL-301 and REL-302 each passed five runs in a row through all eight steps, each saving its draft, and REL-309 stopped five times at the read and saved nothing. The test of the clock's message, which names no return, fails: with the form's field left empty the platform gives the run no $trigger.return_id at all, and the step that chooses the return, which names that variable, fails before it runs ("references $trigger.return_id, which could not be resolved"). Not published. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

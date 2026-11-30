@@ -4,7 +4,7 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and are the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) uses in this pack.
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
 
 ## What this workflow guarantees, and what it does not
 
@@ -83,7 +83,9 @@ What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../
 
 ## State
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
+
+**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: INS-311 and INS-312 each passed five runs in a row through all seven steps, each saving its draft; INS-319 stopped five times at the read and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_asset_condition_review.py`](../../../../demo-utility/tests/test_workflow_steps_asset_condition_review.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
 

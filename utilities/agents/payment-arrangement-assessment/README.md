@@ -9,7 +9,7 @@ For a customer's request to pay a debt in instalments, checks the account agains
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's customer system: one request with the account measured against the policy, in one read |
 | Changes | Saves a draft assessment with the options. The request stays being considered: nothing is agreed, no fee is waived and no one is disconnected |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 
