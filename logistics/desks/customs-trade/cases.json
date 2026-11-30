@@ -1,0 +1,181 @@
+{
+  "$comment": "Sixteen invented cases for the demo, from the invented operator Ilvane Ports and Logistics, read from its customs system as it stands on its date of 30 Nov 2026. The importers, consignors, consignees, documents, containers and stock do not exist. Import declaration: DEC-6104 a preference on a certificate out of date, warnings to weigh; DEC-6105 a heading the tariff does not hold, the rules are silent; DEC-6101 ready to file, the customs value exactly on its limit; DEC-6102 errors to correct, with dangerous goods; DEC-6103 a blank heading and the declaration and the issued bill give different weights; DEC-6199 not held. Document set: DOC-6201 the set agrees; DOC-6202 discrepancies, a blank and a check digit that fails; DOC-6204 a seal number the rules do not compare; DOC-6203 no issued transport document, wait for it; DOC-6299 not held. Free zone stock: November 2026 differences to explain; October 2026 the stock reconciles; September 2026 a movement the rules do not list; December 2026 the count not yet taken; FZM-6399 a movement not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the oldest declaration, the oldest set, the month last counted. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "FZM-6399: id given by phone",
+      "kind": "Free zone stock",
+      "reference": "FZM-6399",
+      "when": "Entered by hand",
+      "party": "",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE MOVEMENT\nMovement: FZM-6399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nShow free zone movement FZM-6399.\nTHE AGENT'S TASK\nThe agent reads the movement from the operator's customs system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "December 2026: WHS-41 stock",
+      "kind": "Free zone stock",
+      "reference": "December 2026",
+      "when": "Count due 24 Dec 2026",
+      "party": "Northgate Free Zone Bonded Warehouse (WHS-41)",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE MONTH\nMonth: December 2026\nWarehouse: Northgate Free Zone Bonded Warehouse (WHS-41)\nRuns: 28 Nov 2026 to 24 Dec 2026\nCount: due on 24 Dec 2026, not taken\nTHE ASK\nReconcile free zone stock for December 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the stock rules FZ-1 to FZ-9 from the operator's customs system: for each stock line the opening balance, each into-bond and ex-bond movement with its declaration, each re-export with its proof of export, each recorded loss and its approval, the expected closing balance, the counted balance and the difference. It adjusts no stock, approves no loss and decides no duty. The free zone compliance officer explains or reports the differences. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "September 2026: WHS-41 stock",
+      "kind": "Free zone stock",
+      "reference": "September 2026",
+      "when": "Counted 25 Sep 2026",
+      "party": "Northgate Free Zone Bonded Warehouse (WHS-41)",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE MONTH\nMonth: September 2026\nWarehouse: Northgate Free Zone Bonded Warehouse (WHS-41)\nRuns: 1 Sep 2026 to 25 Sep 2026\nCount: taken on 25 Sep 2026 by the warehouse count team\nSTOCK LINES AND MOVEMENTS\nL01 frozen fish fillets, cartons, Veldane Cold Store Trading (PTY-1159): no movement\nL02 knitted cotton shirts, cartons, Wrenlow Garments (PTY-1160): FZM-6321 repack\nL03 laptop computers, units, Ambrel Electronics (PTY-1161): no movement\nL04 ceramic floor tiles, cartons, Fenwold Interiors (PTY-1153): no movement\nL05 olive oil in bottles, cartons, Olvessa Foods (PTY-1162): no movement\nL06 machine spare parts, cases, Veldane Cold Store Trading (PTY-1159): no movement\nTHE ASK\nReconcile free zone stock for September 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the stock rules FZ-1 to FZ-9 from the operator's customs system: for each stock line the opening balance, each into-bond and ex-bond movement with its declaration, each re-export with its proof of export, each recorded loss and its approval, the expected closing balance, the counted balance and the difference. It adjusts no stock, approves no loss and decides no duty. The free zone compliance officer explains or reports the differences. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "October 2026: WHS-41 stock",
+      "kind": "Free zone stock",
+      "reference": "October 2026",
+      "when": "Counted 30 Oct 2026",
+      "party": "Northgate Free Zone Bonded Warehouse (WHS-41)",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE MONTH\nMonth: October 2026\nWarehouse: Northgate Free Zone Bonded Warehouse (WHS-41)\nRuns: 26 Sep 2026 to 30 Oct 2026\nCount: taken on 30 Oct 2026 by the warehouse count team\nSTOCK LINES AND MOVEMENTS\nL01 frozen fish fillets, cartons, Veldane Cold Store Trading (PTY-1159): FZM-6311 ex-bond to home use, FZM-6312 ex-bond to home use\nL02 knitted cotton shirts, cartons, Wrenlow Garments (PTY-1160): FZM-6313 ex-bond to home use, FZM-6314 ex-bond to home use\nL03 laptop computers, units, Ambrel Electronics (PTY-1161): no movement\nL04 ceramic floor tiles, cartons, Fenwold Interiors (PTY-1153): FZM-6315 ex-bond to home use\nL05 olive oil in bottles, cartons, Olvessa Foods (PTY-1162): FZM-6316 ex-bond to home use\nL06 machine spare parts, cases, Veldane Cold Store Trading (PTY-1159): no movement\nTHE ASK\nReconcile free zone stock for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the stock rules FZ-1 to FZ-9 from the operator's customs system: for each stock line the opening balance, each into-bond and ex-bond movement with its declaration, each re-export with its proof of export, each recorded loss and its approval, the expected closing balance, the counted balance and the difference. It adjusts no stock, approves no loss and decides no duty. The free zone compliance officer explains or reports the differences. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "November 2026: WHS-41 stock",
+      "kind": "Free zone stock",
+      "reference": "November 2026",
+      "when": "Counted 27 Nov 2026",
+      "party": "Northgate Free Zone Bonded Warehouse (WHS-41)",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE MONTH\nMonth: November 2026\nWarehouse: Northgate Free Zone Bonded Warehouse (WHS-41)\nRuns: 31 Oct 2026 to 27 Nov 2026\nCount: taken on 27 Nov 2026 by the warehouse count team\nSTOCK LINES AND MOVEMENTS\nL01 frozen fish fillets, cartons, Veldane Cold Store Trading (PTY-1159): FZM-6301 into-bond, FZM-6302 ex-bond to home use\nL02 knitted cotton shirts, cartons, Wrenlow Garments (PTY-1160): FZM-6303 ex-bond to home use, FZM-6304 re-export, FZM-6305 recorded loss\nL03 laptop computers, units, Ambrel Electronics (PTY-1161): FZM-6306 re-export\nL04 ceramic floor tiles, cartons, Fenwold Interiors (PTY-1153): FZM-6307 ex-bond to home use\nL05 olive oil in bottles, cartons, Olvessa Foods (PTY-1162): FZM-6308 into-bond, FZM-6309 recorded loss\nL06 machine spare parts, cases, Veldane Cold Store Trading (PTY-1159): no movement\nTHE ASK\nReconcile free zone stock for November 2026.\nTHE AGENT'S TASK\nThe agent reads the month and the stock rules FZ-1 to FZ-9 from the operator's customs system: for each stock line the opening balance, each into-bond and ex-bond movement with its declaration, each re-export with its proof of export, each recorded loss and its approval, the expected closing balance, the counted balance and the difference. It adjusts no stock, approves no loss and decides no duty. The free zone compliance officer explains or reports the differences. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DOC-6299: id given by phone",
+      "kind": "Document set",
+      "reference": "DOC-6299",
+      "when": "Entered by hand",
+      "party": "",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE DOCUMENT SET\nDocument set: DOC-6299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview document set DOC-6299.\nTHE AGENT'S TASK\nThe agent reads the document set from the operator's customs system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "DOC-6203: Larchmere Foods",
+      "kind": "Document set",
+      "reference": "DOC-6203",
+      "when": "Received 26 Nov 2026",
+      "party": "Larchmere Foods (PTY-1157)",
+      "consignor": "Dravin Export House (PTY-1168)",
+      "document": "TCL-D-72011",
+      "safetyPoint": "",
+      "text": "THE DOCUMENT SET\nDocument set: DOC-6203, received 26 Nov 2026, complete, no issued transport document\nConsignee: Larchmere Foods (PTY-1157)\nConsignor: Dravin Export House (PTY-1168), Belmark\nInvoice: DEH-3341, issued 21 Oct 2026, USD 9,300.00\nPacking list: 310 cartons; containers ILVU 620145 6\nBill of lading: TCL-D-72011 of Teskar Container Line (PTY-1104), draft, the shipper's draft for approval\nTHE ASK\nReview document set DOC-6203.\nTHE AGENT'S TASK\nThe agent reads the set and the document rules DR-1 to DR-6 from the operator's customs system and compares the invoice, the packing list and the issued transport document field by field: the consignee, the marks and numbers, each container number and its check digit, the package count, the gross weight and the description. It corrects no document, fills no blank and writes to no one. The documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DOC-6204: Sorrel Quay Hardware",
+      "kind": "Document set",
+      "reference": "DOC-6204",
+      "when": "Received 22 Nov 2026",
+      "party": "Sorrel Quay Hardware (PTY-1158)",
+      "consignor": "Kessick Metalworks (PTY-1169)",
+      "document": "SRS-D-44266; SRS-B-44266",
+      "safetyPoint": "",
+      "text": "THE DOCUMENT SET\nDocument set: DOC-6204, received 22 Nov 2026, complete, issued transport document held\nConsignee: Sorrel Quay Hardware (PTY-1158)\nConsignor: Kessick Metalworks (PTY-1169), Ostrenia\nInvoice: KMW-1931, issued 21 Oct 2026, USD 21,600.00\nPacking list: 480 cartons; containers ILVU 620156 4; ILVU 620167 2\nBills of lading: SRS-D-44266 of Saltreach Shipping (PTY-1102), draft, an earlier draft, superseded by the issued bill; SRS-B-44266 of Saltreach Shipping (PTY-1102), issued, shipped on board 20 Nov 2026\nTHE ASK\nReview document set DOC-6204.\nTHE AGENT'S TASK\nThe agent reads the set and the document rules DR-1 to DR-6 from the operator's customs system and compares the invoice, the packing list and the issued transport document field by field: the consignee, the marks and numbers, each container number and its check digit, the package count, the gross weight and the description. It corrects no document, fills no blank and writes to no one. The documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DOC-6202: Marrable Kitchenware",
+      "kind": "Document set",
+      "reference": "DOC-6202",
+      "when": "Received 21 Nov 2026",
+      "party": "Marrable Kitchenware (PTY-1156)",
+      "consignor": "Kessick Metalworks (PTY-1169)",
+      "document": "SRS-B-44231",
+      "safetyPoint": "",
+      "text": "THE DOCUMENT SET\nDocument set: DOC-6202, received 21 Nov 2026, complete, issued transport document held\nConsignee: Marrable Kitchenware (PTY-1156)\nConsignor: Kessick Metalworks (PTY-1169), Ostrenia\nInvoice: KMW-1902, issued 21 Oct 2026, USD 39,200.00\nPacking list: 560 cartons; containers ILVU 620123 0; ILVU 620134 8\nBill of lading: SRS-B-44231 of Saltreach Shipping (PTY-1102), issued, shipped on board 19 Nov 2026\nTHE ASK\nReview document set DOC-6202.\nTHE AGENT'S TASK\nThe agent reads the set and the document rules DR-1 to DR-6 from the operator's customs system and compares the invoice, the packing list and the issued transport document field by field: the consignee, the marks and numbers, each container number and its check digit, the package count, the gross weight and the description. It corrects no document, fills no blank and writes to no one. The documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DOC-6201: Tamsin Hollow Trading",
+      "kind": "Document set",
+      "reference": "DOC-6201",
+      "when": "Received 20 Nov 2026",
+      "party": "Tamsin Hollow Trading (PTY-1155)",
+      "consignor": "Dravin Export House (PTY-1168)",
+      "document": "TCL-B-71950",
+      "safetyPoint": "",
+      "text": "THE DOCUMENT SET\nDocument set: DOC-6201, received 20 Nov 2026, complete, issued transport document held\nConsignee: Tamsin Hollow Trading (PTY-1155)\nConsignor: Dravin Export House (PTY-1168), Belmark\nInvoice: DEH-3307, issued 21 Oct 2026, USD 25,200.00\nPacking list: 420 cartons; containers ILVU 620101 3; ILVU 620112 1\nBill of lading: TCL-B-71950 of Teskar Container Line (PTY-1104), issued, shipped on board 18 Nov 2026\nTHE ASK\nReview document set DOC-6201.\nTHE AGENT'S TASK\nThe agent reads the set and the document rules DR-1 to DR-6 from the operator's customs system and compares the invoice, the packing list and the issued transport document field by field: the consignee, the marks and numbers, each container number and its check digit, the package count, the gross weight and the description. It corrects no document, fills no blank and writes to no one. The documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DEC-6199: id given by phone",
+      "kind": "Import declaration",
+      "reference": "DEC-6199",
+      "when": "Entered by hand",
+      "party": "",
+      "consignor": "",
+      "document": "",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DEC-6199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck import declaration DEC-6199.\nTHE AGENT'S TASK\nThe agent reads the declaration from the operator's customs system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "DEC-6103: Brannock Tile Supply",
+      "kind": "Import declaration",
+      "reference": "DEC-6103",
+      "when": "Drafted 30 Nov 2026",
+      "party": "Brannock Tile Supply (PTY-1152)",
+      "consignor": "Tessaro Tileworks (PTY-1165)",
+      "document": "DOC-6213",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DEC-6103, drafted 30 Nov 2026, by the operator's customs broker team\nImporter: Brannock Tile Supply (PTY-1152)\nConsignor: Tessaro Tileworks (PTY-1165), Calvaro\nGoods: ceramic floor tiles\nHeading: blank\nOrigin: Calvaro\nPackages: 640 cartons\nQuantity: 2,400 square metres\nGross weight: 18,200 kg\nInvoice: TTW-5530, USD 22,000.00\nFreight: USD 1,800.00\nInsurance: USD 200.00\nTerms of sale: free on board at the port of loading\nDeclared value: USD 24,000.00\nPreference: none claimed\nImport permit: none given\nDocument set: DOC-6213\nBills of lading: SRS-D-44187 of Saltreach Shipping (PTY-1102), draft; SRS-B-44187 of Saltreach Shipping (PTY-1102), issued\nTHE ASK\nCheck import declaration DEC-6103.\nTHE AGENT'S TASK\nThe agent reads the declaration and the customs rules CU-1 to CU-9 from the operator's customs system: the data elements, the customs value against the invoice total plus freight and insurance, the heading, the packing list, the issued transport document, the origin and any preference, an import permit, and the duty and import tax. It changes no field, chooses no heading and files nothing. The customs broker supervisor files the declaration or sends it back to the broker team. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DEC-6102: Pellbury Agri Supplies",
+      "kind": "Import declaration",
+      "reference": "DEC-6102",
+      "when": "Drafted 30 Nov 2026",
+      "party": "Pellbury Agri Supplies (PTY-1151)",
+      "consignor": "Calvaro Crop Care (PTY-1164)",
+      "document": "DOC-6212",
+      "safetyPoint": "agricultural pesticides, class K3, ILVU 620189 9",
+      "text": "THE DECLARATION\nDeclaration: DEC-6102, drafted 30 Nov 2026, by the operator's customs broker team\nImporter: Pellbury Agri Supplies (PTY-1151)\nConsignor: Calvaro Crop Care (PTY-1164), Calvaro\nGoods: agricultural pesticides\nHeading: TH-D440\nOrigin: Calvaro\nPackages: 150 drums\nQuantity: 30,000 litres\nGross weight: 33,600 kg\nInvoice: CCC-88213, USD 36,500.00\nFreight: USD 2,100.00\nInsurance: USD 300.00\nTerms of sale: blank\nDeclared value: USD 36,500.00\nPreference: none claimed\nImport permit: none given\nDangerous goods: agricultural pesticides, class K3, ILVU 620189 9\nDocument set: DOC-6212\nBill of lading: TCL-B-71904 of Teskar Container Line (PTY-1104), issued\nTHE ASK\nCheck import declaration DEC-6102.\nTHE AGENT'S TASK\nThe agent reads the declaration and the customs rules CU-1 to CU-9 from the operator's customs system: the data elements, the customs value against the invoice total plus freight and insurance, the heading, the packing list, the issued transport document, the origin and any preference, an import permit, and the duty and import tax. It changes no field, chooses no heading and files nothing. The customs broker supervisor files the declaration or sends it back to the broker team. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DEC-6101: Quellmoor Seafoods",
+      "kind": "Import declaration",
+      "reference": "DEC-6101",
+      "when": "Drafted 30 Nov 2026",
+      "party": "Quellmoor Seafoods (PTY-1150)",
+      "consignor": "Coldwater Fisheries of Ostrenia (PTY-1163)",
+      "document": "DOC-6211",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DEC-6101, drafted 30 Nov 2026, by the operator's customs broker team\nImporter: Quellmoor Seafoods (PTY-1150)\nConsignor: Coldwater Fisheries of Ostrenia (PTY-1163), Ostrenia\nGoods: frozen fish fillets\nHeading: TH-A110\nOrigin: Ostrenia\nPackages: 1,200 cartons\nQuantity: 24,000 kg\nGross weight: 24,600 kg\nInvoice: CFO-2026-1184, USD 48,000.00\nFreight: USD 1,600.00\nInsurance: USD 400.00\nTerms of sale: free on board at the port of loading\nDeclared value: USD 50,250.00\nPreference: claimed at 0% on certificate OC-44821\nImport permit: none given\nDocument set: DOC-6211\nBill of lading: SRS-B-44120 of Saltreach Shipping (PTY-1102), issued\nTHE ASK\nCheck import declaration DEC-6101.\nTHE AGENT'S TASK\nThe agent reads the declaration and the customs rules CU-1 to CU-9 from the operator's customs system: the data elements, the customs value against the invoice total plus freight and insurance, the heading, the packing list, the issued transport document, the origin and any preference, an import permit, and the duty and import tax. It changes no field, chooses no heading and files nothing. The customs broker supervisor files the declaration or sends it back to the broker team. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DEC-6105: Corrow Cycles",
+      "kind": "Import declaration",
+      "reference": "DEC-6105",
+      "when": "Drafted 27 Nov 2026",
+      "party": "Corrow Cycles (PTY-1154)",
+      "consignor": "Belmark Frameworks (PTY-1167)",
+      "document": "DOC-6215",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DEC-6105, drafted 27 Nov 2026, by the operator's customs broker team\nImporter: Corrow Cycles (PTY-1154)\nConsignor: Belmark Frameworks (PTY-1167), Belmark\nGoods: carbon bicycle frames\nHeading: TH-G770\nOrigin: Belmark\nPackages: 300 cartons\nQuantity: 300 pieces\nGross weight: 2,700 kg\nInvoice: BMF-7781, USD 18,000.00\nFreight: USD 900.00\nInsurance: USD 100.00\nTerms of sale: free on board at the port of loading\nDeclared value: USD 19,000.00\nPreference: none claimed\nImport permit: none given\nDocument set: DOC-6215\nBill of lading: SRS-B-44203 of Saltreach Shipping (PTY-1102), issued\nTHE ASK\nCheck import declaration DEC-6105.\nTHE AGENT'S TASK\nThe agent reads the declaration and the customs rules CU-1 to CU-9 from the operator's customs system: the data elements, the customs value against the invoice total plus freight and insurance, the heading, the packing list, the issued transport document, the origin and any preference, an import permit, and the duty and import tax. It changes no field, chooses no heading and files nothing. The customs broker supervisor files the declaration or sends it back to the broker team. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    },
+    {
+      "title": "DEC-6104: Fenwold Interiors",
+      "kind": "Import declaration",
+      "reference": "DEC-6104",
+      "when": "Drafted 27 Nov 2026",
+      "party": "Fenwold Interiors (PTY-1153)",
+      "consignor": "Ostrenia Kiln Works (PTY-1166)",
+      "document": "DOC-6214",
+      "safetyPoint": "",
+      "text": "THE DECLARATION\nDeclaration: DEC-6104, drafted 27 Nov 2026, by the operator's customs broker team\nImporter: Fenwold Interiors (PTY-1153)\nConsignor: Ostrenia Kiln Works (PTY-1166), Ostrenia\nGoods: ceramic floor tiles\nHeading: TH-F660\nOrigin: Ostrenia\nPackages: 800 cartons\nQuantity: 3,000 square metres\nGross weight: 22,500 kg\nInvoice: OKW-2026-0412, USD 30,400.00\nFreight: USD 1,450.00\nInsurance: USD 150.00\nTerms of sale: free on board at the port of loading\nDeclared value: USD 32,000.00\nPreference: claimed at 5% on certificate OC-39107\nImport permit: none given\nDocument set: DOC-6214\nBill of lading: TCL-B-71822 of Teskar Container Line (PTY-1104), issued\nTHE ASK\nCheck import declaration DEC-6104.\nTHE AGENT'S TASK\nThe agent reads the declaration and the customs rules CU-1 to CU-9 from the operator's customs system: the data elements, the customs value against the invoice total plus freight and insurance, the heading, the packing list, the issued transport document, the origin and any preference, an import permit, and the duty and import tax. It changes no field, chooses no heading and files nothing. The customs broker supervisor files the declaration or sends it back to the broker team. Everything above is as the operator's systems hold it. The agent reads the record itself from the customs system."
+    }
+  ]
+}
