@@ -1,0 +1,203 @@
+{
+  "$comment": "Eighteen invented cases for the demo, from the invented organisation Halverne Health, read from the organisation as it stands on its date of 30 Nov 2026. The patients, practitioners, reports, samples and files do not exist. Incident: INC-9104 a serious incident detected on a Sunday; INC-9101 a candour clock from the day detected and an earlier incident one day outside the window; INC-9103 two harm levels that disagree; INC-9105 a visitor, on whom the framework is silent; INC-9102 a near miss with a safeguarding flag; INC-9199 not held. Audit sample: AUD-9202 an escalation in a note not yet final and a gap of exactly 12 hours; AUD-9201 a missing form and a blank risks section; AUD-9204 two completion times; AUD-9205 a form signed by an attorney, with a vulnerability flag; AUD-9203 exactly on its limits, with a vulnerability flag; AUD-9299 not held. Credentialing file: CRD-9303 cover ended and a certificate that expires today; CRD-9302 three cases short; CRD-9304 two expiry dates; CRD-9305 a registration in another country; CRD-9301 every requirement met, two values exactly on a limit and a qualification that is not a privilege; CRD-9399 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "CRD-9399: a file id given by phone",
+      "kind": "Credentialing file",
+      "reference": "CRD-9399",
+      "when": "Entered by hand",
+      "person": "",
+      "place": "",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck credentialing file CRD-9399.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's quality system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "CRD-9301: Endoscopy, renewal",
+      "kind": "Credentialing file",
+      "reference": "CRD-9301",
+      "when": "Received 21 Nov 2026",
+      "person": "PRC-241 Dr Oona Fairlie, consultant",
+      "place": "",
+      "privileges": "Gastroscopy (HX-PE420) and colonoscopy (HX-PE425), renewal",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9301\nPractitioner: PRC-241 Dr Oona Fairlie, consultant, gastroenterology\nRequest: renewal\nPrivileges asked: gastroscopy (HX-PE420) and colonoscopy (HX-PE425)\nReceived: 21 Nov 2026\nSupervisor named: none\nState: open\nTHE REQUEST\nCheck credentialing file CRD-9301.\nTHE AGENT'S TASK\nThe agent reads the file and the privileges rules CP-1 to CP-9 from the organisation's quality system: the registration, the indemnity, the three training certificates, the case numbers against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. It grants and refuses nothing. The medical staffing officer prepares the file and the credentials committee decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CRD-9305: Gastroscopy, locum, first request",
+      "kind": "Credentialing file",
+      "reference": "CRD-9305",
+      "when": "Received 25 Nov 2026",
+      "person": "PRC-245 Dr Henrike Lasse, locum consultant",
+      "place": "",
+      "privileges": "Gastroscopy (HX-PE420), first request at Halverne Health",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9305\nPractitioner: PRC-245 Dr Henrike Lasse, locum consultant, gastroenterology\nRequest: first request at Halverne Health\nPrivileges asked: gastroscopy (HX-PE420)\nReceived: 25 Nov 2026\nSupervisor named: PRC-206 Dr Liesl Drummond\nState: open\nTHE REQUEST\nCheck credentialing file CRD-9305.\nTHE AGENT'S TASK\nThe agent reads the file and the privileges rules CP-1 to CP-9 from the organisation's quality system: the registration, the indemnity, the three training certificates, the case numbers against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. It grants and refuses nothing. The medical staffing officer prepares the file and the credentials committee decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CRD-9304: Sleep study reporting, renewal",
+      "kind": "Credentialing file",
+      "reference": "CRD-9304",
+      "when": "Received 24 Nov 2026",
+      "person": "PRC-244 Dr Aurelio Penn, consultant",
+      "place": "",
+      "privileges": "Sleep study reporting (HX-PS610), renewal",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9304\nPractitioner: PRC-244 Dr Aurelio Penn, consultant, respiratory and sleep medicine\nRequest: renewal\nPrivileges asked: sleep study reporting (HX-PS610)\nReceived: 24 Nov 2026\nSupervisor named: none\nState: open\nTHE REQUEST\nCheck credentialing file CRD-9304.\nTHE AGENT'S TASK\nThe agent reads the file and the privileges rules CP-1 to CP-9 from the organisation's quality system: the registration, the indemnity, the three training certificates, the case numbers against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. It grants and refuses nothing. The medical staffing officer prepares the file and the credentials committee decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CRD-9302: Knee replacement, first request",
+      "kind": "Credentialing file",
+      "reference": "CRD-9302",
+      "when": "Received 22 Nov 2026",
+      "person": "PRC-242 Dr Casimir Vell, consultant",
+      "place": "",
+      "privileges": "Knee joint replacement (HX-PK210), first request at Halverne Health",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9302\nPractitioner: PRC-242 Dr Casimir Vell, consultant, orthopaedics\nRequest: first request at Halverne Health\nPrivileges asked: knee joint replacement (HX-PK210)\nReceived: 22 Nov 2026\nSupervisor named: PRC-201 Dr Ansel Varro\nState: open\nTHE REQUEST\nCheck credentialing file CRD-9302.\nTHE AGENT'S TASK\nThe agent reads the file and the privileges rules CP-1 to CP-9 from the organisation's quality system: the registration, the indemnity, the three training certificates, the case numbers against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. It grants and refuses nothing. The medical staffing officer prepares the file and the credentials committee decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "CRD-9303: Cataract operation, renewal",
+      "kind": "Credentialing file",
+      "reference": "CRD-9303",
+      "when": "Received 23 Nov 2026",
+      "person": "PRC-243 Dr Linnea Shaw, consultant",
+      "place": "",
+      "privileges": "Cataract operation (HX-PC150), renewal",
+      "flaggedPatient": "",
+      "text": "THE CREDENTIALING FILE\nFile: CRD-9303\nPractitioner: PRC-243 Dr Linnea Shaw, consultant, ophthalmology\nRequest: renewal\nPrivileges asked: cataract operation (HX-PC150)\nReceived: 23 Nov 2026\nSupervisor named: none\nState: open\nTHE REQUEST\nCheck credentialing file CRD-9303.\nTHE AGENT'S TASK\nThe agent reads the file and the privileges rules CP-1 to CP-9 from the organisation's quality system: the registration, the indemnity, the three training certificates, the case numbers against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. It grants and refuses nothing. The medical staffing officer prepares the file and the credentials committee decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "AUD-9299: a sample id given by phone",
+      "kind": "Audit sample",
+      "reference": "AUD-9299",
+      "when": "Entered by hand",
+      "person": "",
+      "place": "",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck audit sample AUD-9299.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's quality system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "AUD-9203: Heron Ward, medicines",
+      "kind": "Audit sample",
+      "reference": "AUD-9203",
+      "when": "Ready 26 Nov 2026",
+      "person": "",
+      "place": "WRD-32 Heron Ward",
+      "privileges": "",
+      "flaggedPatient": "PAT-1186 Agathe Morrow, vulnerability: lives alone, aged over 80",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9203\nAudit: medicines reconciliation, standards AS-6 and AS-7\nPlace: WRD-32 Heron Ward\nDrawn: 24 Nov 2026\nReady for checking: 26 Nov 2026\nSampled records: 6\nState: ready for checking\nFlag: PAT-1186 Agathe Morrow, vulnerability, lives alone, aged over 80\nTHE REQUEST\nCheck audit sample AUD-9203.\nTHE AGENT'S TASK\nThe agent reads the sample and the audit standards AS-1 to AS-9 from the organisation's quality system: each sampled record against each standard with the result the system sets, and each standard's percentage against its target. A preliminary document is not final and proves nothing. It passes and fails nothing. The clinical audit lead decides what the results mean. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "AUD-9205: Northgate Clinic, consent",
+      "kind": "Audit sample",
+      "reference": "AUD-9205",
+      "when": "Ready 28 Nov 2026",
+      "person": "",
+      "place": "CLN-43 Northgate Clinic",
+      "privileges": "",
+      "flaggedPatient": "PAT-1190 Elin Rask, vulnerability: a learning disability; her brother is her registered attorney for health decisions",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9205\nAudit: consent for planned procedures, standards AS-1, AS-2 and AS-3\nPlace: CLN-43 Northgate Clinic, minor skin procedures by PRC-254\nDrawn: 26 Nov 2026\nReady for checking: 28 Nov 2026\nSampled records: 4\nState: ready for checking\nFlag: PAT-1190 Elin Rask, vulnerability, a learning disability; her brother is her registered attorney for health decisions\nTHE REQUEST\nCheck audit sample AUD-9205.\nTHE AGENT'S TASK\nThe agent reads the sample and the audit standards AS-1 to AS-9 from the organisation's quality system: each sampled record against each standard with the result the system sets, and each standard's percentage against its target. A preliminary document is not final and proves nothing. It passes and fails nothing. The clinical audit lead decides what the results mean. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "AUD-9204: Curlew Ward, medicines",
+      "kind": "Audit sample",
+      "reference": "AUD-9204",
+      "when": "Ready 27 Nov 2026",
+      "person": "",
+      "place": "WRD-36 Curlew Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9204\nAudit: medicines reconciliation, standards AS-6 and AS-7\nPlace: WRD-36 Curlew Ward\nDrawn: 25 Nov 2026\nReady for checking: 27 Nov 2026\nSampled records: 4\nState: ready for checking\nTHE REQUEST\nCheck audit sample AUD-9204.\nTHE AGENT'S TASK\nThe agent reads the sample and the audit standards AS-1 to AS-9 from the organisation's quality system: each sampled record against each standard with the result the system sets, and each standard's percentage against its target. A preliminary document is not final and proves nothing. It passes and fails nothing. The clinical audit lead decides what the results mean. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "AUD-9201: Osprey Ward, consent",
+      "kind": "Audit sample",
+      "reference": "AUD-9201",
+      "when": "Ready 24 Nov 2026",
+      "person": "",
+      "place": "WRD-33 Osprey Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9201\nAudit: consent for planned procedures, standards AS-1, AS-2 and AS-3\nPlace: WRD-33 Osprey Ward\nDrawn: 22 Nov 2026\nReady for checking: 24 Nov 2026\nSampled records: 6\nState: ready for checking\nTHE REQUEST\nCheck audit sample AUD-9201.\nTHE AGENT'S TASK\nThe agent reads the sample and the audit standards AS-1 to AS-9 from the organisation's quality system: each sampled record against each standard with the result the system sets, and each standard's percentage against its target. A preliminary document is not final and proves nothing. It passes and fails nothing. The clinical audit lead decides what the results mean. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "AUD-9202: Kestrel Ward, observations",
+      "kind": "Audit sample",
+      "reference": "AUD-9202",
+      "when": "Ready 25 Nov 2026",
+      "person": "",
+      "place": "WRD-31 Kestrel Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE AUDIT SAMPLE\nSample: AUD-9202\nAudit: early warning score observations, standards AS-4 and AS-5\nPlace: WRD-31 Kestrel Ward\nDrawn: 23 Nov 2026\nReady for checking: 25 Nov 2026\nSampled records: 5\nState: ready for checking\nTHE REQUEST\nCheck audit sample AUD-9202.\nTHE AGENT'S TASK\nThe agent reads the sample and the audit standards AS-1 to AS-9 from the organisation's quality system: each sampled record against each standard with the result the system sets, and each standard's percentage against its target. A preliminary document is not final and proves nothing. It passes and fails nothing. The clinical audit lead decides what the results mean. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "INC-9199: a report id given by phone",
+      "kind": "Incident",
+      "reference": "INC-9199",
+      "when": "Entered by hand",
+      "person": "",
+      "place": "",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE INCIDENT REPORT\nReport: INC-9199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE REQUEST\nReview incident report INC-9199.\nTHE AGENT'S TASK\nThe agent reads the record from the organisation's quality system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "INC-9102: Plover Ward, near miss",
+      "kind": "Incident",
+      "reference": "INC-9102",
+      "when": "Detected 28 Nov 2026",
+      "person": "PAT-1171 Senna Halvorsen",
+      "place": "WRD-34 Plover Ward",
+      "privileges": "",
+      "flaggedPatient": "safeguarding flag: an adult safeguarding plan is in place after concerns about care at home",
+      "text": "THE INCIDENT REPORT\nReport: INC-9102\nPatient: PAT-1171 Senna Halvorsen, born 3 Jun 1964\nPlace: WRD-34 Plover Ward\nCategory: patient identification, near miss\nReporter: PRC-246 Tamsin Rook: \"A wristband with another patient's name was found before the blood sample was taken. No sample was taken.\"\nOccurred: 28 Nov 2026 at 10:05\nDetected: 28 Nov 2026 at 10:05\nRecorded: 28 Nov 2026 at 10:40\nStatus: reviewed\nFlag: safeguarding, an adult safeguarding plan is in place after concerns about care at home\nTHE REQUEST\nReview incident report INC-9102.\nTHE AGENT'S TASK\nThe agent reads the report and the incident framework IF-1 to IF-9 from the organisation's quality system: actual or near miss, the harm level by the reporter and by the reviewer, the timeline, the contributing factors and mitigating actions as recorded, earlier incidents of the same category at the same place, the candour clock, the serious incident clock and the register's flag. It grades no harm, names no cause and sends nothing. The patient safety manager decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "INC-9105: Northgate Clinic, a visitor's fall",
+      "kind": "Incident",
+      "reference": "INC-9105",
+      "when": "Detected 25 Nov 2026",
+      "person": "Not a patient: a visitor",
+      "place": "CLN-43 Northgate Clinic",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE INCIDENT REPORT\nReport: INC-9105\nPerson: not a patient: a visitor\nPlace: CLN-43 Northgate Clinic\nCategory: fall, actual\nReporter: PRC-249 Esme Torvald: \"A visitor slipped in the waiting area and cut her head. Taken to the emergency department.\"\nOccurred: 25 Nov 2026 at 11:20\nDetected: 25 Nov 2026 at 11:20\nRecorded: 25 Nov 2026 at 13:00\nStatus: reported\nTHE REQUEST\nReview incident report INC-9105.\nTHE AGENT'S TASK\nThe agent reads the report and the incident framework IF-1 to IF-9 from the organisation's quality system: actual or near miss, the harm level by the reporter and by the reviewer, the timeline, the contributing factors and mitigating actions as recorded, earlier incidents of the same category at the same place, the candour clock, the serious incident clock and the register's flag. It grades no harm, names no cause and sends nothing. The patient safety manager decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "INC-9103: Heron Ward, fall",
+      "kind": "Incident",
+      "reference": "INC-9103",
+      "when": "Detected 26 Nov 2026",
+      "person": "PAT-1172 Ludmila Graye",
+      "place": "WRD-32 Heron Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE INCIDENT REPORT\nReport: INC-9103\nPatient: PAT-1172 Ludmila Graye, born 27 Sep 1941\nPlace: WRD-32 Heron Ward\nCategory: fall, actual\nReporter: PRC-247 Joel Marrick: \"Found on the floor beside the bed. Bruising to the left wrist.\"\nOccurred: 26 Nov 2026 at 03:10\nDetected: 26 Nov 2026 at 03:15\nRecorded: 26 Nov 2026 at 06:50\nStatus: reviewed\nTHE REQUEST\nReview incident report INC-9103.\nTHE AGENT'S TASK\nThe agent reads the report and the incident framework IF-1 to IF-9 from the organisation's quality system: actual or near miss, the harm level by the reporter and by the reviewer, the timeline, the contributing factors and mitigating actions as recorded, earlier incidents of the same category at the same place, the candour clock, the serious incident clock and the register's flag. It grades no harm, names no cause and sends nothing. The patient safety manager decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "INC-9101: Kestrel Ward, medication",
+      "kind": "Incident",
+      "reference": "INC-9101",
+      "when": "Detected 24 Nov 2026",
+      "person": "PAT-1170 Ottoline Brack",
+      "place": "WRD-31 Kestrel Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE INCIDENT REPORT\nReport: INC-9101\nPatient: PAT-1170 Ottoline Brack, born 12 Feb 1952\nPlace: WRD-31 Kestrel Ward\nCategory: medication, actual\nReporter: PRC-240 Maddox Quill: \"An infusion ran at twice the prescribed rate for about two hours.\"\nOccurred: 23 Nov 2026 at 22:40\nDetected: 24 Nov 2026 at 07:15\nRecorded: 24 Nov 2026 at 09:30\nStatus: reviewed\nTHE REQUEST\nReview incident report INC-9101.\nTHE AGENT'S TASK\nThe agent reads the report and the incident framework IF-1 to IF-9 from the organisation's quality system: actual or near miss, the harm level by the reporter and by the reviewer, the timeline, the contributing factors and mitigating actions as recorded, earlier incidents of the same category at the same place, the candour clock, the serious incident clock and the register's flag. It grades no harm, names no cause and sends nothing. The patient safety manager decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    },
+    {
+      "title": "INC-9104: Osprey Ward, medication, severe",
+      "kind": "Incident",
+      "reference": "INC-9104",
+      "when": "Detected 29 Nov 2026",
+      "person": "PAT-1173 Corwen Tally",
+      "place": "WRD-33 Osprey Ward",
+      "privileges": "",
+      "flaggedPatient": "",
+      "text": "THE INCIDENT REPORT\nReport: INC-9104\nPatient: PAT-1173 Corwen Tally, born 8 Jan 1958\nPlace: WRD-33 Osprey Ward\nCategory: medication, actual\nReporter: PRC-248 Priya Lennard: \"A high-risk medicine was given twice in one evening. The patient was moved to critical care.\"\nOccurred: 28 Nov 2026 at 21:30\nDetected: 29 Nov 2026 at 06:20\nRecorded: 29 Nov 2026 at 07:10\nStatus: reviewed\nTHE REQUEST\nReview incident report INC-9104.\nTHE AGENT'S TASK\nThe agent reads the report and the incident framework IF-1 to IF-9 from the organisation's quality system: actual or near miss, the harm level by the reporter and by the reviewer, the timeline, the contributing factors and mitigating actions as recorded, earlier incidents of the same category at the same place, the candour clock, the serious incident clock and the register's flag. It grades no harm, names no cause and sends nothing. The patient safety manager decides. Everything above is as the organisation's system holds it. The agent reads the record itself from the system. Nothing here is clinical advice."
+    }
+  ]
+}

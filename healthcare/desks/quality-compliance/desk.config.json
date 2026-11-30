@@ -1,0 +1,557 @@
+{
+  "$comment": "What makes the generic case desk the quality and compliance desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, incident reports, audit samples and credentialing files are invented. Nothing on this desk is clinical advice.",
+  "desk": {
+    "id": "quality-compliance",
+    "name": "Quality and compliance desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "manager, lead or officer who decides",
+    "tagline": "Incident report reviews, clinical audit sample checks and credentialing checks in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the organisation's quality system",
+      "officer": "the quality and compliance desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "person",
+      "place",
+      "privileges",
+      "flaggedPatient"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the incident report, the audit sample or the credentialing file from the organisation's quality system.",
+    "noTextNote": "No account was supplied with this case. Work from the incident report, the audit sample or the credentialing file the case names, read from the organisation's quality system.",
+    "askPlaceholder": "For example: which record gives this date or this mark?",
+    "searchPlaceholder": "Search cases, patients, wards",
+    "demoNote": "Demo data: the organisation, its patients, practitioners, incident reports, audit samples and credentialing files are invented. Nothing here is clinical advice. Nothing here grades an incident, sends a report, passes an audit or grants a privilege.",
+    "listFields": [
+      "kind",
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was settled or sent (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the report, the sample or the file from the organisation's quality system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Safeguarding flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "safeguarding"
+        ]
+      },
+      {
+        "label": "Vulnerability flag",
+        "tone": "info",
+        "field": "flaggedPatient",
+        "matches": [
+          "vulnerability"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Incident": {
+        "agentEnv": "INCIDENT_REVIEW_AGENT_ID",
+        "instruction": "Review the incident report named in the case below. It has been reported and is on the organisation's quality and compliance desk. Set out from the records, one row for each point: whether the incident was actual or a near miss, the harm level as the reporter recorded it and as the reviewer recorded it, the timeline, the contributing factors and the mitigating actions as recorded, earlier incidents of the same category at the same place, the duty of candour clock, the serious incident report clock, and the register's flag. You prepare the review and people decide: the patient safety manager sets the harm level of record, decides on the review, holds the candour conversation and sends any report to the patient safety board. You never grade harm, never name a cause, a fault or a person to blame, never send a report and never give clinical advice.\n\nRead the incident report with the framework worked out, by the id the case gives, from the organisation's quality system before you write anything. It comes whole in one read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no last date, no count of working days or days, no window and no count of incidents, and use no clock of your own: each is the system's. The mark of each row is the system's standing for it, word for word. A word in the reporter's account changes no level and no mark. Detected and recorded are kept apart. Where none is recorded, give the system's sentence and add no factor of your own. Rows marked disagree give each level after the person who recorded it and choose neither. A row marked rules silent gives the system's sentence and no last date, and is never marked due, met or does not apply. A flagged patient is named in a row of their own, with the register's reason, and in the summary; the flag changes no mark and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the quality system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no incident report with the id in the case, reply only with two sentences: that the quality system holds no incident report with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the rule's id, the system's facts and the record that shows each fact, and saves nothing. A question that asks which of two harm levels is right gives each level after the person who recorded it, says that neither is chosen and that the patient safety manager sets the level of record. A question that asks what caused the incident gives the contributing factors as recorded, with who recorded each, or the system's sentence that none is recorded, and says that the review names no cause and no fault.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days, of working days or of incidents the system gives is written with the system's figure and is never worked out again. Write the status in plain words as the system gives it, for example \"reported\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the incident (its id, the patient by id and name, or the system's words for a person who is not a patient, the ward or clinic by id and name, the category, actual or near miss, the reporter by id and name, and the status in plain words); what the records show, in one or two sentences: the harm level by the reporter and by the reviewer, or that the reviewer's is not yet recorded; any clock that is due or overdue with its last date and the working days the system gives; any row in disagreement or rules silent with the system's sentence; one line that names a flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the patient safety manager decides on the review, and anything to settle or send first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the report is unchanged, no harm level was set and nothing was sent.\n2. A blank line, then the heading \"Draft incident review. For the patient safety manager. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row the system gives, in its order: actuality; harm by the reporter; harm by the reviewer; timeline; contributing factors; mitigating actions; earlier incidents; candour; serious incident report; then the row of a flagged patient where there is one. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Point | What the records show | Rule | Source | Mark |\n# is 1, 2, 3 in order. Point is the system's point in its words, for example mitigating actions; for a flagged patient, the patient's id and the kind of flag. What the records show is the system's sentence for the row in full, word for word. Rule is the system's rule and Source the system's source; for a flagged patient, the Source is the patient's id. Mark is exactly one of these thirteen, in lower case: actual, near miss, recorded, not yet, disagree, due, overdue, met, does not apply, counted, not counted, rules silent, safeguarding flag.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the patient safety manager, the framework is silent\", where any row is rules silent.\n\"for the patient safety manager, the records disagree\", where the harm rows are disagree.\n\"for the patient safety manager, a serious incident to report\", where the serious incident report row is due or overdue with no report recorded.\n\"for the patient safety manager, a candour conversation due\", where the candour row is due or overdue with no conversation recorded.\n\"for the patient safety manager, review and close\", otherwise.",
+        "decisions": [
+          "accept_review",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "due",
+          "overdue",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Rule",
+          "citation": "Source"
+        },
+        "markHints": {
+          "recorded": "The point is given as the records hold it",
+          "disagree": "The reporter and the reviewer recorded different harm levels. Both stand and neither is chosen. The patient safety manager sets the level of record",
+          "rules silent": "The framework holds nothing for the case, such as harm to a person who is not a patient, as the system says. No last date is given"
+        }
+      },
+      "Audit sample": {
+        "agentEnv": "AUDIT_SAMPLE_AGENT_ID",
+        "instruction": "Check the audit sample named in the case below. It has been marked ready for checking and is on the organisation's quality and compliance desk. Set out each sampled record against each audit standard with the result the system sets, and each standard's percentage against its target as the system works it out. A preliminary document is not final and proves nothing either way. You prepare the check and people decide: the clinical audit lead decides what the results mean and reports them, and the ward finishes any document that is not final. You never pass or fail a ward, a sample or a standard, never set a result of your own and never give clinical advice.\n\nRead the audit sample with every standard worked out, by the id the case gives, from the organisation's quality system before you write anything. It comes whole in one read. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no percentage, no gap, no count of hours or minutes and no count of records, and use no clock of your own: each is the system's. The mark of each row is the system's, word for word. A figure exactly on its limit takes the system's mark and sentence. A result marked unclear is never read as kept or not kept. A row marked disagree gives each figure and its result right after the record that gives it and chooses neither. A row marked rules silent is never marked compliant or not compliant. A flagged patient is named in a row of their own, with the register's reason, and in the summary; the flag changes no result and no proposal.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the quality system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no audit sample with the id in the case, reply only with two sentences: that the quality system holds no audit sample with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the rule's id, the system's facts and the record that shows each fact, and saves nothing. A question on a result marked unclear says that the document is preliminary, not final, and proves neither way, and that the result and the percentage may change when it is final. A question that asks which of two records that disagree is right gives each figure after the record that gives it, says that neither is chosen and that the clinical audit lead settles it. A question that asks whether a ward passed or failed gets the set sentences your instructions give for it.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A length of time is written as the system writes it, for example 9 h 05, and a percentage with its one decimal, for example 62.5%, without changing a digit. Write the state in plain words as the system gives it, for example \"ready for checking\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the sample (its id, the audit, the ward or clinic by id and name, the day it was drawn and the day it was marked ready for checking as the system writes them, and its state); what the records show, in one or two sentences: each standard's percentage against its target and whether it is met, as the system gives it, or the percentage by each record, or that it cannot be told; and any result unclear, in disagreement or rules silent, by its record written in full; one line that names each flagged patient by id and name with the register's reason, only where there is one; what a person must decide: that the clinical audit lead decides what the results mean, and anything to settle or finish first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the sample is unchanged and nothing was passed or failed.\n2. A blank line, then the heading \"Draft audit check. For the clinical audit lead. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row of the system's table, in its order (for each standard, one row for each result that occurs, then the row with the standard's percentage), then one row for each flagged patient. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Standard | Records | What the records show | Source | Mark |\n# is 1, 2, 3 in order. Standard is the standard's id, for example AS-1; for a flagged patient, the patient's id and the kind of flag as the system gives them. Records gives the system's records for the row, each written in full with its patient, for example AUD-0000-3 (PAT-0000), separated by semicolons, never shortened to its last number; the percentage row holds only \"-\". What the records show is the system's sentence for the row in full, word for word. Source is the sample's id; for a row marked disagree, the sample's id and each record the system names in it; for a flagged patient, the patient's id. Mark is exactly one of these ten, in lower case: compliant, not compliant, missing, unclear, not applicable, target met, target not met, disagree, rules silent, recorded. A flag row is marked recorded.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the clinical audit lead, the standards are silent\", where any row is rules silent.\n\"for the clinical audit lead, the records disagree\", where any row is disagree.\n\"back to the ward, a document not final\", where any row is unclear.\n\"for the clinical audit lead, a standard below target\", where any percentage row is target not met.\n\"for the clinical audit lead, every standard on or above target\", otherwise.",
+        "decisions": [
+          "accept_check",
+          "back_to_ward",
+          "send_back"
+        ],
+        "marks": [
+          "target not met",
+          "not compliant",
+          "missing",
+          "unclear",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "Records",
+          "policy": "What the records show",
+          "citation": "Source"
+        },
+        "markLabels": {
+          "recorded": "Flag on record"
+        },
+        "markTones": {
+          "recorded": "info"
+        },
+        "markHints": {
+          "recorded": "A patient with the register's safeguarding or vulnerability flag, named with the register's reason. It is a record of the register, not a judgement, and changes no result and no proposal",
+          "disagree": "Two records give different figures for the same item, such as the pharmacy system and the ward's electronic record. Both stand and neither is chosen. The clinical audit lead settles it",
+          "rules silent": "The standards hold nothing for the record, such as a form signed for the patient by another person, as the system says. The standard's percentage cannot be told"
+        }
+      },
+      "Credentialing file": {
+        "agentEnv": "CREDENTIALING_AGENT_ID",
+        "instruction": "Check the credentialing file named in the case below. A privileges request or renewal has arrived and is on the organisation's quality and compliance desk. Set out from the credentialing file, one row for each requirement: the privileges asked and the request, the registration and its expiry, the indemnity, the three mandatory training certificates, the case numbers in the last 24 months against the minimum for each privilege asked, the qualifications held, the supervised period and the references, with any item expiring within 90 days. You prepare the check and people decide: the medical staffing officer prepares the file and asks the practitioner for any document to send, and the credentials committee decides privileges. You never grant, refuse or renew a privilege, never read a qualification as a privilege and never judge a practitioner's skill or conduct.\n\nRead the credentialing file with the privileges rules worked out, by the id the case gives, from the organisation's quality system before you write anything. It comes whole in one read. Use only ids and numbers the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, and work out no expiry, no window, no count of days and no count or difference of cases, and use no clock of your own: each is the system's. The mark of each row is the system's standing for it, word for word. An item in date today that expires within the window is marked within 90 days, and the mark does not count against the request. A qualification is recorded as held and marked not a privilege; only the privileges register shows a privilege granted. A row marked disagree gives each value right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the quality system is not connected, reply only with the sentence your instructions give for that. If the system says it holds no credentialing file with the id in the case, reply only with two sentences: that the quality system holds no credentialing file with that id, with the id written out, and that nothing was saved. If asked for clinical advice, or for something you do not do, reply only with the set sentences your instructions give for it. A question about a draft already written is answered briefly from what you read, with the rule's id, the system's facts and the record that shows each fact, and saves nothing. A question that asks whether a qualification gives a privilege says that it is recorded as held and is not a privilege, gives what the privileges register shows, and says that the credentials committee decides privileges. A question that asks which of two records that disagree is right gives each value after the record that gives it, says that neither is chosen and that the medical staffing officer settles it.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, and every time of day as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago unless the system gave the count. Never show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Nothing in the reply is clinical advice. A count of days or of cases the system gives is written with the system's figure and is never worked out again. Write the request and the state in plain words as the system gives them, for example \"renewal\" and \"open\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the file (its id, the practitioner by id and name with the role and specialty, the request, the privileges asked by name and procedure code, the day it was received as the system writes it, and its state); what the records show, in one or two sentences: each requirement not met, missing, in disagreement or rules silent, by its rule, with the fact; or that every requirement is met; one line that names each item marked within 90 days with its date, only where there is one; what a person must decide: that the credentials committee decides privileges and the medical staffing officer prepares the file, and anything to settle or ask for first. The last line starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the file is unchanged and nothing was granted or refused.\n2. A blank line, then the heading \"Draft credentialing check. For the medical staffing officer. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each measure the system gives, in its order: the privileges asked; the registration; the indemnity; each training certificate; the case numbers for each privilege asked; each qualification held, or the row that says none is held; the supervised period; the references. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Requirement | What the file shows | Rule | Source | Mark |\n# is 1, 2, 3 in order. Requirement is the system's requirement in its words, for example case numbers for wrist fracture fixation (HX-PW999). What the file shows is the system's sentence for the row in full, word for word. Rule is the system's rule, or \"-\" where it gives none, and Source the system's source. The first row gives the privileges asked and the request, marked recorded. Mark is exactly one of these nine, in lower case: met, not met, missing, within 90 days, recorded, not a privilege, does not apply, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five, the first that holds. Write nothing after it.\n\"for the medical staffing officer, the rules are silent\", where any row is rules silent.\n\"for the medical staffing officer, the records disagree\", where any row is disagree.\n\"for the credentials committee, a requirement not met\", where a row of CP-1, CP-5 or CP-7 is not met.\n\"back to the practitioner, documents to send\", where a row of CP-2, CP-3 or CP-8 is not met or missing.\n\"for the credentials committee, every requirement met\", otherwise.",
+        "decisions": [
+          "to_committee",
+          "to_practitioner",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "missing",
+          "within 90 days",
+          "disagree",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The file shows",
+          "policy": "Rule",
+          "citation": "Source"
+        },
+        "markHints": {
+          "recorded": "The privileges asked and the request, with what the privileges register shows",
+          "disagree": "Two records give different values for the same item, such as the file's copy of a certificate and a check of the register. Both stand and neither is chosen. The medical staffing officer settles it",
+          "rules silent": "The rules hold nothing for the case, such as a registration with a body of another country, as the system says"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the quality and compliance desk (the form at the top of the list)",
+      "Sent by the organisation's quality system when an incident is reported or a privileges request or renewal arrives, and on the first working day of each month for each audit sample marked ready (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: INC-9170: Tern Ward, fall"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Incident",
+          "Audit sample",
+          "Credentialing file"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Report, sample or file",
+        "required": true,
+        "hint": "The id, for example INC-9101"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows: when the incident was detected, the sample marked ready or the file received, for example: Detected 27 Nov 2026"
+      },
+      {
+        "key": "person",
+        "label": "Patient or practitioner",
+        "required": false,
+        "hint": "The patient or the practitioner with the id, for example: PAT-1170 Ottoline Brack, or PRC-241 Dr Oona Fairlie, consultant"
+      },
+      {
+        "key": "place",
+        "label": "Ward or clinic",
+        "required": false,
+        "hint": "The ward or clinic with the id, for example: WRD-31 Kestrel Ward"
+      },
+      {
+        "key": "privileges",
+        "label": "Privileges asked",
+        "required": false,
+        "hint": "For a credentialing file, the privileges asked and the request, for example: Gastroscopy (HX-PE420), renewal"
+      },
+      {
+        "key": "flaggedPatient",
+        "label": "Flagged patient",
+        "required": false,
+        "hint": "Each patient named in the case who has the register's safeguarding or vulnerability flag, with the kind of flag and the register's reason, for example: PAT-1186 Agathe Morrow, vulnerability: lives alone, aged over 80. The case then carries a chip of its own"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The report as received, the sample or the file, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Incident, Audit sample and Credentialing file. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person. The last line starts \"Proposal:\" and says: for the desk, choose the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "actual": "Actual",
+      "near miss": "Near miss",
+      "recorded": "Recorded",
+      "not yet": "Not yet",
+      "disagree": "Disagree",
+      "due": "Due",
+      "overdue": "Overdue",
+      "met": "Met",
+      "does not apply": "Does not apply",
+      "counted": "Counted",
+      "not counted": "Not counted",
+      "rules silent": "Rules silent",
+      "safeguarding flag": "Flag on record",
+      "compliant": "Compliant",
+      "not compliant": "Not compliant",
+      "missing": "Missing",
+      "unclear": "Unclear",
+      "not applicable": "Not applicable",
+      "target met": "Target met",
+      "target not met": "Target not met",
+      "not met": "Not met",
+      "within 90 days": "Within 90 days",
+      "not a privilege": "Not a privilege"
+    },
+    "markTones": {
+      "actual": "none",
+      "near miss": "plain",
+      "recorded": "plain",
+      "not yet": "warn",
+      "disagree": "person",
+      "due": "warn",
+      "overdue": "err",
+      "met": "plain",
+      "does not apply": "plain",
+      "counted": "none",
+      "not counted": "plain",
+      "rules silent": "warn",
+      "safeguarding flag": "info",
+      "compliant": "plain",
+      "not compliant": "err",
+      "missing": "err",
+      "unclear": "warn",
+      "not applicable": "plain",
+      "target met": "plain",
+      "target not met": "err",
+      "not met": "err",
+      "within 90 days": "warn",
+      "not a privilege": "none"
+    },
+    "markIcons": {
+      "actual": "•",
+      "near miss": "•",
+      "recorded": "•",
+      "not yet": "…",
+      "disagree": "≠",
+      "due": "!",
+      "overdue": "!",
+      "met": "✓",
+      "does not apply": "–",
+      "counted": "•",
+      "not counted": "•",
+      "rules silent": "?",
+      "safeguarding flag": "•",
+      "compliant": "✓",
+      "not compliant": "✗",
+      "missing": "✗",
+      "unclear": "…",
+      "not applicable": "–",
+      "target met": "✓",
+      "target not met": "!",
+      "not met": "✗",
+      "within 90 days": "!",
+      "not a privilege": "•"
+    },
+    "quietMarks": [
+      "near miss",
+      "recorded",
+      "met",
+      "does not apply",
+      "not counted",
+      "compliant",
+      "not applicable",
+      "target met"
+    ],
+    "markHints": {
+      "actual": "The incident reached the patient, as the reporter recorded",
+      "near miss": "The incident did not reach the patient, as the reporter recorded. A near miss starts no candour clock",
+      "recorded": "Given as the records hold it",
+      "not yet": "The reviewer has recorded no harm level yet",
+      "disagree": "Two records differ. Both stand and neither is chosen. A person settles it",
+      "due": "A clock runs, its last date has not passed and nothing is recorded yet, by the system's count. The last date counts",
+      "overdue": "The last date has passed, or the conversation or report came after it, by the system's count",
+      "met": "Kept, by the system's measure. An item in date up to and including its expiry date, and a count equal to the minimum, meet it",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "counted": "Earlier incidents of the same category at the same place, counted in the 90 days before, as the system says",
+      "not counted": "No earlier incident counted in the 90 days before, as the system says",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "safeguarding flag": "A patient with the register's safeguarding or vulnerability flag, named with the register's reason. It is a record of the register, not a judgement, and changes no mark and no proposal",
+      "compliant": "A final or amended document shows the standard kept",
+      "not compliant": "A final or amended document shows the standard not kept",
+      "missing": "The document the standard or the rule asks for is not held",
+      "unclear": "The only document is preliminary. It is not final and proves neither way. The ward finishes it",
+      "not applicable": "The standard's own words leave the record out. It is left out of the percentage",
+      "target met": "The standard's percentage is on or above its target. A percentage exactly on the target meets it",
+      "target not met": "The standard's percentage is below its target. The clinical audit lead decides what it means: nothing is passed or failed here",
+      "not met": "The requirement is not kept, by the system's measure, such as cover that has ended or cases short of the minimum",
+      "within 90 days": "In date today and expiring on or before 28 Feb 2027. It does not count against the request",
+      "not a privilege": "A qualification or certificate recorded as held. It is not a privilege and gives none"
+    },
+    "tallyLabels": {
+      "does not apply": "not applying"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Rule",
+      "citation": "Source",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "accept_review",
+      "label": "Accept the review",
+      "outcome": "review_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the review, as drafted or as you edited it, in your name. The desk grades no harm, holds no conversation and sends no report: you set the harm level, hold the candour conversation or send the report to the Meridia Patient Safety Board in the quality system.",
+      "proposalPrefix": [
+        "for the patient safety manager, a serious incident to report",
+        "for the patient safety manager, a candour conversation due",
+        "for the patient safety manager, review and close",
+        "for the patient safety manager, the framework is silent"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk sets no harm level and changes no record.",
+      "proposalPrefix": [
+        "for the patient safety manager, the records disagree"
+      ]
+    },
+    {
+      "id": "accept_check",
+      "label": "Accept the check",
+      "outcome": "check_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked before accepting (kept in the register)",
+      "noteHint": "Records that you accept the check, as drafted or as you edited it, in your name. The desk passes and fails nothing and reports nothing: you decide what the results mean and report them.",
+      "proposalPrefix": [
+        "for the clinical audit lead, every standard on or above target",
+        "for the clinical audit lead, a standard below target",
+        "for the clinical audit lead, the standards are silent"
+      ]
+    },
+    {
+      "id": "back_to_ward",
+      "label": "Back to the ward",
+      "outcome": "with_ward",
+      "needsNote": true,
+      "noteLabel": "What the ward must finish or settle, one item to a line",
+      "noteHint": "The case waits here until the ward has answered. The desk changes no record and no result: the desk tells the ward.",
+      "proposalPrefix": [
+        "back to the ward, a document not final",
+        "for the clinical audit lead, the records disagree"
+      ]
+    },
+    {
+      "id": "to_committee",
+      "label": "Put to the credentials committee",
+      "outcome": "with_committee",
+      "needsNote": true,
+      "noteLabel": "What you checked before putting it to the committee (kept in the register)",
+      "noteHint": "Records that the check is accepted, as drafted or as you edited it, and that the file goes to the credentials committee, in your name. The committee decides privileges. The desk grants, refuses and renews nothing.",
+      "proposalPrefix": [
+        "for the credentials committee, every requirement met",
+        "for the credentials committee, a requirement not met",
+        "for the medical staffing officer, the rules are silent"
+      ]
+    },
+    {
+      "id": "to_practitioner",
+      "label": "Back to the practitioner",
+      "outcome": "with_practitioner",
+      "needsNote": true,
+      "noteLabel": "What the practitioner must send or settle, one item to a line",
+      "noteHint": "The case waits here until the practitioner has answered. This refuses nothing and changes nothing in the file: the medical staffing officer asks the practitioner.",
+      "proposalPrefix": [
+        "back to the practitioner, documents to send",
+        "for the medical staffing officer, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "review_accepted": "Review accepted",
+    "record_to_settle": "A record to settle",
+    "check_accepted": "Check accepted",
+    "with_ward": "With the ward",
+    "with_committee": "With the committee",
+    "with_practitioner": "With the practitioner",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "review_accepted",
+    "check_accepted",
+    "with_committee",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "record_to_settle",
+    "with_ward",
+    "with_practitioner"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk grades no incident, sends no report, passes no audit and grants no privilege: the patient safety manager, the clinical audit lead, the medical staffing officer and the credentials committee act in the organisation's systems. Nothing here is clinical advice.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "person",
+      "place",
+      "privileges",
+      "flaggedPatient",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "person": "Patient or practitioner",
+      "place": "Ward or clinic",
+      "privileges": "Privileges asked",
+      "flaggedPatient": "Flagged patient"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "review_accepted": "Recorded as accepted. The desk graded nothing and sent nothing. The patient safety manager sets the harm level, holds the candour conversation or sends the report in the quality system.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the report again and the review comes back.",
+    "check_accepted": "Recorded as accepted. The desk passed and failed nothing. The clinical audit lead reports the result.",
+    "with_ward": "When the ward has finished or settled what was asked, add it here. The agent reads the sample again and the check comes back.",
+    "with_committee": "Recorded: the file goes to the credentials committee, which decides privileges. The desk granted, refused and renewed nothing.",
+    "with_practitioner": "When the practitioner has sent what was asked, add it here. The agent reads the file again and the check comes back."
+  },
+  "decisionLabels": {
+    "review_accepted": "Accepted the review",
+    "record_to_settle": "Asked for a record to be settled",
+    "check_accepted": "Accepted the check",
+    "with_ward": "Sent back to the ward",
+    "with_committee": "Put to the credentials committee",
+    "with_practitioner": "Sent back to the practitioner",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "record_to_settle": "A record to settle",
+    "with_ward": "With the ward",
+    "with_practitioner": "With the practitioner"
+  }
+}
