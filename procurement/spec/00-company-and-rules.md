@@ -12,7 +12,7 @@ What is procurement's own:
 
 ## The procurement system
 
-Path `/procurement`, record sets starting `pc_`. It reads the register (`rg_`) and the payables records (`ap_`) with `.get(..., {})`.
+Path `/procurement`, record sets starting `pc_`. It reads the register (`rg_`) and the payables records (`ap_`) with `.get(..., {})`. Where a payables record lacks a field procurement needs (a purchase order's promised delivery date, a goods receipt's rejected quantity, an invoice returned to the supplier), procurement holds it beside the payables record in its own set (`pc_delivery_promises`, `pc_receipt_inspections`, `pc_invoice_returns`), with the vendors' categories (`pc_vendor_categories`) and twelve months of spend by category (`pc_category_spend`). Every percentage is worked out in exact decimals, so a value exactly on a limit falls the way the rule says.
 
 ### Ids, fixed
 
@@ -29,6 +29,8 @@ Path `/procurement`, record sets starting `pc_`. It reads the register (`rg_`) a
 | Contract; contract clause in a contract; standard clause | CTR-8601 to CTR-8699; CLS-<contract>-<n>; STD-1 to STD-30 |
 | Purchasing budget of a cost centre for a year | PB-<cost centre>-<year>, for example PB-CC-107-2026 |
 | Procurement rule | PU-1 to PU-9 (requisitions), CO-1 to CO-9 (purchase order changes), SO-1 to SO-9 (sourcing and quotes), SS-1 to SS-9 (sole source), OB-1 to OB-9 (onboarding), SP-1 to SP-9 (performance), SR-1 to SR-9 (supplier risk), CP-1 to CP-9 (catalogue prices), CT-1 to CT-9 (contracts), OC-1 to OC-9 (off-contract spend) |
+| Declaration of interest by an employee | DOI-8701 to DOI-8799 |
+| Spend line (a purchase outside a purchase order, by card or direct invoice) | SPL-8801 to SPL-8899 |
 | Procurement policy section | PP-1 to PP-40 |
 
 The id ending in 99 of each kind is the id that is not held. Procurement's employees are EMP-3300 to EMP-3349 (buyers, category managers, the procurement lead, requesters in other departments where a case needs one), added to the register by group 1. Its new vendors, where a case needs one the register does not hold, are VEN-560 to VEN-589. Purchase orders it adds are PO-7140 to PO-7169, goods receipts GR-7240 to GR-7269 and vendor invoices INV-7346 to INV-7369; finance's cases hold the ids below those, and finance's vendor-invoice arrival makes PO-7170, GR-7270 and INV-7370 upward, so procurement never uses them.
