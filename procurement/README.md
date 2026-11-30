@@ -20,17 +20,17 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
-| | **Requisitions and sourcing** (spec 01) | | | | |
-| 1 | Purchase Requisition Check | Checks a requisition against the catalogue and contract prices, the budget left, the approver and the purchasing rules | Workflow, event-triggered | Requisitions and sourcing desk | Designed. Folder not yet written |
-| 2 | Quote Comparison | Scores each quote against the request's weighted criteria, names late quotes and drafts the award; the category manager approves before it is recorded | Workflow, event-triggered, with an approval | Requisitions and sourcing desk | Designed. Folder not yet written |
-| 3 | Sole-Source Justification Check | Sets out a request to buy from one supplier against the allowed reasons, limits and evidence | Workflow, event-triggered | Requisitions and sourcing desk | Designed. Folder not yet written |
-| 4 | Purchase Order Change Review | Checks a change to an issued purchase order against the original, the cumulative change and what was already received or invoiced | Workflow, event-triggered | Requisitions and sourcing desk | Designed. Folder not yet written |
-| | **Suppliers** (spec 02) | | | | |
+| | **Requisitions and sourcing** ([spec](spec/01-requisitions-and-sourcing.md)) | | | | |
+| 1 | [Purchase Requisition Check](agents/purchase-requisition-check/) | Checks a requisition against the catalogue and contract prices, the budget left, the approver and the purchasing rules | Workflow, event-triggered | Requisitions and sourcing desk | Written. Not yet built on a cluster |
+| 2 | [Quote Comparison](agents/quote-comparison/) | Scores each quote against the request's weighted criteria, names late quotes and drafts the award; the category manager approves before it is recorded | Workflow, event-triggered, with an approval | Requisitions and sourcing desk | Written. Not yet built on a cluster |
+| 3 | [Sole-Source Justification Check](agents/sole-source-justification-check/) | Sets out a request to buy from one supplier against the allowed reasons, limits and evidence | Workflow, event-triggered | Requisitions and sourcing desk | Written. Not yet built on a cluster |
+| 4 | [Purchase Order Change Review](agents/purchase-order-change-review/) | Checks a change to an issued purchase order against the original, the cumulative change and what was already received or invoiced | Workflow, event-triggered | Requisitions and sourcing desk | Written. Not yet built on a cluster |
+| | **Suppliers** ([spec](spec/02-suppliers.md)) | | | | |
 | 5 | Supplier Onboarding Check | Checks a new supplier's documents, screening record, bank confirmation and declared conflicts of interest | Workflow, event-triggered | Supplier desk | Designed. Folder not yet written |
 | 6 | Supplier Performance Scorecard | For a supplier and a quarter, on-time delivery, quality and invoice accuracy with the weighted score | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
 | 7 | Supplier Risk Review | Sets out a supplier's risk entries: expiring certificates, spend concentration, open incidents and recorded ratings | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
 | 8 | Catalogue Price Check | Checks each invoiced or ordered price against the contract price in force, with the overcharge the system works out | Workflow, scheduled | Supplier desk | Designed. Folder not yet written |
-| | **Contracts** (spec 03) | | | | |
+| | **Contracts** ([spec](spec/03-contracts.md)) | | | | |
 | 9 | Contract Renewal Watch | Contracts reaching their notice date, with the spend under each and the renewal terms | Workflow, scheduled | Contracts desk | Designed. Folder not yet written |
 | 10 | Off-Contract Spend Review | For a cost centre and month, spend with suppliers outside the contract that covers it | Workflow, scheduled | Contracts desk | Designed. Folder not yet written |
 | 11 | Contract Clause Check | Checks a draft contract's clauses against the standard clause library and its limits | Workflow, event-triggered | Contracts desk | Designed. Folder not yet written |

@@ -1,0 +1,18 @@
+# Quote Comparison, Code step 1: the one request id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+RFQ_ID = r"\bRFQ-\d{4}\b"
+NOTHING = "Nothing was compared or saved."
+
+
+def find_rfq_id(message):
+    """The one request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(RFQ_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one request for quotation by its id, for example RFQ-7701. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_rfq_id(message), end="")

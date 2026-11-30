@@ -1,0 +1,65 @@
+id: purchase-order-change-review
+name: Purchase Order Change Review
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  Reviews a request to change an issued purchase order, one row for each
+  change asked and each check: each line before and after against what is
+  already received and invoiced, the cumulative change against the order as
+  first approved, whether re-approval is needed and the approver's limit, who
+  requested the change and who decides it, and, for an order from an award,
+  the next-ranked quote. A change requested by the person who decides it, or
+  one that takes the order above the next-ranked quote, is named as a control
+  point in a row of its own, accusing no one. It prepares the review for the
+  buyer named on the order. It changes no order and asks no supplier for
+  anything.
+
+type: workflow
+form: event-triggered
+started_by: A purchase order change request being logged (the arrival po-change-request), or the request handed to the desk
+
+meets_people_through: application
+application: Requisitions and sourcing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the change request's id and
+# reads the reply. One read gives the whole case: the change request with who
+# requested it, the reason, the approver named and each change asked; the
+# purchase order from payables with its vendor, buyer, approver and lines, the
+# changes already approved, every goods receipt, invoice and delivery note on
+# it; and under what the company worked out each line before and after with
+# the quantities received, invoiced and not yet received, the totals, the
+# cumulative change, the re-approval, who decides, the award check, and one
+# measure for each change and each check with a standing and a sentence, then
+# the proposal the rules give. So the agent holds no operation of payables or
+# of the register.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a purchase order change request with every change rule worked out, and to save a draft review
+    operations:
+      - get_po_change_review
+      - save_po_change_review
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The buyer named on the order decides a change at or under the re-approval threshold, and the approver named decides one above it; the buyer then changes the order. The agent changes no order and asks no supplier for anything.
+  - Where the goods receipt and the vendor's delivery note give a different quantity received, the agent gives the rule each way and chooses neither. The buyer settles it.
+  - Where the change asked is of something the rules do not cover, such as the entity, the agent says the rules are silent and the buyer decides.
+  - A change requested by the person who decides it, and a change that takes an order from an award above the next-ranked quote, are each named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept on the change request with its author, a time
+# and a version number. It changes no order and leaves the request in its state.
+changes:
+  - {tool: save_po_change_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,64 @@
+id: purchase-requisition-check
+name: Purchase Requisition Check
+pack: procurement
+area: Requisitions and sourcing
+summary: >
+  Checks a purchase requisition when it is submitted, one row for each line
+  and each check: the catalogue and contract prices, the contract's supplier,
+  the budget left on the cost centre, the quotes the value needs, the
+  approver's purchase order limit and place in the requester's management
+  line, a split requisition, and the supplier in the register. An approver who
+  is the requester, or a split requisition, is named as a control point in a
+  row of its own, accusing no one. It prepares the check for the approver
+  named on the requisition. It approves nothing, raises no purchase order and
+  asks no supplier for anything.
+
+type: workflow
+form: event-triggered
+started_by: A purchase requisition being submitted (the arrival purchase-requisition), or the requisition handed to the desk
+
+meets_people_through: application
+application: Requisitions and sourcing desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the requisition's id and
+# reads the reply. One read gives the whole case: the requisition with the
+# requester from the register, the approver named, the supplier proposed, each
+# line and each quote attached; and under what the company worked out the line
+# values, every catalogue and contract price held for each item with the
+# difference, the total, the budget left before and after, the quotes needed
+# and held, the approver's limit on the date submitted, the management line,
+# the split check over 14 days, the supplier in the register, and one measure
+# for each line and each check with a standing and a sentence, then the
+# proposal the rules give. So the agent holds no operation of the register and
+# does not read the rules or the budget apart.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The company's procurement system, to read a purchase requisition with every requisition rule worked out, and to save a draft check
+    operations:
+      - get_purchase_requisition_check
+      - save_purchase_requisition_check
+
+demo_company_systems: [procurement]
+
+stops_for_a_person:
+  - The approver named on the requisition approves it, and the buyer then sources it. The agent approves nothing, raises no purchase order and asks no supplier for anything.
+  - Where the catalogue and a contract price line give a different price for the same item, the agent shows both and chooses neither. The approver settles it.
+  - Where a charge recurs by the month and the rules hold nothing on whether one month or the whole term counts, the agent gives the figures both ways, marks the rows rules silent, and the approver decides.
+  - An approver who is the requester or outside the requester's management line, and a split requisition, are each named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the requisition with its author, a time and
+# a version number. It approves nothing and leaves the requisition in its state.
+changes:
+  - {tool: save_purchase_requisition_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

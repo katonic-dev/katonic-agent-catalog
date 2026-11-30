@@ -1,0 +1,18 @@
+# Sole-Source Justification Check, Code step 1: the one sole-source request id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+REQUEST_ID = r"\bSSR-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request_id(message):
+    """The one sole-source request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one sole-source request by its id, for example SSR-7901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")

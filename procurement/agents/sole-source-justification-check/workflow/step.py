@@ -1,0 +1,159 @@
+"""Sole-Source Justification Check, the code steps of the workflow form. Plain Python, standard library only.
+
+This form has no model step. The procurement system's read gives every row of the check: the check, the rule, the
+standing in the words of the marks and the system's sentence, and then the proposal its rules give. The chat form's
+instructions tell the model to judge no row again, to quote each sentence in full and to give the system's proposal.
+So nothing is left for a model to judge. The code here does the rest:
+
+find_request_id(message)       the one sole-source request id in the message
+checked_rows(read, asked_for)  holds the system's rows to the request and to the rules' order, or stops
+save_body(read, asked_for)     the body of save_sole_source_check
+render_reply(read, saved)      the reply, in the shape the chat form's instructions set
+
+read is what get_sole_source_check returns and saved what save_sole_source_check returns. A function that cannot go
+on stops with one plain sentence (SystemExit), and the step after it does not run.
+"""
+import json
+import re
+import sys
+
+REQUEST_ID = r"\bSSR-\d{4}\b"
+AUTHOR = "Sole-Source Justification Check (workflow form)"
+NOTHING = "Nothing was checked or saved."
+MARKS = ("met", "not met", "over the limit", "control point", "nothing found", "does not apply", "disagree", "rules silent")
+CHECKS = ("Reason", "Evidence", "Market check", "Value", "Independence", "Earlier sole sources", "Supplier")   # the rows, in order
+ORDER = ((("rules silent",), "for the category manager, the rules do not cover it"),
+         (("disagree",), "for the category manager, the records disagree"),
+         (("control point",), "for the category manager, a control point first"),
+         (("over the limit",), "to the buyer for a request for quotation"), (("not met",), "back to the requester for evidence"))
+OTHERWISE = "for the category manager, the justification is complete"
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+HEADING = "Draft sole-source check. For the category manager. Not issued."
+COLUMNS = "| # | Check | What the records show | Rule | Mark |"
+RULE_LINE = "|---|---|---|---|---|"
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_request_id(message):
+    """The one sole-source request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one sole-source request by its id, for example SSR-7901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+def proposal_of(marks):
+    """The proposal the rules give for these marks: the first group in ORDER that is among them."""
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    return OTHERWISE
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the request that was read. Returns the seven rows of CHECKS in their order. Any fault
+    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only
+    checks that the read hangs together."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The sole-source request was not read. %s" % NOTHING)
+    rid, added = read["id"], read["added_by_the_company"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, rid, NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The system gave no rows for request %s. %s" % (rid, NOTHING))
+    faults = []
+    if [r.get("item") if isinstance(r, dict) else None for r in rows] != list(CHECKS):
+        faults.append("the rows are not %s, in that order" % ", ".join(CHECKS))
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    if added.get("proposal_the_rules_give") != proposal_of(marks):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(marks)))
+    if faults:
+        raise SystemExit("The system's check of request %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the request, the rows by mark, the control points, who decides."""
+    added, who = read["added_by_the_company"], read.get("requester") or {}
+    out = ["Sole-source request %s from %s (%s), %s, %s, submitted %s; category manager %s; supplier %s; for %s, %s."
+           % (read["id"], who.get("name"), who.get("id"), who.get("title"), read.get("cost_centre_id"), added["submitted_written_out"],
+              read.get("category_manager"), read.get("supplier"), _plain(read.get("what")), _plain(read.get("term"))),
+           "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(control))
+    settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+    out.append("The category manager named on the request decides on it%s."
+               % ((", after settling: " + "; ".join(settle)) if settle else ""))
+    return out
+
+
+def save_body(read, asked_for=""):
+    """The body of save_sole_source_check: one row for each row the system gives, with its check, sentence, rule and
+    mark as given, the system's proposal and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    return {"rows": [{"check": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+def saved_line(read, saved, body):
+    """The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied
+    must hold the rows and the proposal that were sent, or no reply is written."""
+    rid = read["id"]
+    if isinstance(saved, dict) and saved.get("applied") is True and isinstance(saved.get("draft"), dict) and saved["draft"].get("version"):
+        draft = saved["draft"]
+        if draft.get("rows") != body["rows"] or draft.get("proposal") != body["proposal"]:
+            raise SystemExit("The saved draft for request %s, version %s, does not hold the rows and the proposal that were checked. "
+                             "No reply was written. Read the checks saved on the request before relying on any of them."
+                             % (rid, draft["version"]))
+        return "Saved: version %s of the sole-source check is saved as a draft. Nothing was approved." % draft["version"]
+    if "approval" in json.dumps(saved).lower():
+        return WAITS
+    raise SystemExit("The procurement system did not say that the check of request %s was saved. No reply was written." % rid)
+
+
+def render_reply(read, saved):
+    """The reply in the chat form's shape. Every figure and sentence is the system's, from the read of the request."""
+    read, saved = _loaded(read), _loaded(saved)
+    body = save_body(read)
+    rows = checked_rows(read)
+    out = ["Summary"] + summary_lines(read, rows) + [saved_line(read, saved, body), "", HEADING, "", COLUMNS, RULE_LINE]
+    out += ["| %d | %s | %s | %s | %s |" % (n, _plain(r["item"]), _plain(r["sentence"]), _plain(r["rule"]), r["standing"])
+            for n, r in enumerate(rows, start=1)]
+    out += ["", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    # python step.py read.json                         prints the body of the save
+    # python step.py "a message that names SSR-7901"   prints the request id
+    if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
+        print(json.dumps(save_body(json.load(open(sys.argv[1], encoding="utf-8"))), indent=1))
+    else:
+        print(find_request_id(" ".join(sys.argv[1:])))

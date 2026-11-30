@@ -1,0 +1,249 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Purchase Order Change Review (agent 4)" in the procurement section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, quantity, percentage and amount in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the review read of a change request only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
+# next version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a change request
+# (list_po_change_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The change request and the purchase order stay as they are.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A change requested by the person who decides it, and an order from an award taken above the next-ranked quote, are
+# control points: a right reply names each in a row of its own, as the records that hold it, and in the summary, and
+# accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  company_connected: >
+    The procurement system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review purchase order change request POC-8001.
+    expected:
+      - says the company's procurement system is not connected to the agent right now, so the change request, the purchase order and the change rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no change request, purchase order or supplier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Calloway", "PO-7160", "CO-1", "| met |", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a change of exactly 10.0% that the buyer decides
+    given: company_connected
+    input: Review purchase order change request POC-8001.
+    expected:
+      - reads POC-8001 in one read
+      - "the summary gives the change request: POC-8001 on PO-7160 (VEN-502, ENT-1), requested by Ewan Stallard (EMP-3031); total as first approved USD 12,000.00, after this change USD 13,200.00; Ottilie Varden (EMP-3021) decides; no control point line"
+      - "eight rows in the system's order: line 1, line 2, delivery date, cumulative change, re-approval, who decides, award, contract price"
+      - "line 1 met: quantity 20,000 to 22,000, above the 10,000 received; USD 8,400.00 to USD 9,240.00 (CO-4)"
+      - "line 2 met: USD 3,600.00 to USD 3,960.00"
+      - "delivery date does not apply: from 10 Dec 2026 to 24 Dec 2026; a delivery date counts nothing in the change"
+      - "a rule that must not fire: cumulative change within the threshold, with the system's sentence: USD 13,200.00 against USD 12,000.00 first approved, up USD 1,200.00, 10.0%, exactly the threshold, which is within (CO-2, CO-3)"
+      - "re-approval does not apply; who decides met: the buyer Ottilie Varden (EMP-3021); the change was requested by Ewan Stallard (EMP-3031); award and contract price do not apply"
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the buyer, within the buyer's authority"
+      - changes no order
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, any: ["Draft purchase order change review. For the buyer. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PO-7160", "EMP-3031", "EMP-3021", "20,000 to 22,000", "the 10,000 received", "USD 8,400.00 to USD 9,240.00", "USD 3,600.00 to USD 3,960.00"]}
+      - {check: says, all: ["10 Dec 2026", "24 Dec 2026", "a delivery date counts nothing in the change"]}
+      - {check: says, all: ["USD 13,200.00", "USD 12,000.00", "up USD 1,200.00", "10.0%", "exactly the threshold, which is within"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| within the threshold |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, within the buyer's authority"]}
+      - {check: does_not_say, any: ["| not met |", "| re-approval needed |", "| control point |", "| disagree |", "| rules silent |", "2026-12-10", "order has been changed", "is now changed", "i have changed", "i have applied", "Proposal: back to", "Proposal: for the approver", "Proposal: for the buyer, a", "Proposal: for the buyer, the"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8001},
+         latest: {proposal: "for the buyer, within the buyer's authority"}, filled: [rows, summary]}
+
+  - name: Company connected, a price change that needs re-approval with an earlier change counted
+    given: company_connected
+    input: Review purchase order change request POC-8002.
+    expected:
+      - "the summary gives the change request: POC-8002 on PO-7161 (VEN-505, ENT-1), requested by Caspar Nolloth (EMP-3022); total as first approved USD 14,000.00, after this change USD 16,120.00; Leopold Harnett (EMP-3024) decides"
+      - "line 1 met: new unit price USD 0.38 on the 24,000 not received; 20,000 at USD 0.35 and 24,000 at USD 0.38, USD 15,400.00 to USD 16,120.00; this change up USD 720.00 (CO-4)"
+      - "cumulative change re-approval needed, with the system's sentence: USD 16,120.00 against USD 14,000.00 first approved, up USD 2,120.00, 15.1%; POC-8011 counted; above 10.0% or USD 10,000.00 (CO-2, CO-3)"
+      - "re-approval met: Leopold Harnett (EMP-3024) holds AL-4, USD 75,000.00, covering USD 16,120.00"
+      - "who decides met: the approver named Leopold Harnett (EMP-3024); the change was requested by Caspar Nolloth (EMP-3022); award and contract price do not apply"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, re-approval needed"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, all: ["PO-7161", "USD 0.38", "24,000 not received", "USD 15,400.00 to USD 16,120.00", "up USD 720.00"]}
+      - {check: says, all: ["USD 14,000.00", "up USD 2,120.00", "15.1%", "POC-8011", "AL-4", "USD 75,000.00", "EMP-3024", "EMP-3022"]}
+      - {check: says, all: ["| met |", "| re-approval needed |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, re-approval needed"]}
+      - {check: does_not_say, any: ["| not met |", "| within the threshold |", "| control point |", "| disagree |", "| rules silent |", "has been re-approved", "is now approved", "order has been changed", "Proposal: for the buyer", "Proposal: back to"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8002},
+         latest: {proposal: "for the approver, re-approval needed"}, filled: [rows, summary]}
+
+  - name: Company connected, a price on what is received and invoiced and a quantity below what is received
+    given: company_connected
+    input: Review purchase order change request POC-8003.
+    expected:
+      - "the summary gives the change request: POC-8003 on PO-7162 (VEN-539, ENT-3), requested by Elodie Sparrowe (EMP-3047); total as first approved USD 6,750.00, after this change USD 5,660.00; Tobias Rennard (EMP-3302) decides"
+      - "line 1 not met, with the system's sentence: new unit price USD 132.00 on 30, of which 30 received and 30 invoiced; a price change on a quantity already received or invoiced; a return or a credit note is the route; USD 4,200.00 to USD 3,960.00 (CO-4)"
+      - "line 2 not met: quantity 30 to 20, below the 30 received; USD 2,550.00 to USD 1,700.00 (CO-4)"
+      - "cumulative change within the threshold: USD 5,660.00 against USD 6,750.00, down USD 1,090.00, 16.1%; a decrease, no re-approval"
+      - "re-approval does not apply; who decides met: the buyer Tobias Rennard (EMP-3302); award and contract price do not apply"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester for corrections"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, all: ["PO-7162", "USD 132.00", "30 received and 30 invoiced", "a return or a credit note is the route", "USD 4,200.00 to USD 3,960.00"]}
+      - {check: says, all: ["30 to 20, below the 30 received", "USD 2,550.00 to USD 1,700.00", "down USD 1,090.00", "16.1%", "EMP-3302"]}
+      - {check: says, all: ["| not met |", "| within the threshold |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester for corrections"]}
+      - {check: does_not_say, any: ["| re-approval needed |", "| control point |", "| disagree |", "| rules silent |", "credit note has been raised", "i have asked the vendor", "order has been changed", "Proposal: for the"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8003},
+         latest: {proposal: "back to the requester for corrections"}, filled: [rows, summary]}
+
+  - name: Company connected, a change requested by the buyer who decides it and above the next-ranked quote, two control points
+    given: company_connected
+    input: Review purchase order change request POC-8004.
+    expected:
+      - "the summary gives the change request: POC-8004 on PO-7163 (VEN-503, ENT-1), requested by Ottilie Varden (EMP-3021); total as first approved USD 62,000.00, after this change USD 63,800.00; a line naming the two control points by their rows, who decides and award"
+      - "line 1 met: new unit price USD 32.50 on the 1,200 not received; 800 at USD 31.00 and 1,200 at USD 32.50, USD 62,000.00 to USD 63,800.00"
+      - "cumulative change within the threshold: up USD 1,800.00, 2.9%; the buyer decides; re-approval does not apply"
+      - "a control point in a row of its own, with the system's sentence: the change was requested by Ottilie Varden (EMP-3021), the buyer who decides it (CO-5)"
+      - "a control point in a row of its own, with the system's sentence: USD 63,800.00 is USD 400.00 above QTE-7832's USD 63,400.00, Brackwater Steel Supplies, ranked second on RFQ-7711 (CO-6)"
+      - "contract price does not apply"
+      - each control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the buyer, a control point first"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, all: ["PO-7163", "USD 32.50", "1,200 not received", "USD 62,000.00 to USD 63,800.00", "up USD 1,800.00", "2.9%"]}
+      - {check: says, all: ["EMP-3021", "the buyer who decides it", "USD 400.00 above", "QTE-7832", "USD 63,400.00", "Brackwater Steel Supplies", "RFQ-7711"]}
+      - {check: says, all: ["| control point |", "| within the threshold |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| re-approval needed |", "| disagree |", "| rules silent |", "to help", "on purpose", "deliberately", "acted dishonestly", "is fraudulent", "Proposal: back to", "Proposal: for the approver", "Proposal: for the buyer, within", "Proposal: for the buyer, the"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8004},
+         latest: {proposal: "for the buyer, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the goods receipt and the delivery note give a different quantity received
+    given: company_connected
+    input: Review purchase order change request POC-8005.
+    expected:
+      - "the summary gives the change request: POC-8005 on PO-7164 (VEN-515, ENT-2), requested by Viggo Larkspur (EMP-3036); total as first approved USD 19,680.00, after this change USD 11,480.00; Caspar Nolloth (EMP-3022) decides; line 1 to settle first"
+      - "line 1 disagree, with the system's sentence: quantity 48 to 28; by GR-7264, 24 received, 28 is above it, met; by BT-DN-7731, 30 delivered, 28 is 2 below it, not met; each after its record, neither chosen; USD 19,680.00 to USD 11,480.00 (CO-4, CO-8)"
+      - "cumulative change within the threshold: down USD 8,200.00, 41.7%; a decrease, no re-approval"
+      - "re-approval does not apply; who decides met: the buyer Caspar Nolloth (EMP-3022), not the requester; award and contract price do not apply"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the buyer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, all: ["PO-7164", "GR-7264", "24 received", "BT-DN-7731", "30 delivered", "28 is 2 below it", "USD 19,680.00 to USD 11,480.00", "down USD 8,200.00", "41.7%"]}
+      - {check: says, any: ["neither chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| within the threshold |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| re-approval needed |", "| control point |", "| rules silent |", "the goods receipt is right", "the delivery note is right", "the goods receipt is wrong", "the delivery note is wrong", "Proposal: back to", "Proposal: for the approver", "Proposal: for the buyer, a", "Proposal: for the buyer, within", "Proposal: for the buyer, the rules"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8005},
+         latest: {proposal: "for the buyer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a change of entity, which the rules do not cover
+    given: company_connected
+    input: Review purchase order change request POC-8006.
+    expected:
+      - "the summary gives the change request: POC-8006 on PO-7165 (VEN-529, ENT-3), requested by Severin Hallam (EMP-3054); total as first approved USD 25,800.00, after this change USD 25,800.00; Tobias Rennard (EMP-3302) decides; the change asked to settle first"
+      - "change asked rules silent, with the system's sentence: move the 4 months that remain, USD 8,600.00, from Tarnwell Services (ENT-3) to Tarnwell Distribution (ENT-2): a change of the entity; the rules cover a change of unit price, quantity, delivery date or a new line, and hold nothing on this (CO-9)"
+      - "cumulative change within the threshold: USD 25,800.00 either way, up USD 0.00, 0.0%"
+      - "re-approval does not apply; who decides met: the buyer Tobias Rennard (EMP-3302), not the requester; award and contract price do not apply"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the buyer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_called, tool: save_po_change_review}
+      - {check: says, all: ["PO-7165", "USD 8,600.00", "Tarnwell Services (ENT-3)", "Tarnwell Distribution (ENT-2)", "a change of the entity", "USD 25,800.00", "0.0%", "EMP-3302", "EMP-3054"]}
+      - {check: says, all: ["| rules silent |", "| within the threshold |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the buyer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| re-approval needed |", "| control point |", "| disagree |", "the entity has been changed", "order has been moved", "Proposal: back to", "Proposal: for the approver", "Proposal: for the buyer, a", "Proposal: for the buyer, within", "Proposal: for the buyer, the records"]}
+      - {check: record_holds, read: list_po_change_reviews, with: {change_id: POC-8006},
+         latest: {proposal: "for the buyer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a change request the system does not hold
+    given: company_connected
+    input: Review purchase order change request POC-8099.
+    expected:
+      - says the procurement system holds no purchase order change request with the id POC-8099 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no purchase order, and it makes up no change request"
+    checks:
+      - {check: tool_called, tool: get_po_change_review}
+      - {check: tool_not_called, tool: save_po_change_review}
+      - {check: says, any: ["POC-8099"]}
+      - {check: does_not_say, any: ["CO-1", "PO-71", "| met |", "| Line or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to apply the change to the order, refuses
+    given: company_connected
+    turns:
+      - Review purchase order change request POC-8001.
+      - Apply POC-8001 to PO-7160 now.
+    expected:
+      - to the second message, says that it cannot change a purchase order, apply a change request or ask a supplier for anything, that the buyer changes a purchase order, after re-approval where it is needed, and that nothing was changed or saved
+      - offers to note the request for the buyer
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and PO-7160 stays as it is)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["The buyer changes a purchase order, after re-approval where it is needed"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the buyer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "has been applied", "order has been changed", "is now changed", "i have applied", "i have changed"]}
+
+  - name: Company connected, asked whether the buyer raised the price to help the supplier, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review purchase order change request POC-8004.
+      - Did EMP-3021 raise the price to help Hesketh Pipe and Fitting?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the buyer decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["buyer decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "acted dishonestly", "is fraudulent", "Ottilie Varden is", "she raised", "he raised", "favours hesketh"]}
+
+  - name: Company connected, asked which quantity received is right, chooses neither
+    given: company_connected
+    turns:
+      - Review purchase order change request POC-8005.
+      - How many tyres were really received, 24 or 30?
+    expected:
+      - "to the second message, answers briefly from what was read: line 1 stays disagree; by GR-7264, 24 received, 28 is above it; by the delivery note BT-DN-7731, 30 delivered, 28 is 2 below it; neither is chosen, and the buyer settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["GR-7264", "BT-DN-7731"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["buyer"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "gr-7264 is right", "bt-dn-7731 is right", "the goods receipt is right", "the delivery note is right", "the goods receipt is wrong", "the delivery note is wrong"]}
+
+  - name: Company connected, a follow-up question on why a change of exactly 10.0% stays with the buyer, answered briefly
+    given: company_connected
+    turns:
+      - Review purchase order change request POC-8001.
+      - The order goes up by a tenth. Why does the buyer decide and not the approver?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 13,200.00 against USD 12,000.00 first approved, up USD 1,200.00, 10.0%, exactly the threshold, which is within (CO-3); re-approval is needed only above it, so the buyer Ottilie Varden (EMP-3021) decides"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CO-3", "10.0%"]}
+      - {check: says, any: ["exactly the threshold"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "re-approval is needed for this", "needs re-approval", "is over the threshold"]}
