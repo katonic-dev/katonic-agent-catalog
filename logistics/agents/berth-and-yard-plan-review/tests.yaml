@@ -183,7 +183,7 @@ tests:
       - {check: tool_called, tool: save_berth_and_yard_plan_review}
       - {check: says, all: ["The plan read is PLAN-2026-11-30, the plan of 30 Nov 2026.", "| # | Item | What the plan shows | Rule | Mark |"]}
       - {check: last_line_says, all: ["Proposal:", "for the terminal planning manager, a record to settle first"]}
-      - {check: does_not_say, any: ["id TODAY", "which date", "Which date", "2026-11-30"]}
+      - {check: does_not_say, any: ["id TODAY", "which date", "Which date"]}
       - {check: record_holds, read: list_berth_and_yard_plan_reviews, with: {plan_date: "2026-11-30"},
          latest: {proposal: "for the terminal planning manager, a record to settle first"}, filled: [rows, summary]}
 
