@@ -14,8 +14,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | Desks built and tested against a stand-in agent | 3 | 3 |
 | The organisation running on a cluster | 0 | 1 |
 | Tool connections | 0 | 4 |
-| Agents built and passing every test five runs in a row | 0 | 12 |
-| Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
+| The one chat agent built and passing every test five runs in a row | 0 | 1 |
+| Workflows of fixed steps written (`workflow/`) and passing on a laptop | 11 | 11 |
+| Workflows built on a cluster, started from Automations and passing every test five runs in a row | 0 | 11 |
 
 Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
 
@@ -112,21 +113,21 @@ After Patient and Staff Guide Q&A passes with the sections read as numbered reco
 
 ## Step 5: the 11 workflows
 
-**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
+**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below gives how each workflow starts, what its form asks and the message its Request step receives. Each folder's `workflow/README.md` gives the steps, and its `workflow.canvas.yaml` the same steps for the builder's YAML editor. Step 4 of this page is now for the pack's one chat agent only.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|
-| Capacity Huddle Summary (automation) | a clock (Each day at 07:30, for that day, half an hour after the inpatient system takes the day's snapshot at 07:00. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the form's field empty, and each run asks for the snapshot of the organisation's day. The inpatient system reads the day left empty, or written as today, as the organisation's day and names the day it read), or by hand | Day (leave empty for today) (may be empty) | `Prepare the capacity huddle summary for {{day}}.` |
-| Discharge Readiness Review (automation) | the arrival `nearing-discharge`, or by hand | Admission | `Review discharge readiness for admission {{encounter_id}}.` |
-| Referral Triage (automation) | the arrival `referral`, or by hand | Referral | `Triage referral {{referral_id}}.` |
-| Waiting List Validation (automation) | a clock (Each Monday at 07:00, once for each service the access system lists as having a waiting list (its list of the services with a waiting list gives them, each in words). Each start carries the service's name as the value of the form's field. On 30 Nov 2026 the list gives orthopaedics (9 open entries) and cardiology (3), and the runs are those two), or by hand | Service | `Validate the waiting list for the {{service}} service.` |
-| Claim Denial Review (automation) | a call, or by hand | Claim | `Review the denial on claim {{claim_id}}.` |
-| Coding Query Review (automation) | a call, or by hand | Coding query | `Review coding query {{query_id}}.` |
-| Patient Bill Explanation (automation) | the arrival `bill-question`, or by hand | Patient bill | `Explain bill {{bill_id}}.` Then the billing team leader's approval, then the send step. |
-| Prior Authorisation Check (automation) | the arrival `procedure-booked`, or by hand | Prior authorisation request | `Check prior authorisation {{request_id}}.` |
-| Clinical Audit Sample Check (automation) | a clock (The first working day of each month at 07:00: the first day of the month that is not a Saturday, a Sunday or a holiday of Meridia. The clock fires at 07:00 on each of the first three days of the month and reads the quality system's list of audit samples ready for checking. The list's answer says whether the organisation date is the first working day of its month; on any other day the run starts nothing. On the first working day it starts one run for each sample the list gives, each carrying the sample's id as the value of the form's field. On 30 Nov 2026 the list says that day is not a first working day and the next run is on 1 Dec 2026, which starts AUD-9201 to AUD-9205. AUD-9212, drawn and not marked ready, is not started. The first working day of August 2027 is 2 Aug 2027), or by hand | Audit sample | `Check audit sample {{sample_id}}.` |
-| Credentialing and Privileges Check (automation) | the arrival `privileges-request`, or by hand | Credentialing file | `Check credentialing file {{file_id}}.` |
-| Incident Report Review (automation) | the arrival `incident-reported`, or by hand | Incident report | `Review incident report {{incident_id}}.` |
+| Capacity Huddle Summary | a clock (Each day at 07:30, for that day, half an hour after the inpatient system takes the day's snapshot at 07:00. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the form's field empty, and each run asks for the snapshot of the organisation's day. The workflow's first Code step reads a day left empty, or written as today, as the word today, and the inpatient system reads that as the organisation's day and names the day it read), or by hand | Day (leave empty for today) (may be empty) | `Prepare the capacity huddle summary for {{day}}.` |
+| Discharge Readiness Review | the arrival `nearing-discharge`, or by hand | Admission | `Review discharge readiness for admission {{encounter_id}}.` |
+| Referral Triage | the arrival `referral`, or by hand | Referral | `Triage referral {{referral_id}}.` |
+| Waiting List Validation | a clock (Each Monday at 07:00, once for each service the access system lists as having a waiting list (its list of the services with a waiting list gives them, each in words). Each start carries the service's name as the value of the form's field. On 30 Nov 2026 the list gives orthopaedics (9 open entries) and cardiology (3), and the runs are those two), or by hand | Service | `Validate the waiting list for the {{service}} service.` |
+| Claim Denial Review | a call, or by hand | Claim | `Review the denial on claim {{claim_id}}.` |
+| Coding Query Review | a call, or by hand | Coding query | `Review coding query {{query_id}}.` |
+| Patient Bill Explanation | the arrival `bill-question`, or by hand | Patient bill | `Explain bill {{bill_id}}.` Then the billing team leader's approval, then the send step. |
+| Prior Authorisation Check | the arrival `procedure-booked`, or by hand | Prior authorisation request | `Check prior authorisation {{request_id}}.` |
+| Clinical Audit Sample Check | a clock (The first working day of each month at 07:00: the first day of the month that is not a Saturday, a Sunday or a holiday of Meridia. The clock fires at 07:00 on each of the first three days of the month and reads the quality system's list of audit samples ready for checking. The list's answer says whether the organisation date is the first working day of its month; on any other day the run starts nothing. On the first working day it starts one run for each sample the list gives, each carrying the sample's id as the value of the form's field. On 30 Nov 2026 the list says that day is not a first working day and the next run is on 1 Dec 2026, which starts AUD-9201 to AUD-9205. AUD-9212, drawn and not marked ready, is not started. The first working day of August 2027 is 2 Aug 2027), or by hand | Audit sample | `Check audit sample {{sample_id}}.` |
+| Credentialing and Privileges Check | the arrival `privileges-request`, or by hand | Credentialing file | `Check credentialing file {{file_id}}.` |
+| Incident Report Review | the arrival `incident-reported`, or by hand | Incident report | `Review incident report {{incident_id}}.` |
 
 Patient and Staff Guide Q&A is a chat agent and has no workflow.
 

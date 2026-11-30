@@ -22,7 +22,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # sample's id and reads the reply. One read gives the whole sample: the sample
 # as held with its sampled records and their documents, each preliminary,
 # final or amended; and under what the organisation worked out the place by

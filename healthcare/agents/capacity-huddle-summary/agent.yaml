@@ -22,7 +22,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # day and reads the reply. One read gives the whole day: each ward, a quiet ward
 # included, with its beds, the beds closed by the bed board, the occupied beds,
 # the expected discharges and admissions and every closure record of the ward;

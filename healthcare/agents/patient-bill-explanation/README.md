@@ -9,7 +9,7 @@ For a patient who asks about a bill, sets out what the letter must hold under th
 | How people meet it | A letter to a patient: the Revenue cycle desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's revenue system: the bill with its lines, payments and the patient's question, the patient from the register with the contact preference and any flag, the claim and its latest claim response, each line worked out, the totals and the system's measure of each billing rule, in one read |
 | Changes | Saves a draft letter. The draft sends nothing and changes no amount. The letter is recorded as sent only by the workflow, after the billing team leader approves |
-| State | Written. Not yet built on a cluster |
+| State | Written. Not yet built on a cluster. Its workflow of fixed steps passes on a laptop |
 
 ## What it does
 
@@ -41,22 +41,19 @@ For a patient who asks about a bill, sets out what the letter must hold under th
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+1. Build the workflow from [`workflow/README.md`](workflow/README.md): its table gives every step, and the quick way is to paste [`workflow.canvas.yaml`](workflow.canvas.yaml) into the builder's YAML editor and pick each Tool step's tool on the connection.
+2. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_patient_letter` in Studio, Tool approval policies.
+3. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the shape the desk reads. Code writes it; no model writes or judges anything.
+4. The tests are in [`tests.yaml`](tests.yaml). [`workflow/README.md`](workflow/README.md) says which of them a workflow answers and which it leaves out, and why.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_patient_letter` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft bill explanation. For the billing team leader. Not issued.", a five-column table (the first column is # and the fifth is called Mark), the heading "The letter" with the letter's whole text, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+## The workflow
 
-## The workflow that wraps it
+The agent is built once, as a workflow of fixed steps: [`workflow/README.md`](workflow/README.md) gives the steps, the code and what they guarantee, [`workflow.yaml`](workflow.yaml) the trigger, the form and the checks on a cluster, and [`workflow.canvas.yaml`](workflow.canvas.yaml) the same steps for the builder's YAML editor. It is not a chat agent with a workflow that wraps it. The steps are written and tested on a laptop and have not been run on a cluster yet.
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Patient Bill Explanation (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Patient Bill Explanation".
 - **The form.** One field, "Patient bill": the bill's id.
-- **What a run does.** Three steps. The work step hands the agent the message "Explain bill" with that id; it is the same message the tests send, so what was tested is what runs. The agent drafts the table and the letter and saves them as a draft. The approval step then stops for the billing team leader, who sees the whole table and letter and approves or declines; the approval record keeps who, yes or no, when, and the team leader's note. Only on approval does the send step record the letter as sent, with the team leader's name as the sender and the version the work step saved. If the team leader declines, nothing is sent and the draft stays on file.
-- **What the result is.** The work step's text, word for word, whether the letter was approved or declined.
+- **What a run does.** It is given the message "Explain bill" with that id, the same message the tests send. A Tool step reads the bill, Code steps write the table and the whole letter from the system's measures and the instructions' fixed wording, the draft letter is saved and code writes the reply. The approval step then stops for the billing team leader, who sees the whole table and letter and approves or declines; the approval record keeps who, yes or no, when, and the team leader's note. Only on approval does the send step record the letter as sent, with the team leader's name as the sender and the version this run saved. If the team leader declines, nothing is sent and the draft stays on file.
+- **What the result is.** The reply of the last Code step, word for word, whether the letter was approved or declined. Never the approval record.
 - **What else starts it.** A webhook. When a patient asks about a bill, the arrival `bill-question` calls the workflow's webhook with the bill's id. On the invented organisation, `POST /admin/simulate/bill-question` makes one arrive, numbered from `BIL-8570`, with the question received on the organisation date.
 
 To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, a run approved and a run declined by a person, and one real start by the arrival.

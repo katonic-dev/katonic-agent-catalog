@@ -24,7 +24,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, gives one message with the
 # bill's id and reads the reply. One read gives the whole case: the bill with
 # its lines, payments and the patient's question; and under what the
 # organisation worked out the patient from the register with the contact
@@ -36,8 +36,7 @@ platform:
 # and the question, each with a standing and a sentence. So the agent reads
 # neither the billing rules nor the register apart.
 # The agent never holds the operation that records a letter as sent. In the
-# workflow that wraps the agent, that step comes after the billing team
-# leader's approval.
+# workflow, that step comes after the billing team leader's approval.
 needs:
   - id: revenue-system
     kind: api
