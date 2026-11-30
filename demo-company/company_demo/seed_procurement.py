@@ -6,7 +6,8 @@
 - seed_procurement_contracts (group 3): the contracts desk and the procurement policy.
 
 Two parts may give the same record set (pc_rules, the catalogue, the contracts); their records are merged by id, and an
-id held by two parts stops the build. The payables records the cases need are in seed_payables_procurement.
+id held by two parts stops the build. A part may also add fields to another part's records (`fields_added(today)`, as
+group 3 does to group 1's CTR-8640 and CTR-8641); a field the record already holds stops the build. The payables records the cases need are in seed_payables_procurement.
 """
 
 from __future__ import annotations
@@ -30,6 +31,14 @@ def build_procurement(today: date) -> dict:
             if twice:
                 raise ValueError(f"{module.__name__} gives ids another procurement part holds in {name}: {sorted(twice)}")
             held.update(records)
+    for module, _ in PARTS:  # fields a part adds to another part's records; a field already given stops the build
+        for name, records in getattr(module, "fields_added", lambda t: {})(today).items():
+            for rid, fields in records.items():
+                rec = data.get(name, {}).get(rid)
+                if rec is None or set(rec) & set(fields):
+                    raise ValueError(f"{module.__name__} adds fields to {rid} in {name} that is not held or that hold "
+                                     f"them already: {sorted(set(rec or {}) & set(fields))}")
+                rec.update(json.loads(json.dumps(fields)))
     return json.loads(json.dumps(data))  # no record shares an object with another
 
 

@@ -28,8 +28,10 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The procurement system of the invented Tarnwell Group. It holds the purchase requisitions with the purchasing "
         "budget of each cost centre, the catalogue and the contract price lines, the requests for quotation with their "
-        "quotes, the sole-source requests and the purchase order change requests, with the procurement rules (PU-, SO-, "
-        "SS- and CO- so far). It reads the register and the payables records. For each case one read works out every "
+        "quotes, the sole-source requests and the purchase order change requests, the supplier desk's records, the "
+        "contracts with their clauses and the standard clause library, the spend lines outside a purchase order with the "
+        "purchasing cards, the procurement rules (PU-, SO-, SS-, CO-, OB-, SP-, SR-, CP-, CT-, OC- and CS-) and the "
+        "procurement policy PP-1 to PP-40. It reads the register and the payables records. For each case one read works out every "
         "rule; each review is saved as a draft. One change, for a named person: the category manager's record of an "
         "award after approval. Nothing here approves a requisition, raises or changes a purchase order, signs, pays or "
         "writes to a supplier."))
@@ -37,8 +39,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/rules", "list_procurement_rules", "List the procurement rules",
          "List the procurement rules as held, each with its id and text: the requisition rules PU-1 to PU-9, the sourcing "
-         "rules SO-1 to SO-9, the sole-source rules SS-1 to SS-9 and the purchase order change rules CO-1 to CO-9, and the "
-         "rules of the other desks once they are held. Filters, all optional: a prefix (PU, SO, SS, CO and so on) and words "
+         "rules SO-1 to SO-9, the sole-source rules SS-1 to SS-9 and the purchase order change rules CO-1 to CO-9, the "
+         "supplier desk's OB-, SP-, SR- and CP- rules, and the contracts desk's renewal rules CT-1 to CT-9, off-contract "
+         "rules OC-1 to OC-9 and clause rules CS-1 to CS-9. Filters, all optional: a prefix (PU, SO, SS, CO and so on) and words "
          "(a rule matches when any word is in its text). These are the rules the reads work out. It reads only.")
     def list_procurement_rules(prefix: str | None = Query(None, description="Only the rules with this prefix, for example SO."),
                                words: str | None = Query(None, description="Words to look for; a rule matches when any word is found.")):
