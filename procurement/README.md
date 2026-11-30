@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance and HR packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the procurement system, all twelve agent folders and the requisitions and sourcing desk are written. Nothing is built on a cluster.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the procurement system, all twelve agent folders and the three desks are written. Nothing is built on a cluster.** The State column says where each agent stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [procurement's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).

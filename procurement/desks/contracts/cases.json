@@ -1,0 +1,263 @@
+{
+  "$comment": "Twenty-three invented cases for the demo, from the invented company Tarnwell Group, read from its procurement system as it stands on its date of 30 Nov 2026. The entities, suppliers, staff, contracts, spend lines and cards do not exist. Renewal watch: the clock's run for today, 30 Nov 2026, listing CTR-8606, CTR-8605, CTR-8602, CTR-8603 with its control point row and CTR-8601; CTR-8606 month to month, the rules do not cover it; CTR-8605 the record and its clause disagree; CTR-8602 give notice, spend exactly 10.0% above and not a control point; CTR-8603 review terms with a control point row; CTR-8601 a renewal to decide, notice exactly 60 days ahead; CTR-8604 nothing due, 61 days ahead; CTR-8699 not held. Off-contract month: CC-113 October 2026 nothing to follow up, a share exactly 10.0%; CC-115 October 2026 to follow up; CC-114 October 2026 a split purchase on one card, a control point; CC-125 October 2026 the record and the clause disagree; CC-126 October 2026 a line of two categories, the rules do not cover it; CC-115 November 2026 the month has not ended; CC-199 not held. Draft contract: CTR-8654 the clause and the schedule disagree; CTR-8651 required clauses missing; CTR-8650 the clauses follow the library, cap exactly 100.0% and payment exactly 30 days; CTR-8653 the submitter named as signatory, a control point; CTR-8652 three deviations; CTR-8655 a clause the library does not hold; CTR-8601 active, not a draft; CTR-8699 not held. The queue is by kind of work in the order of the desk's table: the renewal watch with the clock's run first and then each contract by its earliest notice date; the off-contract months as the clock's runs came in; the draft contracts the one submitted first at the top; the set reply and the case not held last. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "CTR-8699: id given by phone, clause check",
+      "kind": "Draft contract",
+      "reference": "CTR-8699",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck the clauses of draft contract CTR-8699.\nTHE AGENT'S TASK\nThe agent reads the draft from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
+    },
+    {
+      "title": "CTR-8601, asked for a clause check",
+      "kind": "Draft contract",
+      "reference": "CTR-8601",
+      "when": "Asked 30 Nov 2026",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8601\nEntered as a draft for a clause check\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck the clauses of draft contract CTR-8601.\nTHE AGENT'S TASK\nThe agent reads the draft from the company's procurement system. Where the contract is not a draft, the agent gives the system's sentence and says that nothing was checked or saved, and prepares nothing.",
+      "arrived_via": "hand"
+    },
+    {
+      "title": "CTR-8655: Site security at Northgate and Ferry Row",
+      "kind": "Draft contract",
+      "reference": "CTR-8655",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Netherby Security; category manager Fenella Wyke",
+      "amount": "USD 28,800.00 a year",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: CLS-8655-22, a subject the library does not hold",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8655, site security at Northgate and Ferry Row\nSupplier: Netherby Security (VEN-530)\nKind: services\nCategory: site security\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2)\nYearly value: USD 28,800.00\nTerm: 1 Jan 2027 to 31 Dec 2027\nRenewal: auto-renews for 12 months\nCategory manager: Fenella Wyke (EMP-3301)\nSubmitted: 29 Nov 2026 at 15:50 by Fenella Wyke (EMP-3301)\nCompany signatory: Magnus Threlfall (EMP-3020)\nSupplier signatory: Ivo Netherby, director\nClauses: CLS-8655-1 to CLS-8655-22, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Prices for site security at Northgate and Ferry Row, within a yearly value of USD 28,800.00\"\nTHE ASK\nCheck the clauses of draft contract CTR-8655.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8652: A training courses framework",
+      "kind": "Draft contract",
+      "reference": "CTR-8652",
+      "when": "Submitted 29 Nov 2026",
+      "party": "Oakhurst Training; category manager Fenella Wyke",
+      "amount": "USD 36,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8652, a training courses framework\nSupplier: Oakhurst Training (VEN-531)\nKind: services\nCategory: training\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2), Tarnwell Services (ENT-3)\nYearly value: USD 36,000.00\nTerm: 1 Jan 2027 to 31 Dec 2027\nRenewal: auto-renews for 24 months\nCategory manager: Fenella Wyke (EMP-3301)\nSubmitted: 29 Nov 2026 at 09:30 by Fenella Wyke (EMP-3301)\nCompany signatory: Magnus Threlfall (EMP-3020)\nSupplier signatory: Lysander Oakhurst, managing director\nClauses: CLS-8652-1 to CLS-8652-21, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Prices for a training courses framework, within a yearly value of USD 36,000.00\"\nTHE ASK\nCheck the clauses of draft contract CTR-8652.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8653: Planned maintenance of the presses at Northgate",
+      "kind": "Draft contract",
+      "reference": "CTR-8653",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Tolland Machine Services; category manager Fenella Wyke",
+      "amount": "USD 72,000.00 a year",
+      "controlPoint": "Signatory: the company's signatory named submitted the draft",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8653, planned maintenance of the presses at Northgate\nSupplier: Tolland Machine Services (VEN-509)\nKind: services\nCategory: machine maintenance\nEntities: Tarnwell Manufacturing (ENT-1)\nYearly value: USD 72,000.00\nTerm: 1 Feb 2027 to 31 Jan 2028\nRenewal: auto-renews for 12 months\nCategory manager: Fenella Wyke (EMP-3301)\nSubmitted: 28 Nov 2026 at 14:05 by Leopold Harnett (EMP-3024)\nCompany signatory: Leopold Harnett (EMP-3024)\nSupplier signatory: Garrick Tolland, service manager\nClauses: CLS-8653-1 to CLS-8653-21, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Prices for planned maintenance of the presses at Northgate, within a yearly value of USD 72,000.00\"\nTHE ASK\nCheck the clauses of draft contract CTR-8653.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8650: Bolts, nuts and washers",
+      "kind": "Draft contract",
+      "reference": "CTR-8650",
+      "when": "Submitted 28 Nov 2026",
+      "party": "Calloway Fasteners; category manager Imelda Garrow",
+      "amount": "USD 48,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8650, bolts, nuts and washers\nSupplier: Calloway Fasteners (VEN-502)\nKind: goods\nCategory: fasteners\nEntities: Tarnwell Manufacturing (ENT-1)\nYearly value: USD 48,000.00\nTerm: 1 Jan 2027 to 31 Dec 2027\nRenewal: auto-renews for 12 months\nCategory manager: Imelda Garrow (EMP-3300)\nSubmitted: 28 Nov 2026 at 10:15 by Imelda Garrow (EMP-3300)\nCompany signatory: Magnus Threlfall (EMP-3020)\nSupplier signatory: Hollis Calloway, director\nClauses: CLS-8650-1 to CLS-8650-21, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Prices for bolts, nuts and washers, within a yearly value of USD 48,000.00\"\nTHE ASK\nCheck the clauses of draft contract CTR-8650.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8651: Cleaning of the Northgate offices",
+      "kind": "Draft contract",
+      "reference": "CTR-8651",
+      "when": "Submitted 27 Nov 2026",
+      "party": "Marston Cleaning Services; category manager Fenella Wyke",
+      "amount": "USD 30,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8651, cleaning of the Northgate offices\nSupplier: Marston Cleaning Services (VEN-529)\nKind: services\nCategory: cleaning\nEntities: Tarnwell Manufacturing (ENT-1)\nYearly value: USD 30,000.00\nTerm: 1 Jan 2027 to 31 Dec 2028\nRenewal: fixed term, no renewal\nCategory manager: Fenella Wyke (EMP-3301)\nSubmitted: 27 Nov 2026 at 11:40 by Fenella Wyke (EMP-3301)\nCompany signatory: Magnus Threlfall (EMP-3020)\nSupplier signatory: Bryony Marston, operations director\nClauses: CLS-8651-1 to CLS-8651-19, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Prices for cleaning of the Northgate offices, within a yearly value of USD 30,000.00\"\nTHE ASK\nCheck the clauses of draft contract CTR-8651.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8654: Leasing and maintenance of 14 trucks",
+      "kind": "Draft contract",
+      "reference": "CTR-8654",
+      "when": "Submitted 26 Nov 2026",
+      "party": "Ashdown Fleet Leasing; category manager Fenella Wyke",
+      "amount": "USD 300,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: payment terms, CLS-8654-5 against schedule 1",
+      "text": "THE DRAFT CONTRACT\nContract: CTR-8654, leasing and maintenance of 14 trucks\nSupplier: Ashdown Fleet Leasing (VEN-514)\nKind: services\nCategory: fleet leasing\nEntities: Tarnwell Distribution (ENT-2)\nYearly value: USD 300,000.00\nTerm: 1 Apr 2027 to 31 Mar 2030\nRenewal: option to extend once for 12 months, no automatic renewal\nCategory manager: Fenella Wyke (EMP-3301)\nSubmitted: 26 Nov 2026 at 16:20 by Fenella Wyke (EMP-3301)\nCompany signatory: Magnus Threlfall (EMP-3020)\nSupplier signatory: Rowena Ashdown, leasing director\nClauses: CLS-8654-1 to CLS-8654-21, each with the standard clause it follows, as held\nTHE SCHEDULES\nSchedule 1, Pricing schedule: \"Monthly lease and maintenance charge for 14 trucks, USD 25,000.00 a month. Payment terms: net 30\"\nTHE ASK\nCheck the clauses of draft contract CTR-8654.\nTHE AGENT'S TASK\nThe agent reads the draft with its clauses and the standard clause library STD-1 to STD-30, by the clause rules CS-1 to CS-9, from the company's procurement system: the clauses the library requires for the kind, the liability cap, the payment terms, an automatic renewal, a price adjustment, any clause the library does not hold, and the company's signatory against the person who submitted the draft. It changes no clause, signs nothing and writes to no supplier. The procurement lead decides each deviation, and a missing clause goes back to the category manager. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-199, October 2026: id given by phone",
+      "kind": "Off-contract month",
+      "reference": "CC-199, October 2026",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE MONTH\nCost centre: CC-199\nMonth: October 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview off-contract spend for CC-199 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month from the company's procurement system. Where the company holds no such cost centre, the agent gives the system's sentence with the id written out, says that nothing was reviewed or saved, and prepares nothing.",
+      "arrived_via": "hand"
+    },
+    {
+      "title": "CC-115, November 2026: Ferry Row warehouse",
+      "kind": "Off-contract month",
+      "reference": "CC-115, November 2026",
+      "when": "Asked 30 Nov 2026",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE MONTH\nCost centre: CC-115 Ferry Row warehouse\nMonth: November 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview off-contract spend for CC-115 for November 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month from the company's procurement system. Where the month has not ended, the agent gives the system's sentence and says that nothing was reviewed or saved, and prepares nothing.",
+      "arrived_via": "hand"
+    },
+    {
+      "title": "CC-126, October 2026: Service contracts",
+      "kind": "Off-contract month",
+      "reference": "CC-126, October 2026",
+      "when": "Run 5 Nov 2026",
+      "party": "Service contracts, Tarnwell Services",
+      "amount": "Spend USD 31,000.00",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: SPL-8818, one amount for two categories",
+      "text": "THE MONTH\nCost centre: CC-126 Service contracts\nEntity: Tarnwell Services (ENT-3)\nMonth: October 2026\nRun: started by the company's clock on 5 Nov 2026\nTHE SPEND LINES, BY DATE\nSPL-8819, 9 Oct 2026: Barrowfield Tyres, 8 van tyres fitted; USD 2,050.00, invoice BT-8907\nSPL-8818, 29 Oct 2026: Ulverston Van Hire, van hire, 3 vans, October, with fuel; USD 4,350.00, invoice UVH-2210\nSPL-8817, 30 Oct 2026: Cleeve Fuel Cards, fuel card statement, October; USD 24,600.00, invoice CFC-1030, names CTR-8608\nTHE ASK\nReview off-contract spend for CC-126 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month and the off-contract rules OC-1 to OC-9 from the company's procurement system: each line against the contract that covers its category for the line's entity on its date, any purchase split across days on one card, and the month's share off contract. It blocks no card, changes no order and writes to no supplier or employee. The procurement lead decides any follow-up. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-125, October 2026: Maintenance crews",
+      "kind": "Off-contract month",
+      "reference": "CC-125, October 2026",
+      "when": "Run 5 Nov 2026",
+      "party": "Maintenance crews, Tarnwell Services",
+      "amount": "Spend USD 2,800.00",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: CTR-8607's record against CLS-8607-2",
+      "text": "THE MONTH\nCost centre: CC-125 Maintenance crews\nEntity: Tarnwell Services (ENT-3)\nMonth: October 2026\nRun: started by the company's clock on 5 Nov 2026\nTHE SPEND LINES, BY DATE\nSPL-8813, 2 Oct 2026: Saltby Industrial Gases, calibration gas, 4 cylinders; USD 1,160.00, invoice SIG-77085, names CTR-8601\nSPL-8814, 7 Oct 2026: Lindale Telecom, mobile data for field tablets, October; USD 450.00, invoice LT-90287, names CTR-8602\nSPL-8815, 22 Oct 2026: Whitlow Spares, pipe cutter 15 to 28 mm, 20 at USD 27.50; USD 550.00 on the card of Niamh Arkwright (EMP-3051)\nSPL-8816, 22 Oct 2026: Whitlow Spares, crimping tool, 10 at USD 64.00; USD 640.00 on the card of Niamh Arkwright (EMP-3051)\nTHE ASK\nReview off-contract spend for CC-125 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month and the off-contract rules OC-1 to OC-9 from the company's procurement system: each line against the contract that covers its category for the line's entity on its date, any purchase split across days on one card, and the month's share off contract. It blocks no card, changes no order and writes to no supplier or employee. The procurement lead decides any follow-up. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-114, October 2026: Tooling",
+      "kind": "Off-contract month",
+      "reference": "CC-114, October 2026",
+      "when": "Run 5 Nov 2026",
+      "party": "Tooling, Tarnwell Manufacturing",
+      "amount": "Spend USD 8,260.00",
+      "controlPoint": "Split purchase: SPL-8809, SPL-8810 and SPL-8811 on one card, together USD 6,790.00, USD 4,290.00 above the card's limit",
+      "settleFirst": "",
+      "text": "THE MONTH\nCost centre: CC-114 Tooling\nEntity: Tarnwell Manufacturing (ENT-1)\nMonth: October 2026\nRun: started by the company's clock on 5 Nov 2026\nTHE SPEND LINES, BY DATE\nSPL-8808, 9 Oct 2026: Yarrow Lubricants, hydraulic oil ISO 46, 20 litre drum, 10 at USD 86.00; USD 860.00, invoice YL-30455, names CTR-8640\nSPL-8809, 14 Oct 2026: Pennard Coatings, die protection coating, 20 litre; USD 2,450.00 on the card of Beatrix Mowbray (EMP-3030)\nSPL-8810, 16 Oct 2026: Pennard Coatings, die protection coating, 20 litre; USD 2,380.00 on the card of Beatrix Mowbray (EMP-3030)\nSPL-8811, 19 Oct 2026: Pennard Coatings, masking compound and primer; USD 1,960.00 on the card of Beatrix Mowbray (EMP-3030)\nSPL-8812, 26 Oct 2026: Upwell Safety Wear, cut-resistant gloves; USD 610.00, invoice UW-41188\nTHE ASK\nReview off-contract spend for CC-114 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month and the off-contract rules OC-1 to OC-9 from the company's procurement system: each line against the contract that covers its category for the line's entity on its date, any purchase split across days on one card, and the month's share off contract. It blocks no card, changes no order and writes to no supplier or employee. The procurement lead decides any follow-up. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-115, October 2026: Ferry Row warehouse",
+      "kind": "Off-contract month",
+      "reference": "CC-115, October 2026",
+      "when": "Run 5 Nov 2026",
+      "party": "Ferry Row warehouse, Tarnwell Distribution",
+      "amount": "Spend USD 9,500.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE MONTH\nCost centre: CC-115 Ferry Row warehouse\nEntity: Tarnwell Distribution (ENT-2)\nMonth: October 2026\nRun: started by the company's clock on 5 Nov 2026\nTHE SPEND LINES, BY DATE\nSPL-8804, 5 Oct 2026: Saltby Industrial Gases, LPG cylinder 18 kg, forklift, 120 at USD 42.00; USD 5,040.00, invoice SIG-77120, names CTR-8601\nSPL-8805, 13 Oct 2026: Lindale Telecom, data lines for 12 handheld scanners, October; USD 430.00, invoice LT-90311, names CTR-8602\nSPL-8806, 21 Oct 2026: Coldharbour Lift Trucks, LPG cylinder 18 kg, forklift, 60 at USD 47.50; USD 2,850.00, invoice CLT-5521\nSPL-8807, 28 Oct 2026: Dunmore Racking, beam connectors and safety pins; USD 1,180.00 on the card of Linnea Torbett (EMP-3034)\nTHE ASK\nReview off-contract spend for CC-115 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month and the off-contract rules OC-1 to OC-9 from the company's procurement system: each line against the contract that covers its category for the line's entity on its date, any purchase split across days on one card, and the month's share off contract. It blocks no card, changes no order and writes to no supplier or employee. The procurement lead decides any follow-up. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CC-113, October 2026: Plant maintenance",
+      "kind": "Off-contract month",
+      "reference": "CC-113, October 2026",
+      "when": "Run 5 Nov 2026",
+      "party": "Plant maintenance, Tarnwell Manufacturing",
+      "amount": "Spend USD 8,700.00",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE MONTH\nCost centre: CC-113 Plant maintenance\nEntity: Tarnwell Manufacturing (ENT-1)\nMonth: October 2026\nRun: started by the company's clock on 5 Nov 2026\nTHE SPEND LINES, BY DATE\nSPL-8801, 7 Oct 2026: Yarrow Lubricants, hydraulic oil ISO 46, 20 litre drum, 20 at USD 86.00; USD 1,720.00, invoice YL-30417, names CTR-8640\nSPL-8802, 16 Oct 2026: Tolland Machine Services, compressor service, plant room; USD 6,110.00, invoice TMS-44017\nSPL-8803, 23 Oct 2026: Tolland Machine Services, grease cartridge, 400 g, 120 at USD 7.25; USD 870.00 on the card of Ewan Stallard (EMP-3031)\nTHE ASK\nReview off-contract spend for CC-113 for October 2026.\nTHE AGENT'S TASK\nThe agent reads the cost centre's spend lines for the month and the off-contract rules OC-1 to OC-9 from the company's procurement system: each line against the contract that covers its category for the line's entity on its date, any purchase split across days on one card, and the month's share off contract. It blocks no card, changes no order and writes to no supplier or employee. The procurement lead decides any follow-up. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8699: id given by phone, renewal watch",
+      "kind": "Renewal watch",
+      "reference": "CTR-8699",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CONTRACT\nContract: CTR-8699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare the renewal watch for CTR-8699.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract from the company's procurement system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was watched or saved, and prepares nothing.",
+      "arrived_via": "hand"
+    },
+    {
+      "title": "CTR-8604: Wooden pallets supply, Garside Pallets",
+      "kind": "Renewal watch",
+      "reference": "CTR-8604",
+      "when": "Notice 30 Jan 2027",
+      "party": "Garside Pallets; category manager Imelda Garrow",
+      "amount": "USD 100,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CONTRACT\nContract: CTR-8604, Wooden pallets supply\nSupplier: Garside Pallets (VEN-520)\nCategory: wooden pallets\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2)\nCategory manager: Imelda Garrow (EMP-3300)\nFirst start: 1 May 2024\nTerm now running: 1 May 2024 to 30 Apr 2027\nRenewal: fixed end; no notice period\nYearly value: USD 100,000.00\nPrice review: none\nTHE SIGNED TEXT ON ITS TERM\nNo clause of the signed text is held on its term\nTHE ASK\nPrepare the renewal watch for CTR-8604.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8601: Industrial gases supply, Saltby Industrial Gases",
+      "kind": "Renewal watch",
+      "reference": "CTR-8601",
+      "when": "Notice 29 Jan 2027",
+      "party": "Saltby Industrial Gases; category manager Imelda Garrow",
+      "amount": "USD 60,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CONTRACT\nContract: CTR-8601, Industrial gases supply\nSupplier: Saltby Industrial Gases (VEN-508)\nCategory: industrial gases\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2), Tarnwell Services (ENT-3)\nCategory manager: Imelda Garrow (EMP-3300)\nFirst start: 30 Mar 2023\nTerm now running: 30 Mar 2026 to 29 Mar 2027\nRenewal: auto-renews for 12 months\nNotice period: 40 working days\nYearly value: USD 60,000.00\nPrice review: none\nTHE SIGNED TEXT ON ITS TERM\nNo clause of the signed text is held on its term\nTHE ASK\nPrepare the renewal watch for CTR-8601.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8603: Road freight, Fenwick Freight",
+      "kind": "Renewal watch",
+      "reference": "CTR-8603",
+      "when": "Notice 14 Jan 2027",
+      "party": "Fenwick Freight; category manager Fenella Wyke",
+      "amount": "USD 175,000.00 a year",
+      "controlPoint": "Spend above the yearly value, CTR-8603: 113.1% of the yearly value",
+      "settleFirst": "",
+      "text": "THE CONTRACT\nContract: CTR-8603, Road freight\nSupplier: Fenwick Freight (VEN-519)\nCategory: road freight\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2)\nCategory manager: Fenella Wyke (EMP-3301)\nFirst start: 1 Mar 2024\nTerm now running: 1 Mar 2024 to 28 Feb 2027\nRenewal: option to extend once for 12 months, exercised by the company's notice\nNotice period: 45 calendar days\nYearly value: USD 175,000.00\nPrice review: 1 Jan 2027, by the published road fuel index, capped at 4.0%\nTHE SIGNED TEXT ON ITS TERM\nNo clause of the signed text is held on its term\nTHE ASK\nPrepare the renewal watch for CTR-8603.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8602: Telecoms services, Lindale Telecom",
+      "kind": "Renewal watch",
+      "reference": "CTR-8602",
+      "when": "Notice 1 Jan 2027",
+      "party": "Lindale Telecom; category manager Fenella Wyke",
+      "amount": "USD 36,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "",
+      "text": "THE CONTRACT\nContract: CTR-8602, Telecoms services\nSupplier: Lindale Telecom (VEN-528)\nCategory: telecoms\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2), Tarnwell Services (ENT-3)\nCategory manager: Fenella Wyke (EMP-3301)\nFirst start: 1 Feb 2022\nTerm now running: 1 Feb 2026 to 31 Jan 2027\nRenewal: auto-renews for 12 months\nNotice period: 30 calendar days\nYearly value: USD 36,000.00\nPrice review: none\nTHE SIGNED TEXT ON ITS TERM\nNo clause of the signed text is held on its term\nTHE ASK\nPrepare the renewal watch for CTR-8602.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8605: IT support, Ingleby IT Services",
+      "kind": "Renewal watch",
+      "reference": "CTR-8605",
+      "when": "Notice 31 Dec 2026 or 30 Jan 2027",
+      "party": "Ingleby IT Services; category manager Fenella Wyke",
+      "amount": "USD 96,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "Records disagree: CTR-8605, its record against CLS-8605-9",
+      "text": "THE CONTRACT\nContract: CTR-8605, IT support\nSupplier: Ingleby IT Services (VEN-526)\nCategory: IT support\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2), Tarnwell Services (ENT-3)\nCategory manager: Fenella Wyke (EMP-3301)\nFirst start: 1 Apr 2024\nTerm now running: 1 Apr 2026 to 31 Mar 2027\nRenewal: auto-renews for 12 months\nNotice period: 90 calendar days\nYearly value: USD 96,000.00\nPrice review: none\nTHE SIGNED TEXT ON ITS TERM\nCLS-8605-9, Term and renewal: \"Either party may end this contract at the end of a term by giving 60 days' written notice\"\nTHE ASK\nPrepare the renewal watch for CTR-8605.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "CTR-8606: Business advice, Pryor and Vane Advisory",
+      "kind": "Renewal watch",
+      "reference": "CTR-8606",
+      "when": "Notice 1 Dec 2026",
+      "party": "Pryor and Vane Advisory; category manager Fenella Wyke",
+      "amount": "USD 40,000.00 a year",
+      "controlPoint": "",
+      "settleFirst": "Rules silent: CTR-8606, month to month",
+      "text": "THE CONTRACT\nContract: CTR-8606, Business advice\nSupplier: Pryor and Vane Advisory (VEN-532)\nCategory: business advice\nEntities: Tarnwell Manufacturing (ENT-1), Tarnwell Distribution (ENT-2), Tarnwell Services (ENT-3)\nCategory manager: Fenella Wyke (EMP-3301)\nFirst start: 1 Jan 2025\nTerm now running: 1 Jan 2025 to 31 Dec 2026\nRenewal: continues month to month after 31 Dec 2026 until either side gives 30 days' notice\nNotice period: 30 calendar days\nYearly value: USD 40,000.00\nPrice review: none\nTHE SIGNED TEXT ON ITS TERM\nNo clause of the signed text is held on its term\nTHE ASK\nPrepare the renewal watch for CTR-8606.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for the contract and the contract rules CT-1 to CT-9 from the company's procurement system: the notice date as the contract counts it and whether it falls in the window of 60 days, the next term against the longest a contract may run, the spend in the last twelve months against the yearly value, and any price review. It renews nothing, gives no notice and writes to no supplier. The category manager named on the contract decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    },
+    {
+      "title": "Today, 30 Nov 2026: every contract in the window",
+      "kind": "Renewal watch",
+      "reference": "Today, 30 Nov 2026",
+      "when": "Run 30 Nov 2026",
+      "party": "Category managers Imelda Garrow and Fenella Wyke",
+      "amount": "",
+      "controlPoint": "Spend above the yearly value, CTR-8603: 113.1% of the yearly value",
+      "settleFirst": "Records disagree: CTR-8605, its record against CLS-8605-9; rules silent: CTR-8606, month to month",
+      "text": "THE RUN\nRun: the renewal watch for today, 30 Nov 2026\nStarted by: the company's clock, each working day\nWindow: 30 Nov 2026 to 29 Jan 2027, both days included\nThe desk holds no list of the contracts. The agent reads every active contract whose notice date falls in the window.\nTHE ASK\nPrepare the renewal watch for today.\nTHE AGENT'S TASK\nThe agent reads the renewal watch for today and the contract rules CT-1 to CT-9 from the company's procurement system: every active contract whose notice date by any record falls in the window, in the order of the earliest notice date, each with its notice date, next term, spend and price review. It renews nothing, gives no notice and writes to no supplier. The category manager of each contract listed decides. Everything above is as the company's procurement system holds it. The agent reads the record itself from the system."
+    }
+  ]
+}
