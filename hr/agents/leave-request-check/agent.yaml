@@ -1,0 +1,65 @@
+id: leave-request-check
+name: Leave Request Check
+pack: hr
+area: Pay and time
+summary: >
+  Checks a leave request when it is submitted against its leave type and the
+  leave rules LR-1 to LR-8: the days counted on the employee's work week with
+  each public holiday named and left out, the balance after the request as the
+  system works it out, the notice, the longest run, the evidence as a category,
+  the block days with the approvers the list names, the team's cover on each
+  day and the approver named. A medical or family detail is given only as the
+  category the record holds, and a note withheld as holding personal details
+  is a personal data point in a row of its own. It prepares the check for the
+  line manager. It approves, refuses and changes no leave.
+
+type: workflow
+form: event-triggered
+started_by: A leave request being submitted, or the request handed to the desk
+
+meets_people_through: application
+application: Pay and time desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# leave request's id and reads the reply. One read gives the whole case: the
+# request with the employee from the register and the work week, the leave
+# type's row, the leave record for the year with the approved requests booked,
+# the team with each other member's approved leave on the request's days, the
+# block lists, the time sheet days held for the request's days, the count of
+# notes withheld, and under what the company worked out one measure for each
+# rule and for a withheld note, with a standing and a sentence, and the
+# proposal the rules give. So the agent holds no operation of the register and
+# does not list leave requests or read the rules apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a leave request with every leave rule worked out, and to save a draft check
+    operations:
+      - get_leave_request_check
+      - save_leave_request_check
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The line manager, or the approver a block list names, approves or refuses the leave, and reads the check first. The agent approves nothing and refuses nothing.
+  - The employee changes a request's days or supplies the evidence the leave type asks. The agent changes nothing and fills in nothing.
+  - Where the leave request and a time sheet give a different count of days, the agent shows each count after its record and chooses neither. The line manager settles it.
+  - Where the leave rules hold nothing for the case, such as a part-time contract's annual leave, the agent says the rules are silent, works out no balance from a guess, and the line manager decides.
+  - Evidence and leave are given only as the category the people system holds. A note withheld as holding personal details is a personal data point in a row of its own, never read and never guessed at.
+  - The agent uses, guesses and gives no protected trait, and refuses with a set sentence a question that asks for one or turns on one.
+
+# Saving a check is a draft kept on the request with its author, a time and a
+# version number. It approves nothing and leaves the request in its state.
+changes:
+  - {tool: save_leave_request_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

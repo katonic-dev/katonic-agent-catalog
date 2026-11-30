@@ -1,0 +1,66 @@
+id: variable-pay-check
+name: Variable Pay Check
+pack: hr
+area: Pay and time
+summary: >
+  After a quarter closes, checks each variable pay result of the quarter
+  against its plan under the plan rules VP-1 to VP-8: the achievement as the
+  system works it out, the payout curve and its cap, the proration for a
+  joiner or a leaver, a leaver not eligible on the payment date, a manager's
+  discretionary change with its approval, and the system's payout against the
+  stated payout with the difference. A result and a second record that
+  disagree, a case the plan says nothing on, and a leave given only as its
+  category or a note withheld as holding personal details each take a row of
+  their own. It prepares the check for the reward manager. It changes no
+  result, approves no discretion and pays nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock on the fifth working day after a quarter closes at 08:00, for that quarter, or the reward manager
+
+meets_people_through: application
+application: Pay and time desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# quarter and reads the reply. One read gives the whole quarter: the plan with
+# its terms, the quarter's days and payment date, the participants listed,
+# each result with the participant from the register and the positions held,
+# any second record of the actual sales, any target changed, the stated payout
+# and any discretionary change, the leave category where a result names one,
+# the count of notes withheld, and under what the company worked out each
+# result's achievement, factor, cap, proration, eligibility and payout against
+# the stated payout, one row for each result that needs a look with a standing
+# and a sentence, the summary and the proposal the rules give. So the agent
+# reads no single result, register entry or rule apart.
+needs:
+  - id: payroll-system
+    kind: api
+    required: true
+    label: The company's payroll system, to read a quarter's variable pay results with every plan rule worked out, and to save a draft check
+    operations:
+      - get_variable_pay_check
+      - save_variable_pay_check
+
+demo_company_systems: [payroll]
+
+stops_for_a_person:
+  - The reward manager approves a discretionary change and corrects or releases the results before payment. The agent approves nothing, changes no result and pays nothing.
+  - The plan's owner corrects a result. The agent fills in no figure and sets no payout.
+  - Where a result and a second record of the actual sales disagree, the agent shows each account after its record and chooses neither. The reward manager settles it.
+  - Where the plan holds nothing for a case, such as a target changed for a period of leave or a move out of the plan within the company, the agent says the rules are silent, shows each account, and the reward manager decides.
+  - A leave is given only as the category the people system holds, and a note withheld as holding personal details is a personal data point in a row of its own. The agent uses, guesses and gives no protected trait.
+
+# Saving a check is a draft kept for the quarter with its author, a time and a
+# version number. It changes no result and pays nothing.
+changes:
+  - {tool: save_variable_pay_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

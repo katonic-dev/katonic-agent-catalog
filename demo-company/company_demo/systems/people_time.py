@@ -275,7 +275,7 @@ def leave_check(d: dict, lv: dict, today: str) -> dict:
         add("LR-4", "does not apply", "Sick leave holds no longest run.", "the leave type")
     else:
         ok = n <= limit
-        add("LR-4", "met" if ok else "not met", f"{n} working days against {limit}" + ("." if ok else f", {n - limit} over."),
+        add("LR-4", "met" if ok else "not met", f"{n} working {'day' if n == 1 else 'days'} against {limit}" + ("." if ok else f", {n - limit} over."),
             "the leave type", run=n, longest_run=limit)
     added["longest_run"] = limit
 
@@ -292,14 +292,14 @@ def leave_check(d: dict, lv: dict, today: str) -> dict:
         cat = f" The category only: \"{ev.get('category')}\"." if ev.get("category") else ""
         if not any(needed):
             under = "Under both counts, " if disagree else ""
-            add("LR-5", "met", f"{under}{' and '.join(str(c) for c in counts)} working days, not more than {above}: no "
+            add("LR-5", "met", f"{under}{' and '.join(str(c) for c in counts)} working {'day' if counts == [1] else 'days'}, not more than {above}: no "
                 f"{kind_ev[2:] if kind_ev.startswith('a ') else kind_ev} needed.{cat}", "the leave request",
                 evidence_needed=False, evidence_category=ev.get("category"), evidence_held=ev.get("held"))
             added["evidence_needed"] = False
         else:
             held = bool(ev.get("held"))
             add("LR-5", "met" if held else "not met",
-                f"{n} working days, more than {above}: {kind_ev} is needed and it is "
+                f"{n} working {'day' if n == 1 else 'days'}, more than {above}: {kind_ev} is needed and it is "
                 f"{'held' if held else 'not held'}.{cat}", "the leave request", evidence_needed=True,
                 evidence_category=ev.get("category"), evidence_held=held)
             added["evidence_needed"] = True

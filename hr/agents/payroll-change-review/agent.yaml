@@ -1,0 +1,66 @@
+id: payroll-change-review
+name: Payroll Change Review
+pack: hr
+area: Pay and time
+summary: >
+  Reviews a payroll change when it is submitted against the pay elements, the
+  grade table, the payroll calendar and the payroll rules PC-1 to PC-7: the new
+  salary's position in the grade's band, the component and its dates, the back
+  pay the system works out against the figure entered, the approver's limit
+  for the yearly amount, the approver against the employee and the submitter,
+  the payroll month the change falls in, and the reason with the record behind
+  it. An approver who is also the employee changed or the submitter is a
+  control point, and a note withheld as holding personal details a personal
+  data point, each in a row of its own, accusing no one. It prepares the
+  review for the payroll officer. It approves, applies and changes no pay.
+
+type: workflow
+form: event-triggered
+started_by: A payroll change being submitted, or the change handed to the desk
+
+meets_people_through: application
+application: Pay and time desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# change's id and reads the reply. One read gives the whole case: the change
+# with the employee from the register, the current pay from the latest
+# payslip, the pay element's row, the grade band on the effective date, the
+# approver's limit, the payroll calendar's months, the record behind the
+# reason, the count of notes withheld, and under what the company worked out
+# one measure for each rule, for a control point and for a withheld note, with
+# a standing and a sentence, and the proposal the rules give. So the agent
+# holds no operation of the register, reads no payslip apart and does not list
+# payroll changes.
+needs:
+  - id: payroll-system
+    kind: api
+    required: true
+    label: The company's payroll system, to read a payroll change with every payroll rule worked out, and to save a draft review
+    operations:
+      - get_payroll_change_review
+      - save_payroll_change_review
+
+demo_company_systems: [payroll]
+
+stops_for_a_person:
+  - The approver named on the change approves it, and the payroll officer reads the review and applies the change. The agent approves nothing and applies nothing.
+  - The submitter corrects a change's dates, its back pay or its component. The agent changes nothing and fills in nothing.
+  - Where the change and the record behind its reason give a different effective date, the agent shows each after its record and chooses neither. The payroll officer settles it.
+  - Where the payroll rules hold nothing for the case, such as a salary advance, the agent says the rules are silent and the payroll officer decides.
+  - An approver who is also the employee changed or the submitter is a control point in a row of its own, with the record that holds it. The agent accuses no one and names no motive.
+  - A reason that is personal is given only as the category the record holds, and a note withheld as holding personal details is a personal data point in a row of its own. The agent uses, guesses and gives no protected trait.
+
+# Saving a review is a draft kept on the change with its author, a time and a
+# version number. It approves nothing and leaves the change in its state.
+changes:
+  - {tool: save_payroll_change_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
