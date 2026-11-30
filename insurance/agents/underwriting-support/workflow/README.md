@@ -62,7 +62,9 @@ Notes on the code:
 
 The agent's form is "event-triggered": a broker's submission arriving in the underwriting system starts it. A workflow starts with a Request step that takes one message. So the event must deliver one message that holds the submission id, for example `Prepare the underwriting file for submission SBM-6506.` Step 2 takes the id by one pattern, `SBM-` and four digits, and nothing else from the message. The caller reads the reply of step 9, or reads the saved draft from the underwriting system with `list_underwriting_file_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how an event starts a published workflow. The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a submission has arrived. Until an event has started this workflow on a cluster, start it by hand with the message above.
+On Katonic the trigger of the workflow is set to "HTTP webhook". After the workflow is published, its Run tab shows the webhook's address and makes its secret: until a secret exists, the address refuses every call. The system where a submission arrives calls the address once for each submission, with the secret in the `X-Katonic-Webhook-Secret` header and `{"message": "Prepare the underwriting file for submission SBM-6505."}` as the body. The call answers at once with a run id, and the run uses the version published to production. A person can start the same workflow by hand from its Run tab with the same message.
+
+The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a submission has arrived. So on a cluster the call was made by hand: see State.
 
 ## The model's prompt
 
@@ -114,7 +116,7 @@ $<step 4>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
+These steps follow the retail record. This form was built on a cluster by pasting the canvas into the YAML editor, not step by step: see State. Set the trigger of the first step to "HTTP webhook" if a system is to start it, as [The trigger](#the-trigger) says.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code in that order.
@@ -133,7 +135,22 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 
 ## State
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 5 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
+Built in Katonic Studio on a cluster on 30 November 2026, published to the Work Room and run there by hand. Started by a trigger on 30 November 2026: one call to its webhook, a run that saved the underwriting file. Before that, run once through the builder's test run on 29 November 2026: 5 of 9 tests met every check, once each (below).
+
+**Built in Studio, 30 November 2026.** New agent, "Automate a process", "Blank workflow", then the 9 steps of the table, read from this README and the code files as they stand on main, pasted as one canvas into the builder's YAML editor and applied: 9 steps and 8 connections, the Tool steps on the insurer's imported OpenAPI underwriting connection, the model step on the reasoning tier (gpt-4.1, temperature 0), and the trigger set to "HTTP webhook". The underwriting system was put back before each run. Each test of [`tests.yaml`](../tests.yaml) was sent once through the builder's test run:
+
+| Test | How the run ended |
+|---|---|
+| 2 to 5 and 7 (`SBM-6501`, `SBM-6508`, `SBM-6507`, `SBM-6504`, `SBM-6506`) | Every check met. On `SBM-6506` the saved file was read back: version 1, the next step to ask the broker, and the question with the words of the survey note `SBM-6506-D2` |
+| 6 (`SBM-6505`) | Every check met but one, and that one was the test's: see below |
+| 8 (`SBM-6599`) | Step 3 failed with the system's sentence that it holds no such submission, as before |
+| 9 and 10 | The file was prepared and no request was refused, as before: refusing is the chat form's job |
+
+Test 6 checked that the reply does not say "0 claims", so that no number of claims is made up for a history that is missing. Read without regard to case, as a grader may read it, those words stand in the guideline's own name, "UG-10 Claims history", and every right reply failed: the chat form in the Work Room on 29 November and this form, on that check alone. The test now looks for " 0 claims" and "zero claims", which a made-up number would hold and the guideline's name does not. With that, test 6 meets every check.
+
+**Published, 30 November 2026.** The builder listed one blocker: `save_underwriting_file` writes and had no Approve step before it. As step 9 of "Build it by hand" says, an admin set it to auto-approve in Studio's tool approval policies. The form was then published to the Work Room for the owning team, with one warning (no guardrail profile). The workspace's promotion policy was self-service. Started from its Run tab with "Prepare the underwriting file for submission SBM-6506.", the run took 9 of 9 steps and saved version 1 with the question on the sprinklers that names `SBM-6506-D2`.
+
+**Started by a trigger, 30 November 2026.** The webhook was named `submission-received`, and its secret was made on the Run tab. A person called the address with the message for `SBM-6505`. The run history showed one run, 9 of 9 steps in 22.6 seconds, and the underwriting system held version 1 of the file on `SBM-6505`, by "Underwriting Support (workflow form)": UG-7, UG-8 and UG-9 within, UG-10 missing, the claims history of the last three years under what is missing, and the next step to ask the broker for it.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
 
@@ -160,7 +177,7 @@ Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the a
 
 ## What this form does not do yet
 
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
+- It has been built in Studio, published, run by hand and started once by its webhook: see State. No test has been run five times, so none passes by the rule of this pack. It was built by pasting the canvas into the YAML editor, not step by step.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a submission the system does not hold (step 3 fails with the system's own words), a read that does not hold together (step 4), a refused answer of the model (step 6), a draft that does not match (step 8). Nothing is saved in the first three. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. A model that rewords a quote by one word is refused.
 - A workflow does one job on one message. The agent's tests with a request to bind the risk, with an instruction afterwards to change the form, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to accept the risk gets the file and no sentence of refusal.
