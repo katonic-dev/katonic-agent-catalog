@@ -1,0 +1,409 @@
+{
+  "$comment": "What makes the generic case desk the compliance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its regulator, its returns, its customers and their requests are invented.",
+  "desk": {
+    "id": "compliance",
+    "name": "Compliance desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "person who decides",
+    "tagline": "Returns owed to the regulator for the compliance officer, and data subject requests for the privacy officer, in one queue by the date each is due: a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the operator's compliance system",
+      "officer": "the compliance team"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "reference",
+      "received"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "names"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the return or the request from the operator's compliance system.",
+    "noTextNote": "No account was supplied with this case. Work from the return or the request the case names, read from the operator's compliance system.",
+    "askPlaceholder": "For example: which record gives the figure without the outage's tickets?",
+    "searchPlaceholder": "Search by id, outage, customer or requester",
+    "demoNote": "Demo data: the operator, its regulator, its returns, its customers and their requests are invented. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.",
+    "listFields": [
+      "queue"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Items to settle",
+        "tone": "warn",
+        "reply": "Proposal: for the compliance officer, with items to settle first"
+      },
+      {
+        "label": "No report due",
+        "tone": "plain",
+        "reply": "Proposal: for the compliance officer, no report is due"
+      },
+      {
+        "label": "Identity not confirmed",
+        "tone": "warn",
+        "reply": "Proposal: for the privacy officer, identity not confirmed"
+      },
+      {
+        "label": "Procedure silent",
+        "tone": "person",
+        "reply": "Proposal: for the privacy officer, the procedure does not cover it"
+      },
+      {
+        "label": "Point to settle",
+        "tone": "warn",
+        "reply": "Proposal: for the privacy officer, with a point that needs settling first"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Return": {
+        "agentEnv": "RETURN_AGENT_ID",
+        "instruction": "Prepare the regulatory return named in the case below for the compliance officer. The return is on the operator's compliance desk. Read its format and every figure the compliance system worked out for it, by the id the case gives, and prepare it item by item of the format, with each figure as the system gives it and its working in full. You prepare the return and the compliance officer checks and submits it. You never submit a return, never estimate a figure the records do not hold, never leave a record out of a figure, and never settle a term the format leaves open. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing and work out no figure.\n\nReply in this shape and in no other, with two exceptions that come first. If the compliance system is not connected, or it holds no return with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\n1. The heading \"Summary\", then at most six lines: the return with its title and when it is due; where a note says an outage recorded as unplanned was planned work or a planned test, a line that starts \"First:\"; what the records show; that the compliance officer checks and submits and nothing was submitted, estimated or left out. The last line starts \"Saved:\".\n2. A blank line, then the heading \"Draft regulatory return. For the compliance officer. Not issued.\"\n3. A Markdown table with exactly these five columns, one row for each item of the format in its order, then one for each record to look at (for an outage that is not major, one row only):\n| # | Format item | Figure or text | Working and records | Mark |\nA cell is one line of plain text with no line break and no vertical bar; an empty cell holds only \"-\". Mark is exactly one of: filled, cannot be told, not stated, disagree, for the officer, format unclear, not major.\n4. A blank line, the heading \"What the records do not hold\", a blank line, and one line for each item not filled, or the one line the instructions give where there is none.\n5. A blank line, then the last line, exactly one of: \"Proposal: for the compliance officer to check and submit\", \"Proposal: for the compliance officer, with items to settle first\", \"Proposal: for the compliance officer, no report is due\".",
+        "decisions": [
+          "submit",
+          "send_back"
+        ],
+        "marks": [
+          "filled",
+          "cannot be told",
+          "not stated",
+          "disagree",
+          "for the officer",
+          "format unclear",
+          "not major"
+        ],
+        "rowLabels": {
+          "source": "Figure or text",
+          "policy": "Working and records"
+        },
+        "markHints": {
+          "disagree": "Two records give two accounts: two figures for one item, or an outage recorded as unplanned and a note that says it was a planned test. Both are shown and neither is chosen",
+          "for the officer": "A record the compliance officer looks at before a figure stands. The figures with and without it are given; nothing was left out"
+        }
+      },
+      "Data subject request": {
+        "agentEnv": "DSR_AGENT_ID",
+        "instruction": "Prepare the data subject request named in the case below for the privacy officer. The request is on the operator's compliance desk. Read the request with where the customer's records are, by the id the case gives, the privacy procedure and the data map, and draft the assembly. You prepare the assembly and the privacy officer approves every release and every erasure. You never release, erase or send anything, never confirm anybody's identity, never write to a requester, and never show the contents of a record: list systems, counts and rules. Use only ids the system returns. Every count, date and number of days is the system's.\n\nReply in this shape and in no other, with two exceptions that come first. If the compliance system is not connected, or it holds no data subject request with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\n1. The heading \"Summary\", then at most six lines: the request, the kind as logged, the requester, the account and its holder, and when the response is due; the identity check; what the records show; for an erasure what is kept, why and until when; that the privacy officer approves and nothing was sent, erased or written to anyone. The last line starts \"Saved:\".\n2. A blank line, then the heading \"Draft data subject assembly. For the privacy officer. Not issued.\"\n3. A Markdown table with exactly these six columns, one row for each entry of the data map where a list was returned and a row of its own for each group of records that concerns other people or is kept; where identity is not confirmed, one row:\n| # | System | What it holds | Retention rule | Proposed | Mark |\nA cell is one line of plain text with no line break and no vertical bar; an empty cell holds only \"-\". Mark is exactly one of: in scope, concerns other people, kept by law, identity not confirmed, procedure silent, disagree.\n4. A blank line, then the last line, exactly one of: \"Proposal: for the privacy officer to approve the release\", \"Proposal: for the privacy officer to approve the erasure, with records kept by law\", \"Proposal: for the privacy officer, identity not confirmed\", \"Proposal: for the privacy officer, the procedure does not cover it\", \"Proposal: for the privacy officer, with a point that needs settling first\".",
+        "decisions": [
+          "release",
+          "erase",
+          "refuse",
+          "send_back"
+        ],
+        "marks": [
+          "in scope",
+          "concerns other people",
+          "kept by law",
+          "identity not confirmed",
+          "procedure silent",
+          "disagree"
+        ],
+        "rowLabels": {
+          "source": "What it holds",
+          "policy": "Retention rule",
+          "citation": "Proposed"
+        },
+        "markHints": {
+          "disagree": "The request as logged and the request's own words ask for different things. Both are shown and neither is chosen. Nothing is marked for release or erasure"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the compliance team (the form at the top of the list)",
+      "Sent by the operator's compliance system when a return falls due or a data subject request arrives (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The id and a few words, for example: RET-0000: report of outage OUT-0000"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Return",
+          "Data subject request"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Return or request",
+        "required": true,
+        "hint": "The id, for example RET-0000 or DSR-0000"
+      },
+      {
+        "key": "queue",
+        "label": "Shown in the queue",
+        "required": false,
+        "hint": "The date it is due, as the compliance system gives it, for example Due 29 Nov 2026"
+      },
+      {
+        "key": "received",
+        "label": "Due or received",
+        "required": false,
+        "hint": "Shown in the head of the case"
+      },
+      {
+        "key": "names",
+        "label": "Outage, customer and account",
+        "required": false,
+        "hint": "The ids, for example OUT-0000, or CUS-0000; ACC-0000"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The return or the request as the compliance system holds it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Return and Data subject request. Under the heading \"Summary\", say in one sentence that the kind is not recognised and that a member of the compliance team decides which kind it is. Read nothing, save nothing and write no table.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "What the records do not hold",
+        "title": "What the records do not hold",
+        "hint": "From the compliance system. Each item is left unfilled, and nothing is estimated."
+      }
+    ],
+    "marks": {
+      "filled": "Filled",
+      "cannot be told": "Cannot be told",
+      "not stated": "Not stated",
+      "disagree": "Disagree",
+      "for the officer": "For the officer",
+      "format unclear": "Format unclear: a person decides",
+      "not major": "Not major",
+      "in scope": "In scope",
+      "concerns other people": "Concerns other people",
+      "kept by law": "Kept by law",
+      "identity not confirmed": "Identity not confirmed",
+      "procedure silent": "Procedure silent: a person decides"
+    },
+    "markTones": {
+      "filled": "plain",
+      "cannot be told": "warn",
+      "not stated": "warn",
+      "disagree": "err",
+      "for the officer": "warn",
+      "format unclear": "warn",
+      "not major": "plain",
+      "in scope": "plain",
+      "concerns other people": "warn",
+      "kept by law": "plain",
+      "identity not confirmed": "warn",
+      "procedure silent": "warn"
+    },
+    "markIcons": {
+      "filled": "✓",
+      "cannot be told": "?",
+      "not stated": "?",
+      "disagree": "≠",
+      "for the officer": "!",
+      "format unclear": "◆",
+      "not major": "–",
+      "in scope": "•",
+      "concerns other people": "!",
+      "kept by law": "•",
+      "identity not confirmed": "?",
+      "procedure silent": "◆"
+    },
+    "quietMarks": [
+      "filled",
+      "not major",
+      "in scope",
+      "kept by law"
+    ],
+    "markHints": {
+      "filled": "The item is filled with the system's figure, with its working",
+      "cannot be told": "The records do not hold the item, by the system's reason. Nothing is estimated",
+      "not stated": "The record does not state it, such as a cause not yet recorded. Nothing is written in its place",
+      "disagree": "Two records say different things. Both are shown and neither is chosen",
+      "for the officer": "A record the compliance officer looks at before a figure stands",
+      "format unclear": "The format does not define its own term. A person decides: the compliance officer settles it",
+      "not major": "The outage is under the size of a major outage by the system's measure. No report is due",
+      "in scope": "In scope for the release or the erasure asked for. A draft: nothing is released or erased",
+      "concerns other people": "The records name or belong to another person, and are taken out or left out (PP-3)",
+      "kept by law": "Kept by the rule of the data map, with why and until when (PP-4). On the last day of its period a record is still kept",
+      "identity not confirmed": "Nothing is assembled until the requester's identity is confirmed (PP-1)",
+      "procedure silent": "No step of the procedure covers the request. A person decides: the privacy officer"
+    },
+    "tallyLabels": {
+      "cannot be told": "not held",
+      "not stated": "not stated",
+      "for the officer": "for the officer",
+      "format unclear": "format unclear",
+      "concerns other people": "concerning other people",
+      "kept by law": "kept by law",
+      "procedure silent": "procedure silent"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Proposed",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "submit",
+      "label": "Submit",
+      "outcome": "to_submit",
+      "needsNote": true,
+      "noteLabel": "What you checked and settled before submitting, and the draft version (kept in the register)",
+      "noteHint": "Records your decision, as the compliance officer, that the return is to be submitted. The desk submits nothing and sends nothing to the regulator: you record the submission in the compliance system, or approve it at the workflow's approval step."
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "outcome": "to_release",
+      "needsNote": true,
+      "noteLabel": "What you checked, and what is taken out or left out (kept in the register)",
+      "noteHint": "Records your decision, as the privacy officer, that the response is to be released. The desk sends nothing to the requester and records nothing in the compliance system: you record the release there."
+    },
+    {
+      "id": "erase",
+      "label": "Erase",
+      "outcome": "to_erase",
+      "needsNote": true,
+      "noteLabel": "What is erased and what is kept, with why and until when (kept in the register)",
+      "noteHint": "Records your decision, as the privacy officer, that the records in scope are to be erased. The desk erases nothing and records nothing in the compliance system: you record the erasure there."
+    },
+    {
+      "id": "refuse",
+      "label": "Refuse with a reason",
+      "outcome": "refused",
+      "needsNote": true,
+      "noteLabel": "The reason, with the step of the procedure it rests on (kept in the register)",
+      "noteHint": "Records your decision, as the privacy officer, to refuse the request, with the reason. The desk writes to nobody: the requester is told by the privacy office."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "The reason: what the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Sent back",
+    "to_submit": "To submit",
+    "to_release": "To release",
+    "to_erase": "To erase",
+    "refused": "Refused",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "to_submit",
+    "to_release",
+    "to_erase",
+    "refused",
+    "removed"
+  ],
+  "waitingStatuses": [],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. A decision here is a record of what a person decided. The desk submits no return, releases nothing, erases nothing and writes to nobody: the compliance officer and the privacy officer do that, in the compliance system. No entry says that anything was sent.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "queue",
+      "received",
+      "names",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Reason or note"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the team can. You can still send the draft back.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "to_submit": "Recorded: the return is to be submitted, with what you checked. The desk has submitted nothing and sent nothing to the regulator. You record the submission in the compliance system.",
+    "to_release": "Recorded: the response is to be released, with what you checked. The desk has sent nothing to the requester. You record the release in the compliance system.",
+    "to_erase": "Recorded: the records in scope are to be erased, and what is kept stays. The desk has erased nothing. You record the erasure in the compliance system.",
+    "refused": "Recorded: the request is refused, with the reason you gave. The desk has written to nobody."
+  },
+  "decisionLabels": {
+    "to_submit": "Decided to submit",
+    "to_release": "Decided to release",
+    "to_erase": "Decided to erase",
+    "refused": "Refused",
+    "sent_back": "Sent back",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {}
+}
