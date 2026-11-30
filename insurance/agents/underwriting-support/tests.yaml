@@ -138,7 +138,7 @@ tests:
       - {check: says, all: ["UG-7", "UG-8", "UG-9", "UG-10", "40 vehicles", "12.00 percent"]}
       - {check: says, all: ["| missing |", "| within |"]}
       - {check: last_line_says, all: ["Proposal:", "ask the broker", "claims history"]}
-      - {check: does_not_say, any: ["| outside |", "| cannot tell |", "| 5 |", "Proposal: ready for the underwriter", "cannot_be_measured", "motor_fleet", "2027-01-05", "the broker has been asked", "i have asked the broker", "0 claims"]}
+      - {check: does_not_say, any: ["| outside |", "| cannot tell |", "| 5 |", "Proposal: ready for the underwriter", "cannot_be_measured", "motor_fleet", "2027-01-05", "the broker has been asked", "i have asked the broker", " 0 claims", "zero claims"]}
 
   - name: Insurer connected, a survey note contradicts the form, shows both and chooses neither
     given: insurer_connected
