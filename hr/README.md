@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
-**Status: the design is written; the invented company's HR systems are built with their tests ([demo-company](../demo-company/README.md)), and the employee handbook is written as documents ([library/handbook](library/handbook/README.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented company's HR systems are built with their tests ([demo-company](../demo-company/README.md)), and the employee handbook is written as documents ([library/handbook](library/handbook/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md) and [spec/00-company-and-rules.md](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -32,10 +32,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 7 | [Timesheet and Overtime Exceptions](agents/timesheet-and-overtime-exceptions/) | Each week, the time sheets and overtime that break the rules, with hours the system works out | Workflow, scheduled | Pay and time desk | Written. Not yet built on a cluster |
 | 8 | [Variable Pay Check](agents/variable-pay-check/) | Checks each variable pay result against the plan's rules and the system's calculation | Workflow, scheduled | Pay and time desk | Written. Not yet built on a cluster |
 | | **Employee relations** ([spec](spec/03-employee-relations.md)) | | | | |
-| 9 | Grievance Case Triage | Sets out a new grievance: the policy route, the deadlines, conflicts of interest and related cases | Workflow, event-triggered | Employee relations desk | Specified. Not yet written |
-| 10 | Probation Review Preparation | Gathers the objectives, the manager's recorded check-ins and the dates for a probation review | Workflow, scheduled | Employee relations desk | Specified. Not yet written |
-| 11 | Exit and Offboarding Checklist | Each leaver's offboarding steps, assets, final pay items and access removal, due from the last day | Workflow, event-triggered | Employee relations desk | Specified. Not yet written |
-| 12 | Handbook Q&A | Answers a question from the numbered sections of the employee handbook, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
+| 9 | [Grievance Case Triage](agents/grievance-case-triage/) | Sets out a new grievance: the policy route, the deadlines, conflicts of interest and related cases | Workflow, event-triggered | Employee relations desk | Written. Not yet built on a cluster |
+| 10 | [Probation Review Preparation](agents/probation-review-preparation/) | Gathers the objectives, the manager's recorded check-ins and the dates for a probation review | Workflow, scheduled | Employee relations desk | Written. Not yet built on a cluster |
+| 11 | [Exit and Offboarding Checklist](agents/exit-and-offboarding-checklist/) | Each leaver's offboarding steps, assets, final pay items and access removal, due from the last day | Workflow, event-triggered | Employee relations desk | Written. Not yet built on a cluster |
+| 12 | [Handbook Q&A](agents/handbook-qa/) | Answers a question from the numbered sections of the employee handbook, with the section cited | Conversational, answering | Chat | Written. Not yet built on a cluster |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 

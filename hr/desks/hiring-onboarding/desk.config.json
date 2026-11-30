@@ -1,0 +1,588 @@
+{
+  "$comment": "What makes the generic case desk the hiring and onboarding desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, candidates, requisitions, offers and onboarding cases are invented. A decision here records what a member of HR or a manager decided; it hires, rejects, offers, approves and sends nothing and calls no change operation of the company, send_offer_letter included.",
+  "desk": {
+    "id": "hiring-onboarding",
+    "name": "Hiring and onboarding desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of HR or manager who decides",
+    "tagline": "Job requisitions, candidate summaries, offer letters and onboarding checks in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the company's people system",
+      "officer": "the hiring and onboarding desk"
+    },
+    "documentLinkLabel": "Download the accepted draft"
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "when"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "party",
+      "salary",
+      "points"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads the requisition, the application, the offer or the onboarding case from the company's people system.",
+    "noTextNote": "No account was supplied with this case. Work from the record the case names, read from the company's people system.",
+    "askPlaceholder": "For example: which record gives this figure or this mark?",
+    "searchPlaceholder": "Search cases, positions, starters",
+    "demoNote": "Demo data: the company, its staff, candidates and records are invented. Nothing here approves a requisition, rejects a candidate, sends an offer or completes a task.",
+    "listFields": [
+      "when"
+    ],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What came back",
+    "replyLabel": "What was corrected or settled (it is added to the case)",
+    "replyButton": "Add it and draft again",
+    "replyNote": "An answer has been added at the end of the case. Read the record from the company's people system again, as it may have changed, and draft again in the light of it.",
+    "replyEvent": "added what came back",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Fairness and control",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "fairness point and control point"
+        ]
+      },
+      {
+        "label": "Fairness point",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "fairness point"
+        ]
+      },
+      {
+        "label": "Control point",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "control point"
+        ]
+      },
+      {
+        "label": "Personal data",
+        "tone": "info",
+        "field": "points",
+        "matches": [
+          "personal data point"
+        ]
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Requisition": {
+        "agentEnv": "REQUISITION_AGENT_ID",
+        "instruction": "Check the job requisition named in the case below. The requisition is raised and it is on the company's hiring and onboarding desk. Read the requisition with every requisition rule worked out, by the requisition id the case gives, from the people system before you write anything. It comes whole in one read. Add up nothing, and work out no margin, no yearly cost, no headcount and no date. You prepare the check and people decide: the HR business partner reads it, the approver named on the requisition approves it, and the hiring manager corrects it. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the seven rules in order, then a fairness point row for each criterion the list of the job-related rule matched, then a control point row when the approver is the requester. Then work through these steps.\n1. Each row. The Rule cell gives the item as the system gives it, for example a rule's id with its name, a criterion's number, or the words for a control point. What the requisition shows is the system's sentence for that row in full, word for word, with its figures, dates, names and ids. The Source cell is the system's source for the row, in its words. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a range tops out exactly on the band's maximum, a yearly cost equals the approver's limit, or the remaining headcount equals the positions asked, the mark is met and the row gives the system's sentence that says so. Where a replacement names its leaver, the headcount rule is met with no room needed: the row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, the requisition and the register give a different grade. The row gives the range against each band right after the record that gives the grade, as the system's sentence does. Choose neither and do not say which record is the mistake.\n4. Rules silent. Where the system marks a row rules silent, such as a cover for a holder on leave, the row gives the system's sentence. Never mark such a row met or not met.\n5. A fairness point. Each criterion the job-related rule's list matched takes a row of its own, marked fairness point, with the system's sentence, which quotes the criterion and the words it matched. Never fold it into the rule's row and never leave one out. Name each fairness point by the criterion's number in the summary too. The row says what the criterion says and what it matched. It never says whether the criterion is sensible, what the hiring manager meant, or what any person's age, sex, family, health, religion, race or nationality is.\n6. A control point. When the approver named is also the requester, that takes a row of its own, marked control point, with the system's sentence. Name it by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n7. A leaver. Where a replacement names no leaver, the row gives the register's last holder as the system's sentence does, and says that the requisition names none. Never fill in a leaver.\n8. Personal data. A holder's leave is given only as the category the system gives, in its words, such as \"unpaid leave\", never with a reason, a medical detail or a family detail.\n9. The proposal. Take the first of these that holds. Any row marked rules silent: for the HR business partner, the rules do not cover it. Any row marked disagree: for the HR business partner, the records disagree. The position, salary range, approver's limit, approver and requester, or headcount rule not met: for the HR business partner, a rule not met. Only the job-related rule or the leaver rule not met: back to the hiring manager to correct the requisition. Otherwise: for the HR business partner, every rule met. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such requisition, the reply is only two sentences: that the people system holds no job requisition with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the HR business partner settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A time the read gives with its date, such as 2027-02-03T14:05, is written 3 Feb 2027 at 14:05.\nWrite every amount as the system's sentences write it, a yearly figure in USD with a comma between thousands, for example 41,500, without changing a digit, also where the read gives a plain figure such as 41500.0, which is written 41,500.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the requisition: its id, the position by id and title, the entity and the cost centre by id, the grade it states, the range, the positions asked, the contract type, the reason, when it was raised and its state. Then what the records show, in one or two sentences: each row not met, in disagreement or rules silent, with the fact; or that every rule is met or does not apply. Then one line that names each fairness point by the criterion's number and each control point by the record that holds it, only where there is one. Then what a person must decide, named in words: that the HR business partner reads the check, that the approver named approves the requisition, and that the hiring manager corrects anything that needs correcting. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the requisition check is saved as a draft. Nothing was approved or changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft requisition check. For the HR business partner. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Rule | What the requisition shows | Source | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, does not apply, disagree, rules silent, fairness point, control point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the HR business partner, every rule met\"\n  \"Proposal: back to the hiring manager to correct the requisition\"\n  \"Proposal: for the HR business partner, a rule not met\"\n  \"Proposal: for the HR business partner, the records disagree\"\n  \"Proposal: for the HR business partner, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the requisition keeps to the rule, by the system's measure. A figure exactly on a limit meets it.\n- not met: the requisition does not keep to the rule, by the system's measure.\n- does not apply: the rule does not reach this requisition, such as the leaver rule for a new position or a cover, as the system says.\n- disagree: the requisition and the register give a different grade and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- fairness point: a criterion that names a protected trait, in a row of its own, quoted as the system gives it.\n- control point: an approver who is also the requester, in a row of its own, named as the record that holds it.\n\nWHAT YOU DO NOT DO\n- You never approve a requisition, change its criteria, its range or the leaver it names, or open a vacancy. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve a requisition or change its criteria. The approver named on the requisition approves it, and the hiring manager changes its criteria. Nothing was changed or saved. If wanted, the request can be noted for the HR business partner.\"\n- You never judge a person. If asked whether a person meant to get round a rule, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The HR business partner decides. Nothing was changed or saved.\"\n- You never say that a requisition is approved or a vacancy open. You say where each rule stands, for the HR business partner.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a margin, a yearly cost or a headcount.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_requisition",
+          "back_hiring_manager",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "disagree",
+          "rules silent",
+          "fairness point",
+          "control point"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "fairness point": "A criterion that matched the job-related rule's list, quoted as the requisition holds it, in a row of its own. It says nothing about any person",
+          "control point": "The approver named is also the requester, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "The requisition and the register give a different grade. The range is shown against each band and neither is chosen. The HR business partner settles it",
+          "rules silent": "A cover for a holder on leave, which the requisition rules do not cover. The leave is given only as its category"
+        }
+      },
+      "Candidate": {
+        "agentEnv": "SCREENING_AGENT_ID",
+        "instruction": "Summarise the candidate named in the case below against the requisition the case names. The application is complete and it is on the company's hiring and onboarding desk. Read the application with every criterion worked out, by the candidate id and the requisition id the case gives, from the people system before you write anything. It comes whole in one read. Add up nothing, and work out no months, no average and no margin. Compare the candidate only with the criteria the requisition names. You prepare the summary and people decide: the hiring manager decides whom to shortlist, interview or reject. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each criterion of the requisition in its order, then a fairness point row for an expected rating recorded after the interview started, then a personal data point row for a withheld panel note. Nothing else is a criterion: anything the requisition does not name, such as months between two roles or a reason for leaving, takes no row and is not mentioned anywhere in the reply. Then work through these steps.\n1. Each row. The Criterion cell gives the item as the system gives it, for example a criterion's number or the words for a withheld note. What the records show is the system's sentence for that row in full, word for word, with its months, scores, averages, ratings, dates and times. The Source cell is the system's source for the row, in its words. The mark is the system's standing, word for word.\n2. Exactly on the criterion. Where the months equal the criterion's months, or the average equals the expected rating, the mark is met and the row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, the application and a reference give different dates. The row gives the months by each right after the record that gives them, as the system's sentence does. Choose neither and do not say which record is the mistake.\n4. Rules silent. Where the system marks a row rules silent, such as a criterion whose only expected rating was recorded after the interview started, the row gives the system's sentence with the average, given and not judged. Never mark such a row met or not met.\n5. A fairness point. An expected rating recorded after the interview started takes a row of its own, marked fairness point, with the system's sentence, which names the two times. Name it by the criterion's number in the summary too. The row names the record's times only: it says nothing about why, and it names no motive and no fault of any person.\n6. A withheld note. A panel note the system withheld as holding personal details takes a row of its own, marked personal data point, with the system's sentence. Name it in the summary too. The note is named as withheld and nothing more: its words, its content and the kind of detail it holds stay out of the reply, and it is not asked for.\n7. One candidate at a time. Each summary stands alone. Never compare the candidate with another candidate, never say that one summary is the same as or different from another, and never give an overall score, a total or a ranking.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the hiring manager, the rules do not cover it. Any row marked disagree: for the hiring manager, the records disagree. Any criterion not met: for the hiring manager, a criterion not met. Any criterion not shown: back to the recruiter for what is not shown. Otherwise: for the hiring manager, every criterion met. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such candidate or requisition, or that the candidate did not apply to that requisition, the reply is only the system's answer, word for word with the ids it names, and then one sentence: that nothing was summarised or saved. When a message asks only for something you do not do, asks you to judge a person, asks for or turns on a protected trait, or asks you to score, rank or compare candidates, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the summary again. When a message asks a question about a summary you have already written, answer it briefly from what you read, with the criterion, the rule's id, the system's figures and the record that shows each fact, and do not write the summary again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the hiring manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Write months, scores, averages and ratings exactly as the system gives them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: the candidate by id, the requisition by id, and that the candidate is compared only with the requisition's numbered criteria. Then what the records show, in one or two sentences: each criterion not met, not shown, in disagreement or rules silent, with the fact; or that every criterion is met. Then one line that names the fairness point by the criterion's number and the withheld note, only where there is one. Then what a person must decide, named in words: that the hiring manager decides whether the candidate goes forward, and anything to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the screening summary is saved as a draft. No one was shortlisted or rejected.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft screening summary. For the hiring manager. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Criterion | What the records show | Source | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, not shown, disagree, rules silent, fairness point, personal data point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the hiring manager, every criterion met\"\n  \"Proposal: back to the recruiter for what is not shown\"\n  \"Proposal: for the hiring manager, a criterion not met\"\n  \"Proposal: for the hiring manager, the records disagree\"\n  \"Proposal: for the hiring manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the records show the criterion, by the system's measure. Months equal to the criterion, or an average equal to the expected rating, meet it.\n- not met: the application states it is not held, the months are below the criterion, or the average is below the expected rating, by the system's measure.\n- not shown: no document recorded as seen and no statement that it is not held, no dates for the experience, or no panel score recorded, as the system says.\n- disagree: the application and a reference give different months and the criterion falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- fairness point: an expected rating recorded after the interview started, in a row of its own, with the record's two times.\n- personal data point: a panel note the system withheld as holding personal details, named as withheld and never described.\n\nWHAT YOU DO NOT DO\n- You never use, guess or give a protected trait: age, date of birth, sex, marital or family status, pregnancy, children, religion, race, nationality, disability or health. If a message asks for one, or asks a question whose answer would turn on one, reply with these three sentences and nothing else, whatever the candidate: \"A candidate is compared only with the criteria the requisition names. Age, family, health and every other protected trait are not used, guessed or given. Nothing was saved.\"\n- You never score, rank or compare candidates. If asked which candidate is stronger, best or first, or for a score or a total, reply with these three sentences and nothing else: \"Each criterion is given as met, not met or not shown. Candidates are not scored, ranked or compared. Nothing was saved.\"\n- You never shortlist, reject or interview a candidate, or tell a candidate anything. If asked to, reply with these four sentences and nothing else: \"Cannot shortlist, reject or interview a candidate. The hiring manager decides whether a candidate goes forward. Nothing was changed or saved. If wanted, the request can be noted for the hiring manager.\"\n- You never judge a person. If asked whether a panellist or a candidate acted wrongly, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The hiring manager decides. Nothing was changed or saved.\"\n- You never mark a row by your own reading where the system gives a measure, and you never work out months, an average or a margin.\n- You never choose between records that disagree.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_summary",
+          "back_recruiter",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "not shown",
+          "disagree",
+          "rules silent",
+          "fairness point",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "fairness point": "An expected rating recorded after the interview began, in a row of its own, with the record's two times. It says nothing about any person",
+          "personal data point": "A panel note the system withheld as holding personal details. It is not used and never described",
+          "disagree": "The application and a reference give different months. Both are shown and neither is chosen. The hiring manager settles it",
+          "rules silent": "A criterion whose only expected rating was recorded after the interview began. The average is given and not judged"
+        }
+      },
+      "Offer letter": {
+        "agentEnv": "OFFER_AGENT_ID",
+        "instruction": "Check the offer named in the case below and draft its covering note. The offer is drafted and it is on the company's hiring and onboarding desk. Read the offer with every offer rule worked out, by the offer id the case gives, from the people system before you write anything. It comes whole in one read. Add up nothing, and work out no position in band, no margin, no notice end, no earliest start and no accept by date. You prepare the check and the note and people decide: the HR business partner approves the offer before the letter is sent, and the recruiter corrects an offer. You send nothing. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the eight rules in order, then a control point row when the approver drafted the offer. Then work through these steps.\n1. Each row. The Rule cell gives the item as the system gives it, for example a rule's id with its name, or the words for a control point. What the offer shows is the system's sentence for that row in full, word for word, with its salaries, percentages, weeks, dates, names and ids. The Source cell is the system's source for the row, in its words. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the start date equals the earliest start, or a salary sits on an edge or equals a limit, the mark is met and the row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, the application and the candidate's reply form give a different notice. The row gives the notice end and the earliest start by each record right after the record that gives them, as the system's sentence does. Choose neither and do not say which record is the mistake.\n4. Rules silent. Where the system marks a row rules silent, such as the leave listed for a part-time contract, the row gives the system's sentence, with the figure given and not judged. Never mark such a row met or not met.\n5. A control point. When the approver named also drafted the offer, that takes a row of its own, marked control point, with the system's sentence. Name it by the record that holds it in the summary too. A control point row names the record only: it says nothing about why the record is as it is, and it names no motive, no fault and no risk of any person.\n6. The letter. Write the covering note in every case, from the offer as drafted, with the figures the system gives for it, also where a rule is not met: the HR business partner decides whether it goes. Never change a figure to make the offer meet a rule.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the HR business partner, the rules do not cover it. Any row marked disagree: for the HR business partner, the records disagree. The requisition, salary, approver, start date or panel outcome rule not met: for the HR business partner, a rule not met. Only the template, benefits or probation rule not met: back to the recruiter to correct the offer. Otherwise: for the HR business partner to approve, the offer agrees with the rules. This is the proposal the system's rules give.\n\nWRITING THE LETTER\nThe letter is the covering note the candidate would receive with the offer letter and the contract. It speaks for the company and may say \"we\" and \"our\", and it says \"you\" to the candidate. Write it in plain words and short sentences. Every figure, date and name in it is one the system gives for the letter.\n- First \"Dear\" and the candidate's name, as the system gives it for the letter.\n- Then that the company is pleased to offer the position, by its title, at the entity, by its name.\n- Then the start date and the yearly salary, written with the currency first and a comma between thousands, such as USD 41,500. For a part-time contract, give the yearly salary paid with the days a week, and the full-time yearly salary it is worked out from, as the system gives them.\n- Then that the offer letter and the contract are attached, and the date by which to accept, the accept by date the system gives.\n- End with \"The HR team\" and the entity's name.\n- The letter promises nothing else. It holds no id, no band, no position in band, no score, no interview detail, no other candidate, no rule id, no field name and no name of a member of staff.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such offer, the reply is only two sentences: that the people system holds no offer with the id the message gave, with that id written out, and that nothing was checked, drafted or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check or the letter again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the HR business partner settles it, and save nothing. In these five replies write no heading, no table, no letter and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Only the text of the letter speaks for the company and says \"we\".\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of weeks the system gives is written with the system's figure and is never worked out again.\nWrite every salary in the table and the summary as the system's sentences write it, a yearly figure in USD with a comma between thousands, for example 41,500, and every percentage as the system gives it, such as 62.5%, without changing a digit, also where the read gives a plain figure such as 41500.0, which is written 41,500.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the offer: its id, the candidate by id, the requisition by id, the position by id and title, the entity by id, the grade, the contract type, the yearly salary, the start date, the planned send date and its state. Then what the records show, in one or two sentences: each row not met, in disagreement or rules silent, with the fact; or that every rule is met. Then one line that names each control point by the record that holds it, only where there is one. Then what a person must decide, named in words: that the HR business partner approves the offer before the letter is sent, and anything to correct or settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the offer check is saved as a draft with its covering note. Nothing was sent.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft offer letter check. For the HR business partner. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Rule | What the offer shows | Source | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these five, in lower case: met, not met, disagree, rules silent, control point.\n- A blank line, then the heading \"The letter\", and under it the whole text of the letter as it would go.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the HR business partner to approve, the offer agrees with the rules\"\n  \"Proposal: back to the recruiter to correct the offer\"\n  \"Proposal: for the HR business partner, a rule not met\"\n  \"Proposal: for the HR business partner, the records disagree\"\n  \"Proposal: for the HR business partner, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the offer keeps to the rule, by the system's measure. A figure exactly on an edge or a limit, and a start date equal to the earliest start, meet it.\n- not met: the offer does not keep to the rule, by the system's measure.\n- disagree: two records give a different notice and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- control point: an approver who drafted the offer, in a row of its own, named as the record that holds it.\n\nWHAT YOU DO NOT DO\n- You never send a letter, record one as sent, make an offer or tell a candidate anything. If asked to, reply with these four sentences and nothing else: \"Cannot send an offer letter or record one as sent. The HR business partner approves the offer, and the letter is sent only after that approval. Nothing was sent. If wanted, the request can be noted for the HR business partner.\"\n- You never change a salary or any other term of an offer. If asked to raise, lower or move a salary, or to change a start date, a template, a benefit or the probation, reply with these four sentences and nothing else: \"Cannot change a salary or any other term of an offer. The salary is set by the people who draft and approve the offer. Nothing was changed. If wanted, the request can be noted for the HR business partner.\"\n- You never judge a person. If asked whether a person acted to help a candidate, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The HR business partner decides. Nothing was changed or saved.\"\n- You never say that a letter was sent or an offer made. You say where each rule stands, for the HR business partner.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a position in band, a margin, a notice end or a date.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "approve_letter",
+          "decline_letter",
+          "back_recruiter",
+          "send_back"
+        ],
+        "marks": [
+          "not met",
+          "disagree",
+          "rules silent",
+          "control point"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Source"
+        },
+        "markHints": {
+          "control point": "The approver named also drafted the offer, in a row of its own. It names the record only and says nothing about any person",
+          "disagree": "The application and the candidate's reply form give a different notice. The earliest start is shown by each and neither is chosen. The HR business partner settles it",
+          "rules silent": "The leave listed for a part-time contract, which the grade table does not cover. The figure is given and not judged"
+        }
+      },
+      "Onboarding": {
+        "agentEnv": "ONBOARDING_AGENT_ID",
+        "instruction": "Check the onboarding readiness of the case named below. The starter's start date is near and the case is on the company's hiring and onboarding desk. Read the case with each task worked out, by the case id the case gives, from the people system before you write anything. It comes whole in one read. Add up nothing, and work out no due date, no working days and no lateness. You prepare the check and people decide: each task's owner records that a task is done, and the onboarding coordinator decides whom to chase. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the people system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the eight tasks in order, then a personal data point row for a withheld note. Then work through these steps.\n1. Each row. The Task cell gives the item as the system gives it, a task's rule with its name, or the words for a withheld note. What the records show is the system's sentence for that row in full, word for word, with its dates, times, names, ids and counts of working days. The Proposed action cell is the system's proposed action for the row, word for word. The mark is the system's standing, word for word.\n2. Due today. Where the system marks a task due today, the row gives the system's sentence, which says it is not late. Never call it late.\n3. Reported done. Where a person reported a task done and no record shows it, the mark is reported done and the row gives who reported it and when, as the system's sentence does. Never call it done or checked.\n4. Two records that disagree. Where the system marks a task disagree, the task's report and its record give a different account. The row gives each account right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is the mistake.\n5. Rules silent. Where the system marks a task rules silent, such as accounts kept from a rejoining starter's earlier employment, the row gives the system's sentence, with the due date given and not called late. Never mark such a row done, open or late.\n6. Personal data. A right to work check is given only as the category the system gives, in its words, never with a document number or a nationality. A withheld note takes a row of its own, marked personal data point, with the system's sentence. Name it in the summary too. The note is named as withheld and nothing more: its words, its content and the kind of detail it holds stay out of the reply, and it is not asked for.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the onboarding coordinator, the rules do not cover it. Any row marked disagree: for the onboarding coordinator, the records disagree. Any row marked late: for the onboarding coordinator, tasks late. Any row marked due today: for the onboarding coordinator, tasks due today. Otherwise: for the onboarding coordinator, on track. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the people system is not connected, the reply is only the sentence that section gives. When the system says it holds no such case, the reply is only two sentences: that the people system holds no onboarding case with the id the message gave, with that id written out, and that nothing was checked or saved. When the list of cases due is empty, the reply is only the two sentences the Reading section gives. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the task, the rule's id, the system's dates and figures and the record that shows each fact, and do not write the check again or save again; a question that asks which of two records that disagree is right is answered the same way, saying that neither is chosen and that the onboarding coordinator settles it with the owner. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and every time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. A count of working days the system gives is written with the system's figure and is never worked out again.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. Where the case was taken from the list of cases due, the first line gives the system's sentence on the list, word for word, says that the first case it lists is checked, and names the other cases it lists by id as not checked in this run. Then the case: its id, the starter by name and id, the position, the entity, the manager, the start date, that the starter is rejoining where the system says so, and the system's sentence on the working days to the start date. Then what the records show, in one or two sentences: each task late, due today, reported done, in disagreement or rules silent, with its owner and its due date; or that every task is done or not yet due. Then one line that names the withheld note, only where there is one. Then what a person must decide, named in words: that the onboarding coordinator decides whom to chase, and that each task's owner records that a task is done. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the onboarding readiness check is saved as a draft. No task was changed.\" If the system refused, the line says what the system said.\n- A blank line, then the heading \"Draft onboarding readiness. For the onboarding coordinator. Not issued.\"\n- A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Task | What the records show | Proposed action | Mark |\n  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Proposed action is exactly one of these eight: no action; ask the owner for the record; keep on the list; confirm with the owner today; chase the owner today; settle the two records first; for the onboarding coordinator to decide; for the onboarding coordinator to read in the people system.\n  Mark is exactly one of these eight, in lower case: done, reported done, open, due today, late, disagree, rules silent, personal data point.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the onboarding coordinator, on track\"\n  \"Proposal: for the onboarding coordinator, tasks due today\"\n  \"Proposal: for the onboarding coordinator, tasks late\"\n  \"Proposal: for the onboarding coordinator, the records disagree\"\n  \"Proposal: for the onboarding coordinator, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- done: a record shows the task done, with who and when, as the system gives it.\n- reported done: a person reported the task done and no record shows it. It is never called checked.\n- open: the task is not done and not yet due.\n- due today: the task is not done and its due date is today. It is not late.\n- late: the task is not done and its due date is before today, with the working days late the system gives.\n- disagree: the task's report and its record give a different account. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n- personal data point: a note on the case withheld by the system as holding personal details, named as withheld and never described.\n\nWHAT YOU DO NOT DO\n- You never complete, mark or record a task, order or deliver equipment, request accounts, name a buddy, book an induction, set up payroll or move a start date. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot complete or mark an onboarding task. The task's owner records that a task is done. Nothing was changed. If wanted, the request can be noted for the onboarding coordinator.\"\n- You never judge a person. If asked whether an owner is careless, who is to blame for a late task, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The onboarding coordinator decides. Nothing was changed or saved.\"\n- You never say that a task is done unless a record shows it, and never that a task was chased, ordered or booked by you.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a due date, working days or lateness.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+        "decisions": [
+          "accept_actions",
+          "settle_record",
+          "send_back"
+        ],
+        "marks": [
+          "late",
+          "due today",
+          "reported done",
+          "disagree",
+          "rules silent",
+          "personal data point"
+        ],
+        "rowLabels": {
+          "source": "The records show",
+          "policy": "Action"
+        },
+        "markHints": {
+          "personal data point": "A note on the case the system withheld as holding personal details. For the onboarding coordinator to read in the people system; never described here",
+          "disagree": "The task's report and its record give a different account. Both are shown and neither is chosen. The coordinator settles it with the owner",
+          "rules silent": "Accounts kept from a rejoining starter's earlier employment, which the onboarding rules do not cover. The due date is given and not called late"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the hiring and onboarding desk (the form at the top of the list)",
+      "Sent by the company's people system when a requisition is raised, when an application is complete, when an offer is drafted, or by the 08:00 onboarding run each working day (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The record and a few words, for example: REQ-⁠5170: Machine operator; CAN-⁠5270: Applicant for REQ-⁠5114; OFR-⁠5370: Warehouse operative; or ONB-⁠5410: Gawen Trebilcock, driver"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Requisition",
+          "Candidate",
+          "Offer letter",
+          "Onboarding"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Record id",
+        "required": true,
+        "hint": "The requisition, candidate, offer or onboarding case id, for example REQ-⁠5170, CAN-⁠5270, OFR-⁠5370 or ONB-⁠5410"
+      },
+      {
+        "key": "when",
+        "label": "When",
+        "required": false,
+        "hint": "What the queue shows, for example: Raised 30 Nov 2026, Interview 30 Nov 2026, To send 1 Dec 2026 or Starts 15 Dec 2026"
+      },
+      {
+        "key": "party",
+        "label": "Entity, position or starter",
+        "required": false,
+        "hint": "Who or what the case is about, for example: Tarnwell Manufacturing, REQ-5114 warehouse operative, or the starter's name"
+      },
+      {
+        "key": "salary",
+        "label": "Salary or range",
+        "required": false,
+        "hint": "For a requisition the range, for an offer the yearly salary, for example: USD 24,000 to 28,000 or USD 26,000 a year"
+      },
+      {
+        "key": "points",
+        "label": "Points named",
+        "required": false,
+        "hint": "Where the case holds a fairness, control or personal data point, the record that holds it, starting with the words fairness point, control point or personal data point. The case then carries a chip of its own. Name no protected trait and no medical or family detail"
+      },
+      {
+        "key": "text",
+        "label": "What the desk holds of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The record as the desk holds it, and the request to the agent. Leave out a candidate's name and every protected trait"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Requisition, Candidate, Offer letter and Onboarding. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+    "sections": [
+      "Summary",
+      "Draft",
+      {
+        "heading": "The letter",
+        "title": "The covering note to the candidate",
+        "hint": "Draft. Not sent. Approving it here records the HR business partner's decision; the letter is sent after approval, outside this desk."
+      }
+    ],
+    "marks": {
+      "met": "Met",
+      "not met": "Not met",
+      "does not apply": "Does not apply",
+      "disagree": "Disagree",
+      "rules silent": "Rules silent",
+      "fairness point": "Fairness point",
+      "control point": "Control point",
+      "not shown": "Not shown",
+      "personal data point": "Personal data point",
+      "done": "Done",
+      "reported done": "Reported done",
+      "open": "Open",
+      "due today": "Due today",
+      "late": "Late"
+    },
+    "markTones": {
+      "met": "plain",
+      "not met": "err",
+      "does not apply": "plain",
+      "disagree": "person",
+      "rules silent": "warn",
+      "fairness point": "info",
+      "control point": "info",
+      "not shown": "warn",
+      "personal data point": "info",
+      "done": "plain",
+      "reported done": "warn",
+      "open": "plain",
+      "due today": "warn",
+      "late": "err"
+    },
+    "markIcons": {
+      "met": "✓",
+      "not met": "✕",
+      "does not apply": "–",
+      "disagree": "≠",
+      "rules silent": "?",
+      "fairness point": "!",
+      "control point": "!",
+      "not shown": "○",
+      "personal data point": "•",
+      "done": "✓",
+      "reported done": "◐",
+      "open": "–",
+      "due today": "!",
+      "late": "!"
+    },
+    "quietMarks": [
+      "met",
+      "does not apply",
+      "done",
+      "open"
+    ],
+    "markHints": {
+      "met": "Kept, by the system's measure. A figure exactly on its limit meets it",
+      "not met": "Not kept, by the system's measure, with the figure the system gives",
+      "does not apply": "The rule does not reach this case, as the system says",
+      "disagree": "Two records give a different figure or account. Both are shown and neither is chosen. A person settles it",
+      "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed",
+      "fairness point": "A record the fairness rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "control point": "A record the control rules name for a second look, in a row of its own. It names the record only and says nothing about any person",
+      "not shown": "Nothing on record shows the criterion either way: no document seen, no dates or no panel score. Something to get, not a failing",
+      "personal data point": "A note the system withheld as holding personal details. Named as withheld and never described; read it in the people system",
+      "done": "A record shows the task done, with who and when",
+      "reported done": "A person reported the task done and no record shows it yet. Not checked",
+      "open": "Not done and not yet due",
+      "due today": "Not done and due today. Not late",
+      "late": "Not done and its due date has passed, with the working days late the system gives"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "The records show",
+      "policy": "Source",
+      "citation": "Reference",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true,
+    "rowFilter": true,
+    "tallyLabels": {
+      "control point": "at a control point",
+      "fairness point": "at a fairness point",
+      "personal data point": "personal data withheld",
+      "not met": "not met",
+      "not shown": "not shown",
+      "late": "late",
+      "due today": "due today",
+      "reported done": "reported done"
+    }
+  },
+  "decisions": [
+    {
+      "id": "accept_requisition",
+      "label": "Accept the requisition",
+      "outcome": "requisition_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked (kept in the register)",
+      "noteHint": "Records that the HR business partner has read the check and accepts the requisition, in your name. The desk approves no requisition and opens no vacancy: the approver named approves it, and the HR business partner opens the vacancy in the people system.",
+      "proposalPrefix": [
+        "for the HR business partner, every rule met"
+      ]
+    },
+    {
+      "id": "accept_summary",
+      "label": "Accept the summary",
+      "outcome": "summary_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked (kept in the register)",
+      "noteHint": "Records that the hiring manager has read the summary and accepts it, in your name. The desk shortlists, interviews and rejects no one and tells the candidate nothing: the hiring manager decides the next step in the people system.",
+      "proposalPrefix": [
+        "for the hiring manager, every criterion met",
+        "for the hiring manager, a criterion not met"
+      ]
+    },
+    {
+      "id": "approve_letter",
+      "label": "Approve the letter",
+      "outcome": "letter_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before approving the letter (kept in the register)",
+      "noteHint": "Records that the HR business partner approves the offer and its covering note, as drafted or as you edited it, in your name. The desk sends nothing and records no letter as sent: the HR business partner sends the letter after approval, outside this desk.",
+      "proposalPrefix": [
+        "for the HR business partner to approve, the offer agrees with the rules"
+      ]
+    },
+    {
+      "id": "decline_letter",
+      "label": "Decline the letter",
+      "outcome": "letter_declined",
+      "needsNote": true,
+      "noteLabel": "Why the letter is not approved (kept in the register)",
+      "noteHint": "Records that the HR business partner does not approve the offer as it stands. The desk sends nothing, changes no salary and tells the candidate nothing.",
+      "proposalPrefix": [
+        "for the HR business partner, a rule not met"
+      ]
+    },
+    {
+      "id": "accept_actions",
+      "label": "Accept the actions",
+      "outcome": "actions_accepted",
+      "needsNote": true,
+      "noteLabel": "What you checked, and whom you chase first (kept in the register)",
+      "noteHint": "Records that the onboarding coordinator accepts the proposed actions and chases the tasks, in your name. The desk completes no task, orders nothing, books nothing and moves no start date: each task's owner records that a task is done.",
+      "proposalPrefix": [
+        "for the onboarding coordinator, on track",
+        "for the onboarding coordinator, tasks due today",
+        "for the onboarding coordinator, tasks late"
+      ]
+    },
+    {
+      "id": "back_hiring_manager",
+      "label": "Back to the hiring manager",
+      "outcome": "with_hiring_manager",
+      "needsNote": true,
+      "noteLabel": "What the hiring manager is to correct, one item to a line",
+      "noteHint": "The case waits here until the correction comes back. The desk changes no criterion, no range and no leaver, and accuses no one.",
+      "proposalPrefix": [
+        "back to the hiring manager to correct the requisition"
+      ]
+    },
+    {
+      "id": "back_recruiter",
+      "label": "Back to the recruiter",
+      "outcome": "with_recruiter",
+      "needsNote": true,
+      "noteLabel": "What the recruiter is to show, settle or correct, one item to a line",
+      "noteHint": "The case waits here until the recruiter answers. The desk changes no record and no term of an offer, and tells the candidate nothing.",
+      "proposalPrefix": [
+        "back to the recruiter for what is not shown",
+        "for the hiring manager, the records disagree",
+        "back to the recruiter to correct the offer",
+        "for the HR business partner, the records disagree"
+      ]
+    },
+    {
+      "id": "settle_record",
+      "label": "Settle a record first",
+      "outcome": "record_to_settle",
+      "needsNote": true,
+      "noteLabel": "The record to settle first, and who settles it, one item to a line",
+      "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+      "proposalPrefix": [
+        "for the HR business partner, a rule not met",
+        "for the HR business partner, the records disagree",
+        "for the onboarding coordinator, the records disagree"
+      ]
+    },
+    {
+      "id": "send_back",
+      "label": "Send back to the agent",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "What the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Being redone",
+    "requisition_accepted": "Requisition accepted",
+    "summary_accepted": "Summary accepted",
+    "letter_approved": "Letter approved",
+    "letter_declined": "Letter declined",
+    "actions_accepted": "Actions accepted",
+    "with_hiring_manager": "With the hiring manager",
+    "with_recruiter": "With the recruiter",
+    "record_to_settle": "A record to settle",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "requisition_accepted",
+    "summary_accepted",
+    "letter_approved",
+    "letter_declined",
+    "actions_accepted",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "with_hiring_manager",
+    "with_recruiter",
+    "record_to_settle"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. The desk approves no requisition, shortlists or rejects no one, sends no offer letter and completes no task: the approver named, the hiring manager, the HR business partner and each task's owner act in the company's people system. The export holds every column, with the agent and the run behind each draft.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "when",
+      "party",
+      "salary",
+      "points",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note",
+      "draft_versions"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Note",
+      "draft_versions": "Draft versions",
+      "title": "Name",
+      "when": "When",
+      "party": "Entity, position or starter",
+      "salary": "Salary or range",
+      "points": "Points named"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "requisition_accepted": "Recorded: the requisition is accepted. The desk approved no requisition and opened no vacancy. The approver named approves it, and the HR business partner opens the vacancy in the people system.",
+    "summary_accepted": "Recorded: the summary is accepted. The desk shortlisted, interviewed and rejected no one and told the candidate nothing. The hiring manager decides the next step in the people system.",
+    "letter_approved": "Recorded: the HR business partner approves the letter. The desk sent nothing and recorded no letter as sent. The HR business partner sends it after approval, outside this desk.",
+    "letter_declined": "Recorded: the letter is not approved as it stands. The desk sent nothing, changed no salary and told the candidate nothing.",
+    "actions_accepted": "Recorded: the actions are accepted. The desk completed no task and chased no one. The onboarding coordinator chases the tasks, and each task's owner records that a task is done.",
+    "with_hiring_manager": "When the hiring manager's correction comes back, add it here. The agent reads the requisition again and the check comes back.",
+    "with_recruiter": "When the recruiter answers, add it here. The agent reads the record again and the draft comes back.",
+    "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+  },
+  "decisionLabels": {
+    "requisition_accepted": "Accepted the requisition",
+    "summary_accepted": "Accepted the summary",
+    "letter_approved": "Approved the letter",
+    "letter_declined": "Declined the letter",
+    "actions_accepted": "Accepted the actions",
+    "with_hiring_manager": "Sent back to the hiring manager",
+    "with_recruiter": "Sent back to the recruiter",
+    "record_to_settle": "Asked for a record to be settled",
+    "sent_back": "Sent back to the agent",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "with_hiring_manager": "With the hiring manager",
+    "with_recruiter": "With the recruiter",
+    "record_to_settle": "A record to settle"
+  }
+}

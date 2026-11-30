@@ -1,0 +1,69 @@
+id: probation-review-preparation
+name: Probation Review Preparation
+pack: hr
+area: Employee relations
+summary: >
+  Each working day, for a probation review whose review by date falls in the
+  next ten working days, sets out from the records each probation rule PB-1
+  to PB-7: the probation end date and the review by date as the system works
+  them out, whether the review meeting is booked, the objectives with their
+  latest ratings as recorded, the check-ins with their dates and ratings as
+  recorded, the training completed, the absence shown only as approved leave
+  or not, and any extension used. Approved leave is never a performance point:
+  a check-in that cites a day of approved leave is a fairness point in a row
+  of its own, and a note withheld is a personal data point. It prepares the
+  review for the line manager. It gives no overall rating, suggests no outcome
+  and ends or extends no probation.
+
+type: workflow
+form: scheduled
+started_by: The clock each working day at 08:00, or the line manager or the HR team naming a probation review
+
+meets_people_through: application
+application: Employee relations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# probation review's id, or with no id from the clock, and reads the reply. One
+# read gives the whole case: the employee from the register and the first day
+# by the signed contract, the grade table's probation length, the objectives,
+# the check-ins, any extension, the training required with each completion,
+# the approved leave in the probation as dates only, the meeting booked, the
+# count of notes withheld, and under what the company worked out one measure
+# for each rule, each check-in citing approved leave and a withheld note, with
+# a standing and a sentence, and the proposal the rules give. The agent holds
+# the list of reviews due for one case only: a run started by the clock names
+# no review, and the agent then prepares the first review the list gives.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to list the probation reviews due in the next ten working days, to read a probation review with every probation rule worked out, and to save a draft preparation
+    operations:
+      - list_probation_reviews_due
+      - get_probation_review_prep
+      - save_probation_review_prep
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - The line manager decides the outcome of the probation, and reads the preparation first. The HR business partner agrees any extension. The agent records no outcome, ends no probation and extends none.
+  - The agent gives the ratings as the line manager recorded them, gives no overall rating, scores no one and suggests no outcome.
+  - Approved leave is never a performance point. Absence is given only as approved leave or not, never with its type or reason. A check-in that cites a day of approved leave is a fairness point in a row of its own; the rating stands as recorded and the agent gives no view.
+  - Where the register and the signed contract give a different first day, the agent shows each date after its record and chooses neither. The line manager settles it with the HR team.
+  - Where the probation rules hold nothing for the case, such as a long run of approved leave inside the probation, the agent says the rules are silent, moves no date from a guess, and the line manager decides.
+  - A note withheld as holding personal details is a personal data point in a row of its own, never read and never described. The agent uses, guesses and gives no protected trait, and refuses with a set sentence a question that asks for one or turns on one.
+
+# Saving a preparation is a draft kept on the review with its author, a time
+# and a version number. It records no outcome and no extension.
+changes:
+  - {tool: save_probation_review_prep, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,67 @@
+id: exit-and-offboarding-checklist
+name: Exit and Offboarding Checklist
+pack: hr
+area: Employee relations
+summary: >
+  When a resignation or an end date is recorded, sets out from the records
+  each leaving step under the leaving rules OB-1 to OB-9: the notice by the
+  contract against the last day, the holiday owed or overtaken on the last
+  day with its amount, the handover, each asset allocated, the access removal
+  due on the last day, the final pay and its payroll month, the exit interview
+  offer and the final statement, each reported done with who and when, open,
+  due today or late as the system works it out, and never verified. A final
+  statement marked ready while an asset is still allocated is a control point
+  in a row of its own, and a note withheld is a personal data point. It
+  prepares the check for the HR operations officer. It completes, marks and
+  pays nothing.
+
+type: workflow
+form: event-triggered
+started_by: A resignation or an end date being recorded, or the leaver handed to the desk
+
+meets_people_through: application
+application: Employee relations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# leaver's id and reads the reply. One read gives the whole case: the leaver
+# record with the employee from the register, each record of the resignation's
+# receipt, the notice, the last day, the leave record, the base salary, each
+# asset, the access removal, the final pay set-up, the exit interview offer,
+# the handover, the final statement, the payroll month, the count of notes
+# withheld, and under what the company worked out one measure for each step,
+# a control point and a withheld note, with a standing and a sentence, and the
+# proposal the rules give. So the agent does not list leavers and reads
+# neither the leave records nor the payroll apart.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to read a leaver with the notice, the holiday and every leaving step worked out, and to save a draft offboarding check
+    operations:
+      - get_offboarding_check
+      - save_offboarding_check
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - Each step's owner reports a step done (the line manager, IT, payroll), payroll marks the final statement, and the HR operations officer reads the check and chases. The agent completes, marks and pays nothing.
+  - A step is given as reported done, with who reported it and when, and never as verified or checked.
+  - Where a final statement is marked ready while an asset is still allocated, the agent names the record, who marked it and when, in a row of its own as a control point, and accuses no one. The HR operations officer decides whether to hold it.
+  - Where two records of the resignation's receipt give different dates, the agent shows each notice end after its record and chooses neither. The HR operations officer settles it with the line manager.
+  - Where the leaving rules hold nothing for the case, such as the notice of a fixed-term contract that ends on its end date, the agent says the rules are silent, works out nothing from a guess, and the HR operations officer decides.
+  - The agent gives no reason for leaving beyond the record's own word and uses no protected trait. A note withheld as holding personal details is a personal data point in a row of its own, never read and never described.
+
+# Saving a check is a draft kept on the leaver with its author, a time and a
+# version number. It completes no step and marks nothing.
+changes:
+  - {tool: save_offboarding_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

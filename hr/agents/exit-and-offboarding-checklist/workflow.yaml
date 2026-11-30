@@ -1,0 +1,34 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a resignation
+# or an end date that is recorded can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export, and it has not been built on a cluster yet.
+name: Exit and Offboarding Checklist (automation)
+wraps: exit-and-offboarding-checklist
+summary: A run checks one leaver's offboarding when a resignation or an end date is recorded, saves the check as a draft and returns it for the HR operations officer at the employee relations desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: leaver-recorded     # the company's arrival: POST /admin/simulate/leaver-recorded adds a leaver, LVR-5970 onward
+  schedule: null
+  # The arrival's message carries the new leaver's id as its item id. That id fills the form's field. The HR
+  # operations officer runs it again by hand as the last day comes near, since the steps change after the arrival.
+form:
+  - {id: leaver_id, label: Leaver, kind: text, required: true, example: LVR-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: exit-and-offboarding-checklist
+    tier: reasoning
+    message: "Check offboarding for leaver {{leaver_id}}."
+  # No approval step and no tool step. Nothing in a run reports a step done, marks an asset returned or marks a final
+  # statement ready, paid or held: each step's owner and payroll do that, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (LVR-5901 to LVR-5905). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a leaver, and no step, asset, access removal or final statement has changed. The draft of LVR-5902 holds one row marked control point, and the draft of LVR-5903 one marked personal data point.
+  - Started once with LVR-5999. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/leaver-recorded on the company starts one run for the leaver that arrived (LVR-5970 and up). Record what started, when, and the run it made.
+  - A leaver who arrives this way is EMP-3049, EMP-3209 or EMP-3220 in turn, resigned, received today, with a last day in January 2027, a laptop and a badge allocated and a leave record for 2027. Its result marks the notice met, the holiday owed, every other step open, and ends with the proposal for the HR operations officer, on track for the last day. That is the right answer for such a leaver, not a fault of the run.
+  - Record how the result reached the employee relations desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point or personal data point shows as a mark of its own.

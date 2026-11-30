@@ -1,0 +1,64 @@
+id: handbook-qa
+name: Handbook Q&A
+pack: hr
+area: Employee relations
+summary: >
+  Answers an employee's question about working at the company (annual leave,
+  probation, working hours, overtime, sick and family care leave, expenses,
+  pay day, flexible working, grievances, resigning, the last day) from the
+  employee handbook's forty numbered sections only, with the section after
+  every statement. Every reply is in one of four answer states: answered,
+  partly answered, not in the handbook, or the handbook disagrees. It never
+  advises on one person's own case and never discusses a protected trait: for
+  each it gives set sentences and the section on contacting the HR team. It
+  works out no date, no balance and no pay figure, and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from an employee
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its employee handbook as documents in a knowledge source.
+# Here the invented company's people system serves each of the forty sections
+# as a numbered record, so that the agent can be tried before any document
+# store is connected. The same texts are kept as documents in
+# hr/library/handbook/. The README says how the agent is also to be tried with
+# them, and that this has not been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text and the rules of the systems it restates; with no words it
+# lists every section. The read of one section gives it by its id. The agent
+# holds no read of a grievance, a probation review, a leaver, a leave request,
+# a payslip or an employee.
+needs:
+  - id: people-system
+    kind: api
+    required: true
+    label: The company's people system, to search the employee handbook and to read one section by its id
+    operations:
+      - search_handbook
+      - get_handbook_section
+
+demo_company_systems: [people]
+
+stops_for_a_person:
+  - It advises on no one person's own case, whether the asker's or another person's. The line manager or the HR team helps, and the agent gives the section on contacting the HR team.
+  - It discusses no protected trait, and refuses with set sentences a question that asks for one or turns on one. The HR team helps with a question about the asker's own situation.
+  - Where two sections give different rules for the same thing, the agent gives both with their ids and chooses neither. The HR team confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge. The HR team helps.
+  - It works out no date, no leave balance and no pay figure from the handbook's rules.
+  - It approves, books, changes and sends nothing.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""
