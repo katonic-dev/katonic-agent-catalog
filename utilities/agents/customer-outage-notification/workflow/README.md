@@ -4,7 +4,7 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and this pack's: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), built on a cluster on 1 December 2026. The Approve step and the send after it follow the telecom pack's Planned Work Notification, which is written and not yet run on a cluster either.
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
 
 ## What this workflow guarantees, and what it does not
 
@@ -40,7 +40,7 @@ What still rests on a person: the duty manager reads every notice, approves and 
 | 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
 | 7 | Take the version | Code | [`code-step-4-take-the-version.py.txt`](code-step-4-take-the-version.py.txt), with the outputs of steps 3 and 5 | One JSON object: the outage's id, the version the save gave (`draft_version`) and how many notices the draft holds (`notice_count`). It makes the same checks of the save as step 6 |
 | 8 | Approve | Approve | The duty manager. It shows the result of step 6 | Approved or declined, and who decided |
-| 9 | Record the notices as sent | Tool | `send_outage_notices` (outage connection), after an approval only, arguments `{"outage_id": "$n_find_the_outage.result", "draft_version": "$n_take_the_version.json.draft_version", "sent_by": "$n_approve.approved_by"}` | The record of the version sent, by whom and to which parties |
+| 9 | Record the notices as sent | Tool | `send_outage_notices` (outage connection), after an approval only, arguments `{"outage_id": "$n_find_the_outage.result", "draft_version": "$n_take_the_version.json.draft_version", "sent_by": "$n_approve.decided_by"}` | The record of the version sent, by whom and to which parties |
 | 10 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
 
 A run makes no model call. Steps 8 and 9 are the `steps` of [`../workflow.yaml`](../workflow.yaml).
@@ -59,12 +59,13 @@ Notes on the code:
 - The three later code files begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`customer-outage-notification.yaml`](../../../../demo-utility/tools/workflows/customer-outage-notification.yaml), and [`test_workflow_steps_customer_outage_notification.py`](../../../../demo-utility/tests/test_workflow_steps_customer_outage_notification.py) holds it to the invented utility and each code file to it.
 
-What is not known until a run on a cluster:
+What the first runs on a development cluster settled, on 1 December 2026:
 
-- **The Approve step's settings** (who may approve, what it shows, what happens if it is declined, and `runs_only_when`) are set on the canvas by hand. The canvas holds them as the best reading of the telecom pack's Planned Work Notification, and whether the builder reads any of them from the YAML is not known.
-- **The name of the person who approved.** The send needs it as `sent_by`. The canvas gives `$n_approve.approved_by`, which is a guess at the field the Approve step hands on. If the platform gives the name under another field, put that in its place. If it gives none, the send fails, and the utility refuses a send with no name. If the text `$n_approve.approved_by` reached the utility as it stands, the utility would record it as the name: read the record of the set sent after the first approval.
-- **Whether a run whose draft holds no notice (OUT-7003) can be kept from the Approve step.** There is no Branch step. If `runs_only_when` cannot be set, the duty manager declines that run.
-- **Whether the result is the reply of step 6** when the Output step stands after the Approve and send steps, after an approval and after a decline.
+- **The Approve step's settings are set on the canvas by hand.** The builder kept the canvas's config text and read none of it. Its own settings are a reviewer group (set to demo-team), a channel (Email; this deployment sends no email, and the approver finds the request on the run's page and in Work Room, Automations, "Waiting on you"), a timeout (24 hours) and what happens on timeout (Decline, which fails the run and sends nothing).
+- **The name of the person who decided is `$n_approve.decided_by`.** The step also hands on `$n_approve.decision_note`. The send takes `decided_by` as `sent_by`.
+- **Whoever started a run cannot decide it.** The run's page says so: "You started this run, so you cannot approve it yourself." An Admin or a member of the reviewer group who did not start the run decides it.
+- **In the builder's Test tab the Approve step does not wait.** It passes at once, and the run goes on to the send step. There the send failed, because `$n_approve.decided_by` holds nothing without a decision, so no Test-tab run sent anything. Test this workflow from the Test tab only with that in mind, and start a run that must wait from Work Room, Automations.
+- **A run whose draft holds no notice (OUT-7003) still reaches the Approve step.** There is no Branch step and the builder has no setting that keeps it from the gate. The duty manager declines such a run.
 
 ## The trigger
 
@@ -97,8 +98,8 @@ Left out, and why:
 2. Open YAML, put the text of [`../workflow.canvas.yaml`](../workflow.canvas.yaml) in place of what is there, and press Apply: 10 steps and 9 connections.
 3. Click the step "Read the notice case", choose "Browse & pick a tool", pick the utility's outage connection (imported from its OpenAPI file) and `get_outage_notice_case`, and press Attach. Check that its arguments read `{"outage_id": "$n_find_the_outage.result"}`.
 4. Click the step "Save the draft", pick `save_outage_notices` on the same connection, and put back the arguments of step 5 of the table above, one field per argument. Picking the tool leaves only `outage_id`, and a run with that alone is refused by the utility with "body: Field required". This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
-5. Click the step "Approve". The duty manager may approve, and the page shows the result of the step "Write the reply". Read and set its own settings (who is told, who may approve, how long before it declines by itself), and set it to run only when `notice_count` of the step "Take the version" is more than 0, if the builder allows it.
-6. Click the step "Record the notices as sent", pick `send_outage_notices` on the same connection, and put back the arguments of step 9 of the table above, with the variable the Approve step gives for the name of the person who approved in place of `$n_approve.approved_by`. This tool is a change for a named person: it is not auto-approved, and it runs only after the Approve step.
+5. Click the step "Approve" and set its own settings: the reviewer group of the duty managers' team, the channel, a timeout of 24 hours and Decline on timeout. The builder has no setting that keeps a run with no notice from the gate: the duty manager declines such a run.
+6. Click the step "Record the notices as sent", pick `send_outage_notices` on the same connection, and put back the arguments of step 9 of the table above, with `$n_approve.decided_by`, the name of the person who decided, as `sent_by`. This tool is a change for a named person: it is not auto-approved, and it runs only after the Approve step.
 7. Check that the Result step gives `$n_write_the_reply.result`.
 8. On the Test tab, type `OUT-7001` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. The run waits at the Approve step: the tester never approves or declines. Then publish, and start it from Work Room, Automations.
 
@@ -106,7 +107,7 @@ What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../
 
 ## State
 
-Written. Not yet run on a cluster.
+Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
 
 Checked on a laptop, with no model, by [`test_workflow_steps_customer_outage_notification.py`](../../../../demo-utility/tests/test_workflow_steps_customer_outage_notification.py) against the invented utility at `UTILITY_TODAY=2026-11-30`, and by the general tests of [`test_workflow_steps.py`](../../../../demo-utility/tests/test_workflow_steps.py):
 
@@ -117,7 +118,13 @@ Checked on a laptop, with no model, by [`test_workflow_steps_customer_outage_not
 - The version step gives the version the save gave, and the utility records that version as sent when the send is made with it and a name, as the step after the approval would. A second save gives version 2, and the version step gives 2.
 - `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what the Approve step does on a cluster.
+**Built in Studio, 1 December 2026.** On a development cluster: New agent, "Automate a process", "Blank workflow", then [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied: 10 steps and 9 connections. The tool was picked in each of the three Tool steps on the utility's outage connection, and the arguments of the save and of the send were put back, one field per argument. The Approve step's settings were set by hand as above. A tool approval policy that auto-approves `save_outage_notices` already stood on the cluster; the builder says of `send_outage_notices` that the Approve step upstream gates it.
+
+**The runs, 1 December 2026,** from the builder's Test tab with the form's field: `OUT-7001`, `OUT-7005`, `OUT-7006`, `OUT-7008` and `OUT-7003` five times each, every run through the save, the reply and the version step, the draft saved with the next version, and the reply of step 6, read from the run's trace, passing every check of its test's reply (for OUT-7001 versions 2 to 6 were the five counted: the first run, version 1, came before the checks were set up). `OUT-7002` and `OUT-7004` five times each: each run stopped at step 4 with the system's sentence and the sentence that no notice was drafted and nothing was saved, which passes its test's checks. `OUT-7099` five times: each run stopped at step 3 with the system's 404. No run sent anything: the Test tab passed the Approve step at once, and the send step failed every time on `$n_approve.decided_by`, which has no value without a decision.
+
+**Published, 1 December 2026,** to Work Room for the owner team, and started twice from Work Room, Automations with the form, `OUT-7001` and `OUT-7006`. Each run saved its draft, wrote its reply and stopped at the Approve step, "Waiting for approval", decided by an Admin or a member of demo-team, declined by itself after 24 hours. Neither has yet been approved or declined: the person who started them cannot decide them.
+
+The laptop test does not show what a person's approval or decline does on a cluster: that waits for a person who did not start the run.
 
 ## What this workflow does not do yet
 

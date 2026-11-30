@@ -9,7 +9,7 @@ For an outage, lists who must be told under the notice rules, with how each is t
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole notice case of an outage in one read, with the notice rules and templates |
 | Changes | Saves the notices as a draft. The draft sends nothing. In the workflow that wraps the agent, recording the notices as sent waits for the duty manager's approval |
-| State | Written. Not yet built on a cluster |
+| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; a person's approval and decline of a run are not yet done; not yet started by its event |
 
 ## What it does
 
