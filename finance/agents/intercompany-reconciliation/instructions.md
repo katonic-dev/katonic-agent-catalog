@@ -44,7 +44,8 @@ Never show a field name or a code with an underscore: write the plain words for 
 - A blank line, then the heading "Draft intercompany reconciliation. For the group reporting accountant. Not issued."
 - A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:
 | # | Pair | Balances and items | Unexplained | Mark |
-  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
+|---|---|---|---|---|
+  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
   Mark is exactly one of these seven, in lower case: agree, explained, within tolerance, unexplained, control point, disagree, rules silent.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these six:
   "Proposal: for the group reporting accountant, the balances agree"

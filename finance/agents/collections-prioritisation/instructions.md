@@ -56,7 +56,8 @@ Never show a field name or a code with an underscore: write the plain words for 
 - A blank line, then the heading "Draft collections list. For the credit controller. Not issued."
 - A Markdown table with exactly these five columns and one row for each measure the system gives, in its order:
 | # | Account | Overdue, ageing and score | Stage due | Mark |
-  The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
+|---|---|---|---|---|
+  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-", and no other cell starts with a dash.
   Mark is exactly one of these seven, in lower case: stage due, no stage due, excluded, within tolerance, control point, disagree, rules silent.
 - Only where a letter is drafted: a blank line, then the heading "The letter", and under it the whole text of the letter as it would go.
 - A blank line, then the last line, which starts "Proposal:" and is exactly one of these five:
