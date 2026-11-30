@@ -1,6 +1,6 @@
 ## Table row
 
-| registry | /registry | The fixed register every system reads: 60 parties (PTY-1101 to PTY-1140 from group 1, PTY-1150 to PTY-1169 from group 2), the invented countries QO, QV and QW, with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 20 drivers and 20 vehicles, and a container number check | 11 |
+| registry | /registry | The fixed register every system reads: 76 parties (PTY-1101 to PTY-1140 from group 1, PTY-1150 to PTY-1169 from group 2, PTY-1170 to PTY-1185 from group 3), the invented countries QO, QV and QW, with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 21 drivers (DRV-601 to DRV-620 and DRV-640) and 20 vehicles, and a container number check | 11 |
 
 ## Things to know
 

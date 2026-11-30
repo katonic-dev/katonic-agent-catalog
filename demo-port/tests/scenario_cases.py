@@ -16,7 +16,14 @@ CASES: list[str] = [
     "November 2026", "October 2026", "September 2026", "December 2026", "FZM-6399",
     "CG-6", "CG-7", "CG-9", "CG-11", "CG-13", "CG-15", "CG-16", "CG-18", "CG-22", "ILVU 620178 0", "DND-5302",
     "PTY-1150", "PTY-1169", "TH-G770",
+    # group 3, freight: Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and
+    # Vehicle Check, and the register additions
+    "SHP-7101", "SHP-7102", "SHP-7103", "SHP-7104", "SHP-7105", "SHP-7199", "SHP-7115",
+    "CIN-7201", "CIN-7202", "CIN-7203", "CIN-7204", "CIN-7205", "CIN-7213", "CIN-7299",
+    "POD-7301", "POD-7302", "POD-7303", "POD-7304", "POD-7305", "POD-7399",
+    "DTY-7401", "DTY-7403", "DTY-7404", "DTY-7405", "DTY-7406", "DTY-7407", "DTY-7411", "DTY-7413", "DTY-7415", "DTY-7499",
+    "PTY-1170", "PTY-1185", "DRV-640", "ILVU 400377 0",
 ]
 
 # The area files whose systems are built: every case id each one names must be on the page.
-BUILT_AREAS: list[str] = ["01-port-and-terminal.md", "02-customs-and-trade.md"]
+BUILT_AREAS: list[str] = ["01-port-and-terminal.md", "02-customs-and-trade.md", "03-freight-and-fleet.md"]

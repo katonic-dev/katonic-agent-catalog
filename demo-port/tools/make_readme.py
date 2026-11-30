@@ -16,7 +16,7 @@ from port_demo.seed import event_makers  # noqa: E402
 
 # (note file, title of its block of things to know), in the order of the systems. A note that is not there yet is
 # passed over, so each group's parts appear once their builder writes the note.
-PARTS = [("registry", "Registry"), ("terminal", "Terminal"), ("customs", "Customs")]
+PARTS = [("registry", "Registry"), ("terminal", "Terminal"), ("customs", "Customs"), ("freight", "Freight")]
 EXTRA: list[str] = []
 
 STATUS = ("The systems are built group by group, with the [logistics pack](../logistics/README.md): each system's "

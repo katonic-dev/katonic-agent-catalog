@@ -97,10 +97,33 @@ PARTIES_CUSTOMS = [
 ]
 
 
+# Group 3, freight and fleet: customers of the freight arm. PTY-1180 to PTY-1185 are the customers the arrivals use;
+# PTY-1186 to PTY-1190 stay free.
+PARTIES_FREIGHT = [
+    ("PTY-1170", "Brackwater Home Stores", "customer"),
+    ("PTY-1171", "Fallowmere Garden Centres", "customer"),
+    ("PTY-1172", "Ostley Industrial Cleaning", "customer"),
+    ("PTY-1173", "Quarrington Office Supplies", "customer"),
+    ("PTY-1174", "Lindenhay Electronics", "customer"),
+    ("PTY-1175", "Mossgrove Pharmacy Wholesale", "customer"),
+    ("PTY-1176", "Wyecombe Builders Merchants", "customer"),
+    ("PTY-1177", "Hollinmere Bakeries", "customer"),
+    ("PTY-1178", "Tarrowby Hardware", "customer"),
+    ("PTY-1179", "Ashwend Community Kitchen", "customer"),
+    ("PTY-1180", "Pellbrook Toy Wholesale", "customer"),
+    ("PTY-1181", "Elmscar Flooring", "customer"),
+    ("PTY-1182", "Ravensettle Stationers", "customer"),
+    ("PTY-1183", "Cobbmoor Cycles", "customer"),
+    ("PTY-1184", "Mardlewick Kitchenware", "customer"),
+    ("PTY-1185", "Sallowmere Outdoor", "customer"),
+]
+
+
 def party_records(today: date) -> list[dict]:
-    """Group 1's parties, then group 2's PTY-1150 to PTY-1169. Group 3 appends PTY-1170 to PTY-1190. PTY-1199 is never held."""
+    """Group 1's parties, then group 2's PTY-1150 to PTY-1169, then group 3's PTY-1170 to PTY-1185. PTY-1199 is never held."""
     out = [_pty(*row) for row in PARTIES]
     out += [{**_pty(pid, name, kind), "country": country} for pid, name, kind, country in PARTIES_CUSTOMS]
+    out += [_pty(*row) for row in PARTIES_FREIGHT]
     return out
 
 
@@ -224,10 +247,15 @@ DRIVERS = [
 ]
 
 
+# Group 3: one driver of the own fleet. Her heavy goods licence is issued in Calvaro; the licence is a record of the
+# freight system, as every licence is.
+DRIVERS_FREIGHT = [("DRV-640", "Ulla Brenner", OWN_FLEET, False)]
+
+
 def driver_records(today: date) -> list[dict]:
-    """Group 1's drivers. Group 3 appends from DRV-640."""
+    """Group 1's drivers, then group 3's DRV-640."""
     return [{"id": did, "name": name, "employer": employer, "heavy_goods_licence": True, "dangerous_goods_trained": dg}
-            for did, name, employer, dg in DRIVERS]
+            for did, name, employer, dg in DRIVERS + DRIVERS_FREIGHT]
 
 
 def vehicle_records(today: date) -> list[dict]:

@@ -16,6 +16,7 @@ READ_CALLS = {
     "registry": ("get_party", {"party_id": "PTY-1101"}, "id", "PTY-1101"),
     "terminal": ("get_vessel_call", {"call_id": "VC-5101"}, "id", "VC-5101"),
     "customs": ("get_import_declaration", {"declaration_id": "DEC-6101"}, "id", "DEC-6101"),
+    "freight": ("get_shipment", {"shipment_id": "SHP-7101"}, "id", "SHP-7101"),
 }
 
 

@@ -4,7 +4,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW), each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|
@@ -16,8 +16,9 @@ PTY-1101 to PTY-1140 (group 1) and PTY-1150 to PTY-1169 (group 2, with the inven
 | PTY-1125 Wharfside Customs Brokers, PTY-1126 Northgate Clearing Agency, PTY-1127 Harbour Gate Brokerage, PTY-1128 Meridia Trade Filings | customs broker |
 | PTY-1129 Greyfell Transport, PTY-1130 Copsey Road Freight, PTY-1131 Swanmere Logistics, PTY-1132 Duncastle Haulage, PTY-1133 Orrin Valley Carriers | carrier (road) |
 | PTY-1134 Tarnside Rail Freight | carrier (rail) |
+| PTY-1170 Brackwater Home Stores to PTY-1185 Sallowmere Outdoor (group 3; the names are in the freight section) | customer |
 
-The operator's own trucking arm is not a party: its drivers and vehicles are "own fleet". `get_party` adds the vessels a line operates and the drivers and vehicles a carrier employs or owns: PTY-1104 operates VSL-204, VSL-206, VSL-208, VSL-213 and VSL-218; PTY-1129 employs DRV-615 and DRV-616 and owns VEH-717. A search matches any word: "Corvane Teskar" finds PTY-1101 and PTY-1104. A kind word matches every kind that holds it: "customer" finds 24 parties, "carrier" 6.
+The operator's own trucking arm is not a party: its drivers and vehicles are "own fleet". `get_party` adds the vessels a line operates and the drivers and vehicles a carrier employs or owns: PTY-1104 operates VSL-204, VSL-206, VSL-208, VSL-213 and VSL-218; PTY-1129 employs DRV-615 and DRV-616 and owns VEH-717. A search matches any word: "Corvane Teskar" finds PTY-1101 and PTY-1104. A kind word matches every kind that holds it: "customer" finds 53 parties (24 of group 1, 13 of group 2, 16 of group 3), "carrier" 6.
 
 ### Vessels
 
@@ -39,7 +40,7 @@ The location codes are `QMILV` Port Ilvane (port), `QMRWD` Ropewalk Inland Depot
 
 ### Drivers and vehicles
 
-DRV-601 to DRV-620, each with a heavy goods licence. Trained for dangerous goods: DRV-601, DRV-602, DRV-605, DRV-608, DRV-611 (own fleet), DRV-615 (PTY-1129) and DRV-618 (PTY-1131). DRV-615 and DRV-616 work for PTY-1129, DRV-617 for PTY-1130, DRV-618 for PTY-1131, DRV-619 for PTY-1132, DRV-620 for PTY-1133; the rest are own fleet.
+DRV-601 to DRV-620 and DRV-640 Ulla Brenner (group 3, own fleet, not trained for dangerous goods), each with a heavy goods licence; DRV-640's is issued in Calvaro. Trained for dangerous goods: DRV-601, DRV-602, DRV-605, DRV-608, DRV-611 (own fleet), DRV-615 (PTY-1129) and DRV-618 (PTY-1131). DRV-615 and DRV-616 work for PTY-1129, DRV-617 for PTY-1130, DRV-618 for PTY-1131, DRV-619 for PTY-1132, DRV-620 for PTY-1133; the rest are own fleet.
 
 VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708 equipped for dangerous goods; VEH-713 to VEH-716 own fleet rigid trucks of 26 tonnes; VEH-717 (PTY-1129), VEH-718 (PTY-1130) and VEH-720 (PTY-1132) tractor units of 44 tonnes; VEH-719 a rigid truck of PTY-1131, 18 tonnes. Duty records and inspections are the freight system's.
 
@@ -50,4 +51,4 @@ VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708
 ### Refusals and things to know
 
 - A record the register does not hold answers 404 with the id written out: PTY-1199, VSL-299, BLK-F9, DRV-699, VEH-799, and any other id.
-- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169, PTY-1170 to PTY-1190), group 2 its invented countries, and group 3 drivers from DRV-640 and vehicles from VEH-740, by appending to the lists in `seed_registry.py`.
+- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its invented countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.

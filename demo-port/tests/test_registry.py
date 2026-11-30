@@ -26,7 +26,8 @@ def test_the_operations_all_read(client):
 
 def test_the_register_holds_what_the_area_file_fixes(client):
     parties = get(client, "/parties")["items"]
-    assert [p["id"] for p in parties] == [f"PTY-{n}" for n in range(1101, 1141)] + [f"PTY-{n}" for n in range(1150, 1170)]
+    assert [p["id"] for p in parties] == ([f"PTY-{n}" for n in range(1101, 1141)] + [f"PTY-{n}" for n in range(1150, 1170)]
+                                          + [f"PTY-{n}" for n in range(1170, 1186)])
     assert get(client, "/parties/PTY-1106")["kind"] == "vessel operator (cable laying)"
     assert get(client, "/parties", ) and len(get(client, "/vessels")["items"]) == 20
     assert {x["id"] for x in get(client, "/locations?kind=berth")["items"]} == {f"BER-3{n}" for n in range(1, 7)}
@@ -37,7 +38,8 @@ def test_the_register_holds_what_the_area_file_fixes(client):
     assert get(client, "/locations")["quay_cranes_in_all"] == 10
     assert get(client, "/locations/WHS-41")["pallet_positions"] == 4800
     assert get(client, "/locations/QMRWD")["functions"] == ["rail terminal", "road terminal"]
-    assert len(get(client, "/drivers")["items"]) == 20 and len(get(client, "/vehicles")["items"]) == 20
+    assert len(get(client, "/drivers")["items"]) == 21 and len(get(client, "/vehicles")["items"]) == 20
+    assert get(client, "/drivers/DRV-640")["name"] == "Ulla Brenner" and get(client, "/parties/PTY-1185")["kind"] == "customer"
     trained = get(client, "/drivers?dangerous_goods_trained=true")["items"]
     assert [x["id"] for x in trained] == ["DRV-601", "DRV-602", "DRV-605", "DRV-608", "DRV-611", "DRV-615", "DRV-618"]
     assert [x["id"] for x in get(client, "/vehicles?owner=own fleet")["items"]] == [f"VEH-{n}" for n in range(701, 717)]
@@ -58,7 +60,7 @@ def test_reads_work_out_what_the_register_implies(client):
 def test_a_search_matches_any_word_and_an_empty_one_says_so(client):
     found = get(client, "/parties?q=Corvane Teskar")["items"]
     assert [p["id"] for p in found] == ["PTY-1101", "PTY-1104"]
-    assert len(get(client, "/parties?kind=customer")["items"]) == 37
+    assert len(get(client, "/parties?kind=customer")["items"]) == 53
     assert len(get(client, "/parties?kind=carrier")["items"]) == 6
     none = get(client, "/parties?q=nobody")
     assert none["count"] == 0 and "holds no party" in none["sentence"]

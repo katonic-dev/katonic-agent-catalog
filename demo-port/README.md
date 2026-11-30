@@ -14,9 +14,10 @@ Licence: Apache-2.0.
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| registry | `/registry` | The fixed register every system reads: 60 parties (PTY-1101 to PTY-1140 from group 1, PTY-1150 to PTY-1169 from group 2), the invented countries QO, QV and QW, with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 20 drivers and 20 vehicles, and a container number check | 11 |
+| registry | `/registry` | The fixed register every system reads: 76 parties (PTY-1101 to PTY-1140 from group 1, PTY-1150 to PTY-1169 from group 2, PTY-1170 to PTY-1185 from group 3), the invented countries QO, QV and QW, with their kind (shipping lines, a vessel operator, customers, customs brokers, road and rail carriers), 20 vessels with length overall and maximum draught, the six berths with their limits, the ten yard blocks, the bonded warehouse, nine depots and the invented location codes, 21 drivers (DRV-601 to DRV-620 and DRV-640) and 20 vehicles, and a container number check | 11 |
 | terminal | `/terminal` | Vessel calls with their pre-arrival notices, documents, dangerous goods manifests and stowage plans and the berth rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; containers with their events and holds; dangerous goods declarations with the invented class table and SG-1 to SG-9; contracts, closures, demurrage and detention disputes with DD-1 to DD-9 and the reply sent | 27 |
 | customs | `/customs` | Import declarations with their document sets and certificates, the invented tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40 | 21 |
+| freight | `/freight` | Shipments with their events and exceptions, the customer contracts and EX-1 to EX-9; carrier contracts with their rate cards, carrier invoices and AU-1 to AU-9; proofs of delivery, disputes and PD-1 to PD-8; driver duty records with logs, licences, medical certificates, vehicle inspections and defects, and FL-1 to FL-9 | 27 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -51,6 +52,15 @@ Where a public standard has words for the records, the systems use them: the DCS
 - Values of a declaration or a document are kept as printed: a blank word is empty text and a blank figure is empty, and no read fills it from another document.
 - The guide's CG-6 to CG-9 end with the terminal's rules DD-1 to DD-9 they repeat, word for word, and CG-7 and CG-8 take their charges from the terminal's tariffs. `tools/make_guide_documents.py` writes the forty sections as documents in `logistics/library/guide/`.
 - The register holds group 2's parties PTY-1150 to PTY-1169 and the invented countries Ostrenia (QO), Calvaro (QV) and Belmark (QW), each with the names the customs system takes as the same country.
+
+### Freight
+
+- Four reads give a whole case each: `get_shipment_exception_triage`, `get_carrier_invoice_audit`, `get_delivery_dispute_review` and `get_driver_and_vehicle_check` (one day of the fleet plan, by `check_date`: a date, today, empty or -, or a duty record id). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`. The MCP read is `get_shipment` (parameter `shipment_id`).
+- Four saves are drafts (`save_exception_triage`, `save_carrier_invoice_audit`, `save_delivery_dispute_review`, `save_driver_and_vehicle_check`). There is no change: the agents of the freight and fleet desk prepare and a named officer decides outside the service.
+- Every clock runs from an actual event. An estimated time is shown as an estimate and never makes a shipment late. Where two records give different times (the carrier's event feed and the driver's handheld; the handheld and the site's gate log; the delivery event and the tracker), the read gives the figures and the route or answer by each, and neither is chosen.
+- Money is to the cent, rounded half up; a line's tolerance is the higher of USD 10.00 and 2.0% of its expected amount, compared exactly, and a variance on it is within. A rate card is in force from its first day to its last, both included, and prices a line by the shipment date, the day of the actual collection.
+- The driver check reads the records as they stood at 05:00 on its date. Driving is counted from the log's driving entries only; a gap of 30 minutes or more is neither driving nor rest, and only FL-3 turns on it (the rest without and with the gap).
+- The register holds group 3's customers PTY-1170 to PTY-1185 and the driver DRV-640 Ulla Brenner. The freight system reads the terminal's container ILVU 400377 0 and its declaration DGD-5227 with `.get`, so it works while the terminal is a stub.
 
 ## Quick start
 
@@ -96,11 +106,14 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/carrier-invoice` makes one new item arrive in the freight system and tells every subscriber: `{"message": "...", "event_type": "carrier-invoice", "item_id": "...", "system": "freight", "demo_data": true}`.
 - `POST /admin/simulate/dd-dispute` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dd-dispute", "item_id": "...", "system": "terminal", "demo_data": true}`.
 - `POST /admin/simulate/declaration-drafted` makes one new item arrive in the customs system and tells every subscriber: `{"message": "...", "event_type": "declaration-drafted", "item_id": "...", "system": "customs", "demo_data": true}`.
 - `POST /admin/simulate/dg-declaration` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "dg-declaration", "item_id": "...", "system": "terminal", "demo_data": true}`.
 - `POST /admin/simulate/document-set-complete` makes one new item arrive in the customs system and tells every subscriber: `{"message": "...", "event_type": "document-set-complete", "item_id": "...", "system": "customs", "demo_data": true}`.
+- `POST /admin/simulate/pod-dispute` makes one new item arrive in the freight system and tells every subscriber: `{"message": "...", "event_type": "pod-dispute", "item_id": "...", "system": "freight", "demo_data": true}`.
 - `POST /admin/simulate/pre-arrival-notice` makes one new item arrive in the terminal system and tells every subscriber: `{"message": "...", "event_type": "pre-arrival-notice", "item_id": "...", "system": "terminal", "demo_data": true}`.
+- `POST /admin/simulate/shipment-exception` makes one new item arrive in the freight system and tells every subscriber: `{"message": "...", "event_type": "shipment-exception", "item_id": "...", "system": "freight", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
