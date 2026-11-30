@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the organi
 | Systems of the invented organisation ([`demo-health/`](../demo-health/README.md)) | 5 (with the parts of all three groups) | 5 |
 | Documents written from the data ([`healthcare/library/guide/`](library/guide/README.md)) | 1 set | 1 set |
 | Agent folders written (`healthcare/agents/`) | 12 | 12 |
-| Desks built (`healthcare/desks/`) | 2 | 3 |
+| Desks built (`healthcare/desks/`) | 3 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
