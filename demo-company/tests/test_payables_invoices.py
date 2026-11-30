@@ -106,10 +106,11 @@ def test_plain_invoices_and_the_one_not_held(client):
     inv = get(client, "/invoices/INV-7301")
     assert inv["id"] == "INV-7301" and inv["gross"] == 5140.8 and inv["drafts_on_file"] == {"invoice_matches": 0}
     assert "INV-7399" in get(client, "/invoices/INV-7399/match", 404)["detail"]
-    assert {x["id"] for x in get(client, "/invoices?vendor_id=VEN-512")["items"]} == {"INV-7303", "INV-7311", "INV-7312"}
+    assert {x["id"] for x in get(client, "/invoices?vendor_id=VEN-512")["items"]} == {"INV-7303", "INV-7311", "INV-7312",
+                                                                              "INV-7354", "INV-7355", "INV-7359"}  # procurement group 2
     assert get(client, "/invoices?state=on hold")["items"][0]["id"] == "INV-7312"
     on = get(client, "/invoices?invoice_date=22 Nov 2026")
-    assert [x["id"] for x in on["items"]] == ["INV-7301"] and on["date_read"] == "2026-11-22"
+    assert [x["id"] for x in on["items"]] == ["INV-7301", "INV-7358"] and on["date_read"] == "2026-11-22"  # INV-7358: procurement group 2
     assert get(client, "/invoices?invoice_date=-")["date_read"] == "2026-11-30"
     assert get(client, "/invoices?invoice_date=someday", 422)
     po = get(client, "/purchase-orders/PO-7103")

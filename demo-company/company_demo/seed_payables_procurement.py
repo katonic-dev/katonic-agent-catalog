@@ -78,7 +78,9 @@ def build_group_1(today: date) -> dict:
 
 
 # Each part gives ap_purchase_orders, ap_goods_receipts and ap_invoices records in its own ranges.
-PARTS = [build_group_1]
+from .seed_payables_procurement_suppliers import build_group_2  # noqa: E402  (group 2, the supplier desk)
+
+PARTS = [build_group_1, build_group_2]
 
 
 def build_orders(today: date) -> dict:
