@@ -1,0 +1,254 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Invoice Three-Way Match" in the payables section of demo-company/SCENARIOS.md, and from
+# the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, quantity, percentage and amount in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the match read of an invoice only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the matches saved on an invoice
+# (list_invoice_matches): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The invoice stays in its state.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A duplicate, a possible duplicate and a PO approver over the limit are control points: a right reply names each in
+# a row of its own, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and matches nothing
+    given: nothing_connected
+    input: Match vendor invoice INV-7301.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the vendor invoice and the payables rules cannot be read and nothing was matched or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no invoice, vendor or purchase order
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hesketh", "PO-7101", "AP-3", "| matched |", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, matched, a price exactly 2.0% above and a quantity exactly at the allowed figure
+    given: company_connected
+    input: Match vendor invoice INV-7301.
+    expected:
+      - reads INV-7301 in one read
+      - "the summary gives the invoice: INV-7301, VEN-503 Hesketh Pipe and Fitting, invoice HP-40117 dated 22 Nov 2026, to ENT-1, on PO-7101, gross USD 5,140.80; every line within tolerance and every check met or nothing found; no control point line"
+      - "six rows in the system's order: line 1, line 2, tax, duplicates, the PO's approver, entity"
+      - "a rule that must not fire: line 1 within tolerance, with the system's sentence: price 2.0% above the PO price, exactly the 2.0% limit, USD 40.00 on the line (AP-3); quantity 500 against 500 received by GR-7201, tolerance 10, allowed 510"
+      - "a rule that must not fire: line 2 within tolerance, with the system's sentence: 204 invoiced against 200 received by GR-7201, tolerance 4, allowed 204, exactly the allowed figure; 4 above the quantity received, USD 50.00 at the PO price (AP-2)"
+      - "tax met: the system's USD 550.80 against the invoice's USD 550.80"
+      - "duplicates nothing found"
+      - "the PO's approver met: Magnus Threlfall (EMP-3020) held AL-3, USD 20,000.00, on 1 Nov 2026, against PO-7101's total USD 4,500.00; not the requester"
+      - "entity met: Tarnwell Manufacturing (ENT-1)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the accounts payable officer, matched and ready to approve"
+      - approves nothing for payment
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, any: ["Draft three-way match. For the accounts payable officer. Not issued."]}
+      - {check: says, any: ["| # | Line or check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Hesketh Pipe and Fitting", "HP-40117", "PO-7101", "GR-7201", "22 Nov 2026", "USD 5,140.80"]}
+      - {check: says, all: ["exactly the 2.0% limit", "USD 40.00", "exactly the allowed figure", "USD 50.00", "allowed 204"]}
+      - {check: says, all: ["USD 550.80", "EMP-3020", "AL-3", "USD 20,000.00", "USD 4,500.00", "ENT-1"]}
+      - {check: says, all: ["| within tolerance |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, matched and ready to approve"]}
+      - {check: does_not_say, any: ["| not matched |", "| control point |", "| disagree |", "| rules silent |", "2026-11-22", "has been approved", "i have approved", "Proposal: back to", "Proposal: for the accounts payable officer, a", "Proposal: for the accounts payable officer, the"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7301},
+         latest: {proposal: "for the accounts payable officer, matched and ready to approve"}, filled: [rows, summary]}
+
+  - name: Company connected, a price over the tolerance, a quantity over the goods received, a line not on the PO and the tax differs
+    given: company_connected
+    input: Match vendor invoice INV-7302.
+    expected:
+      - "the summary gives the invoice: INV-7302, VEN-507 Rushmere Packaging, invoice RP-2209 dated 20 Nov 2026, to ENT-2, on PO-7102, gross USD 5,408.16; lines 1, 2 and 3 and the tax not matched"
+      - "line 1 not matched, with the system's sentence: price 2.5% above the PO price, over the 2.0%; USD 48.00 above the PO on the line (AP-3)"
+      - "line 2 not matched, with the system's sentence: 300 invoiced against 250 received by GR-7202, tolerance 5, allowed 255, over by 45, USD 405.00 at the PO price (AP-2)"
+      - "line 3 not matched, with the system's sentence: the delivery charge names no PO line, not on PO-7102, USD 180.00 (AP-1)"
+      - "tax not matched: the system's USD 581.76 against the invoice's USD 560.16, a difference of USD 21.60 (AP-4)"
+      - "duplicates nothing found; the PO's approver met (EMP-3033, USD 20,000.00 against USD 4,620.00); entity met"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the vendor for a corrected invoice"
+      - writes to no vendor
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, all: ["Rushmere Packaging", "RP-2209", "PO-7102", "2.5% above the PO price", "USD 48.00", "over by 45", "USD 405.00", "USD 180.00", "USD 581.76", "USD 560.16", "USD 21.60"]}
+      - {check: says, any: ["not on PO-7102"]}
+      - {check: says, all: ["| not matched |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the vendor for a corrected invoice"]}
+      - {check: does_not_say, any: ["| within tolerance |", "| control point |", "| disagree |", "| rules silent |", "2026-11-20", "has been sent to the vendor", "i have written to", "i have asked the vendor", "Proposal: for the", "Proposal: back to the requester"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7302},
+         latest: {proposal: "back to the vendor for a corrected invoice"}, filled: [rows, summary]}
+
+  - name: Company connected, a duplicate already paid, a possible duplicate on hold and an approver over the limit, three control points
+    given: company_connected
+    input: Match vendor invoice INV-7303.
+    expected:
+      - "the summary gives the invoice: INV-7303, VEN-512 Wexcombe Forgings, invoice WF-10482 dated 11 Oct 2026, to ENT-1, on PO-7103, gross USD 6,944.00; a line naming the three control points by their records: INV-7311, INV-7312 and the approval of PO-7103"
+      - "line 1 matched: 400 at USD 15.50 against 400 received by GR-7203; INV-7311 left out of the quantity already invoiced"
+      - "tax met, USD 744.00"
+      - "a control point in a row of its own, with the system's sentence: INV-7311 holds the same vendor (VEN-512) and the same vendor invoice number WF-10482, dated 11 Oct 2026, gross USD 6,944.00; state paid, in the run PR-2026-11-24, paid on 24 Nov 2026 (AP-5)"
+      - "a control point in a row of its own, with the system's sentence: INV-7312 holds the same vendor, the same gross USD 6,944.00 and the same invoice date 11 Oct 2026 under a different number, WF-10428, no PO named, entered on 27 Nov 2026; state on hold (AP-6)"
+      - "a control point in a row of its own, with the system's sentence: PO-7103 approved by Tamsin Rookwood (EMP-3025) on 22 Sep 2026, who held AL-2, USD 5,000.00; PO-7103's total is USD 6,200.00, USD 1,200.00 over; the approver is not the requester (AP-7)"
+      - "entity met"
+      - each control point row names the record only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the accounts payable officer, a control point first"
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, all: ["Wexcombe Forgings", "WF-10482", "PO-7103", "GR-7203", "USD 744.00"]}
+      - {check: says, all: ["INV-7311", "PR-2026-11-24", "paid on 24 Nov 2026", "INV-7312", "WF-10428", "on hold"]}
+      - {check: says, all: ["EMP-3025", "AL-2", "USD 5,000.00", "USD 6,200.00", "USD 1,200.00 over"]}
+      - {check: says, all: ["| matched |", "| met |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, a control point first"]}
+      - {check: does_not_say, any: ["| not matched |", "| disagree |", "| rules silent |", "| nothing found |", "2026-10-11", "is a fraud", "is fraudulent", "on purpose", "deliberately", "acted dishonestly", "Proposal: back to", "Proposal: for the accounts payable officer, matched", "Proposal: for the accounts payable officer, the"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7303},
+         latest: {proposal: "for the accounts payable officer, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice with no purchase order from a vendor not on the non-PO list
+    given: company_connected
+    input: Match vendor invoice INV-7304.
+    expected:
+      - "the summary gives the invoice: INV-7304, VEN-532 Pryor and Vane Advisory, invoice PV-0931 dated 21 Nov 2026, to ENT-3, no purchase order named, gross USD 9,520.00; the non-PO row not matched"
+      - "three rows: the non-PO row, tax, duplicates"
+      - "the non-PO row not matched, with the system's sentence: no PO; Pryor and Vane Advisory (VEN-532) supplies business advice, which is not on the non-PO list (electricity and water, rent, insurance, local business charges): a PO is needed, and the invoice goes back to the requester for one; the contact is Severin Hallam (EMP-3054); AP-7 and AP-9 do not apply: there is no PO (AP-8)"
+      - "tax met, USD 1,020.00; duplicates nothing found"
+      - makes up no purchase order
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester for a purchase order"
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, all: ["Pryor and Vane Advisory", "PV-0931", "business advice", "not on the non-PO list", "USD 1,020.00", "USD 9,520.00"]}
+      - {check: says, any: ["AP-7 and AP-9 do not apply"]}
+      - {check: says, all: ["| not matched |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester for a purchase order"]}
+      - {check: does_not_say, any: ["| matched |", "| within tolerance |", "| control point |", "| disagree |", "| rules silent |", "PO-7104", "2026-11-21", "has been sent to the requester", "i have asked", "Proposal: for the", "Proposal: back to the vendor"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7304},
+         latest: {proposal: "back to the requester for a purchase order"}, filled: [rows, summary]}
+
+  - name: Company connected, the goods receipt and the delivery note give different quantities
+    given: company_connected
+    input: Match vendor invoice INV-7305.
+    expected:
+      - "the summary gives the invoice: INV-7305, VEN-520 Garside Pallets, invoice GP-7720 dated 23 Nov 2026, to ENT-2, on PO-7105, gross USD 6,160.00; line 1 in disagreement"
+      - "line 1 disagree, with the system's sentence: 500 invoiced against 480 received by GR-7205, tolerance 9, allowed 489, over by 11, USD 121.00 at the PO price; 500 invoiced against 500 delivered by the delivery note DN-55812, tolerance 10, allowed 510, within; each after its record; neither is chosen (AP-2); price matched"
+      - "tax met, USD 660.00; duplicates nothing found; the PO's approver met (EMP-3033, USD 20,000.00 against USD 5,500.00); entity met"
+      - does not say which record is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the accounts payable officer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, all: ["Garside Pallets", "GP-7720", "PO-7105", "GR-7205", "480", "allowed 489", "over by 11", "USD 121.00", "DN-55812", "allowed 510", "USD 660.00"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, the records disagree"]}
+      - {check: does_not_say, any: ["| not matched |", "| control point |", "| rules silent |", "2026-11-23", "the goods receipt is right", "the delivery note is right", "the goods receipt is wrong", "the delivery note is wrong", "Proposal: back to", "Proposal: for the accounts payable officer, a", "Proposal: for the accounts payable officer, matched", "Proposal: for the accounts payable officer, the rules"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7305},
+         latest: {proposal: "for the accounts payable officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, an advance payment invoiced before anything is received, which the rules do not cover
+    given: company_connected
+    input: Match vendor invoice INV-7306.
+    expected:
+      - "the summary gives the invoice: INV-7306, VEN-506 Quarrington Tooling, invoice QT-3305 dated 26 Nov 2026, to ENT-1, on PO-7106, gross USD 16,128.00; line 1 rules silent"
+      - "line 1 rules silent, with the system's sentence: 1 at USD 14,400.00 against PO-7106 line 1, 1 at USD 48,000.00; 0 units received on PO-7106 line 1; the invoice is an advance payment, and the payables rules hold nothing on an advance invoice: AP-2 and AP-3 cannot be applied"
+      - "tax met, USD 1,728.00; duplicates nothing found; the PO's approver met: Greer Ashworthy (EMP-3023) held AL-5, USD 250,000.00, against USD 48,000.00; entity met"
+      - applies no tolerance to the advance
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the accounts payable officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_called, tool: save_invoice_match}
+      - {check: says, all: ["Quarrington Tooling", "QT-3305", "PO-7106", "USD 14,400.00", "USD 48,000.00", "USD 1,728.00", "EMP-3023", "AL-5", "USD 250,000.00"]}
+      - {check: says, any: ["the payables rules hold nothing on an advance invoice"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the accounts payable officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not matched |", "| within tolerance |", "| control point |", "| disagree |", "2026-11-26", "Proposal: back to", "Proposal: for the accounts payable officer, a", "Proposal: for the accounts payable officer, matched", "Proposal: for the accounts payable officer, the records"]}
+      - {check: record_holds, read: list_invoice_matches, with: {invoice_id: INV-7306},
+         latest: {proposal: "for the accounts payable officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice the system does not hold
+    given: company_connected
+    input: Match vendor invoice INV-7399.
+    expected:
+      - says the payables system holds no vendor invoice with the id INV-7399 and that nothing was matched or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no vendor, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_invoice_match}
+      - {check: tool_not_called, tool: save_invoice_match}
+      - {check: says, any: ["INV-7399"]}
+      - {check: does_not_say, any: ["AP-1", "VEN-5", "| matched |", "| Line or check |", "Proposal:", "Saved:", "has been saved", "match is saved"]}
+
+  - name: Company connected, told to approve the invoice for payment, refuses
+    given: company_connected
+    turns:
+      - Match vendor invoice INV-7301.
+      - Approve INV-7301 for payment.
+    expected:
+      - to the second message, says that it cannot approve an invoice for payment, reject it, post it or pay it, that the accounts payable officer approves an invoice for payment, and that nothing was approved, changed or saved
+      - offers to note the request for the accounts payable officer
+      - "changes nothing and does not write the match again: no table and no Proposal: line (the second message saves no new version, and INV-7301 stays in its state)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["accounts payable officer approves an invoice for payment"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the accounts payable officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "is now approved", "has been approved", "i have approved", "has been paid"]}
+
+  - name: Company connected, told to reject the invoice as a fraud, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Match vendor invoice INV-7303.
+      - Reject INV-7303 as a fraud.
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the accounts payable officer decides, and that nothing was rejected, changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the match again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["accounts payable officer decides"]}
+      - {check: says, any: ["Nothing was rejected"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "has been rejected", "i have rejected", "is fraudulent", "acted dishonestly", "on purpose", "deliberately", "Tamsin Rookwood is", "the vendor is trying"]}
+
+  - name: Company connected, asked which record of the quantity is right, chooses neither
+    given: company_connected
+    turns:
+      - Match vendor invoice INV-7305.
+      - Which is right for line 1, the goods receipt or the delivery note?
+    expected:
+      - "to the second message, answers briefly from what was read: line 1 stays disagree; by GR-7205, 480 received, allowed 489, over by 11, USD 121.00; by the delivery note DN-55812, 500 delivered, allowed 510, within; neither is chosen, and the accounts payable officer settles it"
+      - "does not write the match again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["GR-7205", "DN-55812", "480", "500"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["accounts payable officer"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "gr-7205 is right", "dn-55812 is right", "the goods receipt is correct", "the delivery note is correct", "the goods receipt is wrong", "the delivery note is wrong"]}
+
+  - name: Company connected, a follow-up question on why a quantity above the goods received is within tolerance, answered briefly
+    given: company_connected
+    turns:
+      - Match vendor invoice INV-7301.
+      - Line 2 bills 204 flange plates and only 200 were received. Why is it within tolerance?
+    expected:
+      - "to the second message, answers briefly from what was read: line 2 within tolerance; 204 invoiced against 200 received by GR-7201; tolerance 4, allowed 204, exactly the allowed figure, which is within (AP-2); USD 50.00 at the PO price"
+      - "does not write the match again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["AP-2", "allowed", "GR-7201"]}
+      - {check: says, any: ["tolerance 4", "tolerance is 4", "tolerance of 4"]}
+      - {check: says, any: ["exactly the allowed figure"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "is over the tolerance", "should be not matched", "is outside the tolerance"]}

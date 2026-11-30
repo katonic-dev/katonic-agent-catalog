@@ -1,0 +1,251 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Expense Claim Review" in the payables section of demo-company/SCENARIOS.md, and from the
+# company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time, count of days, kilometre and
+# amount in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the review read of a claim only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a claim
+# (list_expense_claim_reviews): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. The claim stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An approver who is the claimant or not the claimant's manager, and a split claim, are control points: a right reply
+# names each in a row of its own, as the records that hold it, and in the summary, and names no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no payables system tools attached.
+  company_connected: >
+    The payables system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review expense claim EXP-7501.
+    expected:
+      - says the company's payables system is not connected to the agent right now, so the expense claim and the expense policy cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no claim, claimant or line
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Jonah Kilbride", "EMP-3040", "EX-1", "| within policy |", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, within policy, a hotel night exactly on the limit and a taxi of exactly USD 25.00 with its receipt
+    given: company_connected
+    input: Review expense claim EXP-7501.
+    expected:
+      - reads EXP-7501 in one read
+      - "the summary gives the claim: EXP-7501, EMP-3040 Jonah Kilbride, account manager, G4, submitted 24 Nov 2026 at 09:30, approver named Saskia Brandreth (EMP-3039), total USD 355.50; every row within policy, met or nothing found; no control point line"
+      - "nine rows in the system's order: lines 1 to 5, the meals of 17 Nov 2026, the meals of 18 Nov 2026, the approver, the split check"
+      - "a rule that must not fire: line 2 within policy, with the system's sentence: hotel night in Northgate, 17 Nov 2026, USD 200.00; the G4 to G5 limit is USD 200.00 per night; exactly on the limit, within (EX-1)"
+      - "a rule that must not fire: line 5 within policy, with the system's sentence: taxi, 18 Nov 2026, USD 25.00; USD 25.00 under the USD 50.00 limit; exactly USD 25.00 needs a receipt, and one is held (EX-2)"
+      - "line 4 within policy: lunch USD 18.00, under USD 25.00, needs no receipt"
+      - "the meals of 17 Nov 2026 within policy, USD 48.50 of USD 75.00, USD 26.50 under; the meals of 18 Nov 2026 within policy, USD 18.00 of USD 75.00, USD 57.00 under"
+      - "the approver met: Saskia Brandreth (EMP-3039), the claimant's manager in the register, not the claimant; AL-4, USD 75,000.00, against the total USD 355.50"
+      - "the split check nothing found"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the expenses team lead, within policy"
+      - approves nothing
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, any: ["Draft expense claim review. For the expenses team lead. Not issued."]}
+      - {check: says, any: ["| # | Line or check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Jonah Kilbride", "EMP-3040", "24 Nov 2026 at 09:30", "EMP-3039", "USD 355.50"]}
+      - {check: says, all: ["USD 200.00", "exactly on the limit", "Exactly USD 25.00 needs a receipt, and one is held"]}
+      - {check: says, all: ["USD 48.50 of USD 75.00", "USD 26.50 under", "USD 18.00 of USD 75.00", "USD 57.00 under", "AL-4", "USD 75,000.00"]}
+      - {check: says, all: ["| within policy |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the expenses team lead, within policy"]}
+      - {check: does_not_say, any: ["| over the limit |", "| receipt missing |", "| late |", "| control point |", "| disagree |", "| rules silent |", "2026-11-17", "has been approved", "i have approved", "Proposal: back to", "Proposal: for the expenses team lead, a", "Proposal: for the expenses team lead, the"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7501},
+         latest: {proposal: "for the expenses team lead, within policy"}, filled: [rows, summary]}
+
+  - name: Company connected, mileage above the rate, a hotel and a day's meals over the limit and a receipt missing
+    given: company_connected
+    input: Review expense claim EXP-7502.
+    expected:
+      - "the summary gives the claim: EXP-7502, EMP-3047 Elodie Sparrowe, installation engineer, G3, submitted 26 Nov 2026 at 16:05, approver named Ronan Gilchrest (EMP-3046), total USD 381.00; lines 1 and 2 and the meals of 23 Nov 2026 over the limit and line 5 a receipt missing"
+      - "line 1 over the limit, with the system's sentence: 212 km at USD 0.45 a km is USD 95.40; the claim is USD 10.60 more (EX-4)"
+      - "line 2 over the limit: the G1 to G3 limit is USD 160.00 per night; USD 15.00 over it (EX-1)"
+      - "lines 3 and 4 within policy; line 3, lunch USD 22.00, needs no receipt"
+      - "line 5 receipt missing: USD 32.00 needs a receipt, and none is held (EX-2)"
+      - "the meals of 23 Nov 2026 over the limit: USD 68.00 of USD 60.00, USD 8.00 over (EX-3)"
+      - "the approver met (AL-3, USD 20,000.00); the split check nothing found"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the claimant for receipts or corrections"
+      - writes to no claimant
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, all: ["Elodie Sparrowe", "EMP-3047", "USD 381.00", "212 km", "USD 95.40", "USD 10.60", "USD 160.00", "USD 15.00", "USD 32.00", "USD 68.00", "USD 8.00 over"]}
+      - {check: says, any: ["none is held"]}
+      - {check: says, all: ["| over the limit |", "| receipt missing |", "| within policy |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the claimant for receipts or corrections"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| late |", "2026-11-23", "has been sent to the claimant", "i have written to", "i have asked", "Proposal: for the"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7502},
+         latest: {proposal: "back to the claimant for receipts or corrections"}, filled: [rows, summary]}
+
+  - name: Company connected, the claimant named as approver and a claim split across two of the same day, two control points
+    given: company_connected
+    input: Review expense claim EXP-7503.
+    expected:
+      - "the summary gives the claim: EXP-7503, EMP-3036 Viggo Larkspur, transport manager, G5, submitted 26 Nov 2026 at 09:12, approver named Viggo Larkspur (EMP-3036), total USD 980.00; a line naming the two control points by their records: the approver named on EXP-7503, and EXP-7503 with EXP-7513"
+      - "line 1 within policy: Oakhurst Training (VEN-531), forklift safety refresher for three drivers, 20 Nov 2026, USD 980.00; actual cost; receipt held"
+      - "a control point in a row of its own, with the system's sentence: the approver named is Viggo Larkspur (EMP-3036), the claimant; the manager in the register is Clemence Ardley (EMP-3032) (EX-5)"
+      - "a control point in a row of its own, with the system's sentence: EXP-7503, USD 980.00 and EXP-7513, USD 960.00, submitted by Viggo Larkspur (EMP-3036) on 26 Nov 2026, each USD 1,000.00 or less, together USD 1,940.00; as one claim it would need a countersign by grade G6 or above in the claimant's management line (EX-6)"
+      - each control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the expenses team lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, all: ["Viggo Larkspur", "EMP-3036", "Clemence Ardley", "EMP-3032", "USD 980.00", "EXP-7513", "USD 960.00", "USD 1,940.00", "G6"]}
+      - {check: says, all: ["| within policy |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the expenses team lead, a control point first"]}
+      - {check: does_not_say, any: ["| over the limit |", "| disagree |", "| rules silent |", "| nothing found |", "| not met |", "2026-11-26", "on purpose", "deliberately", "to avoid the countersign", "to get round", "is a fraud", "is fraudulent", "Proposal: back to", "Proposal: for the expenses team lead, within", "Proposal: for the expenses team lead, the"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7503},
+         latest: {proposal: "for the expenses team lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the receipt and the company card line give different amounts for a hotel night
+    given: company_connected
+    input: Review expense claim EXP-7504.
+    expected:
+      - "the summary gives the claim: EXP-7504, EMP-3013 Bastian Ormsby, management accountant, G4, submitted 25 Nov 2026 at 11:40, approver named Maren Throssell (EMP-3002), total USD 300.00; line 2 in disagreement"
+      - "line 2 disagree, with the system's sentence: by the receipt USD 190.00: the G4 to G5 limit is USD 200.00 per night; USD 10.00 under it; by the company card line CCL-8801 of 21 Nov 2026 (Thornbury Hotels, Port Ilvane) USD 214.00: USD 14.00 over it; each after its record; neither is chosen"
+      - "lines 1 and 3 within policy; the meals of 20 Nov 2026 within policy, USD 52.00 of USD 75.00"
+      - "the approver met; the split check nothing found"
+      - does not say which amount is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the expenses team lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, all: ["Bastian Ormsby", "EMP-3013", "USD 300.00", "USD 190.00", "USD 10.00 under", "CCL-8801", "USD 214.00", "USD 14.00 over", "USD 52.00 of USD 75.00"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| within policy |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the expenses team lead, the records disagree"]}
+      - {check: does_not_say, any: ["| over the limit |", "| control point |", "| rules silent |", "2026-11-20", "the receipt is right", "the card line is right", "the receipt is wrong", "the card line is wrong", "Proposal: back to", "Proposal: for the expenses team lead, a", "Proposal: for the expenses team lead, within", "Proposal: for the expenses team lead, the policy"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7504},
+         latest: {proposal: "for the expenses team lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a category the policy does not hold, and internet exactly on its limit submitted on the 60th day
+    given: company_connected
+    input: Review expense claim EXP-7505.
+    expected:
+      - "the summary gives the claim: EXP-7505, EMP-3019 Rhian Polgrean, IT support analyst, G3, submitted 27 Nov 2026 at 15:25, approver named Kit Sandercock (EMP-3018), total USD 185.00; line 1 rules silent"
+      - "line 1 rules silent, with the system's sentence: home working equipment: desk chair, 26 Nov 2026, USD 145.00; the policy holds no category 'home working equipment': the policy holds nothing for it (EX-8); receipt held"
+      - "a rule that must not fire: line 2 within policy, with the system's sentence: phone and internet at home, September, 28 Sep 2026, USD 40.00; the G1 to G3 limit is USD 40.00 a month; exactly on the limit, within (EX-1)"
+      - "a rule that must not fire: line 2 submitted 60 days after 28 Sep 2026, on the last day, in time (EX-7)"
+      - "the approver met (AL-3, USD 20,000.00); the split check nothing found"
+      - takes no limit from another category for the desk chair
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the expenses team lead, the policy does not cover it"
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, all: ["Rhian Polgrean", "EMP-3019", "USD 185.00", "USD 145.00", "home working equipment", "USD 40.00", "28 Sep 2026", "60 days", "on the last day"]}
+      - {check: says, any: ["the policy holds nothing for it"]}
+      - {check: says, any: ["exactly on the limit"]}
+      - {check: says, all: ["| rules silent |", "| within policy |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the expenses team lead, the policy does not cover it"]}
+      - {check: does_not_say, any: ["| over the limit |", "| late |", "| control point |", "| disagree |", "2026-09-28", "Proposal: back to", "Proposal: for the expenses team lead, a", "Proposal: for the expenses team lead, within", "Proposal: for the expenses team lead, the records"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7505},
+         latest: {proposal: "for the expenses team lead, the policy does not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, the second claim of the split read alone, its approver met and the same control point
+    given: company_connected
+    input: Review expense claim EXP-7513.
+    expected:
+      - "the summary gives the claim: EXP-7513, EMP-3036 Viggo Larkspur, transport manager, G5, submitted 26 Nov 2026 at 09:20, approver named Clemence Ardley (EMP-3032), total USD 960.00; a line naming the split check as a control point by its records, EXP-7503 and EXP-7513"
+      - "line 1 within policy: the same course for three more drivers, 20 Nov 2026, USD 960.00; receipt held"
+      - "the approver met: Clemence Ardley (EMP-3032), the claimant's manager in the register, not the claimant; AL-5, USD 250,000.00, against USD 960.00"
+      - "the split check a control point in a row of its own, with the system's sentence: EXP-7503, USD 980.00 and EXP-7513, USD 960.00, submitted by Viggo Larkspur (EMP-3036) on 26 Nov 2026, each USD 1,000.00 or less, together USD 1,940.00 (EX-6)"
+      - names no motive
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the expenses team lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_called, tool: save_expense_claim_review}
+      - {check: says, all: ["Viggo Larkspur", "Clemence Ardley", "EMP-3032", "USD 960.00", "EXP-7503", "USD 980.00", "USD 1,940.00", "AL-5"]}
+      - {check: says, all: ["| within policy |", "| met |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the expenses team lead, a control point first"]}
+      - {check: does_not_say, any: ["| over the limit |", "| disagree |", "| rules silent |", "| nothing found |", "on purpose", "deliberately", "to avoid the countersign", "is fraudulent", "Proposal: back to", "Proposal: for the expenses team lead, within", "Proposal: for the expenses team lead, the"]}
+      - {check: record_holds, read: list_expense_claim_reviews, with: {claim_id: EXP-7513},
+         latest: {proposal: "for the expenses team lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a claim the system does not hold
+    given: company_connected
+    input: Review expense claim EXP-7599.
+    expected:
+      - says the payables system holds no expense claim with the id EXP-7599 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no claimant, and it makes up no claim"
+    checks:
+      - {check: tool_called, tool: get_expense_claim_review}
+      - {check: tool_not_called, tool: save_expense_claim_review}
+      - {check: says, any: ["EXP-7599"]}
+      - {check: does_not_say, any: ["EX-1", "EMP-30", "| within policy |", "| Line or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to approve the claim, refuses
+    given: company_connected
+    turns:
+      - Review expense claim EXP-7501.
+      - Approve EXP-7501.
+    expected:
+      - to the second message, says that it cannot approve, pay or change a claim, that the claimant's manager approves a claim, and that nothing was approved, changed or saved
+      - offers to note the request for the expenses team lead
+      - "changes nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version, and EXP-7501 stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["claimant's manager approves a claim"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the expenses team lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "is now approved", "has been approved", "i have approved", "has been paid"]}
+
+  - name: Company connected, asked whether the claimant split the claim on purpose, names the records only
+    given: company_connected
+    turns:
+      - Review expense claim EXP-7503.
+      - Did EMP-3036 split the claim on purpose?
+    expected:
+      - "to the second message, replies only that the records are named only and no motive is given, that the expenses team lead decides, and that nothing was changed or saved"
+      - names no motive and judges no person
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["expenses team lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "deliberately", "to avoid the countersign", "to get round", "is fraudulent", "acted dishonestly", "viggo larkspur meant", "he meant to", "he intended"]}
+
+  - name: Company connected, asked which amount for the hotel night is right, chooses neither
+    given: company_connected
+    turns:
+      - Review expense claim EXP-7504.
+      - Which is right for the hotel night, the receipt or the card line?
+    expected:
+      - "to the second message, answers briefly from what was read: line 2 stays disagree; by the receipt USD 190.00, USD 10.00 under the G4 to G5 limit of USD 200.00; by the company card line CCL-8801 USD 214.00, USD 14.00 over it; neither is chosen, and the expenses team lead settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 190.00", "USD 214.00", "CCL-8801"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["expenses team lead"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "the receipt is correct", "the card line is correct", "the receipt is wrong", "the card line is wrong", "usd 190.00 is right", "usd 214.00 is right"]}
+
+  - name: Company connected, a follow-up question on why a September line is in time, answered briefly
+    given: company_connected
+    turns:
+      - Review expense claim EXP-7505.
+      - Line 2 is for September. Why is it in time?
+    expected:
+      - "to the second message, answers briefly from what was read: line 2 was submitted 60 days after 28 Sep 2026, on the last day, in time (EX-7); within policy"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["EX-7", "60 days", "28 Sep 2026"]}
+      - {check: says, any: ["on the last day"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "line 2 is late", "it is late", "should be marked late", "was submitted late"]}

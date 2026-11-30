@@ -9,10 +9,10 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
-| Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, payables, ledger, receivables) | 0 | 4 |
-| Documents written from the data | 0 | 1 set |
-| Agent folders written (`finance/agents/`) | 0 | 12 |
-| Desks built (`finance/desks/`) | 0 | 3 |
+| Systems of the invented company this pack needs ([`demo-company/`](../demo-company/README.md): registry, payables, ledger, receivables) | 4 | 4 |
+| Documents written from the data ([`finance/library/policy/`](library/policy/README.md)) | 1 set | 1 set |
+| Agent folders written (`finance/agents/`) | 4 | 12 |
+| Desks built (`finance/desks/`) | 1 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
@@ -39,7 +39,7 @@ Three groups. A group is finished before the next starts: its systems, its docum
 
 ## Step 5, on a cluster
 
-`BUILD-ON-A-CLUSTER.md`, written from the folders by `demo-company/tools/make_cluster_page.py`, makes the cluster step exact. It needs a person to sign in, to give the company's key in a file, and to approve or decline the one run that waits at an approval step.
+[BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md), written from the folders by `demo-company/tools/make_cluster_page.py`, makes the cluster step exact. It needs a person to sign in, to give the company's key in a file, and to approve or decline the one run that waits at an approval step.
 
 ## What "done" means for the pack
 

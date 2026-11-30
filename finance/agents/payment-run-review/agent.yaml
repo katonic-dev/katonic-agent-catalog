@@ -1,0 +1,64 @@
+id: payment-run-review
+name: Payment Run Review
+pack: finance
+area: Payables
+summary: >
+  For the payment run proposed for a day, sets out each payment named by the
+  vendor with its invoices, due dates and the early-payment discount the
+  system works out, then the vendors with a bank change in the last 30 days or
+  a change request open, a payment over the finance controller's limit, a
+  vendor invoice number that appears twice, and the run total against the
+  cash available, one row for each payment and one for each finding. Each
+  control point is a row of its own, accusing no one. It prepares the review
+  for the finance controller. It releases nothing, removes no payment and
+  moves no money.
+
+type: workflow
+form: scheduled
+started_by: A clock each Tuesday and Thursday at 10:00, for the run proposed for that day, or the finance controller
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# run's date and reads the reply. One read gives the whole run: who proposed
+# it and when, its state, each payment with its invoices, the treasury's cash
+# forecast and the bank's balance where one was recorded; and under what the
+# company worked out each payment with the vendor and its terms, the last
+# discount date with the discount taken or missed, the amount after discount,
+# the bank changes and open change requests, the amount over the limit and any
+# open credit note, the run total against each cash record, and one measure
+# for each payment, each control point and the run total with a standing and a
+# sentence. So the agent holds no operation of the register and does not read
+# the rules apart.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read the payment run of a date with every run rule worked out, and to save a draft review
+    operations:
+      - get_payment_run_review
+      - save_payment_run_review
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The finance controller releases a run and changes its payments, and the chief financial officer approves a payment above the finance controller's limit as well. The agent releases nothing, removes no payment and moves no money.
+  - Where the treasury's forecast and the bank's balance fall on different sides of the run total, the agent shows both and chooses neither. The finance controller settles it.
+  - Where the run rules hold nothing for the case, such as an open credit note from a vendor in the run, the agent says the rules are silent, gives the system's figures both ways, and the finance controller decides.
+  - A vendor with a recent bank change or an open change request, and a vendor invoice number that appears twice, are named as control points in rows of their own, with the records that hold them. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It releases nothing, removes no payment and leaves the run as it was.
+changes:
+  - {tool: save_payment_run_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

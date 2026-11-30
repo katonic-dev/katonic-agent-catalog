@@ -15,6 +15,8 @@ from conftest import ALL_SYSTEMS, KEY
 READ_CALLS = {
     "registry": ("get_employee", {"employee_id": "EMP-3001"}, "id", "EMP-3001"),
     "payables": ("get_vendor_invoice", {"invoice_id": "INV-7301"}, "id", "INV-7301"),
+    "ledger": ("get_journal", {"journal_id": "JE-8101"}, "id", "JE-8101"),
+    "receivables": ("get_customer_invoice", {"invoice_id": "SI-9101"}, "id", "SI-9101"),
 }
 
 

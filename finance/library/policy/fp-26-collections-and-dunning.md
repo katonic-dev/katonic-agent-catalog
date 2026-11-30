@@ -1,0 +1,9 @@
+# FP-26 Collections and dunning (invented)
+
+Tarnwell Group (invented). A section of the finance policy.
+
+> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+
+**FP-26 Collections and dunning.** The credit controller reviews overdue accounts once a week and approves every letter before it is sent. DN-2: Left out of the list and of any letter, each named in a row of its own: an invoice disputed in whole; an invoice under a live promise to pay; and every invoice of a customer whose receipt is held and matched to no invoice (its payer or reference names the customer), until it is matched. A customer with nothing left to count takes an excluded row. DN-5: The stage due, from the latest unresolved letter on the account: with none, a first reminder once the oldest invoice counted is 15 days or more past due; a first reminder sent 14 days or more before, a second reminder; a second reminder sent 14 days or more before, a final notice; after a final notice, no further letter under the rules, and the account is the credit controller's. 14 days past due, or a letter 13 days old, is not yet. A letter is unresolved until every invoice it named is paid (resolved) or the credit controller cancels it. DN-6: A letter names every invoice counted with its due date and balance, the earlier letters with their dates, the fee for its stage (first reminder none; second reminder USD 25.00; final notice USD 50.00), the total now due, and a pay-by date (14 calendar days after the letter for a reminder, 7 for a final notice). It asks the customer to send a payment reference if it has paid and to say which invoice it disputes and why. It threatens nothing and promises no waiver, credit or extension.
+
+The finance policy is the forty sections FP-1 to FP-40 and nothing else. A matter that no section speaks of is one the policy does not say.

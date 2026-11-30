@@ -1,0 +1,255 @@
+{
+  "$comment": "Twenty-five invented cases for the demo, from the invented company Tarnwell Group, read from its payables system as it stands on its date of 30 Nov 2026. The vendors, staff, invoices, requests, claims and runs do not exist. Vendor invoice: INV-7303 three control points; INV-7301 matched, a price exactly on the 2.0% limit and a quantity exactly at the allowed figure; INV-7302 back to the vendor; INV-7304 no purchase order; INV-7305 a goods receipt and a delivery note disagree; INV-7306 an advance invoice the rules do not cover; INV-7399 not held. Bank change request: BCR-7403 no signal found; BCR-7402 a change 90 days before; BCR-7401 a callback to the number on file first; BCR-7404 two records give different accounts; BCR-7405 a second account the rules do not cover; BCR-7499 not held. Expense claim: EXP-7501 within policy; EXP-7504 a receipt and a card line disagree; EXP-7502 back to the claimant; EXP-7503 two control points; EXP-7505 a category the policy does not hold; EXP-7599 not held. Payment run: 1 Dec 2026 control points; 3 Dec 2026 short of cash and a discount missed; 26 Nov 2026 ready to release; 24 Nov 2026 two cash records disagree; 19 Nov 2026 an open credit note the rules do not cover; 30 Nov 2026 no run proposed. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the nearest due date, the oldest request, the oldest claim, the nearest run. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "PR-2026-11-30: Run of 30 Nov",
+      "kind": "Payment run",
+      "reference": "PR-2026-11-30",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE RUN\nRun: PR-2026-11-30\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview the payment run for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the run of that date from the company's payables system. Where no run is proposed for the date, the agent gives the system's sentence and says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "PR-2026-11-19: Run of 19 Nov",
+      "kind": "Payment run",
+      "reference": "PR-2026-11-19",
+      "when": "Released 19 Nov 2026",
+      "party": "",
+      "amount": "USD 9,200.00 in the run",
+      "controlPoint": "",
+      "text": "THE RUN\nRun: PR-2026-11-19, for 19 Nov 2026\nState: Proposed by Idris Kellaway (EMP-3003) on 18 Nov 2026 at 08:00; released by Maren Throssell (EMP-3002) on 19 Nov 2026 at 10:30.\nRun total: USD 9,200.00\nCash record: the treasury's forecast for 19 Nov 2026, USD 95,000.00, recorded by Odette Quarmby (EMP-3010)\nTHE PAYMENTS\nBarrowfield Tyres (VEN-515): INV-7342 (BT-3390), due 19 Nov 2026, USD 5,400.00\nUpwell Safety Wear (VEN-510): INV-7344 (UW-6127), due 19 Nov 2026, USD 2,860.00\nLindale Telecom (VEN-528): INV-7345 (LT-80211), due 19 Nov 2026, USD 940.00\nTHE ASK\nReview the payment run for 19 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the run and the run rules RN-1 to RN-7 from the company's payables system: each payment with its invoices and due dates, the discounts, any vendor with a recent bank change or an open change request, the finance controller's limit, a vendor invoice number twice, the run total against the cash records and any open credit note. It releases no run, removes no payment and moves no money. The finance controller releases the run. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "PR-2026-11-24: Run of 24 Nov",
+      "kind": "Payment run",
+      "reference": "PR-2026-11-24",
+      "when": "Released 24 Nov 2026",
+      "party": "",
+      "amount": "USD 164,466.00 in the run",
+      "controlPoint": "",
+      "text": "THE RUN\nRun: PR-2026-11-24, for 24 Nov 2026\nState: Proposed by Idris Kellaway (EMP-3003) on 23 Nov 2026 at 08:00; released by Maren Throssell (EMP-3002) on 24 Nov 2026 at 10:45.\nRun total: USD 164,466.00\nCash record: the treasury's forecast for 24 Nov 2026, USD 180,000.00, recorded by Odette Quarmby (EMP-3010)\nCash record: the bank's balance at 24 Nov 2026 at 08:00, USD 158,000.00, recorded by Odette Quarmby (EMP-3010)\nTHE PAYMENTS\nWexcombe Forgings (VEN-512): INV-7311 (WF-10482), due 25 Nov 2026, USD 6,944.00\nNorthgate Power and Water (VEN-521): INV-7314 (NPW-10-5521), due 24 Nov 2026, USD 23,016.00\nCalloway Fasteners (VEN-502): INV-7338 (CF-77214), due 24 Nov 2026, USD 14,506.00\nFerry Row Estates (VEN-522): INV-7339 (FRE-Q4-031), due 24 Nov 2026, USD 120,000.00\nTHE ASK\nReview the payment run for 24 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the run and the run rules RN-1 to RN-7 from the company's payables system: each payment with its invoices and due dates, the discounts, any vendor with a recent bank change or an open change request, the finance controller's limit, a vendor invoice number twice, the run total against the cash records and any open credit note. It releases no run, removes no payment and moves no money. The finance controller releases the run. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "PR-2026-11-26: Run of 26 Nov",
+      "kind": "Payment run",
+      "reference": "PR-2026-11-26",
+      "when": "Released 26 Nov 2026",
+      "party": "",
+      "amount": "USD 257,900.00 in the run",
+      "controlPoint": "",
+      "text": "THE RUN\nRun: PR-2026-11-26, for 26 Nov 2026\nState: Proposed by Idris Kellaway (EMP-3003) on 25 Nov 2026 at 08:00; released by Maren Throssell (EMP-3002) on 26 Nov 2026 at 11:20.\nRun total: USD 257,900.00\nCash record: the treasury's forecast for 26 Nov 2026, USD 400,000.00, recorded by Odette Quarmby (EMP-3010)\nTHE PAYMENTS\nIngleby IT Services (VEN-526): INV-7335 (IIT-7702), due 26 Nov 2026, USD 250,000.00\nYarrow Lubricants (VEN-513): INV-7336 (YL-4418), due 26 Nov 2026, USD 6,720.00\nHarrowgate Office Supplies (VEN-525): INV-7337 (HO-99102), due 26 Nov 2026, USD 1,180.00\nTHE ASK\nReview the payment run for 26 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the run and the run rules RN-1 to RN-7 from the company's payables system: each payment with its invoices and due dates, the discounts, any vendor with a recent bank change or an open change request, the finance controller's limit, a vendor invoice number twice, the run total against the cash records and any open credit note. It releases no run, removes no payment and moves no money. The finance controller releases the run. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "PR-2026-12-03: Run of 3 Dec",
+      "kind": "Payment run",
+      "reference": "PR-2026-12-03",
+      "when": "Runs 3 Dec 2026",
+      "party": "",
+      "amount": "USD 201,962.00 in the run",
+      "controlPoint": "",
+      "text": "THE RUN\nRun: PR-2026-12-03, for 3 Dec 2026\nState: Proposed by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 08:15; not yet released.\nRun total: USD 201,962.00\nCash record: the treasury's forecast for 3 Dec 2026, USD 150,000.00, recorded by Odette Quarmby (EMP-3010)\nTHE PAYMENTS\nHesketh Pipe and Fitting (VEN-503): INV-7328 (HP-40102), due 5 Dec 2026, USD 42,000.00\nQuarrington Tooling (VEN-506): INV-7331 (QT-3271), due 3 Dec 2026, USD 54,000.00\nGarside Pallets (VEN-520): INV-7332 (GP-7731), due 24 Dec 2026, USD 4,400.00\nSaltby Industrial Gases (VEN-508): INV-7333 (SG-90561), due 3 Dec 2026, USD 3,150.00\nIlvane Mutual Insurance (VEN-523): INV-7334 (IM-27118), due 3 Dec 2026, USD 98,500.00\nTHE ASK\nReview the payment run for 3 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the run and the run rules RN-1 to RN-7 from the company's payables system: each payment with its invoices and due dates, the discounts, any vendor with a recent bank change or an open change request, the finance controller's limit, a vendor invoice number twice, the run total against the cash records and any open credit note. It releases no run, removes no payment and moves no money. The finance controller releases the run. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "PR-2026-12-01: Run of 1 Dec",
+      "kind": "Payment run",
+      "reference": "PR-2026-12-01",
+      "when": "Runs 1 Dec 2026",
+      "party": "",
+      "amount": "USD 343,650.00 in the run",
+      "controlPoint": "Open request BCR-7401 (RN-3); bank change BCR-7411 (RN-3); duplicate AFL-6610 (RN-5)",
+      "text": "THE RUN\nRun: PR-2026-12-01, for 1 Dec 2026\nState: Proposed by Idris Kellaway (EMP-3003) on 30 Nov 2026 at 08:00; not yet released.\nRun total: USD 343,650.00\nCash record: the treasury's forecast for 1 Dec 2026, USD 600,000.00, recorded by Odette Quarmby (EMP-3010)\nTHE PAYMENTS\nBrackwater Steel Supplies (VEN-501): INV-7321 (BW-88310), due 2 Dec 2026, USD 18,240.00\nVarley Electrical Wholesale (VEN-511): INV-7322 (VE-51904), due 21 Dec 2026, USD 12,500.00\nFenwick Freight (VEN-519): INV-7323 (FF-23077), due 29 Nov 2026, USD 7,860.00\nOrrell Castings (VEN-504): INV-7324 (OC-60115), due 1 Dec 2026, USD 286,400.00\nAshdown Fleet Leasing (VEN-514): INV-7326 (AFL-6610), due 1 Dec 2026, USD 9,450.00; INV-7327 (AFL-6610), due 1 Dec 2026, USD 9,450.00\nTHE ASK\nReview the payment run for 1 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the run and the run rules RN-1 to RN-7 from the company's payables system: each payment with its invoices and due dates, the discounts, any vendor with a recent bank change or an open change request, the finance controller's limit, a vendor invoice number twice, the run total against the cash records and any open credit note. It releases no run, removes no payment and moves no money. The finance controller releases the run. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "EXP-7599: id given by phone",
+      "kind": "Expense claim",
+      "reference": "EXP-7599",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE CLAIM\nClaim: EXP-7599\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview expense claim EXP-7599.\nTHE AGENT'S TASK\nThe agent reads the claim from the company's payables system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "EXP-7505: Rhian Polgrean",
+      "kind": "Expense claim",
+      "reference": "EXP-7505",
+      "when": "Submitted 27 Nov 2026",
+      "party": "Rhian Polgrean (EMP-3019), IT support analyst, G3",
+      "amount": "USD 185.00 claimed",
+      "controlPoint": "",
+      "text": "THE CLAIM\nClaim: EXP-7505, submitted 27 Nov 2026 at 15:25\nClaimant: Rhian Polgrean (EMP-3019), IT support analyst, G3\nManager: Kit Sandercock (EMP-3018)\nApprover: Kit Sandercock (EMP-3018), as named on the claim\nPurpose: home working\nClaim total: USD 185.00\nTHE LINES\nLine 1: home working equipment: desk chair, 26 Nov 2026, USD 145.00, receipt held\nLine 2: phone and internet at home, September, 28 Sep 2026, USD 40.00, receipt held\nTHE RECORDS\nCard line: none\nSame day claim: none\nTHE ASK\nReview expense claim EXP-7505.\nTHE AGENT'S TASK\nThe agent reads the claim and the expense policy EX-1 to EX-8 from the company's payables system: each line against the limit for the grade, the receipts, the meals of each day, the mileage, the time to submit, the approver and any other claim of the same day. It approves and pays nothing. The claimant's manager approves a claim and the expenses team lead decides on the review. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "EXP-7502: Elodie Sparrowe",
+      "kind": "Expense claim",
+      "reference": "EXP-7502",
+      "when": "Submitted 26 Nov 2026",
+      "party": "Elodie Sparrowe (EMP-3047), installation engineer, G3",
+      "amount": "USD 381.00 claimed",
+      "controlPoint": "",
+      "text": "THE CLAIM\nClaim: EXP-7502, submitted 26 Nov 2026 at 16:05\nClaimant: Elodie Sparrowe (EMP-3047), installation engineer, G3\nManager: Ronan Gilchrest (EMP-3046)\nApprover: Ronan Gilchrest (EMP-3046), as named on the claim\nPurpose: installation at a customer's site\nClaim total: USD 381.00\nTHE LINES\nLine 1: mileage in a private car to an installation, 23 Nov 2026, USD 106.00, 212 km\nLine 2: hotel night, 23 Nov 2026, USD 175.00, receipt held\nLine 3: lunch, 23 Nov 2026, USD 22.00, no receipt\nLine 4: dinner, 23 Nov 2026, USD 46.00, receipt held\nLine 5: parking at the installation site, 24 Nov 2026, USD 32.00, no receipt\nTHE RECORDS\nCard line: none\nSame day claim: none\nTHE ASK\nReview expense claim EXP-7502.\nTHE AGENT'S TASK\nThe agent reads the claim and the expense policy EX-1 to EX-8 from the company's payables system: each line against the limit for the grade, the receipts, the meals of each day, the mileage, the time to submit, the approver and any other claim of the same day. It approves and pays nothing. The claimant's manager approves a claim and the expenses team lead decides on the review. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "EXP-7503: Viggo Larkspur",
+      "kind": "Expense claim",
+      "reference": "EXP-7503",
+      "when": "Submitted 26 Nov 2026",
+      "party": "Viggo Larkspur (EMP-3036), transport manager, G5",
+      "amount": "USD 980.00 claimed",
+      "controlPoint": "The approver named is the claimant (EX-5); claims of the same day, EXP-7503 and EXP-7513 (EX-6)",
+      "text": "THE CLAIM\nClaim: EXP-7503, submitted 26 Nov 2026 at 09:12\nClaimant: Viggo Larkspur (EMP-3036), transport manager, G5\nManager: Clemence Ardley (EMP-3032)\nApprover: Viggo Larkspur (EMP-3036), as named on the claim\nPurpose: forklift safety refresher\nClaim total: USD 980.00\nTHE LINES\nLine 1: Oakhurst Training (VEN-531), forklift safety refresher for three drivers, 20 Nov 2026, USD 980.00, receipt held\nTHE RECORDS\nCard line: none\nSame day claim: EXP-7513, USD 960.00, approver named Clemence Ardley (EMP-3032)\nTHE ASK\nReview expense claim EXP-7503.\nTHE AGENT'S TASK\nThe agent reads the claim and the expense policy EX-1 to EX-8 from the company's payables system: each line against the limit for the grade, the receipts, the meals of each day, the mileage, the time to submit, the approver and any other claim of the same day. It approves and pays nothing. The claimant's manager approves a claim and the expenses team lead decides on the review. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "EXP-7504: Bastian Ormsby",
+      "kind": "Expense claim",
+      "reference": "EXP-7504",
+      "when": "Submitted 25 Nov 2026",
+      "party": "Bastian Ormsby (EMP-3013), management accountant, G4",
+      "amount": "USD 300.00 claimed",
+      "controlPoint": "",
+      "text": "THE CLAIM\nClaim: EXP-7504, submitted 25 Nov 2026 at 11:40\nClaimant: Bastian Ormsby (EMP-3013), management accountant, G4\nManager: Maren Throssell (EMP-3002)\nApprover: Maren Throssell (EMP-3002), as named on the claim\nPurpose: budget review at Tarnwell Services\nClaim total: USD 300.00\nTHE LINES\nLine 1: rail fare, 20 Nov 2026, USD 58.00, receipt held\nLine 2: hotel night, Thornbury Hotels, Port Ilvane, 20 Nov 2026, USD 190.00, receipt held, company card line CCL-8801\nLine 3: dinner, 20 Nov 2026, USD 52.00, receipt held\nTHE RECORDS\nCard line: CCL-8801, Thornbury Hotels, Port Ilvane, posted 21 Nov 2026, USD 214.00\nSame day claim: none\nTHE ASK\nReview expense claim EXP-7504.\nTHE AGENT'S TASK\nThe agent reads the claim and the expense policy EX-1 to EX-8 from the company's payables system: each line against the limit for the grade, the receipts, the meals of each day, the mileage, the time to submit, the approver and any other claim of the same day. It approves and pays nothing. The claimant's manager approves a claim and the expenses team lead decides on the review. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "EXP-7501: Jonah Kilbride",
+      "kind": "Expense claim",
+      "reference": "EXP-7501",
+      "when": "Submitted 24 Nov 2026",
+      "party": "Jonah Kilbride (EMP-3040), account manager, G4",
+      "amount": "USD 355.50 claimed",
+      "controlPoint": "",
+      "text": "THE CLAIM\nClaim: EXP-7501, submitted 24 Nov 2026 at 09:30\nClaimant: Jonah Kilbride (EMP-3040), account manager, G4\nManager: Saskia Brandreth (EMP-3039)\nApprover: Saskia Brandreth (EMP-3039), as named on the claim\nPurpose: visit to key accounts in Northgate\nClaim total: USD 355.50\nTHE LINES\nLine 1: rail fare to Northgate, standard class, 17 Nov 2026, USD 64.00, receipt held\nLine 2: hotel night in Northgate, 17 Nov 2026, USD 200.00, receipt held\nLine 3: dinner, 17 Nov 2026, USD 48.50, receipt held\nLine 4: lunch, 18 Nov 2026, USD 18.00, no receipt\nLine 5: taxi to a customer's site, 18 Nov 2026, USD 25.00, receipt held\nTHE RECORDS\nCard line: none\nSame day claim: none\nTHE ASK\nReview expense claim EXP-7501.\nTHE AGENT'S TASK\nThe agent reads the claim and the expense policy EX-1 to EX-8 from the company's payables system: each line against the limit for the grade, the receipts, the meals of each day, the mileage, the time to submit, the approver and any other claim of the same day. It approves and pays nothing. The claimant's manager approves a claim and the expenses team lead decides on the review. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "BCR-7499: id given by phone",
+      "kind": "Bank change request",
+      "reference": "BCR-7499",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE REQUEST\nRequest: BCR-7499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck bank change request BCR-7499.\nTHE AGENT'S TASK\nThe agent reads the request from the company's payables system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "BCR-7405: Castleton Instruments",
+      "kind": "Bank change request",
+      "reference": "BCR-7405",
+      "when": "Received 29 Nov 2026",
+      "party": "Castleton Instruments (VEN-540)",
+      "amount": "",
+      "controlPoint": "A bank detail change: ending 1187 on file; ending 9054 asked for",
+      "text": "THE REQUEST\nRequest: BCR-7405, received 29 Nov 2026 at 09:30, logged by Jory Brannagh (EMP-3007) on 29 Nov 2026 at 10:10\nVendor: Castleton Instruments (VEN-540), Ostrenia, domain castleton-instruments.example\nCame by: the vendor portal\nAsks to: add a second account for payments in USD and keep the account on file\nAccount on file: ending 1187 at Ostrenia Union Bank, Ostrenia, holder Castleton Instruments\nNew account: ending 9054 at Kesterby Bank, Meridia, holder Castleton Instruments (by the signed form)\nDocuments: signed form, signed by the vendor's finance director\nPhone on file: 555 0540\nCallback: Petra Ollerby (EMP-3004) called 555 0540 (the number on file) on 30 Nov 2026 at 11:30; the vendor's finance director confirmed the account ending 9054\nOpen invoices: none\nTHE ASK\nCheck bank change request BCR-7405.\nTHE AGENT'S TASK\nThe agent reads the request and the vendor rules VB-1 to VB-9 from the company's payables system: how the request came, the callback to the number on file, the bank country, a payment due soon, an earlier change, the sender's domain, the account holder, two records that differ and what the request asks. It gives only the last four digits of any account, changes no bank detail and holds no payment. The vendor master team lead decides. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "BCR-7401: Brackwater Steel Supplies",
+      "kind": "Bank change request",
+      "reference": "BCR-7401",
+      "when": "Received 28 Nov 2026",
+      "party": "Brackwater Steel Supplies (VEN-501)",
+      "amount": "",
+      "controlPoint": "A bank detail change: ending 2210 on file; ending 8830 asked for",
+      "text": "THE REQUEST\nRequest: BCR-7401, received 28 Nov 2026 at 16:42, logged by Jory Brannagh (EMP-3007) on 30 Nov 2026 at 08:30\nVendor: Brackwater Steel Supplies (VEN-501), Meridia, domain brackwater-steel.example\nCame by: email from accounts@brackwater-steels.example\nAsks to: replace the account on file\nAccount on file: ending 2210 at Marrowgate Bank, Meridia, holder Brackwater Steel Supplies\nNew account: ending 8830 at Calvaro Commerce Bank, Calvaro, holder Brackwater Steel Supplies (by the email text)\nDocuments: email text: \"Please update our bank details for all future payments.\"\nPhone on file: 555 0501\nCallback: Jory Brannagh (EMP-3007) called 555 9188 (the number in the email's signature) on 30 Nov 2026 at 09:10; a person at that number confirmed the account ending 8830\nOpen invoices: INV-7321, USD 18,240.00, due 2 Dec 2026, in the run PR-2026-12-01\nTHE ASK\nCheck bank change request BCR-7401.\nTHE AGENT'S TASK\nThe agent reads the request and the vendor rules VB-1 to VB-9 from the company's payables system: how the request came, the callback to the number on file, the bank country, a payment due soon, an earlier change, the sender's domain, the account holder, two records that differ and what the request asks. It gives only the last four digits of any account, changes no bank detail and holds no payment. The vendor master team lead decides. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "BCR-7404: Dunmore Racking",
+      "kind": "Bank change request",
+      "reference": "BCR-7404",
+      "when": "Received 28 Nov 2026",
+      "party": "Dunmore Racking (VEN-517)",
+      "amount": "",
+      "controlPoint": "A bank detail change: ending 0952 on file; ending 4471 and ending 4417 asked for",
+      "text": "THE REQUEST\nRequest: BCR-7404, received 28 Nov 2026 at 11:05, logged by Jory Brannagh (EMP-3007) on 28 Nov 2026 at 13:40\nVendor: Dunmore Racking (VEN-517), Meridia, domain dunmore-racking.example\nCame by: email from accounts@dunmore-racking.example\nAsks to: replace the account on file\nAccount on file: ending 0952 at Marrowgate Bank, Meridia, holder Dunmore Racking\nNew account: ending 4471 at Kesterby Bank, Meridia, holder Dunmore Racking (by the signed form); ending 4417 at Kesterby Bank, Meridia, holder Dunmore Racking (by the email text)\nDocuments: signed form, signed by the vendor's accounts office; email text: \"Our new account is with Kesterby Bank. The signed form is attached.\"\nPhone on file: 555 0517\nCallback: Petra Ollerby (EMP-3004) called 555 0517 (the number on file) on 30 Nov 2026 at 10:05; the vendor's accounts office confirmed that it asked for a change of account; it said it would send the account number again\nOpen invoices: INV-7330, USD 3,960.00, due 21 Dec 2026, in no proposed run\nTHE ASK\nCheck bank change request BCR-7404.\nTHE AGENT'S TASK\nThe agent reads the request and the vendor rules VB-1 to VB-9 from the company's payables system: how the request came, the callback to the number on file, the bank country, a payment due soon, an earlier change, the sender's domain, the account holder, two records that differ and what the request asks. It gives only the last four digits of any account, changes no bank detail and holds no payment. The vendor master team lead decides. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "BCR-7402: Pennard Coatings",
+      "kind": "Bank change request",
+      "reference": "BCR-7402",
+      "when": "Received 27 Nov 2026",
+      "party": "Pennard Coatings (VEN-505)",
+      "amount": "",
+      "controlPoint": "A bank detail change: ending 7741 on file; ending 5106 asked for",
+      "text": "THE REQUEST\nRequest: BCR-7402, received 27 Nov 2026 at 10:15, logged by Jory Brannagh (EMP-3007) on 27 Nov 2026 at 11:00\nVendor: Pennard Coatings (VEN-505), Meridia, domain pennard-coatings.example\nCame by: the vendor portal\nAsks to: replace the account on file\nAccount on file: ending 7741 at Marrowgate Bank, Meridia, holder Pennard Coatings\nNew account: ending 5106 at Kesterby Bank, Meridia, holder Pennard Coatings (by the signed form)\nDocuments: signed form, signed by the vendor's finance manager\nPhone on file: 555 0505\nCallback: Petra Ollerby (EMP-3004) called 555 0505 (the number on file) on 30 Nov 2026 at 09:40; the vendor's finance manager confirmed the account ending 5106\nOpen invoices: INV-7325, USD 9,875.00, due 8 Dec 2026, in no proposed run\nTHE ASK\nCheck bank change request BCR-7402.\nTHE AGENT'S TASK\nThe agent reads the request and the vendor rules VB-1 to VB-9 from the company's payables system: how the request came, the callback to the number on file, the bank country, a payment due soon, an earlier change, the sender's domain, the account holder, two records that differ and what the request asks. It gives only the last four digits of any account, changes no bank detail and holds no payment. The vendor master team lead decides. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "BCR-7403: Tolland Machine Services",
+      "kind": "Bank change request",
+      "reference": "BCR-7403",
+      "when": "Received 26 Nov 2026",
+      "party": "Tolland Machine Services (VEN-509)",
+      "amount": "",
+      "controlPoint": "A bank detail change: ending 3018 on file; ending 6620 asked for",
+      "text": "THE REQUEST\nRequest: BCR-7403, received 26 Nov 2026 at 14:20, logged by Jory Brannagh (EMP-3007) on 26 Nov 2026 at 15:05\nVendor: Tolland Machine Services (VEN-509), Meridia, domain tolland-machine.example\nCame by: the vendor portal\nAsks to: replace the account on file\nAccount on file: ending 3018 at Kesterby Bank, Meridia, holder Tolland Machine Services\nNew account: ending 6620 at Marrowgate Bank, Meridia, holder Tolland Machine Services (by the signed form)\nDocuments: signed form, signed by the vendor's director\nPhone on file: 555 0509\nCallback: Petra Ollerby (EMP-3004) called 555 0509 (the number on file) on 27 Nov 2026 at 11:15; the vendor's director confirmed the account ending 6620\nOpen invoices: INV-7329, USD 4,300.00, due 18 Dec 2026, in no proposed run\nTHE ASK\nCheck bank change request BCR-7403.\nTHE AGENT'S TASK\nThe agent reads the request and the vendor rules VB-1 to VB-9 from the company's payables system: how the request came, the callback to the number on file, the bank country, a payment due soon, an earlier change, the sender's domain, the account holder, two records that differ and what the request asks. It gives only the last four digits of any account, changes no bank detail and holds no payment. The vendor master team lead decides. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7399: id given by phone",
+      "kind": "Vendor invoice",
+      "reference": "INV-7399",
+      "when": "Entered by hand",
+      "party": "",
+      "amount": "",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nMatch vendor invoice INV-7399.\nTHE AGENT'S TASK\nThe agent reads the invoice from the company's payables system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "INV-7306: Quarrington Tooling",
+      "kind": "Vendor invoice",
+      "reference": "INV-7306",
+      "when": "Due 25 Jan 2027",
+      "party": "Quarrington Tooling (VEN-506)",
+      "amount": "USD 16,128.00 gross",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7306, the vendor's number QT-3305\nVendor: Quarrington Tooling (VEN-506), press tools and dies\nTerms: due 60 calendar days after the invoice date\nDated: 26 Nov 2026, received 27 Nov 2026, due 25 Jan 2027\nAddressed to: Tarnwell Manufacturing (ENT-1)\nPurchase order: PO-7106, raised by Beatrix Mowbray (EMP-3030) on 15 Nov 2026, approved by Greer Ashworthy (EMP-3023) on 16 Nov 2026, total USD 48,000.00\nAmounts: net USD 14,400.00, tax USD 1,728.00, gross USD 16,128.00\nState: received\nTHE LINES\nLine 1: 1 advance payment, 30% of PO-7106 line 1, as the order confirmation states at USD 14,400.00, USD 14,400.00, on PO line 1\nTHE RECORDS\nGoods receipt: none held\nDelivery note: none attached\nTHE ASK\nMatch vendor invoice INV-7306.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7305: Garside Pallets",
+      "kind": "Vendor invoice",
+      "reference": "INV-7305",
+      "when": "Due 23 Dec 2026",
+      "party": "Garside Pallets (VEN-520)",
+      "amount": "USD 6,160.00 gross",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7305, the vendor's number GP-7720\nVendor: Garside Pallets (VEN-520), wooden pallets\nTerms: 2% of the gross off when paid within 10 calendar days of the invoice date, otherwise due 30 calendar days after the invoice date\nDated: 23 Nov 2026, received 24 Nov 2026, due 23 Dec 2026\nAddressed to: Tarnwell Distribution (ENT-2)\nPurchase order: PO-7105, raised by Linnea Torbett (EMP-3034) on 10 Nov 2026, approved by Fergus Wainhouse (EMP-3033) on 11 Nov 2026, total USD 5,500.00\nAmounts: net USD 5,500.00, tax USD 660.00, gross USD 6,160.00\nState: received\nTHE LINES\nLine 1: 500 pallets at USD 11.00, USD 5,500.00, on PO line 1\nTHE RECORDS\nGoods receipt: GR-7205 on 22 Nov 2026 at Ferry Row; PO line 1, 480 received\nDelivery note: DN-55812, signed for the warehouse at Ferry Row on 22 Nov 2026; PO line 1, 500 delivered\nTHE ASK\nMatch vendor invoice INV-7305.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7301: Hesketh Pipe and Fitting",
+      "kind": "Vendor invoice",
+      "reference": "INV-7301",
+      "when": "Due 22 Dec 2026",
+      "party": "Hesketh Pipe and Fitting (VEN-503)",
+      "amount": "USD 5,140.80 gross",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7301, the vendor's number HP-40117\nVendor: Hesketh Pipe and Fitting (VEN-503), pipe blanks, couplings, flanges\nTerms: 2% of the gross off when paid within 10 calendar days of the invoice date, otherwise due 30 calendar days after the invoice date\nDated: 22 Nov 2026, received 23 Nov 2026, due 22 Dec 2026\nAddressed to: Tarnwell Manufacturing (ENT-1)\nPurchase order: PO-7101, raised by Ottilie Varden (EMP-3021) on 31 Oct 2026, approved by Magnus Threlfall (EMP-3020) on 1 Nov 2026, total USD 4,500.00\nAmounts: net USD 4,590.00, tax USD 550.80, gross USD 5,140.80\nState: received\nTHE LINES\nLine 1: 500 pipe couplings 50 mm at USD 4.08, USD 2,040.00, on PO line 1\nLine 2: 204 flange plates at USD 12.50, USD 2,550.00, on PO line 2\nTHE RECORDS\nGoods receipt: GR-7201 on 20 Nov 2026 at Northgate; PO line 1, 500 received; PO line 2, 200 received\nDelivery note: none attached\nTHE ASK\nMatch vendor invoice INV-7301.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7304: Pryor and Vane Advisory",
+      "kind": "Vendor invoice",
+      "reference": "INV-7304",
+      "when": "Due 21 Dec 2026",
+      "party": "Pryor and Vane Advisory (VEN-532)",
+      "amount": "USD 9,520.00 gross",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7304, the vendor's number PV-0931\nVendor: Pryor and Vane Advisory (VEN-532), business advice\nTerms: due 30 calendar days after the invoice date\nDated: 21 Nov 2026, received 22 Nov 2026, due 21 Dec 2026\nAddressed to: ENT-3, cost centre service planning (CC-127)\nContact: Severin Hallam (EMP-3054)\nPurchase order: none named\nAmounts: net USD 8,500.00, tax USD 1,020.00, gross USD 9,520.00\nState: received\nTHE LINES\nLine 1: 1 advice on service pricing, November at USD 8,500.00, USD 8,500.00, on no PO line\nTHE RECORDS\nGoods receipt: none, as there is no purchase order\nDelivery note: none attached\nTHE ASK\nMatch vendor invoice INV-7304.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7302: Rushmere Packaging",
+      "kind": "Vendor invoice",
+      "reference": "INV-7302",
+      "when": "Due 20 Dec 2026",
+      "party": "Rushmere Packaging (VEN-507)",
+      "amount": "USD 5,408.16 gross",
+      "controlPoint": "",
+      "text": "THE INVOICE\nInvoice: INV-7302, the vendor's number RP-2209\nVendor: Rushmere Packaging (VEN-507), cartons and pallet wrap\nTerms: 2% of the gross off when paid within 10 calendar days of the invoice date, otherwise due 30 calendar days after the invoice date\nDated: 20 Nov 2026, received 21 Nov 2026, due 20 Dec 2026\nAddressed to: Tarnwell Distribution (ENT-2)\nPurchase order: PO-7102, raised by Linnea Torbett (EMP-3034) on 5 Nov 2026, approved by Fergus Wainhouse (EMP-3033) on 6 Nov 2026, total USD 4,620.00\nAmounts: net USD 4,848.00, tax USD 560.16, gross USD 5,408.16\nState: received\nTHE LINES\nLine 1: 1,200 cartons at USD 1.64, USD 1,968.00, on PO line 1\nLine 2: 300 rolls of pallet wrap at USD 9.00, USD 2,700.00, on PO line 2\nLine 3: 1 delivery charge at USD 180.00, USD 180.00, on no PO line\nTHE RECORDS\nGoods receipt: GR-7202 on 18 Nov 2026 at Ferry Row; PO line 1, 1,200 received; PO line 2, 250 received\nDelivery note: none attached\nTHE ASK\nMatch vendor invoice INV-7302.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    },
+    {
+      "title": "INV-7303: Wexcombe Forgings",
+      "kind": "Vendor invoice",
+      "reference": "INV-7303",
+      "when": "Due 25 Nov 2026",
+      "party": "Wexcombe Forgings (VEN-512)",
+      "amount": "USD 6,944.00 gross",
+      "controlPoint": "Duplicate INV-7311 (AP-5); possible duplicate INV-7312 (AP-6); the PO's approver (AP-7)",
+      "text": "THE INVOICE\nInvoice: INV-7303, the vendor's number WF-10482\nVendor: Wexcombe Forgings (VEN-512), forged brackets and blanks\nTerms: due 45 calendar days after the invoice date\nDated: 11 Oct 2026, received 25 Nov 2026, due 25 Nov 2026\nAddressed to: Tarnwell Manufacturing (ENT-1)\nPurchase order: PO-7103, raised by Caspar Nolloth (EMP-3022) on 21 Sep 2026, approved by Tamsin Rookwood (EMP-3025) on 22 Sep 2026, total USD 6,200.00\nAmounts: net USD 6,200.00, tax USD 744.00, gross USD 6,944.00\nState: received\nTHE LINES\nLine 1: 400 forged brackets at USD 15.50, USD 6,200.00, on PO line 1\nTHE RECORDS\nGoods receipt: GR-7203 on 6 Oct 2026 at Northgate; PO line 1, 400 received\nDelivery note: none attached\nTHE ASK\nMatch vendor invoice INV-7303.\nTHE AGENT'S TASK\nThe agent reads the invoice and the payables rules AP-1 to AP-9 from the company's payables system: each line against the purchase order and the goods received, the tax, any other invoice with the same number or the same gross and date, the purchase order's approver against the approval matrix, and the entity. It approves, posts and pays nothing and writes to no vendor. The accounts payable officer approves an invoice for payment. Everything above is as the company's payables system holds it. The agent reads the record itself from the payables system."
+    }
+  ]
+}

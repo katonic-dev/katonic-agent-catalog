@@ -1,0 +1,33 @@
+# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a vendor
+# invoice that comes in can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
+# not a canvas export, and it has not been built on a cluster yet.
+name: Invoice Three-Way Match (automation)
+wraps: invoice-three-way-match
+summary: A run matches one vendor invoice against its purchase order and goods receipts when it comes in, saves the match as a draft and returns it for the accounts payable officer at the payables desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: vendor-invoice      # the company's arrival: POST /admin/simulate/vendor-invoice adds an invoice, INV-7370 onward
+  schedule: null
+  # The arrival's message carries the new invoice's id as its item id. That id fills the form's field.
+form:
+  - {id: invoice_id, label: Vendor invoice, kind: text, required: true, example: INV-0000}
+steps:
+  - id: work
+    kind: agent
+    agent: invoice-three-way-match
+    tier: reasoning
+    message: "Match vendor invoice {{invoice_id}}."
+  # No approval step and no tool step. Nothing in a run approves an invoice for payment, posts it or pays it: the
+  # accounts payable officer does that, and no operation of the company does it.
+result: work                 # the workflow's result is the work step's text
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (INV-7301 to INV-7306). A run passes when its result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the matches saved on an invoice, and the invoice is in the state it was. The draft of INV-7303 holds three rows marked control point.
+  - Started once with INV-7399. The result is the two sentences of the test, and nothing is saved.
+  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/vendor-invoice on the company starts one run for the invoice that arrived (INV-7370 and up). Record what started, when, and the run it made.
+  - Invoices arrive from three templates in turn. INV-7370 is matched (proposal matched and ready to approve); INV-7371 has a price 2.4% over the PO's and INV-7372 a line not on the PO (proposal back to the vendor for a corrected invoice). Those are the right answers for those invoices, not faults of the run.
+  - Record how the result reached the payables desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

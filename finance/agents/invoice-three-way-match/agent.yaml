@@ -1,0 +1,63 @@
+id: invoice-three-way-match
+name: Invoice Three-Way Match
+pack: finance
+area: Payables
+summary: >
+  Matches a vendor invoice against its purchase order and goods receipts when
+  it comes in, one row for each invoice line and each check: the quantity and
+  price tolerances the system works out, the tax, a duplicate by vendor and
+  invoice number or by gross and date, the PO's approver against the approval
+  matrix, and the entity. A duplicate or an approver over the limit is named
+  as a control point in a row of its own, accusing no one. It prepares the
+  match for the accounts payable officer. It approves nothing for payment,
+  posts nothing and asks the vendor for nothing.
+
+type: workflow
+form: event-triggered
+started_by: A vendor invoice being received, or the invoice handed to the desk
+
+meets_people_through: application
+application: Payables desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# invoice's id and reads the reply. One read gives the whole case: the invoice
+# with its lines, the vendor from the register with its terms, the purchase
+# order with its lines, requester, approver and date approved, every goods
+# receipt on it, any delivery note the vendor attached; and under what the
+# company worked out the tax, every other invoice with the same vendor invoice
+# number or the same gross and date, the approver's limit on the date
+# approved, whether the vendor is on the non-PO list, and one measure for each
+# invoice line and each check with a standing and a sentence. So the agent
+# holds no operation of the register and does not read the rules apart.
+needs:
+  - id: payables-system
+    kind: api
+    required: true
+    label: The company's payables system, to read a vendor invoice with its three-way match worked out, and to save a draft match
+    operations:
+      - get_invoice_match
+      - save_invoice_match
+
+demo_company_systems: [payables]
+
+stops_for_a_person:
+  - The accounts payable officer approves an invoice for payment, and the cost centre's manager approves an invoice with no purchase order. The agent approves nothing, posts nothing and pays nothing.
+  - Where a goods receipt and the vendor's delivery note give a different quantity, the agent shows both and chooses neither. The accounts payable officer settles it.
+  - Where the payables rules hold nothing for the case, such as an advance payment invoiced before any goods are received, the agent says the rules are silent and the accounts payable officer decides.
+  - A duplicate, a possible duplicate or a PO approver over the limit is named as a control point in a row of its own, with the record that holds it. The agent accuses no one and names no motive.
+  - The agent writes to no vendor and asks no requester for a purchase order.
+
+# Saving a match is a draft kept with its author, a time and a version number.
+# It approves nothing, posts nothing and leaves the invoice in its state.
+changes:
+  - {tool: save_invoice_match, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

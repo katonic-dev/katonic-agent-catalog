@@ -20,9 +20,9 @@ def get(client, path, status=200):
 def test_the_register_holds_what_the_area_file_fixes():
     assert sorted(D["rg_entities"]) == ["ENT-1", "ENT-2", "ENT-3"]
     assert len(D["rg_departments"]) == 15 and len(D["rg_cost_centres"]) == 30
-    assert [f"EMP-{n}" for n in range(3001, 3061)] == list(D["rg_employees"])
+    assert [f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"] == list(D["rg_employees"])
     assert [f"VEN-{n}" for n in range(501, 541)] == list(D["rg_vendors"])
-    assert [f"CUS-{n}" for n in range(601, 621)] == list(D["rg_customers"])
+    assert [f"CUS-{n}" for n in range(601, 621)] + [f"CUS-{n}" for n in range(640, 645)] == list(D["rg_customers"])
     assert [f"AL-{n}" for n in range(1, 10)] == list(D["rg_approval_limits"])
     assert {b["name"] for b in D["rg_banks"].values()} == {"Marrowgate Bank", "Kesterby Bank", "Calvaro Commerce Bank",
                                                            "Ostrenia Union Bank"}
@@ -68,8 +68,8 @@ def test_employees_through_the_service(client):
     assert {x["kind"]: x["up_to"] for x in a["limits_by_kind"]} == {"purchase orders": 5000.0, "expense claims": 5000.0}
     assert get(client, "/employees/EMP-3060")["added_by_the_company"]["manager"] == "none (reports to the board)"
     assert "EMP-4299" in get(client, "/employees/EMP-4299", 404)["detail"]
-    assert get(client, "/employees?department_id=DEP-11")["count"] == 13
-    assert {x["id"] for x in get(client, "/employees?q=buyer treasury")["items"]} == {"EMP-3010", "EMP-3021", "EMP-3022"}
+    assert get(client, "/employees?department_id=DEP-11")["count"] == 18
+    assert {x["id"] for x in get(client, "/employees?q=buyer treasury")["items"]} == {"EMP-3010", "EMP-3021", "EMP-3022", "EMP-3150"}
     assert get(client, "/employees?manager_id=EMP-3003")["count"] == 4
     nothing = get(client, "/employees?q=astronaut")
     assert nothing["count"] == 0 and "holds no employee" in nothing["sentence"]
@@ -84,7 +84,7 @@ def test_vendors_customers_cost_centres_and_the_matrix(client):
     assert "VEN-599" in get(client, "/vendors/VEN-599", 404)["detail"]
     assert get(client, "/customers/CUS-617")["country"] == "Calvaro"
     assert "CUS-699" in get(client, "/customers/CUS-699", 404)["detail"]
-    assert get(client, "/customers?buys_from=ENT-1")["count"] == 5
+    assert get(client, "/customers?buys_from=ENT-1")["count"] == 6
     cc = get(client, "/cost-centres?department_id=DEP-24")
     assert [x["id"] for x in cc["items"]] == ["CC-127", "CC-128"] and cc["items"][0]["manager_id"] == "EMP-3054"
     m = get(client, "/approval-matrix?employee_id=EMP-3025&kind=purchase orders&amount=6200")
