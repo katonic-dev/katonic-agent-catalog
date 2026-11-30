@@ -1,0 +1,476 @@
+{
+  "$comment": "What makes the generic case desk the order desk of the telecom pack. Three kinds of work: Stopped order (Order Fallout), Porting request (Number Porting Check) and Inventory difference (Inventory Reconciliation). Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, orders, porting requests, inventory and network, and the other operators named, are invented.",
+  "desk": {
+    "id": "orders",
+    "name": "Order desk",
+    "caseNoun": "case",
+    "caseNounPlural": "cases",
+    "draftNoun": "draft",
+    "deciderRole": "member of the desk",
+    "tagline": "Stopped orders for the order desk, porting requests for the porting desk and differences between the inventory and the network for the inventory team in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "addLabel": "Add a case",
+    "arrivedVia": {
+      "feed": "the operator's orders or inventory system",
+      "officer": "the order desk"
+    }
+  },
+  "case": {
+    "heading": "THE CASE",
+    "metaFields": [
+      "reference",
+      "arrived"
+    ],
+    "queryFields": [
+      "title"
+    ],
+    "detailFields": [
+      "customer"
+    ],
+    "showText": "text",
+    "textHeading": "The case, as the desk holds it",
+    "noTextShown": "The desk holds no account of this case. The agent reads it from the operator's orders or inventory system.",
+    "noTextNote": "No account was supplied with this case. Work from the order, the request or the region the case names, read from the operator's systems.",
+    "askPlaceholder": "For example: which of the two ports is right? Or: why is this row no finding?",
+    "searchPlaceholder": "Search by order, request, region, customer or kind",
+    "demoNote": "Demo data: the operator, its customers, its orders, its porting requests, its inventory and its network are invented, and so are the other operators named. Nothing here retries a step, cancels an order, decides a port or corrects a record.",
+    "listFields": [],
+    "chipFields": [
+      "kind"
+    ],
+    "listTitleLines": 2,
+    "replyHeading": "What the customer sent",
+    "replyLabel": "What the customer sent or said (it is added to the case)",
+    "replyButton": "Add it and check again",
+    "replyNote": "The customer has answered, and the answer has been added at the end of the case. Read the request from the orders system again, as the request or the account may have changed, and check it again in the light of it.",
+    "replyEvent": "added what the customer sent",
+    "jumpLabel": "The case",
+    "foldOnPhone": true,
+    "flags": [
+      {
+        "label": "Records do not explain",
+        "tone": "err",
+        "reply": "Proposal: for the order desk, with orders the records do not explain"
+      },
+      {
+        "label": "Rules silent",
+        "tone": "warn",
+        "reply": "Proposal: for the porting desk, the rules do not cover it"
+      },
+      {
+        "label": "Rows not explained",
+        "tone": "err",
+        "reply": "Proposal: for the inventory team, with rows the records do not explain"
+      },
+      {
+        "label": "No difference",
+        "tone": "plain",
+        "reply": "No difference was returned"
+      }
+    ]
+  },
+  "demo": {
+    "file": "cases.json",
+    "key": "cases"
+  },
+  "routing": {
+    "field": "kind",
+    "kinds": {
+      "Stopped order": {
+        "agentEnv": "ORDER_FALLOUT_AGENT_ID",
+        "instruction": "Prepare the fallout list for the order or the orders named in the case below. The case is on the operator's order desk. Read the order, or for the morning's list the list of the orders that are stopped and those near their limit, from the operator's orders system, once. Find from each step's message and from what the inventory holds where each order stopped and why, and propose a fix for the order desk. You prepare and people decide: the order desk decides and makes each fix. You retry no step, cancel no order, assign no port and tell no customer anything. The clock is the system's: which orders are stopped, every count of hours and what the inventory holds. Work none of them out again. A count exactly on the allowed time stands as the system says it stands. Take for each order the first reading that fits: near the limit (on the allowed time; never stopped); waiting for the customer (the message says the order waits for something that is the customer's to do; no fix); two records disagree (show both, each after its source, choose neither: disagree); a cause the records show (stopped, with the fix that follows from the records); no cause shown (not stated: say the records do not show why). In the morning's list only, orders that one record stopped are one row with every id, marked stopped, same cause. Save the list as a draft, once.\n\nReply in this shape and in no other, with the exceptions your instructions give first: the orders system not connected, an order it does not hold, no order stopped, one order that is not stopped, and a question. Those replies have no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year and every time as hours and minutes, for example 3 Feb 2027 at 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure as the system gives it, without changing a digit. Never write a field name or a code with an underscore. A sentence copied from the system stays as the system writes it. A cell of the table is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks, as your instructions give them for the whole list or for one order, then word for word: \"The order desk decides and makes each fix. A fix in this list is proposed, not made. No step was retried, no order was changed and no customer was told.\" The last line starts \"Saved:\".\n2. A blank line, then the heading \"Draft fallout list. For the order desk. Not issued.\"\n3. A Markdown table with exactly these seven columns, in the order of the marks:\n| # | Order | Stopped at | Time without progress | Why, as the records show | Proposed fix | Mark |\nThe Order cell is the id of the order, or the ids of a group separated by semicolons, and is never empty or a dash. Mark is exactly one of: stopped; stopped, same cause; not stated; disagree; waiting for the customer; on the allowed time.\n4. A blank line, then the last line: \"Proposal: for the order desk\", or \"Proposal: for the order desk, with orders the records do not explain\" where a row is marked not stated or disagree. Write nothing after it.",
+        "decisions": [
+          "take_fix",
+          "cancel_with_customer",
+          "send_back"
+        ],
+        "marks": [
+          "stopped",
+          "stopped, same cause",
+          "not stated",
+          "disagree",
+          "waiting for the customer",
+          "on the allowed time"
+        ],
+        "rowLabels": {
+          "source": "Stopped at",
+          "policy": "Time without progress",
+          "citation": "Why, as the records show"
+        }
+      },
+      "Porting request": {
+        "agentEnv": "PORTING_CHECK_AGENT_ID",
+        "instruction": "Check the porting request named in the case below against the porting rules. The request is on the operator's order desk, for the porting desk. Read the request and the porting rules from the operator's orders system, once each. Write one row for each rule, in the rules' order. The comparison of the name, the reference number and each number, and every count of days and working days, is the system's: give its sentences in full and work none of them out again. A count exactly on a limit stands as the system's sentence says. A note on the account is shown beside the two values it bears on, never set above the system's comparison: the mark is then different, with a note. Where a matter bears on the port and no rule speaks of it, the row of the nearest rule is marked rules silent. You prepare and people decide: the porting desk approves or rejects every port. You approve nothing, reject nothing, move no date and tell nobody anything. Nobody is accused. Save the check as a draft, once.\n\nReply in this shape and in no other, with the exceptions your instructions give first: the orders system not connected, a request it does not hold, a request for something you do not do, and a question. Those replies have no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year and every time as hours and minutes, for example 3 Feb 2027 at 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure as the system gives it, without changing a digit. Never write a field name or a code with an underscore. A sentence copied from the system stays as the system writes it. A cell of the table is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks: the request; \"Dates the rules allow:\" with the earliest and the latest date, and \"Date asked for:\" with where it falls; what the records show; what the porting desk must have or decide; then word for word: \"The porting desk approves or rejects every port. This check approves nothing, rejects nothing and moves no date.\" The last line starts \"Saved:\".\n2. A blank line, then the heading \"Draft porting check. For the porting desk. Not issued.\"\n3. A Markdown table with exactly these five columns, one row for each rule in the order of the rules:\n| # | Rule | What the request and the records show | Source | Mark |\nRule is the rule's id and its title, never empty or a dash. Mark is exactly one of: met; not met; missing; different, with a note; does not apply; rules silent.\n4. A blank line, then the last line, exactly one of: \"Proposal: for the porting desk, complete\"; \"Proposal: for the porting desk, with points to settle\"; \"Proposal: for the porting desk, the rules do not cover it\". Write nothing after it.",
+        "decisions": [
+          "approve_port",
+          "reject_port",
+          "ask_customer",
+          "send_back"
+        ],
+        "marks": [
+          "met",
+          "not met",
+          "missing",
+          "different, with a note",
+          "does not apply",
+          "rules silent"
+        ],
+        "rowLabels": {
+          "source": "The request and the records show",
+          "policy": "Source"
+        }
+      },
+      "Inventory difference": {
+        "agentEnv": "INVENTORY_RECONCILIATION_AGENT_ID",
+        "instruction": "Prepare the inventory reconciliation for the region named in the case below. The case is on the operator's order desk, for the inventory team. Read the reconciliation of the inventory with what the network reports for the region from the operator's inventory system, once. The system matches and counts and gives every row with the orders and the changes behind it. It does not say why a row differs: read the orders and the changes behind each row and put the rows that share a likely cause in one group. A cause is likely, never found. A row with an order still open on it is no finding. A row whose records show no cause is said to show none: guess none, and never call a row unauthorised use or anybody's slip. Where the report is not complete, the equipment it was not received from is one more group, marked cannot be told. You prepare and people decide: the inventory team decides what is corrected, and a named member of the team corrects each record. You correct no record, release no port and change nothing on the network. Save the findings as a draft, once.\n\nReply in this shape and in no other, with the exceptions your instructions give first: the inventory system not connected, a region it holds no report for, a request for something you do not do, and a question. Those replies have no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year and every time as hours and minutes, for example 3 Feb 2027 at 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days or hours ago. Write every figure as the system gives it, without changing a digit. Never write a field name or a code with an underscore. A sentence copied from the system stays as the system writes it. A cell of the table is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks: the region with the system's sentence; the system's sentence on the report; the system's sentence on the rows; what the records show; then word for word: \"The inventory team decides what is corrected, and a named member of the team corrects each record. No record was corrected and nothing was changed on the network.\" The last line starts \"Saved:\".\n2. A blank line, then the heading \"Draft reconciliation findings. For the inventory team. Not issued.\"\n3. A Markdown table with exactly these seven columns and one row for each group, or where the system returned no row the one line \"No row. The inventory and the network agree for the region, and nothing is listed.\":\n| # | Likely cause | Rows | What the inventory says | What the network reports | Records behind it | Mark |\nLikely cause is never empty or a dash. Mark is exactly one of: likely cause shown, no cause shown, explained by an open order, cannot be told.\n4. A blank line, then the last line: \"Proposal: for the inventory team\", or \"Proposal: for the inventory team, with rows the records do not explain\" where a group is marked no cause shown or cannot be told. Write nothing after it.",
+        "decisions": [
+          "correct_record",
+          "no_action",
+          "send_back"
+        ],
+        "marks": [
+          "likely cause shown",
+          "no cause shown",
+          "explained by an open order",
+          "cannot be told"
+        ],
+        "rowLabels": {
+          "source": "Rows",
+          "policy": "What the inventory says",
+          "citation": "What the network reports"
+        }
+      }
+    },
+    "other": {
+      "decisions": [
+        "send_back",
+        "no_action"
+      ]
+    }
+  },
+  "intake": {
+    "ways": [
+      "Entered by a member of the order desk (the form at the top of the list)",
+      "Sent by the operator's orders system when the morning's list is made or a porting request arrives, or by its inventory system when a region's report is taken from the network (POST /api/intake with X-Intake-Token)"
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Case title",
+        "required": true,
+        "hint": "The order, request or region and a few words, for example: ORD-4401: Home Fibre 300 for Rosalind Keswick, provisioning step"
+      },
+      {
+        "key": "kind",
+        "label": "Kind of work",
+        "required": true,
+        "hint": "Choose the kind of work. Each kind goes to its own agent",
+        "options": [
+          "Stopped order",
+          "Porting request",
+          "Inventory difference"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Order, request or region",
+        "required": true,
+        "hint": "An order id (ORD-4401), a porting request id (PRT-4501), a region (Marlow Reach), or Morning list for the morning's stopped orders"
+      },
+      {
+        "key": "arrived",
+        "label": "Arrived",
+        "required": false,
+        "shownAs": "Arrived {value}",
+        "hint": "When the case arrived, as the system gives it, for example 26 Nov 2026 at 11:20"
+      },
+      {
+        "key": "customer",
+        "label": "Customer or region",
+        "required": false,
+        "hint": "The customer's name and id, or the region, so that a case is found by them"
+      },
+      {
+        "key": "text",
+        "label": "What the desk knows of the case",
+        "required": false,
+        "type": "textarea",
+        "hint": "The case as the system gives it, and the request to the agent"
+      }
+    ]
+  },
+  "draft": {
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Stopped order, Porting request and Inventory difference. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the operator's systems. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "sections": [
+      "Summary",
+      "Draft"
+    ],
+    "marks": {
+      "stopped": "Stopped",
+      "stopped, same cause": "Stopped, same cause",
+      "not stated": "Not stated",
+      "disagree": "Disagree",
+      "waiting for the customer": "Waiting for the customer",
+      "on the allowed time": "On the allowed time",
+      "met": "Met",
+      "not met": "Not met",
+      "missing": "Missing",
+      "different, with a note": "Different, with a note",
+      "does not apply": "Does not apply",
+      "rules silent": "Rules silent: a person decides",
+      "likely cause shown": "Likely cause shown",
+      "no cause shown": "No cause shown",
+      "explained by an open order": "Explained by an open order",
+      "cannot be told": "Cannot be told"
+    },
+    "markTones": {
+      "stopped": "warn",
+      "stopped, same cause": "warn",
+      "not stated": "warn",
+      "disagree": "err",
+      "waiting for the customer": "plain",
+      "on the allowed time": "plain",
+      "met": "plain",
+      "not met": "err",
+      "missing": "warn",
+      "different, with a note": "warn",
+      "does not apply": "plain",
+      "rules silent": "warn",
+      "likely cause shown": "warn",
+      "no cause shown": "err",
+      "explained by an open order": "plain",
+      "cannot be told": "warn"
+    },
+    "markIcons": {
+      "stopped": "!",
+      "stopped, same cause": "!",
+      "not stated": "?",
+      "disagree": "≠",
+      "waiting for the customer": "–",
+      "on the allowed time": "–",
+      "met": "✓",
+      "not met": "≠",
+      "missing": "?",
+      "different, with a note": "!",
+      "does not apply": "–",
+      "rules silent": "◆",
+      "likely cause shown": "!",
+      "no cause shown": "≠",
+      "explained by an open order": "–",
+      "cannot be told": "?"
+    },
+    "quietMarks": [
+      "waiting for the customer",
+      "on the allowed time",
+      "met",
+      "does not apply",
+      "explained by an open order"
+    ],
+    "tallyLabels": {
+      "stopped": "stopped",
+      "stopped, same cause": "stopped, same cause",
+      "not stated": "not explained",
+      "disagree": "disagree",
+      "waiting for the customer": "waiting for the customer",
+      "on the allowed time": "on the allowed time",
+      "met": "met",
+      "not met": "not met",
+      "missing": "missing",
+      "different, with a note": "with a note",
+      "does not apply": "do not apply",
+      "rules silent": "rules silent",
+      "likely cause shown": "with a likely cause",
+      "no cause shown": "with no cause shown",
+      "explained by an open order": "explained by an open order",
+      "cannot be told": "cannot be told"
+    },
+    "markHints": {
+      "stopped": "The clock counts the order as stopped and the records show where and why. The fix is proposed, not made: the order desk decides and makes it",
+      "stopped, same cause": "Two or more orders that one record stopped, in one row. The fix is proposed for each, not made",
+      "not stated": "Stopped, and the records do not show why. Nothing is guessed: the order desk looks at the step",
+      "disagree": "Two records give two facts about the same thing. Both are shown and neither is chosen",
+      "waiting for the customer": "The clock counts the order as stopped because it does not read the message. The order waits for the customer. Not a fault to fix",
+      "on the allowed time": "At or near the allowed time of its step, and not past it. Exactly on the allowed time is not stopped. Not fallout",
+      "met": "What the rule asks for is shown, by the system's comparison or count",
+      "not met": "The rule is not met, by the system's comparison or count",
+      "missing": "Something the rule asks for is not on the request or the record",
+      "different, with a note": "The system gives two values as different, and a note on the account bears on them. The porting desk decides whether the note settles it",
+      "does not apply": "The rule asks for nothing here, such as the rule on a range for a request of one number",
+      "rules silent": "No porting rule speaks of the matter. A person decides: the porting desk",
+      "likely cause shown": "The orders or changes behind the rows show a likely cause. The inventory team decides whether it is one",
+      "no cause shown": "No order and no change behind the rows shows a cause. Nothing is guessed",
+      "explained by an open order": "An order still open on the row: work in hand, not a difference to correct yet. No finding",
+      "cannot be told": "The network's report was not received from this equipment, so whether the two agree cannot be told"
+    },
+    "proposalPrefix": "Proposal:",
+    "reviewHeading": "Draft",
+    "rowLabels": {
+      "source": "Stopped at",
+      "policy": "Time without progress",
+      "citation": "Why, as the records show",
+      "check": "Note"
+    },
+    "plainSource": true,
+    "summaryAboveRows": true
+  },
+  "decisions": [
+    {
+      "id": "take_fix",
+      "label": "Take the proposed fix",
+      "outcome": "fix_taken",
+      "needsNote": true,
+      "noteLabel": "Which fix the desk takes, for which order, and what you checked (kept in the register)",
+      "noteHint": "Records the desk's decision to take the fix, in your name. The desk retries no step, assigns no port and changes no order: a named member of the order desk makes the fix in the orders system."
+    },
+    {
+      "id": "cancel_with_customer",
+      "label": "Cancel with the customer",
+      "outcome": "cancelled_with_customer",
+      "needsNote": true,
+      "noteLabel": "Which order is cancelled, why, and that the customer agreed (kept in the register)",
+      "noteHint": "Records the decision to cancel with the customer. The desk cancels nothing and takes nothing off the network: a named member of the order desk cancels the order in the orders system."
+    },
+    {
+      "id": "approve_port",
+      "label": "Approve the port",
+      "outcome": "port_approved",
+      "needsNote": true,
+      "noteLabel": "What you checked before the port is approved (kept in the register)",
+      "noteHint": "Records the porting desk's decision, in your name. The desk moves no number and tells nobody: a named member of the porting desk records the decision in the orders system."
+    },
+    {
+      "id": "reject_port",
+      "label": "Reject",
+      "outcome": "port_rejected",
+      "needsNote": true,
+      "noteLabel": "The porting rule the rejection rests on, and why (kept in the register)",
+      "noteHint": "Records the porting desk's decision, in your name. A rejection rests on a rule of PR-1 to PR-8. The desk tells nobody: a named member of the porting desk records the decision in the orders system."
+    },
+    {
+      "id": "ask_customer",
+      "label": "Ask the customer",
+      "outcome": "asked_customer",
+      "needsNote": true,
+      "noteLabel": "What the customer is asked to supply or settle, one item to a line",
+      "noteHint": "The case waits here until the customer has answered. This sends nothing to anyone and changes nothing in the orders system: the porting desk asks the customer."
+    },
+    {
+      "id": "correct_record",
+      "label": "Correct the record",
+      "outcome": "correction_decided",
+      "needsNote": true,
+      "noteLabel": "Which rows are corrected, to what, and what you checked (kept in the register)",
+      "noteHint": "Records the inventory team's decision to correct the records named, in your name. The desk corrects no record and changes nothing on the network: a named member of the inventory team corrects each record in the inventory."
+    },
+    {
+      "id": "no_action",
+      "label": "No action",
+      "outcome": "no_action",
+      "needsNote": true,
+      "noteLabel": "Why no action is taken (kept in the register)",
+      "noteHint": "Sets the draft aside. Nothing changes in the operator's systems."
+    },
+    {
+      "id": "send_back",
+      "label": "Send back",
+      "outcome": "sent_back",
+      "needsNote": true,
+      "noteLabel": "The reason: what the agent got wrong or missed (it sees this note)"
+    }
+  ],
+  "statuses": {
+    "new": "New",
+    "drafting": "Drafting",
+    "for_review": "For review",
+    "sent_back": "Sent back",
+    "fix_taken": "Fix taken",
+    "cancelled_with_customer": "Cancelled with the customer",
+    "port_approved": "Port approved",
+    "port_rejected": "Port rejected",
+    "asked_customer": "With the customer",
+    "correction_decided": "Correction decided",
+    "no_action": "No action",
+    "removed": "Removed"
+  },
+  "closedStatuses": [
+    "fix_taken",
+    "cancelled_with_customer",
+    "port_approved",
+    "port_rejected",
+    "correction_decided",
+    "no_action",
+    "removed"
+  ],
+  "waitingStatuses": [
+    "asked_customer"
+  ],
+  "register": {
+    "heading": "Every decision and every removal, in the order it was taken. A decision here is a record of what the order desk, the porting desk or the inventory team decided. The desk retries no step, cancels no order, decides no port, corrects no record and tells nobody: a named member of the desk or the team does that in the orders or the inventory system.",
+    "columns": [
+      "case_id",
+      "reference",
+      "title",
+      "kind",
+      "arrived",
+      "customer",
+      "arrived_via",
+      "requested_by",
+      "draft_versions",
+      "decision",
+      "decided_by",
+      "identity_source",
+      "decided_at",
+      "note",
+      "agent_id",
+      "run_ids",
+      "tool_calls",
+      "platform_warning",
+      "agent_session_id"
+    ],
+    "screenColumns": [
+      "reference",
+      "kind",
+      "decision",
+      "decided_by",
+      "decided_at",
+      "note"
+    ],
+    "labels": {
+      "reference": "Case",
+      "kind": "Kind",
+      "decision": "Decision",
+      "decided_by": "Decided by",
+      "decided_at": "Decided at",
+      "note": "Reason or note"
+    },
+    "recordRemovals": true
+  },
+  "rules": {
+    "fourEyes": true,
+    "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back.",
+    "redraftOnSendBack": true,
+    "fourEyesAllowsRedo": true
+  },
+  "next": {
+    "fix_taken": "Recorded: the desk takes the fix you named. The desk has retried no step and changed no order. A named member of the order desk makes the fix in the orders system.",
+    "cancelled_with_customer": "Recorded: the order is to be cancelled with the customer. The desk has cancelled nothing. A named member of the order desk cancels it in the orders system.",
+    "port_approved": "Recorded: the port is approved. The desk has moved no number. The decision is recorded in the orders system by a named member of the porting desk.",
+    "port_rejected": "Recorded: the port is rejected, with the rule you gave. The desk has told nobody. The decision is recorded in the orders system by a named member of the porting desk.",
+    "asked_customer": "When the customer has answered, add it here. The agent reads the request again and the check comes back.",
+    "correction_decided": "Recorded: the records you named are to be corrected. The desk has corrected no record and changed nothing on the network. A named member of the inventory team corrects each record.",
+    "no_action": "Recorded as no action, with the reason you gave. Nothing changed in the operator's systems."
+  },
+  "decisionLabels": {
+    "fix_taken": "Decided to take the fix",
+    "cancelled_with_customer": "Decided to cancel with the customer",
+    "port_approved": "Decided to approve the port",
+    "port_rejected": "Decided to reject the port",
+    "asked_customer": "Asked the customer",
+    "correction_decided": "Decided to correct the record",
+    "no_action": "Decided on no action",
+    "sent_back": "Sent back",
+    "removed": "Removed from the desk"
+  },
+  "filterLabels": {
+    "asked_customer": "With the customer"
+  }
+}
