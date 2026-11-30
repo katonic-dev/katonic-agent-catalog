@@ -68,7 +68,7 @@ def test_eqp_the_rows_come_from_the_system_and_the_customer_s_words(client):
                                         '"1 Gbps at the Tannery Row warehouse"')
     assert body["rows"][1]["monthly_price"].endswith("USD 420.00 a month") and body["rows"][1]["mark"] == "disagree"
     *_, body, saved, reply = eqp_run(client, "REQ-4606")
-    assert body["rows"][-1] == {"line": None, "site": "-", "asked": "term of 60 months", "serviceability": "-",
+    assert body["rows"][-1] == {"line": None, "site": "not a site line", "asked": "term of 60 months", "serviceability": "-",
                                 "monthly_price": "no factor for a 60-month term in the price rules (PX-2 prices 12, 24 and 36 months): "
                                                  "no total for the term", "mark": "rules silent"}
     assert body["points_for_the_pricing_desk"] and saved["draft"]["totals_by_the_system"]["total"] is None

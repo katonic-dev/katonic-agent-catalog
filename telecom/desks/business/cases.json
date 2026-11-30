@@ -1,0 +1,167 @@
+{
+  "$comment": "Eighteen invented cases for the demo, from the invented operator Larkstone Telecom. The customers, sites, requirements, tenders, contracts, tickets and outages do not exist. Service reports for October 2026: CTR-4801 an outage excluded under SL-6 that changes SL-1, CTR-4802 planned work with late notice that counts, CTR-4803 every target met, CTR-4804 road works the terms do not speak of, CTR-4805 two notes at odds, CTR-4899 not held; CTR-4801 for November 2026 a month that is not over (a short reply). Tenders: TND-4701 every kind of source, TND-4702 every question with a source, TND-4799 not held. Quotes: REQ-4601 complete, REQ-4602 a speed above what the address takes, REQ-4603 an address not found, REQ-4604 a discount asked for, REQ-4605 a service level not offered, REQ-4606 a term the price rules do not price, REQ-4607 the text and a keyed line disagree, REQ-4699 not held. The queue order is the day each is due: the reports of October 2026 by 30 Nov 2026, the tenders by their closing day, then the quotes as they arrived. The desk lists the newest case first, so the cases are written here last to first. Each case names only what the operator's business system holds, with the operator date 28 Nov 2026.",
+  "cases": [
+    {
+      "title": "REQ-4699 quote: an id entered by hand",
+      "kind": "Quote",
+      "reference": "REQ-4699",
+      "customer": "",
+      "due": "",
+      "text": "THE REQUIREMENT\nA member of the business desk asks for the quote of requirement REQ-4699.\nThe desk holds nothing more: the id was entered by hand.\nTHE AGENT'S TASK\nThe agent drafts the quote from the business system's records. It gives no discount and sends nothing: the account manager and the pricing desk decide.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4607 quote: Halewood Brewing, the text and a line disagree",
+      "kind": "Quote",
+      "reference": "REQ-4607",
+      "customer": "CUS-1075 Halewood Brewing",
+      "due": "Received 28 Nov 2026 at 09:20",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4607\nCustomer: CUS-1075 Halewood Brewing\nReceived: 28 Nov 2026 at 09:20\nAccount manager: Corin Maddox\nWhat the customer sent: Site Connect for two sites, on a 24-month term with the standard service level: 1 Gbps at the brewery, 2 Malt Street, Marlow Reach, and 1 Gbps at the Tannery Row warehouse, 9 Tannery Row, Marlow Reach.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Brewery, 2 Malt Street, Marlow Reach, Meridia; Site Connect at 1 Gbps; Standard service level; 24 months\nLine 2: Tannery Row warehouse, 9 Tannery Row, Marlow Reach, Meridia; Site Connect at 100 Mbps; Standard service level; 24 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4606 quote: Fennimore Cold Storage, a term of 60 months",
+      "kind": "Quote",
+      "reference": "REQ-4606",
+      "customer": "CUS-1074 Fennimore Cold Storage",
+      "due": "Received 27 Nov 2026 at 15:10",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4606\nCustomer: CUS-1074 Fennimore Cold Storage\nReceived: 27 Nov 2026 at 15:10\nAccount manager: Corin Maddox\nWhat the customer sent: Business Internet at 1 Gbps for our stores at 30 Icehouse Lane, Port Ilvane and 6 Frost Street, Marlow Reach, with the standard service level. We plan for the long run: a term of 60 months.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Icehouse Lane store, 30 Icehouse Lane, Port Ilvane, Meridia; Business Internet at 1 Gbps; Standard service level; 60 months\nLine 2: Frost Street store, 6 Frost Street, Marlow Reach, Meridia; Business Internet at 1 Gbps; Standard service level; 60 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4605 quote: Ostler and Wray Laboratories, a service level not offered",
+      "kind": "Quote",
+      "reference": "REQ-4605",
+      "customer": "CUS-1073 Ostler and Wray Laboratories",
+      "due": "Received 27 Nov 2026 at 11:45",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4605\nCustomer: CUS-1073 Ostler and Wray Laboratories\nReceived: 27 Nov 2026 at 11:45\nAccount manager: Corin Maddox\nWhat the customer sent: A 1 Gbps Site Connect line to our laboratory at 1 Science Park, Marlow Reach, on a 36-month term. Our work needs availability of 99.99 percent in every month.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Laboratory, 1 Science Park, Marlow Reach, Meridia; Site Connect at 1 Gbps; Standard service level; 36 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4604 quote: Corran Freight, a discount asked for",
+      "kind": "Quote",
+      "reference": "REQ-4604",
+      "customer": "CUS-1072 Corran Freight",
+      "due": "Received 26 Nov 2026 at 16:30",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4604\nCustomer: CUS-1072 Corran Freight\nReceived: 26 Nov 2026 at 16:30\nAccount manager: Corin Maddox\nWhat the customer sent: Site Connect at 500 Mbps between our yard at 5 Dock Road, Port Ilvane and our warehouse at 17 Wagon Way, Tallowby, on a 36-month term with the standard service level. We would like 15 percent off, as discussed.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Yard, 5 Dock Road, Port Ilvane, Meridia; Site Connect at 500 Mbps; Standard service level; 36 months\nLine 2: Warehouse, 17 Wagon Way, Tallowby, Meridia; Site Connect at 500 Mbps; Standard service level; 36 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4603 quote: Tessaly and Vane Solicitors, an address not found",
+      "kind": "Quote",
+      "reference": "REQ-4603",
+      "customer": "CUS-1071 Tessaly and Vane Solicitors",
+      "due": "Received 26 Nov 2026 at 10:05",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4603\nCustomer: CUS-1071 Tessaly and Vane Solicitors\nReceived: 26 Nov 2026 at 10:05\nAccount manager: Corin Maddox\nWhat the customer sent: Business internet at 100 Mbps for our two offices, for 12 months, with the standard service level: 21 Chancery Row, Port Ilvane, and our new office at Unit 4, Quarry Lane, Dunmere.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Chancery Row office, 21 Chancery Row, Port Ilvane, Meridia; Business Internet at 100 Mbps; Standard service level; 12 months\nLine 2: New office, Unit 4, Quarry Lane, Dunmere, Meridia; Business Internet at 100 Mbps; Standard service level; 12 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4602 quote: Harrowgate Print Works, a speed the address does not take",
+      "kind": "Quote",
+      "reference": "REQ-4602",
+      "customer": "CUS-1070 Harrowgate Print Works",
+      "due": "Received 25 Nov 2026 at 14:15",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4602\nCustomer: CUS-1070 Harrowgate Print Works\nReceived: 25 Nov 2026 at 14:15\nAccount manager: Corin Maddox\nWhat the customer sent: Internet access for two sites, on a 24-month term with the standard service level: 500 Mbps at our print works, 8 Inkwell Street, Marlow Reach, and 1 Gbps at the finishing shed, 2 Moor Lane, Tallowby.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Print works, 8 Inkwell Street, Marlow Reach, Meridia; Business Internet at 500 Mbps; Standard service level; 24 months\nLine 2: Finishing shed, 2 Moor Lane, Tallowby, Meridia; Business Internet at 1 Gbps; Standard service level; 24 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "REQ-4601 quote: Pellmoor Dairies, three sites",
+      "kind": "Quote",
+      "reference": "REQ-4601",
+      "customer": "CUS-1069 Pellmoor Dairies",
+      "due": "Received 25 Nov 2026 at 09:40",
+      "text": "THE REQUIREMENT\nRequirement: REQ-4601\nCustomer: CUS-1069 Pellmoor Dairies\nReceived: 25 Nov 2026 at 09:40\nAccount manager: Corin Maddox\nWhat the customer sent: We would like a connection between our three sites: the creamery at 12 Creamery Lane, Port Ilvane, the bottling plant at 3 Mill Race, Marlow Reach, and the depot at 40 Granary Road, Tallowby. 100 Mbps at each site is enough, with the standard service level. We would sign for 36 months. Please send us a quote.\nTHE SITE LINES KEYED BY THE SALES TEAM\nLine 1: Creamery, 12 Creamery Lane, Port Ilvane, Meridia; Site Connect at 100 Mbps; Standard service level; 36 months\nLine 2: Bottling plant, 3 Mill Race, Marlow Reach, Meridia; Site Connect at 100 Mbps; Standard service level; 36 months\nLine 3: Depot, 40 Granary Road, Tallowby, Meridia; Site Connect at 100 Mbps; Standard service level; 36 months\nTHE AGENT'S TASK\nThe agent sets each line beside the serviceability record of its address and the system's price, reads the customer's text for what the lines do not show, and drafts the quote. It gives no discount, prices nothing of its own and sends nothing: the account manager and the pricing desk decide. The agent reads the requirement and the price rules themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "TND-4799 tender: an id entered by hand",
+      "kind": "Tender",
+      "reference": "TND-4799",
+      "customer": "",
+      "due": "",
+      "text": "THE TENDER\nA member of the business desk asks for the response to tender TND-4799.\nThe desk holds nothing more: the id was entered by hand.\nTHE AGENT'S TASK\nThe agent drafts an answer only where an approved source in date answers a question. It submits nothing: the bid manager decides.",
+      "month": ""
+    },
+    {
+      "title": "TND-4702 tender: Tallowby Harbour Board, four questions",
+      "kind": "Tender",
+      "reference": "TND-4702",
+      "customer": "The Tallowby Harbour Board",
+      "due": "Closes 18 Dec 2026",
+      "text": "THE TENDER\nTender: TND-4702\nBuyer: The Tallowby Harbour Board\nCloses: 18 Dec 2026\nBid manager: Tamsin Royle\nWHAT THE BUYER ASKS\n1. Describe your coverage in the three regions.\n2. Do you hold a certificate for information security?\n3. How are major incidents managed?\n4. Describe your energy use and your environmental policy.\nTHE AGENT'S TASK\nThe agent searches the approved answers and certificates for every question and drafts an answer only where an approved source in date answers it. It writes nothing from general knowledge and submits nothing: the bid manager decides. The agent reads the tender and the library themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "TND-4701 tender: Marlow Reach District Council, nine questions",
+      "kind": "Tender",
+      "reference": "TND-4701",
+      "customer": "Marlow Reach District Council",
+      "due": "Closes 11 Dec 2026",
+      "text": "THE TENDER\nTender: TND-4701\nBuyer: Marlow Reach District Council\nCloses: 11 Dec 2026\nBid manager: Tamsin Royle\nWHAT THE BUYER ASKS\n1. Describe your coverage in the three regions.\n2. Do you hold a certificate for information security management?\n3. What availability do you commit to for a single access line?\n4. How do you manage a major incident?\n5. Do you hold a business continuity certificate?\n6. Where is our data stored?\n7. Do you offer a managed firewall service?\n8. What are the hours of your support desk?\n9. Give three public sector customers as references.\nTHE AGENT'S TASK\nThe agent searches the approved answers and certificates for every question and drafts an answer only where an approved source in date answers it. It writes nothing from general knowledge and submits nothing: the bid manager decides. The agent reads the tender and the library themselves from the business system.",
+      "month": ""
+    },
+    {
+      "title": "CTR-4801 report, November 2026: a month that is not over",
+      "kind": "Service report",
+      "reference": "CTR-4801",
+      "customer": "CUS-1076 Marlow Reach Cold Chain",
+      "due": "Month not over",
+      "month": "November 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4801\nCustomer: CUS-1076 Marlow Reach Cold Chain\nService: SVC-3550\nService manager: Edwin Farraday\nMonth: November 2026\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4899 report, October 2026: an id entered by hand",
+      "kind": "Service report",
+      "reference": "CTR-4899",
+      "customer": "",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nA member of the business desk asks for the report of contract CTR-4899 for October 2026.\nThe desk holds nothing more: the id was entered by hand.\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4805 report, October 2026: two notes disagree",
+      "kind": "Service report",
+      "reference": "CTR-4805",
+      "customer": "CUS-1069 Pellmoor Dairies",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4805\nCustomer: CUS-1069 Pellmoor Dairies\nService: SVC-3554\nService level bought: Enhanced\nService manager: Edwin Farraday\nMonth: October 2026\nOutages of the month, as the business system lists them:\nOutage 1: OUT-7807, 23 Oct 2026 at 15:00 to 16:10, 70 minutes, unplanned\nTickets of the month: TT-6808\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4804 report, October 2026: road works the terms do not speak of",
+      "kind": "Service report",
+      "reference": "CTR-4804",
+      "customer": "CUS-1079 Ilvane Port Logistics",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4804\nCustomer: CUS-1079 Ilvane Port Logistics\nService: SVC-3553\nService level bought: Enhanced\nService manager: Edwin Farraday\nMonth: October 2026\nOutages of the month, as the business system lists them:\nOutage 1: OUT-7806, 19 Oct 2026 at 08:15 to 09:05, 50 minutes, unplanned\nTickets of the month: TT-6807\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4803 report, October 2026: every target met",
+      "kind": "Service report",
+      "reference": "CTR-4803",
+      "customer": "CUS-1078 Tallowby Grain Exchange",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4803\nCustomer: CUS-1078 Tallowby Grain Exchange\nService: SVC-3552\nService level bought: Enhanced\nService manager: Edwin Farraday\nMonth: October 2026\nOutages of the month, as the business system lists them:\nOutage 1: OUT-7805, 12 Oct 2026 at 14:02 to 14:24, 22 minutes, unplanned\nTickets of the month: TT-6804, TT-6805, TT-6806\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4802 report, October 2026: planned work with late notice",
+      "kind": "Service report",
+      "reference": "CTR-4802",
+      "customer": "CUS-1077 Wexcombe Timber",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4802\nCustomer: CUS-1077 Wexcombe Timber\nService: SVC-3551\nService level bought: Enhanced\nService manager: Edwin Farraday\nMonth: October 2026\nOutages of the month, as the business system lists them:\nOutage 1: OUT-7803, 14 Oct 2026 at 01:00 to 03:00, 120 minutes, planned work\nOutage 2: OUT-7804, 27 Oct 2026 at 02:00 to 03:00, 60 minutes, planned work\nTickets of the month: TT-6803\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    },
+    {
+      "title": "CTR-4801 report, October 2026: an outage excluded under SL-6",
+      "kind": "Service report",
+      "reference": "CTR-4801",
+      "customer": "CUS-1076 Marlow Reach Cold Chain",
+      "due": "Due 30 Nov 2026",
+      "month": "October 2026",
+      "text": "THE CONTRACT AND THE MONTH\nContract: CTR-4801\nCustomer: CUS-1076 Marlow Reach Cold Chain\nService: SVC-3550\nService level bought: Enhanced\nService manager: Edwin Farraday\nMonth: October 2026\nOutages of the month, as the business system lists them:\nOutage 1: OUT-7801, 7 Oct 2026 at 09:10 to 09:40, 30 minutes, unplanned\nOutage 2: OUT-7802, 21 Oct 2026 at 10:05 to 11:40, 95 minutes, unplanned\nTickets of the month: TT-6801, TT-6802\nTHE AGENT'S TASK\nThe agent sets the month's figures beside the contract's service levels, reads each outage against the two exclusions and drafts the report. It works out no service credit and sends nothing: the service manager decides."
+    }
+  ]
+}

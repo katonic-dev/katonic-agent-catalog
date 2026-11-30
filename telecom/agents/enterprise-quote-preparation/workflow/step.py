@@ -37,6 +37,7 @@ POINTS = "for the account manager, with points that could not be confirmed"
 FOR_DISCOUNT = "for the pricing desk, a discount is asked for"
 FOR_SILENCE = "for the pricing desk, the price rules do not cover it"
 QUOTE_LIMIT = 300
+NOT_A_LINE = "not a site line"   # the Site cell of a row that is not a site line: a hyphen there reads as a table rule to the desk
 AUTHOR = "Enterprise Quote Preparation (workflow form)"
 NOTHING = "Nothing was drafted or saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -282,9 +283,9 @@ def quote_rows(requirement, rules, judged):
             else:
                 asked, price, mark = ('discount asked for: "%s"' % f["words"], "no discounted figure is worked out; the price list holds "
                                       "no discount (PX-6)", "for the pricing desk")
-            rows.append({"line": None, "site": "-", "asked": _plain(asked), "serviceability": "-", "monthly_price": price, "mark": mark})
+            rows.append({"line": None, "site": NOT_A_LINE, "asked": _plain(asked), "serviceability": "-", "monthly_price": price, "mark": mark})
     for term in _no_factor_terms(requirement):
-        rows.append({"line": None, "site": "-", "asked": "term of %s months" % term, "serviceability": "-",
+        rows.append({"line": None, "site": NOT_A_LINE, "asked": "term of %s months" % term, "serviceability": "-",
                      "monthly_price": "no factor for a %s-month term in the price rules (PX-2 prices 12, 24 and 36 months): no total "
                                       "for the term" % term, "mark": "rules silent"})
     return rows
