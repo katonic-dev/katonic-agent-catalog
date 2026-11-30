@@ -9,7 +9,7 @@ Started with a security alert's id, it reads the alert with everything around it
 | How people meet it | An application: the Network operations desk. The Security alert kind of the desk shows this agent's write-up |
 | Reads from | The operator's assurance system: the security alert with its whole case in one read |
 | Changes | Saves a draft write-up. The draft leaves the alert as it was |
-| State | Written. Not yet built on a cluster |
+| State | Built on a cluster as a draft, not passed: tests 4 and 6 passed none of five, test 3 one, test 2 four, and tests 8, 9 and 10 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
