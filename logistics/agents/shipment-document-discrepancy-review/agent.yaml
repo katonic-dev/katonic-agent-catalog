@@ -1,0 +1,67 @@
+id: shipment-document-discrepancy-review
+name: Shipment Document Discrepancy Review
+pack: logistics
+area: Customs and trade
+summary: >
+  For a complete document set, compares the commercial invoice, the packing
+  list and the issued transport document field by field against the document
+  rules DR-1 to DR-6: the consignee, the marks and numbers, each container
+  number with the check digit the system works out, the package count, the
+  gross weight and the description. Each finding gives the values as printed
+  after each document. A difference on a transport document that is not issued
+  is a note to the shipper, not a discrepancy. It prepares the review for the
+  documentation officer. It corrects no document and sends nothing to the
+  shipper.
+
+type: workflow
+form: api
+started_by: A call from the customs system when a document set is complete, or a person starting it by hand
+
+meets_people_through: application
+application: Customs and trade desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# set's id and reads the reply. One read gives the whole case: the set with the
+# invoice, the packing list and each transport document, every field as
+# printed; and under what the operator worked out the consignee and the
+# consignor from the register, each transport document with its status, the
+# fields normalised for case, spacing and punctuation, each container's
+# printed check digit and the one worked out, the gross weight on each
+# document against the packing list's, the tolerance in force, the notes on a
+# transport document that is not issued, the fields the rules do not compare
+# that two documents print differently, and one measure for each field with a
+# standing, the values as printed and a sentence. So the agent does not read
+# the document rules or the register apart.
+needs:
+  - id: customs-system
+    kind: api
+    required: true
+    label: The operator's customs system, to read a document set with every field compared, and to save a draft document discrepancy review
+    operations:
+      - get_document_set_review
+      - save_document_review
+
+demo_port_systems: [customs]
+
+stops_for_a_person:
+  - The documentation officer accepts the review, asks the shipper for corrected documents, or waits for the issued transport document. The agent corrects no document and writes to no shipper.
+  - Where two documents print a field differently, the agent gives each value after its document and says neither is right. The documentation officer settles it with the shipper.
+  - Where two documents print a field the rules do not compare, such as a seal number, the agent says the rules are silent and chooses neither value. The documentation officer decides.
+  - A blank stays blank. The agent never fills a field from another document.
+  - The agent judges no person and names no cause the records do not show.
+
+# Saving a review is a draft kept with its author, a time, a version number
+# and the tolerance in force. It corrects no document and sends nothing to the
+# shipper.
+changes:
+  - {tool: save_document_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -83,3 +83,13 @@ def against_promise(promised: str, at: str) -> tuple[int, str]:
     if m < 0:
         return m, f"{hm(m)} before the promised time"
     return 0, "exactly at the promised time"
+
+
+def with_written_out(record: dict, *keys: str) -> dict:
+    """Each ISO date or time named, followed by the same written out (2026-11-28 -> 28 Nov 2026)."""
+    out = {}
+    for k, v in record.items():
+        out[k] = v
+        if k in keys and v:
+            out[f"{k}_written_out"] = when(v)
+    return out

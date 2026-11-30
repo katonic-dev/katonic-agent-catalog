@@ -352,9 +352,10 @@ def test_the_settled_disputes_the_list_and_the_review_draft(client, store):
 
 # ------------------------------------------------------------------ Driver Hours and Vehicle Check
 def by(a):
+    """Rows by driver or vehicle: the driver's own row names the duty record first (DTY-7401 DRV-602 Brisa Halden)."""
     out: dict = {}
     for r in a["rule_measures"]:
-        out.setdefault(r["item"], []).append(r)
+        out.setdefault(re.sub(r"^DTY-\d+ ", "", r["item"]), []).append(r)
     return out
 
 
@@ -477,3 +478,31 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_files():
     for case in ("30 Nov 2026", "29 Nov 2026", "28 Nov 2026", "27 Nov 2026", "1 Dec 2026", "ILVU 400377 0"):
         assert case in text, case
     assert "| freight | /freight |" in (ROOT / "scenarios" / "freight-readme.md").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ the driver's row, the rule cells, dates written out
+def test_the_drivers_own_row_names_the_duty_record_and_the_met_rows_name_only_the_rules_met(client):
+    rows = {(r["item"], r["standing"]): r["rule"] for r in day(client)["rule_measures"]}
+    assert rows[("DTY-7401 DRV-602 Brisa Halden", "met")] == "FL-1; FL-2; FL-3; FL-5; FL-6"
+    assert rows[("DTY-7403 DRV-604 Dagny Rourke", "met")] == "FL-1; FL-3; FL-5; FL-6"
+    assert rows[("DRV-604 Dagny Rourke", "safety point")] == "FL-2"
+    assert rows[("DTY-7404 DRV-606 Fenna Quarles", "met")] == "FL-1; FL-2; FL-5; FL-6"
+    assert rows[("DTY-7405 DRV-607 Gethin Marsh", "met")] == "FL-1; FL-2; FL-3; FL-4; FL-5; FL-6"
+    assert rows[("DTY-7406 DRV-609 Ivo Pennick", "met")] == "FL-1; FL-2; FL-3; FL-5"
+    assert rows[("DTY-7407 DRV-640 Ulla Brenner", "met")] == "FL-1; FL-2; FL-3; FL-6"
+    assert rows[("VEH-707", "met")] == "FL-8; FL-9" and rows[("VEH-714", "met")] == "FL-8"
+    assert [r["rule"] for r in day(client)["rule_measures"] if r["item"] == "VEH-705"] == ["FL-8; FL-9", "FL-8", "FL-9"]
+    other = {(r["item"], r["standing"]): r["rule"] for r in day(client, "?check_date=27 Nov 2026")["rule_measures"]}
+    assert other[("VEH-716", "met")] == "FL-9" and other[("DTY-7415 DRV-614 Nerys Fallon", "met")] == "FL-1; FL-2; FL-3; FL-5; FL-6"
+
+
+def test_the_invoice_and_the_dispute_reads_write_their_dates_out_beside_the_iso_form(client):
+    inv = get(client, "/carrier-invoices/CIN-7203/audit")
+    assert (inv["received_on"], inv["received_on_written_out"]) == ("2026-11-28", "28 Nov 2026")
+    keys = list(inv)
+    assert keys.index("received_on_written_out") == keys.index("received_on") + 1
+    pod = get(client, "/delivery-disputes/POD-7301/review")
+    assert (pod["raised_at"], pod["raised_at_written_out"]) == ("2026-11-29T10:00", "29 Nov 2026 10:00")
+    assert "settled_on_written_out" not in pod
+    settled = get(client, "/delivery-disputes/POD-7310/review")
+    assert settled["settled_on_written_out"] == "21 Oct 2026"

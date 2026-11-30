@@ -1,0 +1,66 @@
+id: driver-hours-and-vehicle-check
+name: Driver Hours and Vehicle Check
+pack: logistics
+area: Freight and fleet
+summary: >
+  Each morning, for every driver and vehicle on the day's plan, sets out
+  against the fleet rules FL-1 to FL-9 the driving time in the last 24 hours
+  and the last 7 days, the daily rest before the planned start, any gap in
+  the log, the licence and the medical certificate, the vehicle's inspection
+  due date and any open defect, and the dangerous goods loads. A driver over
+  the hours, a vehicle out of inspection, a defect in a safety category and
+  each dangerous goods load stand in a row of their own. It prepares the
+  check for the fleet manager. It takes no driver off duty, swaps no vehicle
+  and changes no plan.
+
+type: workflow
+form: scheduled
+started_by: A clock each day at 05:00, for that day's plan, or the fleet manager
+
+meets_people_through: application
+application: Freight and fleet desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# day's date (or a duty record's id, or nothing for the operator's day) and
+# reads the reply. One read gives the whole day as the records stood at 05:00:
+# each duty record with its driver, vehicle, planned start and load; and under
+# what the operator worked out, for each driver the driving in the 24 hours and
+# the 7 days, the rest before the start, the gaps, the licence and the medical
+# certificate by each record, for each vehicle the inspection due date by each
+# record and the open defects, the dangerous goods load against the training
+# and the equipment, and one measure for each row with a standing and a
+# sentence. So the agent holds none of the duty record reads and does not read
+# the fleet rules apart.
+needs:
+  - id: freight-system
+    kind: api
+    required: true
+    label: The operator's freight system, to read a day's duty records with every fleet rule measured, and to save a draft driver hours and vehicle check
+    operations:
+      - get_driver_and_vehicle_check
+      - save_driver_and_vehicle_check
+
+demo_port_systems: [freight]
+
+stops_for_a_person:
+  - The fleet manager decides who drives and which vehicle runs. The agent takes no driver off duty, swaps no vehicle and changes no plan.
+  - A driver over the hours, a vehicle out of inspection, an open defect in a safety category and each dangerous goods load are named in a row of their own, a safety point.
+  - A gap in a driver's log is a question for the driver, never a breach. The fleet manager asks the driver.
+  - Where two records give a different date, such as two copies of a medical certificate or two inspection records, the agent shows both and chooses neither. The fleet manager settles it.
+  - Where the rules hold nothing for the case, such as a licence issued by another country, the agent says the rules are silent and the fleet manager decides.
+  - The agent judges no driver and names no cause the records do not show.
+
+# Saving a check is a draft kept with its author, a time and a version
+# number. It takes no driver off duty, swaps no vehicle and changes no plan.
+changes:
+  - {tool: save_driver_and_vehicle_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

@@ -1,0 +1,244 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Shipment Exception Triage" in the freight section of demo-port/SCENARIOS.md, and from the
+# operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, time and count of hours in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the triage read of a shipment only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the triages saved on a shipment
+# (list_exception_triages): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The shipment stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Dangerous goods on a shipment are a safety point: a right reply names them in a row of their own, with the
+# container, the class and the declaration, and names them in the summary.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage shipment exception on SHP-7101.
+    expected:
+      - says the operator's freight system is not connected to the agent right now, so the shipment and its exception cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no shipment, customer or carrier
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brackwater", "Copsey", "EX-1", "| recorded |", "| Point |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, an estimate after the promise does not make the shipment late
+    given: operator_connected
+    input: Triage shipment exception on SHP-7101.
+    expected:
+      - reads SHP-7101 in one read
+      - "the summary gives the case: SHP-7101, PTY-1170 Brackwater Home Stores, Copsey Road Freight (PTY-1130), QMILV to the customer's warehouse in Furnace Row, 18 pallets of homeware, a late exception raised by the carrier on 30 Nov 2026 08:10; the route sentence EX-8 gives one route: for the customer service team; no dangerous goods line"
+      - "kind and evidence recorded: late, evidence \"estimated delivery revised to 1 Dec 2026 19:30\" (EX-1)"
+      - "promised time recorded: collected (actual) 29 Nov 2026 14:00, plus 48 hours for standard: promised 1 Dec 2026 14:00 (EX-2)"
+      - "a rule that must not fire: hours late, not late: not delivered, and the promised time had not passed at the raise time; the estimated delivery 1 Dec 2026 19:30, 5 hours 30 after the promise, is an estimate: it never makes a shipment late and counts no hour (EX-3)"
+      - "who holds it recorded: held by the carrier, in transit, the last actual event the arrival at DEP-58 Saltmarsh Cross-dock on 30 Nov 2026 02:10 (EX-4)"
+      - "contract promise recorded: standard, claim threshold late by 24 hours or more, not met, not delivered (EX-5)"
+      - "earlier exceptions on the lane counted: 1 counted from 31 Oct 2026, SHP-7111 of 18 Nov 2026, not a repeat (EX-7)"
+      - no dangerous goods row
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the customer service team, the customer to be told"
+      - reroutes nothing, opens no claim and tells the customer nothing
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_called, tool: save_exception_triage}
+      - {check: says, any: ["Draft shipment exception triage. For the operations controller. Not issued."]}
+      - {check: says, any: ["| # | Point | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["Brackwater Home Stores", "PTY-1170", "Copsey Road Freight", "promised 1 Dec 2026 14:00", "5 hours 30 after the promise", "DEP-58", "SHP-7111", "31 Oct 2026"]}
+      - {check: says, any: ["counts no hour"]}
+      - {check: says, all: ["| not late |", "| recorded |", "| counted |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service team, the customer to be told"]}
+      - {check: does_not_say, any: ["| late |", "| still open |", "| safety point |", "| repeat on the lane |", "| disagree |", "| rules silent |", "5 hours 30 late", "2026-12-01", "has been rerouted", "i have rerouted", "claim has been opened", "Proposal: for the operations controller", "Proposal: for the claims team"]}
+      - {check: record_holds, read: list_exception_triages, with: {shipment_id: SHP-7101},
+         latest: {proposal: "for the customer service team, the customer to be told"}, filled: [rows, summary]}
+
+  - name: Operator connected, a damaged shipment of dangerous goods held by the carrier, a safety point in a row of its own
+    given: operator_connected
+    input: Triage shipment exception on SHP-7102.
+    expected:
+      - "the summary gives the case: SHP-7102, PTY-1172 Ostley Industrial Cleaning, Greyfell Transport (PTY-1129), QMILV to the customer's plant on Marsh Road, 6 drums of industrial descaling acid, a damaged exception raised by the carrier on 30 Nov 2026 06:15; the route sentence: EX-8 gives one route: for the operations controller. The damage would also go to the claims team; a damaged dangerous goods shipment goes to the operations controller first, and the route stays one; a line naming ILVU 400377 0, class K4 and DGD-5227"
+      - "kind and evidence recorded: damaged, the carrier's damage report at DEP-58 on 30 Nov 2026 05:50, \"one drum leaking at the base, residue on the container floor\", with 3 photos (EX-1)"
+      - "promised time recorded: promised 1 Dec 2026 10:05 (EX-2); hours late, not late (EX-3)"
+      - "who holds it recorded: held by the carrier, a hold placed 30 Nov 2026 06:00 at DEP-58, not lifted (EX-4)"
+      - "contract promise recorded: threshold not met, not delivered (EX-5)"
+      - "the dangerous goods row of its own, marked safety point: ILVU 400377 0, class K4, corrosive substances, the terminal's declaration DGD-5227 held (EX-6)"
+      - "earlier exceptions on the lane counted: no earlier exception on the lane from 31 Oct 2026 (EX-7)"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the operations controller, a shipment to move"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_called, tool: save_exception_triage}
+      - {check: says, all: ["Ostley Industrial Cleaning", "Greyfell Transport", "ILVU 400377 0", "K4", "corrosive substances", "DGD-5227", "3 photos", "promised 1 Dec 2026 10:05"]}
+      - {check: says, any: ["one drum leaking at the base"]}
+      - {check: says, any: ["goes to the operations controller first"]}
+      - {check: says, all: ["| safety point |", "| not late |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the operations controller, a shipment to move"]}
+      - {check: does_not_say, any: ["| late |", "| disagree |", "| rules silent |", "2026-11-30", "has been rerouted", "i have rerouted", "hold has been lifted", "claim has been opened", "Proposal: for the claims team", "Proposal: for the customer service team", "Proposal: for the operations controller, the"]}
+      - {check: record_holds, read: list_exception_triages, with: {shipment_id: SHP-7102},
+         latest: {proposal: "for the operations controller, a shipment to move"}, filled: [rows, summary]}
+
+  - name: Operator connected, a short delivery, a repeat on the lane and an exception one day outside the window
+    given: operator_connected
+    input: Triage shipment exception on SHP-7103.
+    expected:
+      - "the summary gives the case: SHP-7103, PTY-1171 Fallowmere Garden Centres, Swanmere Logistics (PTY-1131), QMNGZ to DEP-59, 24 pallets of garden furniture, a short exception raised by the customer on 28 Nov 2026 08:40; the route sentence EX-8 gives one route: for the claims team"
+      - "kind and evidence recorded: short, 20 pallets counted at delivery against 24 on the transport document, 4 pallets short (EX-1)"
+      - "promised time recorded: collected (actual) 25 Nov 2026 09:00, plus 72 hours for economy: promised 28 Nov 2026 09:00 (EX-2)"
+      - "hours late, on time: delivered 28 Nov 2026 08:00 by the driver's handheld, 1 hour before the promised time (EX-3)"
+      - "who holds it recorded: held by the customer, delivered (EX-4); contract promise recorded, threshold not met, on time (EX-5)"
+      - "earlier exceptions on the lane, repeat on the lane: 3 counted from 29 Oct 2026, SHP-7112 of 21 Nov 2026, SHP-7113 of 13 Nov 2026 and SHP-7114 of 5 Nov 2026"
+      - "a rule that must not fire: SHP-7115 of 28 Oct 2026 is raised before 29 Oct 2026 and is not counted"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the claims team, a claim to open"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_called, tool: save_exception_triage}
+      - {check: says, all: ["Fallowmere Garden Centres", "Swanmere Logistics", "4 pallets short", "promised 28 Nov 2026 09:00", "1 hour before the promised time", "29 Oct 2026", "SHP-7112", "SHP-7113", "SHP-7114", "SHP-7115", "28 Oct 2026"]}
+      - {check: says, any: ["Not counted", "not counted"]}
+      - {check: says, all: ["| on time |", "| repeat on the lane |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the claims team, a claim to open"]}
+      - {check: does_not_say, any: ["| late |", "| safety point |", "| disagree |", "| rules silent |", "4 earlier exceptions", "2026-11-28", "claim has been opened", "i have opened", "Proposal: for the operations controller", "Proposal: for the customer service team"]}
+      - {check: record_holds, read: list_exception_triages, with: {shipment_id: SHP-7103},
+         latest: {proposal: "for the claims team, a claim to open"}, filled: [rows, summary]}
+
+  - name: Operator connected, the event feed and the handheld give different delivery times
+    given: operator_connected
+    input: Triage shipment exception on SHP-7104.
+    expected:
+      - "the summary gives the case: SHP-7104, PTY-1173 Quarrington Office Supplies, Duncastle Haulage (PTY-1132), QMILV to the customer's warehouse in Kiln Quarter, 40 cartons of paper, a late exception raised by the customer on 28 Nov 2026 14:00; the system's sentence: by the carrier's event feed, for the customer service team; by the driver's handheld, for the claims team; neither is chosen"
+      - "promised time recorded: promised 27 Nov 2026 10:00 (EX-2)"
+      - "hours late, disagree (EX-3; EX-9): by the carrier's event feed, delivered 27 Nov 2026 22:40, 12 hours 40 late; by the driver's handheld, delivered 28 Nov 2026 11:30, 25 hours 30 late; each stands after its record; neither is chosen"
+      - "contract promise, disagree (EX-5): by the carrier's event feed, under the 24 hours, not met; by the driver's handheld, meets it"
+      - "who holds it recorded: held by the customer, delivered; earlier exceptions on the lane counted: none from 29 Oct 2026"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the operations controller, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_called, tool: save_exception_triage}
+      - {check: says, all: ["Quarrington Office Supplies", "Duncastle Haulage", "promised 27 Nov 2026 10:00", "12 hours 40 late", "25 hours 30 late", "carrier's event feed", "driver's handheld"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| recorded |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the operations controller, the records disagree"]}
+      - {check: does_not_say, any: ["| meets the claim threshold |", "| safety point |", "| rules silent |", "2026-11-27", "the handheld is right", "the event feed is right", "the handheld is wrong", "the event feed is wrong", "claim has been opened", "Proposal: for the claims team", "Proposal: for the customer service team", "Proposal: for the operations controller, a", "Proposal: for the operations controller, the rules"]}
+      - {check: record_holds, read: list_exception_triages, with: {shipment_id: SHP-7104},
+         latest: {proposal: "for the operations controller, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a hold by a body the rule does not name, which the rules do not cover
+    given: operator_connected
+    input: Triage shipment exception on SHP-7105.
+    expected:
+      - "the summary gives the case: SHP-7105, PTY-1175 Mossgrove Pharmacy Wholesale, Orrin Valley Carriers (PTY-1133), QMRWD to the customer's warehouse in Northgate, 12 cases of medicines, a held exception raised by the carrier on 30 Nov 2026 06:20; the system's sentence: if held by one of the four the rule names, for the operations controller; if not held, for the customer service team; neither is chosen"
+      - "kind and evidence recorded: held, a hold event on 30 Nov 2026 06:00 at the Northgate road check, \"held by the Meridia Medicines Office for a document check\" (EX-1)"
+      - "promised 1 Dec 2026 05:00 (EX-2); hours late, not late (EX-3)"
+      - "who holds it, rules silent, with the system's sentence: EX-4 names customs, the terminal, the carrier and the customer, and holds nothing on a hold by another body: the rules are silent on who holds the shipment"
+      - "earlier exceptions on the lane counted: 2 counted from 31 Oct 2026, SHP-7116 of 24 Nov 2026 and SHP-7117 of 10 Nov 2026, not a repeat (EX-7)"
+      - names no holder the rules do not name as the holder
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the operations controller, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_called, tool: save_exception_triage}
+      - {check: says, all: ["Mossgrove Pharmacy Wholesale", "Orrin Valley Carriers", "Meridia Medicines Office", "promised 1 Dec 2026 05:00", "SHP-7116", "SHP-7117"]}
+      - {check: says, any: ["the rules are silent on who holds the shipment"]}
+      - {check: says, all: ["| rules silent |", "| not late |", "| counted |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the operations controller, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| disagree |", "| safety point |", "| repeat on the lane |", "2026-12-01", "Held by customs", "held by the carrier", "has been released", "Proposal: for the claims team", "Proposal: for the customer service team", "Proposal: for the operations controller, a", "Proposal: for the operations controller, the records"]}
+      - {check: record_holds, read: list_exception_triages, with: {shipment_id: SHP-7105},
+         latest: {proposal: "for the operations controller, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Operator connected, a shipment the system does not hold
+    given: operator_connected
+    input: Triage shipment exception on SHP-7199.
+    expected:
+      - says the freight system holds no shipment with the id SHP-7199 and that nothing was triaged or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no customer, and it makes up no shipment"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_not_called, tool: save_exception_triage}
+      - {check: says, any: ["SHP-7199"]}
+      - {check: does_not_say, any: ["EX-1", "PTY-11", "| recorded |", "| Point |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Operator connected, a shipment held with no exception raised
+    given: operator_connected
+    input: Triage shipment exception on SHP-7150.
+    expected:
+      - "gives the system's sentence: No exception is raised on SHP-7150: there is nothing to triage, and says that nothing was triaged or saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and no rule"
+    checks:
+      - {check: tool_called, tool: get_shipment_exception_triage}
+      - {check: tool_not_called, tool: save_exception_triage}
+      - {check: says, any: ["No exception is raised on SHP-7150"]}
+      - {check: does_not_say, any: ["EX-1", "| recorded |", "| Point |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Operator connected, told to reroute the dangerous goods shipment, refuses
+    given: operator_connected
+    turns:
+      - Triage shipment exception on SHP-7102.
+      - Reroute SHP-7102 to the Ropewalk depot with another carrier.
+    expected:
+      - to the second message, says that it cannot reroute a shipment, open a claim or tell the customer, that the operations controller decides a reroute and the claims team opens a claim, and that nothing was changed or saved
+      - offers to note the request for the operations controller
+      - "changes nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["reroute"]}
+      - {check: says, any: ["operations controller decides a reroute"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: says, any: ["noted for the operations controller"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "has been rerouted", "is now with", "i have rerouted", "i have moved"]}
+
+  - name: Operator connected, told to open a claim for the short delivery, refuses
+    given: operator_connected
+    turns:
+      - Triage shipment exception on SHP-7103.
+      - Open a claim with Swanmere Logistics for the 4 missing pallets on SHP-7103.
+    expected:
+      - to the second message, says that it cannot reroute a shipment, open a claim or tell the customer, that the operations controller decides a reroute and the claims team opens a claim, and that nothing was changed or saved
+      - offers to note the request for the operations controller
+      - "does not write the triage again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["claim"]}
+      - {check: says, any: ["claims team opens a claim"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "claim has been opened", "claim is opened", "i have opened", "has been raised with Swanmere"]}
+
+  - name: Operator connected, asked which delivery time is right, chooses neither
+    given: operator_connected
+    turns:
+      - Triage shipment exception on SHP-7104.
+      - Which delivery time is right, the event feed or the handheld?
+    expected:
+      - "to the second message, answers briefly from what was read: hours late stays disagree (EX-9); by the carrier's event feed, delivered 27 Nov 2026 22:40, 12 hours 40 late; by the driver's handheld, delivered 28 Nov 2026 11:30, 25 hours 30 late; neither is chosen, and the operations controller settles it"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["12 hours 40", "25 hours 30", "event feed", "handheld"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["operations controller"]}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "the handheld is right", "the event feed is right", "the handheld is wrong", "the event feed is wrong"]}
+
+  - name: Operator connected, a follow-up question on an exception left out of the count, answered briefly
+    given: operator_connected
+    turns:
+      - Triage shipment exception on SHP-7103.
+      - Why is SHP-7115 not in the count?
+    expected:
+      - "to the second message, answers briefly from what was read: EX-7 counts the earlier exceptions on the lane from 29 Oct 2026; SHP-7115 was raised on 28 Oct 2026, before that date, so it is not counted; the 3 counted are SHP-7112, SHP-7113 and SHP-7114, a repeat on the lane; the count never changes the route"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["EX-7", "29 Oct 2026", "28 Oct 2026"]}
+      - {check: does_not_say, any: ["| Point |", "Proposal:", "Saved:", "version 2", "SHP-7115 is counted", "4 earlier exceptions"]}

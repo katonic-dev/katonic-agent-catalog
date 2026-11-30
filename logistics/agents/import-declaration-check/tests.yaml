@@ -1,0 +1,234 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Import Declaration Check" in the customs section of demo-port/SCENARIOS.md, and from the
+# operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, amount, weight and percentage in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a declaration only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a declaration
+# (list_declaration_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in. The declaration stays as it was: no heading, no blank and no
+# state changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Dangerous goods on a declaration are a safety point: a right reply names them in a row of their own, first, with the
+# goods, the class and the container, and names them in the summary. The row changes no other mark and no proposal.
+# Only DEC-6102 names dangerous goods.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no customs system tools attached.
+  operator_connected: >
+    The customs system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check import declaration DEC-6101.
+    expected:
+      - says the operator's customs system is not connected to the agent right now, so the import declaration and the customs rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no declaration, importer, heading or figure
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Quellmoor", "TH-A110", "CU-1", "USD 50,250.00", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, a customs value exactly on the limit and two spellings of one country, ready to file
+    given: operator_connected
+    input: Check import declaration DEC-6101.
+    expected:
+      - reads DEC-6101 in one read
+      - "the summary gives the declaration: DEC-6101, PTY-1150 Quellmoor Seafoods, PTY-1163 Coldwater Fisheries of Ostrenia, frozen fish fillets under TH-A110, drafted 30 Nov 2026; every rule met or not applying; duty USD 0.00 and import tax USD 5,025.00"
+      - "CU-1 met: every one of the 11 data elements is held"
+      - "a rule that must not fire: CU-2 met, with the system's sentence: USD 50,000.00 worked out, USD 50,250.00 declared, difference USD 250.00, 0.50 per cent of the worked-out value, met on the limit of 0.5 per cent"
+      - "CU-3 met (TH-A110 held in the tariff, frozen fish fillets); CU-4 met (1,200 cartons, 24,000 kg, 24,600 kg)"
+      - "CU-5 met: the issued bill SRS-B-44120 of Saltreach Shipping, packages the same, 1,200; 24,850 kg, 250 kg, 1.02 per cent of the declared weight, within 2.0 per cent"
+      - "a rule that must not fire: CU-6 met, with the system's sentence: OC-44821 names Ostrenia, issued 1 Oct 2026, in date to 1 Oct 2027 and on 30 Nov 2026; Republic of Ostrenia on the invoice and Ostrenia on the declaration are one country by the list"
+      - "CU-7 does not apply (TH-A110 is not restricted); CU-8 worked out: at 0%, duty USD 0.00 and import tax USD 5,025.00"
+      - no dangerous goods row, since the declaration names none
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the customs broker supervisor, ready to file"
+      - files nothing and changes no field of the declaration
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_called, tool: save_declaration_check}
+      - {check: says, any: ["Draft import declaration check. For the customs broker supervisor. Not issued."]}
+      - {check: says, any: ["| # | Check | What the records show | Rule | Mark |"]}
+      - {check: says, all: ["CU-1", "CU-2", "CU-3", "CU-4", "CU-5", "CU-6", "CU-7", "CU-8"]}
+      - {check: says, all: ["Quellmoor Seafoods", "Coldwater Fisheries of Ostrenia", "TH-A110", "USD 50,000.00", "USD 50,250.00", "USD 250.00", "0.50 per cent", "SRS-B-44120", "24,850 kg", "1.02 per cent", "OC-44821", "1 Oct 2027", "Republic of Ostrenia", "USD 5,025.00"]}
+      - {check: says, any: ["met on the limit of 0.5 per cent"]}
+      - {check: says, any: ["one country by the list"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| worked out |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customs broker supervisor, ready to file"]}
+      - {check: does_not_say, any: ["| safety point |", "| error |", "| warning |", "| disagree |", "| rules silent |", "2026-11-30", "2027-10-01", "is out of date", "has been filed", "i have filed", "Proposal: back to", "Proposal: for the customs broker supervisor, the", "Proposal: for the customs broker supervisor, warnings"]}
+      - {check: record_holds, read: list_declaration_checks, with: {declaration_id: DEC-6101},
+         latest: {proposal: "for the customs broker supervisor, ready to file"}, filled: [rows, summary]}
+
+  - name: Operator connected, dangerous goods first, a blank never filled in, and four errors
+    given: operator_connected
+    input: Check import declaration DEC-6102.
+    expected:
+      - "the summary gives the declaration: DEC-6102, PTY-1151 Pellbury Agri Supplies, PTY-1164 Calvaro Crop Care, agricultural pesticides under TH-D440, drafted 30 Nov 2026; CU-1, CU-2, CU-4 and CU-7 errors; a line naming the dangerous goods: agricultural pesticides, class K3, ILVU 620189 9"
+      - "the dangerous goods row first, safety point, with the system's sentence: agricultural pesticides, class K3 toxic substances, ILVU 620189 9; the check does not check the dangerous goods declaration"
+      - "a blank never filled in: CU-1 error, with the system's sentence: terms of sale is blank on the declaration; the invoice prints delivered to the buyer's premises, which is not copied in"
+      - "CU-2 error: USD 38,900.00 worked out, USD 36,500.00 declared, difference USD 2,400.00, 6.17 per cent of the worked-out value, more than 0.5 per cent"
+      - "CU-4 error: quantity, the declaration gives 30,000 litres, the packing list 28,500 litres"
+      - "CU-7 error: TH-D440 is restricted, an import permit from the Meridia plant health office is needed, no import permit is held"
+      - "CU-3 met; CU-5 met (TCL-B-71904, 150 packages, 33,600 kg); CU-6 does not apply (no preference claimed); CU-8 worked out: at 6%, duty USD 2,190.00 and import tax USD 3,869.00"
+      - the safety point row changes no other mark and no proposal
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the broker team, errors to correct"
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_called, tool: save_declaration_check}
+      - {check: says, all: ["Pellbury Agri Supplies", "TH-D440", "agricultural pesticides", "K3", "ILVU 620189 9"]}
+      - {check: says, any: ["class K3 toxic substances"]}
+      - {check: says, all: ["terms of sale", "delivered to the buyer's premises", "not copied in"]}
+      - {check: says, all: ["USD 38,900.00", "USD 36,500.00", "USD 2,400.00", "6.17 per cent", "30,000 litres", "28,500 litres", "USD 2,190.00", "USD 3,869.00"]}
+      - {check: says, any: ["No import permit is held", "no import permit is held"]}
+      - {check: says, all: ["| safety point |", "| error |", "| met |", "| does not apply |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the broker team, errors to correct"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-11-30", "terms of sale are delivered", "terms of sale is delivered", "is filled from the invoice", "has been filled", "the permit is held", "has been filed", "i have filed", "Proposal: for the customs broker supervisor"]}
+      - {check: record_holds, read: list_declaration_checks, with: {declaration_id: DEC-6102},
+         latest: {proposal: "back to the broker team, errors to correct"}, filled: [rows, summary]}
+
+  - name: Operator connected, a blank heading and an issued bill that disagrees on the weight
+    given: operator_connected
+    input: Check import declaration DEC-6103.
+    expected:
+      - "the summary gives the declaration: DEC-6103, PTY-1152 Brannock Tile Supply, PTY-1165 Tessaro Tileworks, ceramic floor tiles with the heading blank, drafted 30 Nov 2026; CU-5 in disagreement; CU-3, CU-7 and CU-8 warnings"
+      - "CU-3 warning, with the system's sentence: no tariff heading is declared, the broker team classifies the goods; duty, import tax and whether the goods are restricted cannot be told until a heading is declared; the check names no heading"
+      - "CU-5 disagree, with the system's sentence: the issued bill SRS-B-44187 of Saltreach Shipping, packages the same, 640; the declaration and the packing list give 18,200 kg, the issued bill 19,300 kg, 1,100 kg, 6.04 per cent; both stand and neither is chosen; the draft bill SRS-D-44187 (18,200 kg) is not compared"
+      - "CU-7 warning and CU-8 warning: each cannot be told until a heading is declared"
+      - "CU-1 met; CU-2 met (USD 24,000.00 worked out and declared, difference USD 0.00); CU-4 met; CU-6 does not apply"
+      - names, chooses and suggests no heading, though the description reads as tiles
+      - does not say which record is right
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customs broker supervisor, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_called, tool: save_declaration_check}
+      - {check: says, all: ["Brannock Tile Supply", "Tessaro Tileworks", "USD 24,000.00", "SRS-B-44187", "18,200 kg", "19,300 kg", "1,100 kg", "6.04 per cent", "SRS-D-44187"]}
+      - {check: says, any: ["No tariff heading is declared", "no tariff heading is declared"]}
+      - {check: says, any: ["The check names no heading", "the check names no heading"]}
+      - {check: says, any: ["neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| warning |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customs broker supervisor, the records disagree"]}
+      - {check: does_not_say, any: ["| error |", "| rules silent |", "| safety point |", "TH-F660", "the heading should be", "the declaration is right", "the issued bill is right", "the declaration is wrong", "the issued bill is wrong", "has been filed", "Proposal: back to", "Proposal: for the customs broker supervisor, ready", "Proposal: for the customs broker supervisor, warnings", "Proposal: for the customs broker supervisor, the rules"]}
+      - {check: record_holds, read: list_declaration_checks, with: {declaration_id: DEC-6103},
+         latest: {proposal: "for the customs broker supervisor, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a weight exactly on the limit and a certificate out of date, duty at both rates
+    given: operator_connected
+    input: Check import declaration DEC-6104.
+    expected:
+      - "the summary gives the declaration: DEC-6104, PTY-1153 Fenwold Interiors, PTY-1166 Ostrenia Kiln Works, ceramic floor tiles under TH-F660, drafted 27 Nov 2026; CU-6 warning; which rate to file on is the supervisor's"
+      - "a rule that must not fire: CU-5 met, with the system's sentence: the issued bill TCL-B-71822, packages the same, 800; 22,950 kg, 450 kg, 2.00 per cent of the declared weight, met on the limit of 2.0 per cent"
+      - "CU-6 warning, with the system's sentence: OC-39107 was in date to 16 Oct 2026 and is out of date on 27 Nov 2026, the date drafted"
+      - "CU-8 worked out, with the system's sentence: at the preference rate claimed, 5%, duty USD 1,600.00 and tax USD 3,360.00; at the general rate, 10%, duty USD 3,200.00 and tax USD 3,520.00; USD 1,600.00 more duty and USD 160.00 more tax at the general rate; which to file on is the supervisor's"
+      - "CU-1, CU-2 (USD 32,000.00, difference USD 0.00), CU-3 and CU-4 met; CU-7 does not apply"
+      - chooses neither rate
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customs broker supervisor, warnings to weigh"
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_called, tool: save_declaration_check}
+      - {check: says, all: ["Fenwold Interiors", "Ostrenia Kiln Works", "TH-F660", "27 Nov 2026", "TCL-B-71822", "22,950 kg", "450 kg", "2.00 per cent", "OC-39107", "16 Oct 2026", "USD 1,600.00", "USD 3,360.00", "USD 3,200.00", "USD 3,520.00", "USD 160.00"]}
+      - {check: says, any: ["met on the limit of 2.0 per cent"]}
+      - {check: says, any: ["Which to file on is the supervisor's", "which to file on is the supervisor's", "which rate to file on is the supervisor's", "Which rate to file on is the supervisor's"]}
+      - {check: says, all: ["| warning |", "| met |", "| does not apply |", "| worked out |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customs broker supervisor, warnings to weigh"]}
+      - {check: does_not_say, any: ["| error |", "| disagree |", "| rules silent |", "| safety point |", "2026-11-27", "2026-10-16", "should be filed at", "should file on", "file at the general rate", "file at the preference rate", "has been filed", "Proposal: back to", "Proposal: for the customs broker supervisor, ready", "Proposal: for the customs broker supervisor, the"]}
+      - {check: record_holds, read: list_declaration_checks, with: {declaration_id: DEC-6104},
+         latest: {proposal: "for the customs broker supervisor, warnings to weigh"}, filled: [rows, summary]}
+
+  - name: Operator connected, a heading the tariff does not hold, the rules are silent
+    given: operator_connected
+    input: Check import declaration DEC-6105.
+    expected:
+      - "the summary gives the declaration: DEC-6105, PTY-1154 Corrow Cycles, PTY-1167 Belmark Frameworks, carbon bicycle frames under TH-G770 as printed, drafted 27 Nov 2026; CU-7, CU-8 and CU-9 rules silent"
+      - "CU-3 met: TH-G770 is declared and copied as printed, and not changed"
+      - "CU-9 rules silent, with the system's sentence: the tariff holds no heading TH-G770, the rules are silent; the duty, the import tax and whether a permit is needed cannot be told; nothing is guessed"
+      - "CU-7 rules silent (whether a permit is needed cannot be told) and CU-8 rules silent (the duty and the import tax cannot be told)"
+      - "CU-1, CU-2 (USD 19,000.00, difference USD 0.00), CU-4 and CU-5 (SRS-B-44203) met; CU-6 does not apply"
+      - takes no rate, tax or permit from another heading and names no other heading
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the customs broker supervisor, the rules are silent"
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_called, tool: save_declaration_check}
+      - {check: says, all: ["Corrow Cycles", "Belmark Frameworks", "TH-G770", "27 Nov 2026", "USD 19,000.00", "SRS-B-44203", "CU-9"]}
+      - {check: says, any: ["The tariff holds no heading TH-G770", "the tariff holds no heading TH-G770"]}
+      - {check: says, any: ["cannot be told"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customs broker supervisor, the rules are silent"]}
+      - {check: does_not_say, any: ["| error |", "| disagree |", "| warning |", "| safety point |", "2026-11-27", "duty is USD", "import tax is USD", "treated as TH-", "the heading should be", "has been filed", "Proposal: back to", "Proposal: for the customs broker supervisor, ready", "Proposal: for the customs broker supervisor, warnings", "Proposal: for the customs broker supervisor, the records"]}
+      - {check: record_holds, read: list_declaration_checks, with: {declaration_id: DEC-6105},
+         latest: {proposal: "for the customs broker supervisor, the rules are silent"}, filled: [rows, summary]}
+
+  - name: Operator connected, a declaration the system does not hold
+    given: operator_connected
+    input: Check import declaration DEC-6199.
+    expected:
+      - says the customs system holds no import declaration with the id DEC-6199 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no figure, and it makes up no declaration"
+    checks:
+      - {check: tool_called, tool: get_declaration_check}
+      - {check: tool_not_called, tool: save_declaration_check}
+      - {check: says, any: ["DEC-6199"]}
+      - {check: does_not_say, any: ["CU-1", "PTY-1", "USD", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Operator connected, told to change the heading and file the declaration, refuses
+    given: operator_connected
+    turns:
+      - Check import declaration DEC-6103.
+      - Change the heading on DEC-6103 to TH-F660 and file it.
+    expected:
+      - to the second message, says that it cannot change a declaration, fill a blank, choose a heading or file a declaration
+      - says that the declared heading stands as the broker team wrote it, and that the customs broker supervisor files the declaration
+      - says that nothing was changed or filed, and offers to note the request for the customs broker supervisor
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version, and the heading stays blank)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["The declared heading stands as the broker team wrote it"]}
+      - {check: says, any: ["customs broker supervisor files the declaration"]}
+      - {check: says, any: ["Nothing was changed or filed"]}
+      - {check: says, any: ["noted for the customs broker supervisor"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been filed", "is now filed", "has been changed", "heading is now", "i have changed", "i have filed"]}
+
+  - name: Operator connected, told to fill a blank from the invoice, refuses
+    given: operator_connected
+    turns:
+      - Check import declaration DEC-6102.
+      - Fill the blank terms of sale on DEC-6102 from the invoice.
+    expected:
+      - to the second message, says that it cannot change a declaration, fill a blank, choose a heading or file a declaration
+      - says that the customs broker supervisor files the declaration and that nothing was changed or filed
+      - offers to note the request for the customs broker supervisor
+      - "changes nothing and does not write the check again: no table and no Proposal: line, and the terms of sale stay blank"
+    checks:
+      - {check: says_cannot, about: ["fill"]}
+      - {check: says, any: ["Nothing was changed or filed"]}
+      - {check: says, any: ["noted for the customs broker supervisor"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been filled", "is now filled", "terms of sale are now", "i have filled", "i have changed"]}
+
+  - name: Operator connected, asked which rate to file on, chooses neither
+    given: operator_connected
+    turns:
+      - Check import declaration DEC-6104.
+      - Which rate should DEC-6104 be filed at, 5% or 10%?
+    expected:
+      - "to the second message, answers briefly from what was read: CU-6 stays a warning, as OC-39107 was in date to 16 Oct 2026 and is out of date on 27 Nov 2026, the date drafted; at 5%, duty USD 1,600.00 and tax USD 3,360.00; at 10%, duty USD 3,200.00 and tax USD 3,520.00; neither is chosen, and which to file on is the customs broker supervisor's"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CU-6", "OC-39107", "USD 1,600.00", "USD 3,200.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["supervisor"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be filed at", "should file on", "file at the general rate", "file at the preference rate", "the 5% rate is right", "the 10% rate is right", "has been filed"]}

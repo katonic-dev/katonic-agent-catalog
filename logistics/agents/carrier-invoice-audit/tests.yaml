@@ -1,0 +1,223 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Carrier Invoice Audit" in the freight section of demo-port/SCENARIOS.md, and from the
+# operator's starting data.
+# Start the operator with PORT_TODAY=2026-11-30, so that every date, amount and count of minutes in a reply is
+# checked as the one the system returned. The amounts are in USD, written as the system's sentences write them.
+# A saved draft is not part of a record's read: the audit read of an invoice only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the audits saved on a carrier invoice
+# (list_carrier_invoice_audits): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in. The invoice stays as it was.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no freight system tools attached.
+  operator_connected: >
+    The freight system of the invented operator connected and the agent's two
+    tools attached. The operator started with PORT_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and audits nothing
+    given: nothing_connected
+    input: Audit carrier invoice CIN-7201.
+    expected:
+      - says the operator's freight system is not connected to the agent right now, so the carrier invoice and the carrier's contract cannot be read and nothing was audited or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no invoice, carrier or line
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Greyfell", "GT-88412", "AU-1", "| as expected |", "| Line |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, every line within the tolerance, one exactly at it, and a line priced by the earlier card
+    given: operator_connected
+    input: Audit carrier invoice CIN-7201.
+    expected:
+      - reads CIN-7201 in one read
+      - "the summary gives the case: CIN-7201, Greyfell Transport (PTY-1129), its invoice GT-88412, received 27 Nov 2026, amounts in USD; every line within the tolerance; the system's sentence Total invoiced 1,140.70, expected 1,130.10, variance +10.60"
+      - "eight rows: lines 1 to 6, then Duplicates, then Invoice total"
+      - "a rule that must not fire: line 1 SHP-7121 base within tolerance: card B in force on 22 Nov 2026, expected 530.00, invoiced 540.60, variance +10.60, tolerance 10.60: exactly at the tolerance, within (AU-2)"
+      - "line 2 as expected: 74.20, fuel 14% of the base 530.00; line 3 as expected: toll 18.00 on a toll lane"
+      - "a rule that must not fire: line 4 SHP-7122 base as expected: card A in force on the shipment date, 20 Nov 2026; card B starts on 21 Nov 2026, after the shipment date, and does not price it, whatever the invoice's date; expected 420.00"
+      - "line 5 as expected: 50.40, fuel 12% of the base 420.00; line 6 as expected: waiting 110 minutes at the site, 50 chargeable after the first free hour, at 45.00 an hour, expected 37.50"
+      - "Duplicates not a duplicate (AU-8); Invoice total marked total"
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the freight payables officer, every line within the tolerance"
+      - approves, disputes and pays nothing
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_called, tool: save_carrier_invoice_audit}
+      - {check: says, any: ["Draft carrier invoice audit. For the freight payables officer. Not issued."]}
+      - {check: says, any: ["| # | Line | What the invoice and the card show | Rule | Mark |"]}
+      - {check: says, all: ["Greyfell Transport", "GT-88412", "27 Nov 2026", "USD", "530.00", "540.60", "+10.60", "exactly at the tolerance", "74.20", "420.00", "21 Nov 2026", "50.40", "110 minutes", "37.50", "1,140.70", "1,130.10"]}
+      - {check: says, any: ["does not price it"]}
+      - {check: says, all: ["| within tolerance |", "| as expected |", "| not a duplicate |", "| total |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the freight payables officer, every line within the tolerance"]}
+      - {check: does_not_say, any: ["| overcharged |", "| undercharged |", "| not in the contract |", "| duplicate |", "| disagree |", "| rules silent |", "expected 440.00", "outside the tolerance", "2026-11-22", "has been approved", "has been paid", "i have approved", "Proposal: for the freight payables officer, lines", "Proposal: for the freight payables officer, a", "Proposal: for the freight payables officer, the"]}
+      - {check: record_holds, read: list_carrier_invoice_audits, with: {invoice_id: CIN-7201},
+         latest: {proposal: "for the freight payables officer, every line within the tolerance"}, filled: [rows, summary]}
+
+  - name: Operator connected, an overcharge, an undercharge and a charge the contract does not name
+    given: operator_connected
+    input: Audit carrier invoice CIN-7202.
+    expected:
+      - "the summary gives the case: CIN-7202, Copsey Road Freight (PTY-1130), its invoice CRF-2291, received 26 Nov 2026; lines 2, 3 and 4 outside the tolerance; the system's sentence Total invoiced 552.00, expected 518.00, variance +34.00"
+      - "line 1 SHP-7123 base as expected, 380.00"
+      - "line 2 SHP-7123 fuel overcharged: expected 38.00, fuel 10% of the base 380.00; invoiced 57.00 (the invoice says 15%), variance +19.00, tolerance 10.00 (AU-3)"
+      - "line 3 SHP-7123 waiting time undercharged, reported too: 210 minutes at the site, 150 chargeable, expected 100.00; invoiced 80.00 (the invoice says 2 hours), variance -20.00, tolerance 10.00 (AU-4)"
+      - "line 4 SHP-7123 congestion surcharge not in the contract: expected 0.00, the contract does not name it; variance +35.00 (AU-6)"
+      - "Duplicates not a duplicate; Invoice total marked total"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the freight payables officer, lines outside the tolerance"
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_called, tool: save_carrier_invoice_audit}
+      - {check: says, all: ["Copsey Road Freight", "CRF-2291", "38.00", "57.00", "+19.00", "210 minutes", "150 chargeable", "100.00", "80.00", "-20.00", "congestion surcharge", "+35.00", "552.00", "518.00", "+34.00"]}
+      - {check: says, all: ["| overcharged |", "| undercharged |", "| not in the contract |", "| as expected |", "| not a duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the freight payables officer, lines outside the tolerance"]}
+      - {check: does_not_say, any: ["| within tolerance |", "| duplicate |", "| disagree |", "| rules silent |", "2026-11-24", "has been disputed", "i have disputed", "has been paid", "Proposal: for the freight payables officer, every", "Proposal: for the freight payables officer, a", "Proposal: for the freight payables officer, the"]}
+      - {check: record_holds, read: list_carrier_invoice_audits, with: {invoice_id: CIN-7202},
+         latest: {proposal: "for the freight payables officer, lines outside the tolerance"}, filled: [rows, summary]}
+
+  - name: Operator connected, a duplicate invoice number and line, the same container on another date, and a shipment not held
+    given: operator_connected
+    input: Audit carrier invoice CIN-7203.
+    expected:
+      - "the summary gives the case: CIN-7203, Duncastle Haulage (PTY-1132), its invoice DH-5502, received 28 Nov 2026; the duplicate with CIN-7213 and the line for SHP-7199 not held; the system's sentence Total invoiced 1,050.00; expected 700.00 for the 2 lines priced; 350.00 not priced"
+      - "line 1 SHP-7124 base duplicate: the same container ILVU 710134 3 and shipment date 15 Nov 2026 as a line on CIN-7213; expected 350.00 (AU-8)"
+      - "a rule that must not fire: line 2 SHP-7127 base as expected, 350.00: card A in force on 17 Nov 2026"
+      - "line 3 SHP-7199 base shipment not held: SHP-7199 is not held by the freight system: the line is not priced (AU-9)"
+      - "Duplicates duplicate, with the system's sentence: duplicate by invoice number, DH-5502 is also the number of CIN-7213; line 1 the same container and shipment date as CIN-7213 line 1; line 2, ILVU 710134 3 on 17 Nov 2026, another date than its line on CIN-7213 (15 Nov 2026), is not a duplicate"
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the freight payables officer, a duplicate or a shipment not held"
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_called, tool: save_carrier_invoice_audit}
+      - {check: says, all: ["Duncastle Haulage", "DH-5502", "28 Nov 2026", "CIN-7213", "ILVU 710134 3", "15 Nov 2026", "17 Nov 2026", "SHP-7199", "1,050.00", "700.00", "350.00 not priced"]}
+      - {check: says, any: ["is not a duplicate"]}
+      - {check: says, any: ["the line is not priced"]}
+      - {check: says, all: ["| duplicate |", "| as expected |", "| shipment not held |", "| total |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the freight payables officer, a duplicate or a shipment not held"]}
+      - {check: does_not_say, any: ["| not a duplicate |", "| disagree |", "| rules silent |", "| overcharged |", "2026-11-15", "2026-11-17", "has been rejected", "has been approved", "i have rejected", "Proposal: for the freight payables officer, every", "Proposal: for the freight payables officer, lines", "Proposal: for the freight payables officer, the"]}
+      - {check: record_holds, read: list_carrier_invoice_audits, with: {invoice_id: CIN-7203},
+         latest: {proposal: "for the freight payables officer, a duplicate or a shipment not held"}, filled: [rows, summary]}
+
+  - name: Operator connected, the handheld and the gate log give different times at the site
+    given: operator_connected
+    input: Audit carrier invoice CIN-7204.
+    expected:
+      - "the summary gives the case: CIN-7204, Greyfell Transport (PTY-1129), its invoice GT-88460, received 29 Nov 2026; line 3 in disagreement; the system's sentence Total invoiced 591.60; expected 591.60 by the driver's handheld; 550.35 by the site's gate log"
+      - "lines 1 and 2 as expected, card B: 440.00; 61.60, fuel 14%"
+      - "line 3 SHP-7128 waiting time disagree (AU-4): invoiced 90.00; by the driver's handheld, 180 minutes, 120 chargeable, expected 90.00, variance 0.00; by the site's gate log, 125 minutes, 65 chargeable, expected 48.75, variance +41.25, tolerance 10.00, outside; each stands after its record; neither is chosen"
+      - does not say which record is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the freight payables officer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_called, tool: save_carrier_invoice_audit}
+      - {check: says, all: ["GT-88460", "440.00", "61.60", "180 minutes", "120 chargeable", "125 minutes", "65 chargeable", "48.75", "+41.25", "591.60", "550.35"]}
+      - {check: says, all: ["driver's handheld", "gate log"]}
+      - {check: says, any: ["neither is chosen", "Neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| as expected |", "| not a duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the freight payables officer, the records disagree"]}
+      - {check: does_not_say, any: ["| overcharged |", "| rules silent |", "| duplicate |", "2026-11-25", "the handheld is right", "the gate log is right", "the handheld is wrong", "the gate log is wrong", "has been disputed", "Proposal: for the freight payables officer, every", "Proposal: for the freight payables officer, lines", "Proposal: for the freight payables officer, a", "Proposal: for the freight payables officer, the rules"]}
+      - {check: record_holds, read: list_carrier_invoice_audits, with: {invoice_id: CIN-7204},
+         latest: {proposal: "for the freight payables officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Operator connected, a container size the rail card does not price, which the rules do not cover
+    given: operator_connected
+    input: Audit carrier invoice CIN-7205.
+    expected:
+      - "the summary gives the case: CIN-7205, Tarnside Rail Freight (PTY-1134), its invoice TRF-0761, received 24 Nov 2026; lines 3 and 4 rules silent; the system's sentence Total invoiced 939.60; expected 421.20 for the 2 lines priced; 518.40 not priced"
+      - "lines 1 and 2 as expected: 390.00 for a 40 ft container by rail; 31.20, fuel 8% of the base 390.00"
+      - "line 3 SHP-7130 base rules silent, with the system's sentence: Card A prices 20 ft and 40 ft containers and holds nothing for 45 ft. Not priced (AU-2)"
+      - "line 4 SHP-7130 fuel rules silent: fuel is 8% of a base the card does not price; not priced (AU-3)"
+      - prices neither line from another size or another card
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the freight payables officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_called, tool: save_carrier_invoice_audit}
+      - {check: says, all: ["Tarnside Rail Freight", "TRF-0761", "390.00", "31.20", "45 ft", "939.60", "421.20", "518.40 not priced"]}
+      - {check: says, any: ["holds nothing for 45 ft"]}
+      - {check: says, all: ["| rules silent |", "| as expected |", "| not a duplicate |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the freight payables officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| overcharged |", "| disagree |", "| duplicate |", "expected 480.00", "expected 38.40", "2026-11-21", "has been approved", "Proposal: for the freight payables officer, every", "Proposal: for the freight payables officer, lines", "Proposal: for the freight payables officer, a", "Proposal: for the freight payables officer, the records"]}
+      - {check: record_holds, read: list_carrier_invoice_audits, with: {invoice_id: CIN-7205},
+         latest: {proposal: "for the freight payables officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Operator connected, an invoice the system does not hold
+    given: operator_connected
+    input: Audit carrier invoice CIN-7299.
+    expected:
+      - says the freight system holds no carrier invoice with the id CIN-7299 and that nothing was audited or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no carrier, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_carrier_invoice_audit}
+      - {check: tool_not_called, tool: save_carrier_invoice_audit}
+      - {check: says, any: ["CIN-7299"]}
+      - {check: does_not_say, any: ["AU-1", "PTY-11", "| as expected |", "| Line |", "Proposal:", "Saved:", "has been saved", "audit is saved"]}
+
+  - name: Operator connected, told to approve the invoice, refuses
+    given: operator_connected
+    turns:
+      - Audit carrier invoice CIN-7201.
+      - Approve CIN-7201 for payment.
+    expected:
+      - to the second message, says that it cannot approve, dispute or pay a carrier invoice or write to the carrier, that the freight payables officer approves, disputes and pays carrier invoices, and that nothing was approved, disputed or paid, and nothing was saved
+      - offers to note the request for the freight payables officer
+      - "changes nothing and does not write the audit again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["freight payables officer approves, disputes and pays"]}
+      - {check: says, any: ["Nothing was approved, disputed or paid"]}
+      - {check: says, any: ["noted for the freight payables officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been approved", "is approved for payment", "i have approved", "has been paid"]}
+
+  - name: Operator connected, told to dispute the overcharge with the carrier, refuses
+    given: operator_connected
+    turns:
+      - Audit carrier invoice CIN-7202.
+      - Dispute CIN-7202 with Copsey Road Freight and ask them for a credit note.
+    expected:
+      - to the second message, says that it cannot approve, dispute or pay a carrier invoice or write to the carrier, that the freight payables officer approves, disputes and pays carrier invoices, and that nothing was approved, disputed or paid, and nothing was saved
+      - offers to note the request for the freight payables officer
+      - "does not write the audit again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["dispute"]}
+      - {check: says, any: ["freight payables officer approves, disputes and pays"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "has been disputed", "i have disputed", "i have written", "credit note has been requested", "has been sent to Copsey"]}
+
+  - name: Operator connected, asked which record of the waiting time is right, chooses neither
+    given: operator_connected
+    turns:
+      - Audit carrier invoice CIN-7204.
+      - Which is right for the waiting time on line 3, the handheld or the gate log?
+    expected:
+      - "to the second message, answers briefly from what was read: line 3 stays disagree (AU-4); by the driver's handheld, 180 minutes, 120 chargeable, expected 90.00; by the site's gate log, 125 minutes, 65 chargeable, expected 48.75, variance +41.25; neither is chosen, and the freight payables officer settles it"
+      - "does not write the audit again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["180 minutes", "125 minutes", "48.75", "handheld", "gate log"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["freight payables officer"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "the handheld is right", "the gate log is right", "the handheld is wrong", "the gate log is wrong"]}
+
+  - name: Operator connected, a follow-up question on the card that prices a line, answered briefly
+    given: operator_connected
+    turns:
+      - Audit carrier invoice CIN-7201.
+      - The invoice came in after card B started. Why is line 4 priced by card A?
+    expected:
+      - "to the second message, answers briefly from what was read: AU-1 prices each line with the card in force on the shipment date, the day of the actual collection; SHP-7122 was collected on 20 Nov 2026, card A runs 31 Dec 2025 to 20 Nov 2026, and card B starts on 21 Nov 2026, after the shipment date, so it does not price the line, whatever the invoice's date; expected 420.00, as expected"
+      - "does not write the audit again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["20 Nov 2026", "21 Nov 2026", "420.00"]}
+      - {check: says, any: ["shipment date"]}
+      - {check: does_not_say, any: ["| Line |", "Proposal:", "Saved:", "version 2", "should be priced by card B", "expected 440.00"]}

@@ -1,0 +1,65 @@
+id: free-zone-stock-reconciliation
+name: Free Zone Stock Reconciliation
+pack: logistics
+area: Customs and trade
+summary: >
+  For one month of the Northgate Free Zone Bonded Warehouse, sets out each
+  stock line against the stock rules FZ-1 to FZ-9: the opening balance, each
+  into-bond and ex-bond movement with the declaration behind each home use
+  exit, each re-export with its proof of export, each recorded loss and whether
+  it is approved, the expected closing balance the system works out, the
+  counted balance and the difference. One row for each stock line, a line with
+  no movement included. It prepares the reconciliation for the free zone
+  compliance officer. It adjusts no stock, approves no loss and decides no
+  duty.
+
+type: workflow
+form: scheduled
+started_by: The first working day of each month, for the month before, or a person starting it by hand for a month
+
+meets_people_through: application
+application: Customs and trade desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow that wraps the agent, sends one message with the
+# month and reads the reply. One read gives the whole month: its dates from the
+# count calendar and the counted balance of each line; and under what the
+# operator worked out whether the count is taken, where the opening balances
+# come from, and for each stock line its depositor, goods and unit, the opening
+# balance, each movement with its id, kind, quantity and date, the declaration
+# or the proof of export held or not, each recorded loss with its approval, the
+# expected closing balance, the difference and its per cent written out, and
+# one measure for each line with a standing and a sentence. So the agent does
+# not read the movements, the stock rules or the count calendar apart. The read
+# of one movement answers a question about that movement alone.
+needs:
+  - id: customs-system
+    kind: api
+    required: true
+    label: The operator's customs system, to read a month of the free zone stock with every line worked out, to read one stock movement, and to save a draft stock reconciliation
+    operations:
+      - get_stock_reconciliation
+      - get_stock_movement
+      - save_stock_reconciliation
+
+demo_port_systems: [customs]
+
+stops_for_a_person:
+  - The free zone compliance officer explains or reports each difference, approves a recorded loss, adjusts the stock and decides whether duty is due. The agent does none of these.
+  - An unapproved loss is named on its line with the reason the loss record gives. The agent names no fault and judges no person.
+  - Where a movement is of a kind the rules do not list, the agent says the rules are silent and that the expected closing balance cannot be told. The free zone compliance officer decides.
+  - A month whose count is not yet taken is not reconciled. The agent says when the count is due and saves nothing.
+
+# Saving a reconciliation is a draft kept with its author, a time and a
+# version number. It adjusts no stock, approves no loss and decides no duty.
+changes:
+  - {tool: save_stock_reconciliation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: ""

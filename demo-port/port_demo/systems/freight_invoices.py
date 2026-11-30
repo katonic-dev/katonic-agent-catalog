@@ -21,7 +21,7 @@ from ..seed_common import minutes_between
 from ..seed_freight_invoices import FREE_MINUTES, PAYABLES, TOLERANCE_PER_CENT, TOLERANCE_USD
 from ..seed_registry import named, party_of
 from .customs_shared import cents, dec
-from .freight_shared import actual, when
+from .freight_shared import actual, when, with_written_out
 from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"audit_drafts": "carrier_invoice_audits"}
@@ -341,7 +341,7 @@ def register(app, ctx: Ctx) -> None:
                                   "container_size": s.get("container_size"),
                                   "actual_collection": (actual(s, "collected") or [{}])[0].get("at"),
                                   "site_times": s.get("site_times")}
-        return {**received_only(inv, DRAFTS), "added_by_the_operator": {
+        return {**with_written_out(received_only(inv, DRAFTS), "received_on"), "added_by_the_operator": {
             "carrier": party_of(d(), inv.get("carrier_id")),
             "carrier_contract": contract_of_carrier(inv.get("carrier_id")),
             "shipments": list(ships.values()),

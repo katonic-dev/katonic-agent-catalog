@@ -20,7 +20,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import clock, long_date
 from ..seed_freight_pod import FACTS, TEAM_LEADER
 from ..seed_registry import OWN_FLEET, named, party_of
-from .freight_shared import actual, against_promise, contract_of, hm, promised_of, when
+from .freight_shared import actual, against_promise, contract_of, hm, promised_of, when, with_written_out
 from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"review_drafts": "delivery_dispute_reviews"}
@@ -247,7 +247,7 @@ def register(app, ctx: Ctx) -> None:
         m = review_of(x)
         s, c = m["shipment"], m["contract"]
         silent = [r["sentence"] for r in m["rows"] if r["standing"] == "rules silent"]
-        return {**received_only(x, DRAFTS), "added_by_the_operator": {
+        return {**with_written_out(received_only(x, DRAFTS), "raised_at", "settled_on"), "added_by_the_operator": {
             "customer": party_of(d(), x.get("customer_id")),
             "shipment": {"id": s.get("id"), "carrier": ("the operator's own fleet" if s.get("carrier_id") == OWN_FLEET
                                                         else named(d(), s.get("carrier_id"))),

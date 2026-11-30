@@ -266,7 +266,9 @@ def register(app, ctx: Ctx) -> None:
                                 "safety point not met"))
         own = [f["rule"] for f in findings]
         short = [f"{h['minutes']} minutes without an entry, {span(h['from'], h['to'])}," for h in not_gaps]
-        rows.append(row(who, "FL-1; FL-2; FL-3; FL-5; FL-6", "met",
+        met_rules = [m.rsplit("(", 1)[1].rstrip(")") for m in met] + (["FL-4"] if short else [])
+        met_rules = sorted(set(met_rules), key=lambda r: int(r.split("-")[1]))
+        rows.append(row(f"{x['id']} {who}", "; ".join(met_rules) or "FL-1; FL-2; FL-3; FL-5; FL-6", "met",
                         (("Met: " + "; ".join(met) + ".") if met else "No rule is met outright.")
                         + (f" In rows of their own: {join(own)}." if own else "")
                         + (f" {join(short)} under 30 minutes, is not a gap (FL-4)." if short else ""),
@@ -311,7 +313,8 @@ def register(app, ctx: Ctx) -> None:
                              f"{named(d(), z['reported_by'])} on {when(z['reported_at'])}: "
                              + ("a safety category." if safety else "not a safety category."),
                              "safety point not met" if safety else None, defect_id=z["id"]))
-        rows.append(row(vid, "FL-8; FL-9", "met" if vmet else "recorded",
+        vmet_rules = [m.rsplit("(", 1)[1].rstrip(")") for m in vmet]
+        rows.append(row(vid, "; ".join(vmet_rules) or "FL-8; FL-9", "met" if vmet else "recorded",
                         ("Met: " + "; ".join(vmet) + "." if vmet else f"{vid}: no rule is met outright.")
                         + (f" In rows of their own: {join(r['rule'] for r in vrows)}." if vrows else ""), None))
         rows += vrows
