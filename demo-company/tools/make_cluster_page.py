@@ -22,14 +22,16 @@ P = {
         approval_agent="Collections Prioritisation", draft_kind="letter", none_case="a collections list with no letter due",
         empty_field="Payment Run Review's date and Collections Prioritisation's date may be left empty: the agent then reads the run or the list of the company date.",
         calls="No workflow of this pack starts by a call.",
-        clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice"),
+        clock_agent="Payment Run Review", event_kind="vendor-invoice", check_read="payables/invoices/INV-7301", check_what="the vendor invoice",
+        company_running=1, connections_made=3),
     "hr": dict(
         title="HR", order={"Hiring and onboarding": 0, "Pay and time": 1, "Employee relations": 2},
         approver="the HR business partner", send="send_offer_letter", chat="Handbook Q&A", library="library/handbook",
         approval_agent="Offer Letter Check", draft_kind="letter", none_case="an offer the system does not hold",
         empty_field="A date or period field of a clock workflow may be left empty where the area file allows it: the agent then reads the company date or the current period.",
         calls="No workflow of this pack starts by a call.",
-        clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition"),
+        clock_agent="Onboarding Readiness", event_kind="leave-request", check_read="people/requisitions/REQ-5101", check_what="the requisition",
+        company_running=0, connections_made=0),
 }[PACK_NAME]
 sys.path.insert(0, str(ROOT))
 
@@ -87,6 +89,7 @@ def main() -> str:
             rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
 
     n_agents, n_flows = len(agents), len(rows_flows)
+    n_built = sum(1 for _, a in agents if (a.get("state") or {}).get("built_on_a_cluster"))
     used = sorted({ops[op]["system"] for _, a in agents for need in a.get("needs") or [] for op in need.get("operations") or []},
                   key=systems.index)
     conn_rows = [f"| `Tarnwell demo company: {s}` | {counts[s]} |" for s in used]
@@ -98,7 +101,8 @@ def main() -> str:
         pack_title=P['title'], check_read=P['check_read'], check_what=P['check_what'], send=P['send'], approver=P['approver'],
         approval_agent=P['approval_agent'], chat=P['chat'], library=P['library'], none_case=P['none_case'], empty_field=P['empty_field'],
         calls=P['calls'], clock_agent=P['clock_agent'], event_kind=P['event_kind'],
-        n_agents=n_agents, n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        n_agents=n_agents, n_flows=n_flows, n_built=n_built,
+        company_running=P['company_running'], connections_made=P['connections_made'], n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -118,8 +122,9 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 |---|---|---|
 | Agent folders written | {written} | 12 |
 | Desks built and tested against a stand-in agent | {desks} | 3 |
-| The company running on a cluster | 0 | 1 |
-| Tool connections | 0 | {n_conn} |
+| The company running on a cluster | {company_running} | 1 |
+| Tool connections | {connections_made} | {n_conn} |
+| Agents built on a cluster (each agent's `state` says how far its tests went) | {n_built} | {n_agents} |
 | Agents built and passing every test five runs in a row | 0 | {n_agents} |
 | Workflows that wrap an agent, started from Automations and checked | 0 | {n_flows} |
 

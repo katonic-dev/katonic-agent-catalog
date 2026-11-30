@@ -58,7 +58,8 @@ changes:
   - {tool: save_payment_run_review, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built as a draft by hand on a development cluster on 30 November 2026: the company deployed with COMPANY_TODAY=2026-11-30, its systems connected as MCP servers, this folder's instructions pasted in full and checked by their SHA-256, the tier and the tools as above, owned by the demo team. Not published: publishing waits for a second administrator, and the tool approval policy could not be set from the sign-in used, so each draft ran in the Studio Test tab, where tools run as published. The right-answer test for the run of 1 Dec 2026 was run once and behaved as expected after two service fixes: nine rows, three control points, VEN-504 over the limit, draft version 1 saved. Before the fixes, a guessed argument name was dropped and the run read as today's, and the written-out date in the save's path was refused. The model's first tool call often guessed an argument's name or sent the summary as a list; the service refused it and the next call was right. No test has yet passed five runs in a row, and no workflow is built.
