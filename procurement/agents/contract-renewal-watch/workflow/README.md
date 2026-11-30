@@ -56,7 +56,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is "scheduled": a clock starts it each working day at 07:00 for today. A workflow starts with a Request step that takes one message. So the clock's run sends `Prepare the renewal watch for today.`, and a person sends that message or `Prepare the renewal watch for CTR-8601.` for one contract. Step 2 takes one pattern, `CTR-` and four digits, or the word today, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the procurement system with `list_renewal_watches`.
+The agent's form is "scheduled": a clock starts it each working day at 07:00 for today. A workflow starts with a Request step that takes one message. So the clock's run sends `Prepare the renewal watch for today.`, and a person sends that message or `Prepare the renewal watch for CTR-8601.` for one contract. Step 2 takes one pattern, `CTR-` and four digits, or the word today, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the procurement system with `list_renewal_watches`, filtered by `contract` (the contract id, or `today` for the run for today, whose contract id is empty); it lists one item for each version, oldest first, so the last item is the newest draft with its rows, proposal and summary.
 
 The desk sends one message, the instruction for the kind and then the case. Step 2 finds the one id, or today, in it. A note sent back from the desk is not read: this form has no model step to give it to, and a run with a note saves the same draft again.
 

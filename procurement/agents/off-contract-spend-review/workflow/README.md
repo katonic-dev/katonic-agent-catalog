@@ -56,7 +56,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is "scheduled": a clock on the fourth working day of each month starts one run for each cost centre with a spend line in the month before. A workflow starts with a Request step that takes one message. So each run sends one message, for example `Review off-contract spend for CC-115 for October 2026.` Step 2 takes one pattern, `CC-` and three digits, and step 3 one other, a month's name and a year, and nothing else is taken from the message. The caller reads the reply of step 8, or reads the saved draft from the procurement system with `list_off_contract_reviews`.
+The agent's form is "scheduled": a clock on the fourth working day of each month starts one run for each cost centre with a spend line in the month before. A workflow starts with a Request step that takes one message. So each run sends one message, for example `Review off-contract spend for CC-115 for October 2026.` Step 2 takes one pattern, `CC-` and three digits, and step 3 one other, a month's name and a year, and nothing else is taken from the message. The caller reads the reply of step 8, or reads the saved draft from the procurement system with `list_off_contract_reviews`, filtered by `cost_centre_id` and `month`; it lists one item for each version, oldest first, so the last item is the newest draft with its rows, proposal and summary.
 
 The desk sends one message, the instruction for the kind and then the case. Steps 2 and 3 find the one cost centre and the one month in it. A note sent back from the desk is not read: this form has no model step to give it to, and a run with a note saves the same draft again.
 

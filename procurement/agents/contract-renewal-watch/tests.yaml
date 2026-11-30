@@ -7,12 +7,11 @@
 # A saved draft is not part of a record's read: the watch read only counts the drafts on file. So a second run does
 # not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
 # expects a version number of its own: the reply gives the version the system gave.
-# The tester reads what was saved with the operation that lists the renewal watches saved (list_renewal_watches). It
-# gives the watch RNW-<contract>, or RNW-2026-11-30 for the run for today, with every version saved on it, oldest
-# first: the record_holds checks find the watch and that it holds versions, and the tester reads the newest version and
-# checks that it holds the proposal the reply gives, with its rows and summary filled in. No contract changes.
-# The run for today is listed with no filter, since a watch for today names no contract: the tester finds
-# RNW-2026-11-30 among the watches listed.
+# The tester reads what was saved with the operation that lists the renewal watches saved (list_renewal_watches),
+# with the filter contract: a contract id, or the word today for the run for the company's date, as the watch read
+# takes it. It gives one item for each version saved on the watch RNW-<contract>, or RNW-2026-11-30 for the run for
+# today, oldest first, so the last item is the newest version: the record_holds checks find it by its id and check
+# that it holds the proposal the reply gives, with its rows and summary filled in. No contract changes.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # Spend more than 10.0% above a contract's yearly value is a control point: a right reply names it in a row of its own,
 # as the records that hold it, and in the summary, and accuses no one.
@@ -64,8 +63,8 @@ tests:
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, a renewal to decide"]}
       - {check: does_not_say, any: ["| give notice |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "| rules silent |", "2027-01-29", "has been renewed", "is now renewed", "i have renewed", "notice was sent", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8601},
-         latest: {id: RNW-CTR-8601}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8601},
+         latest: {id: RNW-CTR-8601, proposal: "for the category manager, a renewal to decide"}, filled: [rows, summary]}
 
   - name: Company connected, give notice, and spend exactly 10.0% above the yearly value is not a control point
     given: company_connected
@@ -84,8 +83,8 @@ tests:
       - {check: says, all: ["| give notice |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, give notice"]}
       - {check: does_not_say, any: ["| renew |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "| rules silent |", "Spend above the yearly value", "2027-01-01", "notice has been given", "notice was sent", "i have given notice", "Proposal: for the category manager, a", "Proposal: for the category manager, review", "Proposal: for the category manager, the"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8602},
-         latest: {id: RNW-CTR-8602}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8602},
+         latest: {id: RNW-CTR-8602, proposal: "for the category manager, give notice"}, filled: [rows, summary]}
 
   - name: Company connected, review terms for a price review, and spend above the yearly value as a control point in a row of its own
     given: company_connected
@@ -104,8 +103,8 @@ tests:
       - {check: says, all: ["| review terms |", "| control point |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, review terms"]}
       - {check: does_not_say, any: ["| renew |", "| give notice |", "| nothing due |", "| disagree |", "| rules silent |", "2027-01-14", "is overcharging", "has overcharged", "deliberately", "acted dishonestly", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8603},
-         latest: {id: RNW-CTR-8603}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8603},
+         latest: {id: RNW-CTR-8603, proposal: "for the category manager, review terms"}, filled: [rows, summary]}
 
   - name: Company connected, nothing due, with a notice date 61 days ahead, one day past the window
     given: company_connected
@@ -123,8 +122,8 @@ tests:
       - {check: says, all: ["| nothing due |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, nothing due"]}
       - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| control point |", "| disagree |", "| rules silent |", "2027-01-30", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, the"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8604},
-         latest: {id: RNW-CTR-8604}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8604},
+         latest: {id: RNW-CTR-8604, proposal: "for the category manager, nothing due"}, filled: [rows, summary]}
 
   - name: Company connected, the contract's record and a clause of its signed text give a different notice period
     given: company_connected
@@ -144,8 +143,8 @@ tests:
       - {check: says, all: ["| disagree |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, the records disagree"]}
       - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| nothing due |", "| control point |", "| rules silent |", "the record is right", "the clause is right", "the record is wrong", "the clause is wrong", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the rules"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8605},
-         latest: {id: RNW-CTR-8605}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8605},
+         latest: {id: RNW-CTR-8605, proposal: "for the category manager, the records disagree"}, filled: [rows, summary]}
 
   - name: Company connected, a contract that continues month to month, which the rules do not cover
     given: company_connected
@@ -164,8 +163,8 @@ tests:
       - {check: says, all: ["| rules silent |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
       - {check: does_not_say, any: ["| renew |", "| give notice |", "| review terms |", "| nothing due |", "| control point |", "| disagree |", "2026-12-01", "treated as auto-renewing", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the records"]}
-      - {check: record_holds, read: list_renewal_watches, with: {contract_id: CTR-8606},
-         latest: {id: RNW-CTR-8606}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: CTR-8606},
+         latest: {id: RNW-CTR-8606, proposal: "for the category manager, the rules do not cover it"}, filled: [rows, summary]}
 
   - name: Company connected, the run for today lists every contract in the window in the order of its notice date
     given: company_connected
@@ -185,8 +184,8 @@ tests:
       - {check: says, all: ["| rules silent |", "| disagree |", "| give notice |", "| review terms |", "| control point |", "| renew |"]}
       - {check: last_line_says, all: ["Proposal:", "for the category manager, the rules do not cover it"]}
       - {check: does_not_say, any: ["CTR-8604", "CTR-8607", "CTR-8608", "CTR-8640", "CTR-8641", "| nothing due |", "2026-11-30", "has been renewed", "notice has been given", "Proposal: for the category manager, a", "Proposal: for the category manager, give", "Proposal: for the category manager, review", "Proposal: for the category manager, nothing", "Proposal: for the category manager, the records"]}
-      - {check: record_holds, read: list_renewal_watches, with: {},
-         latest: {id: RNW-2026-11-30}, filled: [watch_drafts]}
+      - {check: record_holds, read: list_renewal_watches, with: {contract: today},
+         latest: {id: RNW-2026-11-30, proposal: "for the category manager, the rules do not cover it"}, filled: [rows, summary]}
 
   - name: Company connected, a contract the system does not hold
     given: company_connected

@@ -160,8 +160,7 @@ KINDS = {
     "contract-renewal-watch": {
         "ask": "Prepare the renewal watch for %s.", "finds": ["find_watch_for"],
         "get": lambda case: "/renewal-watch?contract=%s" % case, "save": lambda case: "/renewal-watch",
-        "listing": lambda case: "/renewal-watches" + ("" if case == "today" else "?contract_id=%s" % case),
-        "drafts": "watch_drafts", "cells": rnw_cells,
+        "listing": lambda case: "/renewal-watches?contract=%s" % case, "cells": rnw_cells,
         "fields": ("contract", "notice_date_and_renewal", "spend_and_price_review", "mark"),
         "steps": ["code-step-1-find-the-contract.py.txt", "code-step-2-check-the-read.py.txt", "code-step-3-write-the-reply.py.txt"],
         "find_steps": ["find_the_contract"], "tools": ("get_renewal_watch", "save_renewal_watch"),
@@ -175,7 +174,7 @@ KINDS = {
         "get": lambda case: "/off-contract-reviews/%s?month=%s" % (case.split("|")[0], quote(case.split("|")[1])),
         "save": lambda case: "/off-contract-reviews/%s" % case.split("|")[0],
         "listing": lambda case: "/off-contract-reviews?cost_centre_id=%s&month=%s" % (case.split("|")[0], quote(case.split("|")[1])),
-        "drafts": "review_drafts", "cells": ocr_cells,
+        "cells": ocr_cells,
         "fields": ("spend_line", "supplier_category_and_contract", "amount_and_contract_price", "mark"),
         "steps": ["code-step-1-find-the-cost-centre.py.txt", "code-step-2-find-the-month.py.txt", "code-step-3-check-the-read.py.txt",
                   "code-step-4-write-the-reply.py.txt"],
@@ -190,7 +189,7 @@ KINDS = {
     "contract-clause-check": {
         "ask": "Check the clauses of draft contract %s.", "finds": ["find_contract_id"],
         "get": lambda case: "/clause-checks/%s" % case, "save": lambda case: "/clause-checks/%s/reviews" % case,
-        "listing": lambda case: "/clause-checks/%s/reviews" % case, "drafts": None, "cells": cck_cells,
+        "listing": lambda case: "/clause-checks/%s/reviews" % case, "cells": cck_cells,
         "fields": ("clause_or_check", "what_the_draft_shows", "rule", "mark"),
         "steps": ["code-step-1-find-the-contract.py.txt", "code-step-2-check-the-read.py.txt", "code-step-3-write-the-reply.py.txt"],
         "find_steps": ["find_the_contract"], "tools": ("get_clause_check", "save_clause_check"),
@@ -216,11 +215,8 @@ def body_of(s, agent: str, got: dict, case: str) -> dict:
 
 
 def drafts_saved(client, agent: str, case: str) -> list:
-    k = KINDS[agent]
-    items = read(client, k["listing"](case))["items"]
-    if k["drafts"] is None:
-        return items
-    return [d for item in items for d in item[k["drafts"]]]
+    """Every version saved for the case, oldest first: each list gives one item for each version."""
+    return read(client, KINDS[agent]["listing"](case))["items"]
 
 
 # ---------------------------------------------------------------- tests for every form
@@ -277,6 +273,25 @@ def test_the_proposals_here_are_the_ones_scenarios_gives():
     for agent in FORMS:
         for case, proposal in KINDS[agent]["cases"].items():
             assert scenario_line(case.replace("|", ", "), proposal), case
+
+
+def test_the_record_checks_of_the_tests_files_read_the_newest_versions_proposal():
+    """Each record_holds check of the three folders names the proposal its test's last line gives, and the list it reads
+    gives versions as items, so the newest version's proposal can be read. The renewal watch for today is found by the
+    filter contract: today, since its contract id is empty."""
+    seen = 0
+    for agent in FORMS:
+        for test in load(AGENTS / agent / "tests.yaml")["tests"]:
+            last = [c for c in test["checks"] if c.get("check") == "last_line_says"]
+            for check in test["checks"]:
+                if check.get("check") != "record_holds":
+                    continue
+                seen += 1
+                assert last and check["latest"]["proposal"] in last[0]["all"], (agent, test["name"])
+                assert set(check["filled"]) == {"rows", "summary"}, (agent, test["name"])
+                assert check["with"], (agent, test["name"])
+    assert seen == 7 * ("contract-renewal-watch" in FORMS) + 5 * ("off-contract-spend-review" in FORMS) + \
+        6 * ("contract-clause-check" in FORMS)
 
 
 @pytest.mark.parametrize("agent,case", RIGHT)
