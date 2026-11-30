@@ -683,7 +683,7 @@ nodes:
         saved = {{n_save_outage_notices}}
         print(json.dumps(version_to_send(case, saved)), end="")
   - id: n_approve
-    kind: approval
+    kind: approve
     position:
       x: 1940
       'y': 240
@@ -692,10 +692,8 @@ nodes:
     sub: ''
     badge: null
     config:
-      who_may_approve: "The duty manager"
+      set_by_hand: "Reviewer group demo-team (the duty managers' team); channel Email; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
       shows: "$n_write_the_reply.result"
-      if_declined: "Nothing is sent and the send step does not run. The draft stays on file at the utility with its version."
-      runs_only_when: "$n_take_the_version.json.notice_count is more than 0"
   - id: n_send_outage_notices
     kind: tool
     position:
@@ -706,7 +704,7 @@ nodes:
     sub: ''
     badge: null
     config:
-      args: "{\"outage_id\": \"$n_find_the_outage.result\", \"draft_version\": \"$n_take_the_version.json.draft_version\", \"sent_by\": \"$n_approve.approved_by\"}"
+      args: "{\"outage_id\": \"$n_find_the_outage.result\", \"draft_version\": \"$n_take_the_version.json.draft_version\", \"sent_by\": \"$n_approve.decided_by\"}"
   - id: n_output
     kind: out
     position:

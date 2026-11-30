@@ -148,7 +148,7 @@ def canvas_text(agent: str, spec: dict, files: dict) -> str:
             out.append("      args: %s" % _quoted(json.dumps(node["args"], ensure_ascii=False)))
         elif kind == "llm":
             out += ["      tier: %s" % _quoted(node["tier"]), "      temperature: 0", "      prompt: |-"] + _block(node["prompt"], 8)
-        elif kind == "approval":
+        elif kind in ("approval", "approve"):
             for key, value in node["config"].items():
                 out.append("      %s: %s" % (key, _quoted(value) if isinstance(value, str) else json.dumps(value)))
         elif kind == "out":
