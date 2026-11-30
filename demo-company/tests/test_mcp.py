@@ -71,3 +71,13 @@ def test_every_operation_is_an_mcp_tool_and_a_read_works_sse(live_server, client
     tool, args, _, _ = READ_CALLS[system]
     tools, result = asyncio.run(tools_and_read_sse(live_server, system, tool, args))
     check_system(client, system, tools, result)
+
+
+def test_a_plain_post_at_the_system_address_is_an_mcp_call(client):
+    """Some platforms call a tool with a plain POST at <system>, without /mcp or /sse."""
+    from conftest import H
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    for path in ("/payables", "/payables/"):
+        r = client.post(path, json=body, headers=H)
+        assert r.status_code == 200 and r.json()["result"]["tools"], path
+    assert client.post("/payables", json=body).status_code == 401

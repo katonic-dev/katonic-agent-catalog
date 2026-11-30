@@ -261,3 +261,6 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
     app.add_route("/sse", sse_get, methods=["GET"], include_in_schema=False)
     app.add_route("/sse", rpc_post, methods=["POST"], include_in_schema=False)
     app.add_route("/messages", messages_post, methods=["POST"], include_in_schema=False)
+    # Some platforms call a tool with a plain POST at the system's own address, without /mcp or /sse.
+    app.add_route("/", rpc_post, methods=["POST"], include_in_schema=False)
+    app.state.mcp_rpc = rpc_post
