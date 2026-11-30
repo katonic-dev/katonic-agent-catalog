@@ -38,4 +38,4 @@ Customer Shipment Q&A is answered in chat and has no desk.
 | Shipment exception | Shipment Exception Triage | The operations controller | Accept the route (recorded: the controller moves the shipment, opens the claim or tells the customer); settle a record first; send back |
 | Carrier invoice | Carrier Invoice Audit | The freight payables officer | Accept the audit (recorded: the officer pays, queries or holds the invoice); settle a record first; send back |
 | Delivery dispute | Proof of Delivery Dispute Review | The customer service team leader | Accept the review (recorded: the team leader answers the customer); settle a record first; send back |
-| Driver and vehicle check | Driver Hours and Vehicle Check | The fleet manager | Accept the check (recorded: the manager acts on each driver and vehicle); query a driver's log; send back |
+| Driver and vehicle check | Driver Hours and Vehicle Check | The fleet manager | Accept the check (recorded: the manager acts on each driver and vehicle); query a driver's log; settle a record first; send back |

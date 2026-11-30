@@ -2,7 +2,7 @@
 
 A starter pack: twelve agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one invented operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the invented country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
-**Status: the design is written; the invented operator's four systems are built with their tests ([demo-port](../demo-port/README.md)), and the customer service guide is written as documents ([library/guide](library/guide/README.md)); all twelve agent folders are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
+**Status: the design is written; the invented operator's four systems are built with their tests ([demo-port](../demo-port/README.md)), and the customer service guide is written as documents ([library/guide](library/guide/README.md)); all twelve agent folders and the three desks are written; the cluster page is written ([BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md)). Nothing is built on a cluster.** The State column says where each one stands.
 
 - To read the design, start at [spec/00-operator-and-rules.md](spec/00-operator-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -45,7 +45,7 @@ When an agent's folder is written, its name here becomes a link to it and its St
 |---|---|---|---|
 | [Port and terminal desk](desks/port-terminal/) | Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check, Demurrage and Detention Review | The harbour master's office; the terminal planning manager; the dangerous goods officer; the commercial manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 | [Customs and trade desk](desks/customs-trade/) | Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation | The customs broker supervisor; the documentation officer; the free zone compliance officer | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
-| Freight and fleet desk | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Specified. Not yet built |
+| [Freight and fleet desk](desks/freight-fleet/) | Shipment Exception Triage, Carrier Invoice Audit, Proof of Delivery Dispute Review, Driver Hours and Vehicle Check | The operations controller; the freight payables officer; the customer service team leader; the fleet manager | Built and tested against a stand-in agent. Looked at through screenshots at desktop and phone width; not yet looked at by a person, and not yet run against agents on a cluster |
 
 ## How an agent reaches the operator's systems
 

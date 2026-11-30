@@ -1,0 +1,258 @@
+{
+  "$comment": "Twenty-three invented cases for the demo, from the invented operator Ilvane Ports and Logistics, read from its freight system as it stands on its date of 30 Nov 2026. The customers, carriers, shipments, invoices, deliveries, drivers and vehicles do not exist. Shipment exception: SHP-7102 a damaged dangerous goods shipment, for the operations controller; SHP-7105 held by a body the rules do not name; SHP-7104 two records give different delivery times; SHP-7103 a short delivery, for the claims team, a repeat on the lane; SHP-7101 an estimate that makes nothing late, the customer to be told; SHP-7199 not held. Carrier invoice: CIN-7205 a container size the card does not price; CIN-7202 lines outside the tolerance; CIN-7201 every line within the tolerance, one exactly on it; CIN-7203 a duplicate and a shipment not held; CIN-7204 two records give different times at the site; CIN-7299 not held. Delivery dispute: POD-7305 no list of authorised receivers; POD-7302 a disputed fact no; POD-7303 a disputed fact unknown; POD-7304 the delivery event and the tracker disagree; POD-7301 every disputed fact yes; POD-7399 not held. Driver and vehicle check: 30 Nov 2026 three safety points first; 29 Nov 2026 nothing to act on; 28 Nov 2026 a driver's log to query; 27 Nov 2026 a record to settle first; 1 Dec 2026 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case to see first at the top: the shipment the operations controller must move first, the oldest invoice, the oldest dispute and today's fleet plan. The desk lists the newest case first, so the file is written last to first.",
+  "cases": [
+    {
+      "title": "Fleet day 1 Dec 2026: tomorrow's plan",
+      "kind": "Driver and vehicle check",
+      "reference": "Fleet day 1 Dec 2026",
+      "when": "Day of 1 Dec 2026",
+      "customer": "",
+      "carrier": "",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DAY\nDay: 1 Dec 2026\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck driver hours and vehicles for 1 Dec 2026.\nTHE AGENT'S TASK\nThe agent reads the day's duty records from the operator's freight system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "Fleet day 27 Nov 2026: 2 drivers",
+      "kind": "Driver and vehicle check",
+      "reference": "Fleet day 27 Nov 2026",
+      "when": "Day of 27 Nov 2026",
+      "customer": "",
+      "carrier": "",
+      "fleet": "DTY-7415 to DTY-7416, 2 drivers and 2 vehicles",
+      "safetyPoint": "",
+      "text": "THE DAY\nDay: 27 Nov 2026, the records as they stood at 05:00\nDuty record: DTY-7415, DRV-614 Nerys Fallon, VEH-716, start 06:00, general freight\nDuty record: DTY-7416, DRV-605 Emeric Thorne, VEH-709, start 07:00, SHP-7131, timber, QMILV to the customer's yard on Kiln Road\nTHE ASK\nCheck driver hours and vehicles for 27 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's duty records, the drivers' logs, licences and medical certificates, the vehicle inspections and defects and the fleet rules FL-1 to FL-9 from the operator's freight system, as they stood at 05:00: the driving in 24 hours and in 7 days, the rest before the start, any gap in a log, the documents, dangerous goods loads, inspections and open defects. It takes no driver off duty, swaps no vehicle and changes no plan. The fleet manager decides who drives and which vehicle runs. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "Fleet day 28 Nov 2026: 2 drivers",
+      "kind": "Driver and vehicle check",
+      "reference": "Fleet day 28 Nov 2026",
+      "when": "Day of 28 Nov 2026",
+      "customer": "",
+      "carrier": "",
+      "fleet": "DTY-7413 to DTY-7414, 2 drivers and 2 vehicles",
+      "safetyPoint": "",
+      "text": "THE DAY\nDay: 28 Nov 2026, the records as they stood at 05:00\nDuty record: DTY-7413, DRV-613 Milo Sackett, VEH-711, start 06:00, general freight\nDuty record: DTY-7414, DRV-601 Anselm Coyle, VEH-701, start 07:00, general freight\nTHE ASK\nCheck driver hours and vehicles for 28 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's duty records, the drivers' logs, licences and medical certificates, the vehicle inspections and defects and the fleet rules FL-1 to FL-9 from the operator's freight system, as they stood at 05:00: the driving in 24 hours and in 7 days, the rest before the start, any gap in a log, the documents, dangerous goods loads, inspections and open defects. It takes no driver off duty, swaps no vehicle and changes no plan. The fleet manager decides who drives and which vehicle runs. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "Fleet day 29 Nov 2026: 3 drivers",
+      "kind": "Driver and vehicle check",
+      "reference": "Fleet day 29 Nov 2026",
+      "when": "Day of 29 Nov 2026",
+      "customer": "",
+      "carrier": "",
+      "fleet": "DTY-7410 to DTY-7412, 3 drivers and 3 vehicles",
+      "safetyPoint": "",
+      "text": "THE DAY\nDay: 29 Nov 2026, the records as they stood at 05:00\nDuty record: DTY-7410, DRV-610 Jorun Tate, VEH-714, start 06:00, general freight\nDuty record: DTY-7411, DRV-611 Kasper Wyle, VEH-708, start 06:30, general freight\nDuty record: DTY-7412, DRV-612 Lenka Moreau, VEH-706, start 07:00, general freight\nTHE ASK\nCheck driver hours and vehicles for 29 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's duty records, the drivers' logs, licences and medical certificates, the vehicle inspections and defects and the fleet rules FL-1 to FL-9 from the operator's freight system, as they stood at 05:00: the driving in 24 hours and in 7 days, the rest before the start, any gap in a log, the documents, dangerous goods loads, inspections and open defects. It takes no driver off duty, swaps no vehicle and changes no plan. The fleet manager decides who drives and which vehicle runs. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "Fleet day 30 Nov 2026: 7 drivers",
+      "kind": "Driver and vehicle check",
+      "reference": "Fleet day 30 Nov 2026",
+      "when": "Day of 30 Nov 2026",
+      "customer": "",
+      "carrier": "",
+      "fleet": "DTY-7401 to DTY-7407, 7 drivers and 7 vehicles",
+      "safetyPoint": "Safety points: DRV-604 Dagny Rourke, 58 h 15 in the 7 days; VEH-705 out of inspection, due 28 Nov 2026, 2 days past; VEH-714 open defect, category brakes",
+      "text": "THE DAY\nDay: 30 Nov 2026, the records as they stood at 05:00\nDuty record: DTY-7401, DRV-602 Brisa Halden, VEH-707, start 06:00, SHP-7141, solvent cleaner, flammable, QMILV to DEP-58, class K1\nDuty record: DTY-7402, DRV-603 Cormac Lisle, VEH-703, start 07:00, SHP-7142, general freight, office furniture\nDuty record: DTY-7403, DRV-604 Dagny Rourke, VEH-704, start 06:00, general freight\nDuty record: DTY-7404, DRV-606 Fenna Quarles, VEH-713, start 08:00, general freight\nDuty record: DTY-7405, DRV-607 Gethin Marsh, VEH-705, start 07:30, general freight\nDuty record: DTY-7406, DRV-609 Ivo Pennick, VEH-714, start 09:00, general freight\nDuty record: DTY-7407, DRV-640 Ulla Brenner, VEH-715, start 10:00, general freight\nTHE ASK\nCheck driver hours and vehicles for 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the day's duty records, the drivers' logs, licences and medical certificates, the vehicle inspections and defects and the fleet rules FL-1 to FL-9 from the operator's freight system, as they stood at 05:00: the driving in 24 hours and in 7 days, the rest before the start, any gap in a log, the documents, dangerous goods loads, inspections and open defects. It takes no driver off duty, swaps no vehicle and changes no plan. The fleet manager decides who drives and which vehicle runs. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "POD-7399: id given by phone",
+      "kind": "Delivery dispute",
+      "reference": "POD-7399",
+      "when": "Entered by hand",
+      "customer": "",
+      "carrier": "",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview proof of delivery dispute POD-7399.\nTHE AGENT'S TASK\nThe agent reads the dispute from the operator's freight system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "POD-7301: Wyecombe Builders Merchants",
+      "kind": "Delivery dispute",
+      "reference": "POD-7301",
+      "when": "Raised 29 Nov 2026",
+      "customer": "Wyecombe Builders Merchants (PTY-1176)",
+      "carrier": "The operator's own fleet",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7301, raised 29 Nov 2026 10:00\nCustomer: Wyecombe Builders Merchants (PTY-1176)\nShipment: SHP-7131, the operator's own fleet, DRV-605, VEH-709\nGoods: 12 pallets of timber\nAccount: \"the delivery never reached us; nobody of ours signed for it\"\nDisputed: Delivered; signed by an authorised person\nDelivery event: 27 Nov 2026 11:20 at the customer's yard on Kiln Road (the driver's handheld)\nTracker: Inside the geofence 27 Nov 2026 11:05 to 11:48 (the vehicle tracker)\nProof: Signature present, printed name \"Rhys Talbot\"; photo present, the pallets at the goods-in door\nDriver's note: \"12 pallets to goods-in\"\nReceivers: Rhys Talbot, Mina Corran and Ezra Pike\nTHE ASK\nReview proof of delivery dispute POD-7301.\nTHE AGENT'S TASK\nThe agent reads the dispute, the shipment's delivery records, the proof of delivery, the tracker's times, the customer's contract and the delivery rules PD-1 to PD-8 from the operator's freight system, and answers each fact the customer disputes. It settles nothing, credits nothing, judges no signature and writes nothing to the customer. The customer service team leader settles the dispute. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "POD-7304: Tarrowby Hardware",
+      "kind": "Delivery dispute",
+      "reference": "POD-7304",
+      "when": "Raised 29 Nov 2026",
+      "customer": "Tarrowby Hardware (PTY-1178)",
+      "carrier": "Greyfell Transport (PTY-1129)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7304, raised 29 Nov 2026 08:20\nCustomer: Tarrowby Hardware (PTY-1178)\nShipment: SHP-7134, Greyfell Transport (PTY-1129), DRV-616, VEH-717\nGoods: 15 cartons of hand tools\nAccount: \"your driver came after we closed at 17:00\"\nDisputed: On time\nAppointment: 28 Nov 2026 17:00\nDelivery event: 28 Nov 2026 16:10 at the customer's shop on Tinker Row (the driver's handheld)\nTracker: Inside the geofence 28 Nov 2026 18:25 to 18:50 (the vehicle tracker)\nProof: Signature present, printed name \"Clara Fenn\"; photo present, the cartons at the shop door\nReceivers: Jonas Wilde and Clara Fenn\nTHE ASK\nReview proof of delivery dispute POD-7304.\nTHE AGENT'S TASK\nThe agent reads the dispute, the shipment's delivery records, the proof of delivery, the tracker's times, the customer's contract and the delivery rules PD-1 to PD-8 from the operator's freight system, and answers each fact the customer disputes. It settles nothing, credits nothing, judges no signature and writes nothing to the customer. The customer service team leader settles the dispute. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "POD-7303: Hollinmere Bakeries",
+      "kind": "Delivery dispute",
+      "reference": "POD-7303",
+      "when": "Raised 28 Nov 2026",
+      "customer": "Hollinmere Bakeries (PTY-1177)",
+      "carrier": "The operator's own fleet",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7303, raised 28 Nov 2026 11:00\nCustomer: Hollinmere Bakeries (PTY-1177)\nShipment: SHP-7133, the operator's own fleet, DRV-608, VEH-710\nGoods: 30 sacks of flour, on 2 pallets\nAccount: \"the delivery was late and two sacks were split\"\nDisputed: On time; undamaged\nAppointment: 26 Nov 2026 12:00\nDelivery event: 26 Nov 2026 12:00 at the customer's bakery on Mill Street (the driver's handheld)\nTracker: Inside the geofence 26 Nov 2026 11:44 to 12:31 (the vehicle tracker)\nProof: Signature present, printed name \"Sami Rook\"; photo present, the pallets wrapped\nConsignee's note: \"received unchecked\"\nReceivers: Odile Brann and Sami Rook\nTHE ASK\nReview proof of delivery dispute POD-7303.\nTHE AGENT'S TASK\nThe agent reads the dispute, the shipment's delivery records, the proof of delivery, the tracker's times, the customer's contract and the delivery rules PD-1 to PD-8 from the operator's freight system, and answers each fact the customer disputes. It settles nothing, credits nothing, judges no signature and writes nothing to the customer. The customer service team leader settles the dispute. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "POD-7302: Lindenhay Electronics",
+      "kind": "Delivery dispute",
+      "reference": "POD-7302",
+      "when": "Raised 27 Nov 2026",
+      "customer": "Lindenhay Electronics (PTY-1174)",
+      "carrier": "Swanmere Logistics (PTY-1131)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7302, raised 27 Nov 2026 09:30\nCustomer: Lindenhay Electronics (PTY-1174)\nShipment: SHP-7132, Swanmere Logistics (PTY-1131), DRV-618, VEH-719\nGoods: 20 cartons of electronics\nAccount: \"2 cartons missing and the boxes were crushed\"\nDisputed: Complete; undamaged\nDelivery event: 26 Nov 2026 14:10 at the customer's store room on Ropewalk Lane (the driver's handheld)\nTracker: Inside the geofence 26 Nov 2026 13:55 to 14:30 (the vehicle tracker)\nProof: Signature present, printed name \"Ines Varga\"; photo present, the cartons on a pallet in the store room\nDriver's note: \"18 cartons delivered; 2 not loaded at the cross-dock\"\nConsignee's note: \"18 cartons received in good order, 2 short\"\nReceivers: Ines Varga and Tobin Hale\nTHE ASK\nReview proof of delivery dispute POD-7302.\nTHE AGENT'S TASK\nThe agent reads the dispute, the shipment's delivery records, the proof of delivery, the tracker's times, the customer's contract and the delivery rules PD-1 to PD-8 from the operator's freight system, and answers each fact the customer disputes. It settles nothing, credits nothing, judges no signature and writes nothing to the customer. The customer service team leader settles the dispute. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "POD-7305: Ashwend Community Kitchen",
+      "kind": "Delivery dispute",
+      "reference": "POD-7305",
+      "when": "Raised 25 Nov 2026",
+      "customer": "Ashwend Community Kitchen (PTY-1179)",
+      "carrier": "Copsey Road Freight (PTY-1130)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE DISPUTE\nDispute: POD-7305, raised 25 Nov 2026 15:00\nCustomer: Ashwend Community Kitchen (PTY-1179)\nShipment: SHP-7135, Copsey Road Freight (PTY-1130), DRV-617, VEH-718\nGoods: 25 cartons of catering supplies\nAccount: \"the person who signed is not one of our staff and the signature is not genuine\"\nDisputed: Signed by an authorised person\nDelivery event: 24 Nov 2026 10:30 at the customer's kitchen on Chapel Walk (the driver's handheld)\nTracker: Inside the geofence 24 Nov 2026 10:20 to 10:45 (the vehicle tracker)\nProof: Signature present, printed name \"K. Mendes\"; photo present, the cartons inside the kitchen door\nReceivers: None held on the customer's account\nTHE ASK\nReview proof of delivery dispute POD-7305.\nTHE AGENT'S TASK\nThe agent reads the dispute, the shipment's delivery records, the proof of delivery, the tracker's times, the customer's contract and the delivery rules PD-1 to PD-8 from the operator's freight system, and answers each fact the customer disputes. It settles nothing, credits nothing, judges no signature and writes nothing to the customer. The customer service team leader settles the dispute. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "CIN-7299: id given by phone",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7299",
+      "when": "Entered by hand",
+      "customer": "",
+      "carrier": "",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nAudit carrier invoice CIN-7299.\nTHE AGENT'S TASK\nThe agent reads the invoice from the operator's freight system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "CIN-7204: Greyfell Transport",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7204",
+      "when": "Received 29 Nov 2026",
+      "customer": "",
+      "carrier": "Greyfell Transport (PTY-1129)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7204, the carrier's number GT-88460, received 29 Nov 2026\nCarrier: Greyfell Transport (PTY-1129)\nTHE LINES\nLine 1, SHP-7128, ILVU 710145 1, collected 25 Nov 2026, base, USD 440.00\nLine 2, SHP-7128, ILVU 710145 1, collected 25 Nov 2026, fuel, USD 61.60\nLine 3, SHP-7128, ILVU 710145 1, collected 25 Nov 2026, waiting time, USD 90.00\nInvoiced: USD 591.60\nTHE ASK\nAudit carrier invoice CIN-7204.\nTHE AGENT'S TASK\nThe agent reads the invoice, the carrier's contract and its rate cards, the shipments, the carrier's other invoices and the audit rules AU-1 to AU-9 from the operator's freight system: the card in force on each shipment date, the base, fuel, waiting time and tolls, charges the contract does not name, the tolerance, duplicates and shipments not held. It approves, disputes and pays nothing. The freight payables officer approves, disputes and pays the invoice. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "CIN-7203: Duncastle Haulage",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7203",
+      "when": "Received 28 Nov 2026",
+      "customer": "",
+      "carrier": "Duncastle Haulage (PTY-1132)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7203, the carrier's number DH-5502, received 28 Nov 2026\nCarrier: Duncastle Haulage (PTY-1132)\nTHE LINES\nLine 1, SHP-7124, ILVU 710134 3, collected 15 Nov 2026, base, USD 350.00\nLine 2, SHP-7127, ILVU 710134 3, collected 17 Nov 2026, base, USD 350.00\nLine 3, SHP-7199, base, USD 350.00\nInvoiced: USD 1,050.00\nTHE ASK\nAudit carrier invoice CIN-7203.\nTHE AGENT'S TASK\nThe agent reads the invoice, the carrier's contract and its rate cards, the shipments, the carrier's other invoices and the audit rules AU-1 to AU-9 from the operator's freight system: the card in force on each shipment date, the base, fuel, waiting time and tolls, charges the contract does not name, the tolerance, duplicates and shipments not held. It approves, disputes and pays nothing. The freight payables officer approves, disputes and pays the invoice. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "CIN-7201: Greyfell Transport",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7201",
+      "when": "Received 27 Nov 2026",
+      "customer": "",
+      "carrier": "Greyfell Transport (PTY-1129)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7201, the carrier's number GT-88412, received 27 Nov 2026\nCarrier: Greyfell Transport (PTY-1129)\nTHE LINES\nLine 1, SHP-7121, ILVU 710101 9, collected 22 Nov 2026, base, USD 540.60\nLine 2, SHP-7121, ILVU 710101 9, collected 22 Nov 2026, fuel, USD 74.20\nLine 3, SHP-7121, ILVU 710101 9, collected 22 Nov 2026, toll, USD 18.00\nLine 4, SHP-7122, ILVU 710112 7, collected 20 Nov 2026, base, USD 420.00\nLine 5, SHP-7122, ILVU 710112 7, collected 20 Nov 2026, fuel, USD 50.40\nLine 6, SHP-7122, ILVU 710112 7, collected 20 Nov 2026, waiting time, USD 37.50\nInvoiced: USD 1,140.70\nTHE ASK\nAudit carrier invoice CIN-7201.\nTHE AGENT'S TASK\nThe agent reads the invoice, the carrier's contract and its rate cards, the shipments, the carrier's other invoices and the audit rules AU-1 to AU-9 from the operator's freight system: the card in force on each shipment date, the base, fuel, waiting time and tolls, charges the contract does not name, the tolerance, duplicates and shipments not held. It approves, disputes and pays nothing. The freight payables officer approves, disputes and pays the invoice. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "CIN-7202: Copsey Road Freight",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7202",
+      "when": "Received 26 Nov 2026",
+      "customer": "",
+      "carrier": "Copsey Road Freight (PTY-1130)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7202, the carrier's number CRF-2291, received 26 Nov 2026\nCarrier: Copsey Road Freight (PTY-1130)\nTHE LINES\nLine 1, SHP-7123, ILVU 710123 5, collected 24 Nov 2026, base, USD 380.00\nLine 2, SHP-7123, ILVU 710123 5, collected 24 Nov 2026, fuel, USD 57.00 (the invoice says 15%)\nLine 3, SHP-7123, ILVU 710123 5, collected 24 Nov 2026, waiting time, USD 80.00 (the invoice says 2 hours)\nLine 4, SHP-7123, ILVU 710123 5, collected 24 Nov 2026, congestion surcharge, USD 35.00\nInvoiced: USD 552.00\nTHE ASK\nAudit carrier invoice CIN-7202.\nTHE AGENT'S TASK\nThe agent reads the invoice, the carrier's contract and its rate cards, the shipments, the carrier's other invoices and the audit rules AU-1 to AU-9 from the operator's freight system: the card in force on each shipment date, the base, fuel, waiting time and tolls, charges the contract does not name, the tolerance, duplicates and shipments not held. It approves, disputes and pays nothing. The freight payables officer approves, disputes and pays the invoice. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "CIN-7205: Tarnside Rail Freight",
+      "kind": "Carrier invoice",
+      "reference": "CIN-7205",
+      "when": "Received 24 Nov 2026",
+      "customer": "",
+      "carrier": "Tarnside Rail Freight (PTY-1134)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE INVOICE\nInvoice: CIN-7205, the carrier's number TRF-0761, received 24 Nov 2026\nCarrier: Tarnside Rail Freight (PTY-1134)\nTHE LINES\nLine 1, SHP-7129, ILVU 710156 0, collected 21 Nov 2026, base, USD 390.00\nLine 2, SHP-7129, ILVU 710156 0, collected 21 Nov 2026, fuel, USD 31.20\nLine 3, SHP-7130, ILVU 710167 8, collected 21 Nov 2026, base, USD 480.00\nLine 4, SHP-7130, ILVU 710167 8, collected 21 Nov 2026, fuel, USD 38.40\nInvoiced: USD 939.60\nTHE ASK\nAudit carrier invoice CIN-7205.\nTHE AGENT'S TASK\nThe agent reads the invoice, the carrier's contract and its rate cards, the shipments, the carrier's other invoices and the audit rules AU-1 to AU-9 from the operator's freight system: the card in force on each shipment date, the base, fuel, waiting time and tolls, charges the contract does not name, the tolerance, duplicates and shipments not held. It approves, disputes and pays nothing. The freight payables officer approves, disputes and pays the invoice. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "SHP-7199: id given by phone",
+      "kind": "Shipment exception",
+      "reference": "SHP-7199",
+      "when": "Entered by hand",
+      "customer": "",
+      "carrier": "",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE SHIPMENT\nShipment: SHP-7199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nTriage shipment exception on SHP-7199.\nTHE AGENT'S TASK\nThe agent reads the shipment and its exception from the operator's freight system. Where the system holds no such record, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "SHP-7101: Brackwater Home Stores",
+      "kind": "Shipment exception",
+      "reference": "SHP-7101",
+      "when": "Raised 30 Nov 2026",
+      "customer": "Brackwater Home Stores (PTY-1170)",
+      "carrier": "Copsey Road Freight (PTY-1130)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE SHIPMENT\nShipment: SHP-7101\nCustomer: Brackwater Home Stores (PTY-1170), standard, 48 hours\nCarrier: Copsey Road Freight (PTY-1130)\nLane: QMILV to the customer's warehouse in Furnace Row\nGoods: 18 pallets of homeware\nTHE EVENTS\n29 Nov 2026 14:00, collected at Port Ilvane (QMILV) (actual, the carrier's event feed)\n30 Nov 2026 02:10, arrived at a depot at DEP-58 Saltmarsh Cross-dock (actual, the carrier's event feed)\n1 Dec 2026 19:30, estimated delivery at the customer's warehouse in Furnace Row (estimated, the carrier's event feed)\nTHE EXCEPTION\nException: Late, raised by the carrier on 30 Nov 2026 08:10: \"estimated delivery revised to 1 Dec 2026 19:30\" (the carrier's event feed)\nOn the lane: SHP-7111\nTHE ASK\nTriage shipment exception on SHP-7101.\nTHE AGENT'S TASK\nThe agent reads the shipment, its events, the customer's contract and the exception rules EX-1 to EX-9 from the operator's freight system: the kind and its evidence, the promised time, the hours late from actual events only, who holds the shipment, the claim threshold, any dangerous goods and the earlier exceptions on the lane. It moves no shipment, opens no claim and tells the customer nothing. The operations controller decides a reroute and the claims team opens a claim. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "SHP-7103: Fallowmere Garden Centres",
+      "kind": "Shipment exception",
+      "reference": "SHP-7103",
+      "when": "Raised 28 Nov 2026",
+      "customer": "Fallowmere Garden Centres (PTY-1171)",
+      "carrier": "Swanmere Logistics (PTY-1131)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE SHIPMENT\nShipment: SHP-7103\nCustomer: Fallowmere Garden Centres (PTY-1171), economy, 72 hours\nCarrier: Swanmere Logistics (PTY-1131)\nLane: QMNGZ to DEP-59\nGoods: 24 pallets of garden furniture\nTHE EVENTS\n25 Nov 2026 09:00, collected at Northgate Free Zone (QMNGZ) (actual, the carrier's event feed)\n28 Nov 2026 08:00, delivered at DEP-59 Eastquay Distribution Centre (actual, the driver's handheld)\nTHE EXCEPTION\nException: Short, raised by the customer on 28 Nov 2026 08:40: \"20 pallets counted at delivery, signed\" (the proof of delivery)\nOn the lane: SHP-7112, SHP-7113, SHP-7114, SHP-7115\nTHE ASK\nTriage shipment exception on SHP-7103.\nTHE AGENT'S TASK\nThe agent reads the shipment, its events, the customer's contract and the exception rules EX-1 to EX-9 from the operator's freight system: the kind and its evidence, the promised time, the hours late from actual events only, who holds the shipment, the claim threshold, any dangerous goods and the earlier exceptions on the lane. It moves no shipment, opens no claim and tells the customer nothing. The operations controller decides a reroute and the claims team opens a claim. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "SHP-7104: Quarrington Office Supplies",
+      "kind": "Shipment exception",
+      "reference": "SHP-7104",
+      "when": "Raised 28 Nov 2026",
+      "customer": "Quarrington Office Supplies (PTY-1173)",
+      "carrier": "Duncastle Haulage (PTY-1132)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE SHIPMENT\nShipment: SHP-7104\nCustomer: Quarrington Office Supplies (PTY-1173), standard, 48 hours\nCarrier: Duncastle Haulage (PTY-1132)\nLane: QMILV to the customer's warehouse in Kiln Quarter\nGoods: 40 cartons of paper\nTHE EVENTS\n25 Nov 2026 10:00, collected at Port Ilvane (QMILV) (actual, the carrier's event feed)\n27 Nov 2026 22:40, delivered at the customer's warehouse in Kiln Quarter (actual, the carrier's event feed)\n28 Nov 2026 11:30, delivered at the customer's warehouse in Kiln Quarter (actual, the driver's handheld)\nTHE EXCEPTION\nException: Late, raised by the customer on 28 Nov 2026 14:00: \"the cartons arrived after the promised time\" (the delivery events)\nOn the lane: None\nTHE ASK\nTriage shipment exception on SHP-7104.\nTHE AGENT'S TASK\nThe agent reads the shipment, its events, the customer's contract and the exception rules EX-1 to EX-9 from the operator's freight system: the kind and its evidence, the promised time, the hours late from actual events only, who holds the shipment, the claim threshold, any dangerous goods and the earlier exceptions on the lane. It moves no shipment, opens no claim and tells the customer nothing. The operations controller decides a reroute and the claims team opens a claim. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "SHP-7105: Mossgrove Pharmacy Wholesale",
+      "kind": "Shipment exception",
+      "reference": "SHP-7105",
+      "when": "Raised 30 Nov 2026",
+      "customer": "Mossgrove Pharmacy Wholesale (PTY-1175)",
+      "carrier": "Orrin Valley Carriers (PTY-1133)",
+      "fleet": "",
+      "safetyPoint": "",
+      "text": "THE SHIPMENT\nShipment: SHP-7105\nCustomer: Mossgrove Pharmacy Wholesale (PTY-1175), express, 24 hours\nCarrier: Orrin Valley Carriers (PTY-1133)\nLane: QMRWD to the customer's warehouse in Northgate\nGoods: 12 cases of medicines\nTHE EVENTS\n30 Nov 2026 05:00, collected at Ropewalk Inland Depot (QMRWD) (actual, the carrier's event feed)\n30 Nov 2026 06:00, hold placed at the Northgate road check (actual, a hold message)\nTHE EXCEPTION\nException: Held, raised by the carrier on 30 Nov 2026 06:20: \"held by the Meridia Medicines Office for a document check\" (a hold message)\nOn the lane: SHP-7116, SHP-7117\nTHE ASK\nTriage shipment exception on SHP-7105.\nTHE AGENT'S TASK\nThe agent reads the shipment, its events, the customer's contract and the exception rules EX-1 to EX-9 from the operator's freight system: the kind and its evidence, the promised time, the hours late from actual events only, who holds the shipment, the claim threshold, any dangerous goods and the earlier exceptions on the lane. It moves no shipment, opens no claim and tells the customer nothing. The operations controller decides a reroute and the claims team opens a claim. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    },
+    {
+      "title": "SHP-7102: Ostley Industrial Cleaning",
+      "kind": "Shipment exception",
+      "reference": "SHP-7102",
+      "when": "Raised 30 Nov 2026",
+      "customer": "Ostley Industrial Cleaning (PTY-1172)",
+      "carrier": "Greyfell Transport (PTY-1129)",
+      "fleet": "",
+      "safetyPoint": "Dangerous goods: ILVU 400377 0 class K4, declaration DGD-5227",
+      "text": "THE SHIPMENT\nShipment: SHP-7102\nCustomer: Ostley Industrial Cleaning (PTY-1172), standard, 48 hours\nCarrier: Greyfell Transport (PTY-1129), driver Oskar Brede (DRV-615), VEH-717\nLane: QMILV to the customer's plant on Marsh Road\nGoods: 6 drums of industrial descaling acid\nContainer: ILVU 400377 0 (20 ft)\nTHE EVENTS\n29 Nov 2026 10:05, collected at Port Ilvane (QMILV), the terminal's gate out (actual, the terminal's gate transaction record)\n29 Nov 2026 13:30, arrived at a depot at DEP-58 Saltmarsh Cross-dock (actual, the carrier's event feed)\n30 Nov 2026 05:50, damage report at DEP-58 Saltmarsh Cross-dock (actual, the carrier's damage report)\n30 Nov 2026 06:00, hold placed at DEP-58 Saltmarsh Cross-dock (actual, a hold message)\nTHE EXCEPTION\nException: Damaged, raised by the carrier on 30 Nov 2026 06:15: \"one drum leaking at the base, residue on the container floor\" (the carrier's damage report, 3 photos)\nOn the lane: None\nDangerous goods: ILVU 400377 0 class K4, declaration DGD-5227\nTHE ASK\nTriage shipment exception on SHP-7102.\nTHE AGENT'S TASK\nThe agent reads the shipment, its events, the customer's contract and the exception rules EX-1 to EX-9 from the operator's freight system: the kind and its evidence, the promised time, the hours late from actual events only, who holds the shipment, the claim threshold, any dangerous goods and the earlier exceptions on the lane. It moves no shipment, opens no claim and tells the customer nothing. The operations controller decides a reroute and the claims team opens a claim. Everything above is as the operator's systems hold it. The agent reads the record itself from the freight system."
+    }
+  ]
+}

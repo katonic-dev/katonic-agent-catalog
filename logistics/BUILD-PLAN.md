@@ -12,7 +12,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the operat
 | Systems of the invented operator ([`demo-port/`](../demo-port/README.md)) | 4 (with the parts of all three groups) | 4 |
 | Documents written from the data ([`logistics/library/guide/`](library/guide/README.md)) | 1 set | 1 set |
 | Agent folders written (`logistics/agents/`) | 12 | 12 |
-| Desks built (`logistics/desks/`) | 2 | 3 |
+| Desks built (`logistics/desks/`) | 3 | 3 |
 | Agents built on a cluster and passing every test five runs in a row | 0 | 12 |
 | Workflows that wrap an agent, started from Automations and checked | 0 | 11 |
 
