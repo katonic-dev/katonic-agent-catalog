@@ -51,7 +51,19 @@ stops_for_a_person:
 changes: []
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft with the performance system's three tools
+    imported from its OpenAPI file. The cluster's Balanced tier had no model, so its requests ran on the Fast
+    tier (gpt-4.1-mini), where tests 2 and 3 failed most runs; for testing, gpt-4o-2024-11-20 was put in the
+    Balanced tier and every run below was served by it. Run in Studio's Test tab. Test 1 (nothing connected)
+    passed four of five, run earlier on gpt-4.1-mini. Before the instruction change of that day: tests 2, 8, 9
+    and 11 passed five runs in a row, test 6 four of five, tests 3, 4 and 7 none. After it: test 7 passed five
+    runs in a row and tests 2, 6, 8, 9 and 11 passed one control run each; test 3 now opens with the right line
+    but failed every run, leaving out the three sentences for a step that interrupts a service; test 4 failed
+    every run, answering the loss of both feeds from the sections on one feed and on the generator. In four runs
+    gpt-4o called no tool and gave the sentence for nothing connected, although the trace shows the three tools
+    configured. Tests 5 and 10 have two messages and the Test tab sends no history: not run. The run with the
+    runbooks as documents in a knowledge source is not done. Not published.

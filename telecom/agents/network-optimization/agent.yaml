@@ -52,7 +52,14 @@ changes:
   - {tool: save_capacity_recommendation, waits_for_approval: false}
 
 state:
-  built_on_a_cluster: false
+  built_on_a_cluster: true
   tests_passed: false
   on_the_catalog_shelf: false
-  notes: ""
+  notes: >
+    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
+    performance system's four tools imported from its OpenAPI file. Run in Studio's Test tab: test 1 (nothing
+    connected) and tests 2, 3, 4, 5 and 8 passed five runs in a row. Test 6 passed four of five: in one run,
+    given no region, the agent read Port Ilvane and saved a draft for it in place of asking which region,
+    which the instructions forbid. Every saved draft read back from the operator held the marks the reply gave.
+    Tests 7 and 9 have two messages and the Test tab sends no history: not run. Not published; the workflow and
+    its weekly clock are not built.
