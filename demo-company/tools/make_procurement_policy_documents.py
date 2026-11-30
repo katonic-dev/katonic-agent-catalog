@@ -3,7 +3,7 @@ PP-40, and a README.
 
 The text comes from the company's own data, so a section read as a document says exactly what the procurement system
 returns. That holds for what the data keeps on purpose as well: PP-16 gives each purchasing card transaction at most
-USD 2,500.00 and PP-17 lets a purchase of up to USD 3,000.00 be made on a purchasing card, neither corrected; and no section
+USD 2,500.00 and PP-17 says the most for one purchase on a purchasing card is USD 3,000.00, neither corrected; and no section
 speaks of paying a supplier before the goods arrive. Sections held by their title only say so.
 Run from the demo-company folder:  python tools/make_procurement_policy_documents.py
 """
@@ -55,7 +55,7 @@ The procurement policy of Tarnwell Group, an invented group of three companies, 
 
 The invented company serves each section as a numbered record through its procurement system (`search_procurement_policy`, `get_procurement_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Procurement Policy Q&A agent with a knowledge source.
 
-Some things in the texts are kept on purpose. PP-16 says each purchasing card transaction is at most USD 2,500.00, and PP-17 says a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order; neither is corrected, so an answer states both. PP-27 gives payment at least 30 calendar days after a correct invoice, and no section speaks of paying a supplier before the goods arrive, so a question the policy does not answer has a real case. Several sections restate the rules of the company's systems word for word (PP-8 restates the requisition rule PU-4, PP-12 the sole-source rules SS-1 to SS-6, PP-32 the contract rules CT-2 and CT-3, PP-4 the approval matrix rows AL-1 to AL-6 and AL-8, and so on). Sections held by their title only say so and give no rule.
+Some things in the texts are kept on purpose. PP-16 says each purchasing card transaction is at most USD 2,500.00, and PP-17 says the most for one purchase on a purchasing card is USD 3,000.00, and a purchase up to that amount may be made on the card with no purchase order; neither is corrected, so an answer states both. PP-27 gives payment at least 30 calendar days after a correct invoice, and no section speaks of paying a supplier before the goods arrive, so a question the policy does not answer has a real case. Several sections restate the rules of the company's systems word for word (PP-8 restates the requisition rule PU-4, PP-12 the sole-source rules SS-1 to SS-6, PP-32 the contract rules CT-2 and CT-3, PP-4 the approval matrix rows AL-1 to AL-6 and AL-8, and so on). Sections held by their title only say so and give no rule.
 
 The files are written from the company's own data by [`demo-company/tools/make_procurement_policy_documents.py`](../../../demo-company/tools/make_procurement_policy_documents.py), and a test keeps them in step with the data. Do not edit them by hand. Run the script again after a change to the data.
 """
