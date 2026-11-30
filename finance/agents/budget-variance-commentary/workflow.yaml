@@ -1,8 +1,12 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it on the sixth working day of each month and
-# the finance business partner can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
-name: Budget Variance Commentary (automation)
-wraps: budget-variance-commentary
+# The workflow of this agent, so that a clock starts it on the sixth working day of each month and the finance business
+# partner can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the cost centre's closed month with every budget rule worked out, Code steps
+# hold the system's rows to the budget line, write the commentary from the system's figures, the reply and the body of
+# the save, and a Tool step saves the draft. There is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml is.
+name: Budget Variance Commentary
+agent: budget-variance-commentary
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run sets out one cost centre's closed month against the budget rules BV-1 to BV-7, writes the commentary from the explanations on record, saves both as a draft and returns them for the finance business partner at the receivables and planning desk.
 trigger:
   kind: clock
@@ -16,28 +20,21 @@ form:
   # Not required. Left empty, it means the last month ended, which the receivables system reads for an empty month: the clock leaves it
   # empty. The finance business partner fills it in, as the month and the year such as October 2026.
   - {id: month, label: Month (leave empty for the month the system reads), kind: text, required: false, example: January 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: budget-variance-commentary
-    tier: reasoning
-    # With the month filled in, the message is, for example, "Write the variance commentary for cost centre CC-115 for
-    # October 2026." With the month left empty, nothing stands in its place and the message is exactly "Write the
-    # variance commentary for cost centre CC-115 for ." The agent then reads the month with the month left empty.
-    message: "Write the variance commentary for cost centre {{cost_centre_id}} for {{month}}."
-  # No approval step and no tool step. Nothing in a run changes a budget, enters a revision or posts anything: the
-  # finance business partner decides what goes to the budget holder, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+# With the month filled in, the message is, for example, "Write the variance commentary for cost centre CC-115 for
+# October 2026." With the month left empty, it is exactly "Write the variance commentary for cost centre CC-115 for ."
+# Step 2 then leaves the month empty and the system reads the last month ended.
+message: "Write the variance commentary for cost centre {{cost_centre_id}} for {{month}}."
+steps: []                    # no change waits for a person: the only save is a draft. Nothing changes a budget, enters a revision or posts anything.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CC-115, CC-117, CC-109, CC-123 and CC-105 for October 2026, and CC-115 with the month left empty). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CC-115, CC-117, CC-109, CC-123 and CC-105 for October 2026, and CC-115 with the month left empty). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the commentaries saved on a budget line, with its rows and its commentary, and no budget changed. The draft of CC-109 holds one row marked control point.
-  - Started once with CC-115 for November 2026 and once with CC-199 for October 2026. Each result is the two sentences of its test, and nothing is saved.
+  - Started once with CC-115 for November 2026. The run ends at the step that checks the read, with the system's sentence that the commentary for November 2026 is written once the month closes on 7 Dec 2026, and nothing is saved.
+  - Started once with CC-199 for October 2026. The run ends at the step that reads the month, with the system's own words, and nothing is saved.
   - Started once for CC-115 with the month left empty, on the company date 30 Nov 2026. The receivables system reads an empty month as the last month ended, October 2026, and names it, so the run passes the checks of the empty-month test and its draft is saved on BUD-CC-115-2026-10.
-  - Record what the work step's message looks like when the month is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - Record what the Request step's message and the month field look like when the month is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), step 2 stops the run because null is not a month: say so and stop for a decision.
   - Record whether the platform's clock can start a run on the sixth working day of a month only. If it cannot, record what the cron line above starts on the other days and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock, for one schedule, with the month empty. Record when it started, the month the result names and the run it made. Then pause the schedules.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the receivables and planning desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the cost centre total row among them, whether a row marked control point shows as a mark of its own, and whether the commentary under its heading shows whole.

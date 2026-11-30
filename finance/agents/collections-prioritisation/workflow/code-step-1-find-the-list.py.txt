@@ -1,0 +1,36 @@
+# Collections Prioritisation, Code step 1: the entity and the day in the message or the form's fields. The same text as step.py, cut to what this step needs.
+import json
+import re
+
+ENTITY_ID = r"\bENT-\d+\b"
+DAY = r"^(?:|today|-|\d{1,2} [A-Z][a-z]{2} \d{4}|\d{4}-\d{2}-\d{2})$"
+NOTHING = "Nothing was saved."
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_list(message, entity="", list_date=""):
+    """The entity's id the message or the form names, empty for all three entities, and the day as written: the form's day
+    field, or the words after the last "for" of the message. Nothing in the place of the day, or today, leaves the day to
+    the system. Two entities, an entity named without its id, or a day that is not a day stops the run."""
+    text = "%s %s" % (message or "", entity or "")
+    found = sorted(set(re.findall(ENTITY_ID, text)))
+    if len(found) > 1 or (not found and "tarnwell" in text.lower()):
+        raise SystemExit("The message must name one entity by its id in brackets, for example Tarnwell Distribution (ENT-2), "
+                         "or all three entities. It names %s. %s" % (", ".join(found) if found else "an entity with no id", NOTHING))
+    day = _plain(list_date)
+    if not day:
+        last = re.split(r"\bfor\b", message or "")[-1] if re.search(r"\bfor\b", message or "") else ""
+        day = "" if (re.search(ENTITY_ID, last) or "entit" in last.lower()) else _plain(last).rstrip(".").strip()
+    if not re.match(DAY, day):
+        raise SystemExit('The message must name the day as today or as day, short month and year, for example 30 Nov 2026. '
+                         'It names "%s". %s' % (day, NOTHING))
+    return {"list_date": day, "entity_id": found[0] if found else ""}
+
+
+# A message reaches the step as $trigger.message, the form's fields as $trigger.entity and $trigger.list_date: read all three.
+found = find_list(r'''$trigger.message''', r'''$trigger.entity''', r'''$trigger.list_date''')
+print(json.dumps(found), end="")
