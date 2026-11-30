@@ -1,0 +1,455 @@
+"""Seed of the registry: the fixed register every system of both packs reads and none changes.
+
+The register of finance/spec/01-payables.md: the three entities, the departments with two cost centres each, the grades,
+the approval matrix AL-1 to AL-9, the employees EMP-3001 to EMP-3060 with their positions POS-2001 to POS-2060, the vendors
+VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the invented banks and the countries.
+
+A later group adds its employees by appending rows to EMPLOYEE_ROWS (or to a list of its own named in EMPLOYEE_PARTS):
+HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220,
+HR 03 EMP-3240 to EMP-3267. Each row gives the employee's written start date; the service builds the date as the same number
+of days before the company date as the written date is before 30 Nov 2026, so every date moves with the company date. An
+employee's position is POS-2nnn for EMP-3nnn and takes the employee's title. The limits an employee holds are worked out
+from the grade, the position and the department, as the approval matrix says, so a new row needs no limits of its own.
+
+The helpers at the end (employee_of, vendor_of, customer_of, entity_of, department_of, cost_centre_of, name_of, named,
+management_line, limits_held, approver_limit, covers) are what the other systems import. Each reads with .get, so it works
+while a record set is empty.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+PINNED = date(2026, 11, 30)  # the date the area files write their start dates against; never a date of the data
+MONTH_NO = {m: i + 1 for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"))}
+
+
+def written_to_date(today: date, written: str) -> str:
+    """'4 Feb 2019' -> the date as many days before the company date as 4 Feb 2019 is before 30 Nov 2026, as YYYY-MM-DD."""
+    day, month, year = written.split()
+    back = (PINNED - date(int(year), MONTH_NO[month], int(day))).days
+    return (today - timedelta(days=back)).isoformat()
+
+
+# ------------------------------------------------------------------ entities, departments, cost centres, grades
+ENTITIES = [
+    ("ENT-1", "Tarnwell Manufacturing", "Northgate", "makes metal fittings; holds the shared departments"),
+    ("ENT-2", "Tarnwell Distribution", "Ferry Row", "warehouses and delivers the fittings"),
+    ("ENT-3", "Tarnwell Services", "Port Ilvane", "installs and maintains the fittings"),
+]
+
+# department, name, entity, (first cost centre, name), (second cost centre, name), the department's head
+DEPARTMENTS = [
+    ("DEP-11", "Finance", "ENT-1", ("CC-101", "finance operations"), ("CC-102", "finance control"), "EMP-3001"),
+    ("DEP-12", "Human resources", "ENT-1", ("CC-103", "people services"), ("CC-104", "payroll"), "EMP-3014"),
+    ("DEP-13", "Information technology", "ENT-1", ("CC-105", "IT operations"), ("CC-106", "IT projects"), "EMP-3018"),
+    ("DEP-14", "Procurement", "ENT-1", ("CC-107", "purchasing"), ("CC-108", "supplier quality"), "EMP-3020"),
+    ("DEP-15", "Production", "ENT-1", ("CC-109", "press shop"), ("CC-110", "finishing line"), "EMP-3023"),
+    ("DEP-16", "Quality", "ENT-1", ("CC-111", "quality control"), ("CC-112", "test laboratory"), "EMP-3028"),
+    ("DEP-17", "Plant engineering", "ENT-1", ("CC-113", "plant maintenance"), ("CC-114", "tooling"), "EMP-3030"),
+    ("DEP-18", "Warehouse", "ENT-2", ("CC-115", "Ferry Row warehouse"), ("CC-116", "packing and returns"), "EMP-3032"),
+    ("DEP-19", "Transport", "ENT-2", ("CC-117", "fleet"), ("CC-118", "road costs"), "EMP-3036"),
+    ("DEP-20", "Sales", "ENT-2", ("CC-119", "trade sales"), ("CC-120", "key accounts"), "EMP-3039"),
+    ("DEP-21", "Customer service", "ENT-2", ("CC-121", "customer service"), ("CC-122", "order desk"), "EMP-3043"),
+    ("DEP-22", "Installation", "ENT-3", ("CC-123", "installation crews"), ("CC-124", "installation projects"), "EMP-3045"),
+    ("DEP-23", "Field maintenance", "ENT-3", ("CC-125", "maintenance crews"), ("CC-126", "service contracts"), "EMP-3050"),
+    ("DEP-24", "Service planning", "ENT-3", ("CC-127", "service planning"), ("CC-128", "service sales"), "EMP-3054"),
+    ("DEP-25", "Executive office", "ENT-1", ("CC-129", "executive office"), ("CC-130", "internal audit"), "EMP-3060"),
+]
+
+GRADES = [
+    ("G1", "operative or adviser"), ("G2", "skilled worker or clerk"), ("G3", "officer, engineer or supervisor"),
+    ("G4", "team lead or specialist"), ("G5", "manager"), ("G6", "head of function"), ("G7", "director"),
+]
+GRADE_RANK = {g: i + 1 for i, (g, _) in enumerate(GRADES)}
+
+# ------------------------------------------------------------------ the approval matrix
+# id, held by (in words), approves (in words), the limits by kind (None: no upper limit), and who holds it
+PO, EXPENSES, REQUISITIONS, OFFERS = "purchase orders", "expense claims", "requisitions", "offers"
+PAYMENTS, RUN_RELEASE, JOURNALS = "payments", "payment run release", "manual journals"
+APPROVAL_LIMITS = [
+    ("AL-1", "every employee of grade G3", "purchase orders; expense claims", "up to and including USD 1,000",
+     {PO: 1000.0, EXPENSES: 1000.0}, {"grade": "G3"}),
+    ("AL-2", "every employee of grade G4", "purchase orders; expense claims", "up to and including USD 5,000",
+     {PO: 5000.0, EXPENSES: 5000.0}, {"grade": "G4"}),
+    ("AL-3", "every employee of grade G5", "purchase orders; expense claims; requisitions (their yearly cost); offers (their "
+     "yearly salary)", "up to and including USD 20,000",
+     {PO: 20000.0, EXPENSES: 20000.0, REQUISITIONS: 20000.0, OFFERS: 20000.0}, {"grade": "G5"}),
+    ("AL-4", "every employee of grade G6", "purchase orders; expense claims; requisitions (their yearly cost); offers (their "
+     "yearly salary)", "up to and including USD 75,000",
+     {PO: 75000.0, EXPENSES: 75000.0, REQUISITIONS: 75000.0, OFFERS: 75000.0}, {"grade": "G6"}),
+    ("AL-5", "every employee of grade G7", "purchase orders; expense claims; requisitions (their yearly cost); offers (their "
+     "yearly salary)", "up to and including USD 250,000",
+     {PO: 250000.0, EXPENSES: 250000.0, REQUISITIONS: 250000.0, OFFERS: 250000.0}, {"grade": "G7"}),
+    ("AL-6", "the chief financial officer (POS-2001)", "purchase orders; expense claims; a payment in a run above the AL-7 "
+     "limit, as a second approval", "USD 1,000,000; a payment of any amount",
+     {PO: 1000000.0, EXPENSES: 1000000.0, PAYMENTS: None}, {"position": "POS-2001"}),
+    ("AL-7", "the finance controller (POS-2002)", "the release of a payment run; each payment in it",
+     "USD 250,000 a payment; a payment above also needs AL-6", {RUN_RELEASE: None, PAYMENTS: 250000.0},
+     {"position": "POS-2002"}),
+    ("AL-8", "the chief executive (POS-2060)", "purchase orders above the AL-6 limit", "no upper limit", {PO: None},
+     {"position": "POS-2060"}),
+    ("AL-9", "manual journals: grade G5 or above in DEP-11; the finance controller; the chief financial officer",
+     "manual journals", "G5 in DEP-11 USD 50,000; the finance controller USD 500,000; the chief financial officer no upper "
+     "limit", {JOURNALS: 50000.0}, {"journals": True}),
+]
+JOURNAL_LIMITS = {"POS-2001": None, "POS-2002": 500000.0}  # AL-9 for these two positions; any other holder USD 50,000
+
+# ------------------------------------------------------------------ employees
+# employee, name, title, entity, department, cost centre (None: the department's first), grade, manager, start date as written
+EMPLOYEE_ROWS = [
+    ("EMP-3001", "Corin Vasselby", "chief financial officer", "ENT-1", "DEP-11", "CC-102", "G7", "EMP-3060", "4 Feb 2019"),
+    ("EMP-3002", "Maren Throssell", "finance controller", "ENT-1", "DEP-11", "CC-102", "G6", "EMP-3001", "12 Jun 2017"),
+    ("EMP-3003", "Idris Kellaway", "accounts payable manager", "ENT-1", "DEP-11", "CC-101", "G5", "EMP-3002", "3 Sep 2015"),
+    ("EMP-3004", "Petra Ollerby", "accounts payable officer", "ENT-1", "DEP-11", "CC-101", "G3", "EMP-3003", "18 Jan 2021"),
+    ("EMP-3005", "Tobin Rasquell", "accounts payable officer", "ENT-1", "DEP-11", "CC-101", "G3", "EMP-3003", "7 Mar 2023"),
+    ("EMP-3006", "Wren Askell", "vendor master team lead", "ENT-1", "DEP-11", "CC-101", "G4", "EMP-3003", "22 Oct 2018"),
+    ("EMP-3007", "Jory Brannagh", "vendor master clerk", "ENT-1", "DEP-11", "CC-101", "G2", "EMP-3006", "9 May 2022"),
+    ("EMP-3008", "Selma Ketteridge", "expenses team lead", "ENT-1", "DEP-11", "CC-101", "G4", "EMP-3003", "14 Nov 2016"),
+    ("EMP-3009", "Nico Farrance", "expenses clerk", "ENT-1", "DEP-11", "CC-101", "G2", "EMP-3008", "2 Aug 2024"),
+    ("EMP-3010", "Odette Quarmby", "treasury analyst", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3002", "6 Apr 2020"),
+    ("EMP-3011", "Lucan Dewhirst", "financial accountant", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "1 Jul 2014"),
+    ("EMP-3012", "Halla Prothero", "credit controller", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3002", "19 Sep 2019"),
+    ("EMP-3013", "Bastian Ormsby", "management accountant", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3002", "11 Jan 2022"),
+    ("EMP-3014", "Ines Wakefold", "HR director", "ENT-1", "DEP-12", None, "G7", "EMP-3060", "5 Mar 2018"),
+    ("EMP-3015", "Dorian Elsdon", "HR business partner", "ENT-1", "DEP-12", None, "G5", "EMP-3014", "27 Jul 2020"),
+    ("EMP-3016", "Freya Tullock", "HR officer", "ENT-1", "DEP-12", None, "G3", "EMP-3015", "13 Feb 2023"),
+    ("EMP-3017", "Ansel Merriweather", "payroll lead", "ENT-1", "DEP-12", "CC-104", "G4", "EMP-3014", "8 Oct 2012"),
+    ("EMP-3018", "Kit Sandercock", "IT manager", "ENT-1", "DEP-13", None, "G5", "EMP-3001", "16 May 2016"),
+    ("EMP-3019", "Rhian Polgrean", "IT support analyst", "ENT-1", "DEP-13", None, "G3", "EMP-3018", "4 Sep 2023"),
+    ("EMP-3020", "Magnus Threlfall", "procurement manager", "ENT-1", "DEP-14", None, "G5", "EMP-3001", "20 Jan 2017"),
+    ("EMP-3021", "Ottilie Varden", "buyer", "ENT-1", "DEP-14", None, "G3", "EMP-3020", "10 Jun 2021"),
+    ("EMP-3022", "Caspar Nolloth", "buyer", "ENT-1", "DEP-14", None, "G3", "EMP-3020", "3 Apr 2024"),
+    ("EMP-3023", "Greer Ashworthy", "managing director, Tarnwell Manufacturing", "ENT-1", "DEP-15", None, "G7", "EMP-3060",
+     "1 Feb 2013"),
+    ("EMP-3024", "Leopold Harnett", "production manager", "ENT-1", "DEP-15", None, "G6", "EMP-3023", "15 Aug 2011"),
+    ("EMP-3025", "Tamsin Rookwood", "production supervisor", "ENT-1", "DEP-15", None, "G4", "EMP-3024", "23 Mar 2015"),
+    ("EMP-3026", "Emrys Collander", "machine operator", "ENT-1", "DEP-15", None, "G1", "EMP-3025", "6 Nov 2020"),
+    ("EMP-3027", "Juno Pettigrew", "machine operator", "ENT-1", "DEP-15", "CC-110", "G1", "EMP-3025", "17 Jul 2025"),
+    ("EMP-3028", "Sorrel Haverly", "quality manager", "ENT-1", "DEP-16", None, "G5", "EMP-3023", "12 Dec 2014"),
+    ("EMP-3029", "Arlo Fennimore", "quality inspector", "ENT-1", "DEP-16", None, "G2", "EMP-3028", "28 Feb 2022"),
+    ("EMP-3030", "Beatrix Mowbray", "engineering manager", "ENT-1", "DEP-17", None, "G5", "EMP-3023", "9 Sep 2010"),
+    ("EMP-3031", "Ewan Stallard", "maintenance technician", "ENT-1", "DEP-17", None, "G2", "EMP-3030", "14 Apr 2019"),
+    ("EMP-3032", "Clemence Ardley", "managing director, Tarnwell Distribution", "ENT-2", "DEP-18", None, "G7", "EMP-3060",
+     "2 May 2016"),
+    ("EMP-3033", "Fergus Wainhouse", "warehouse manager", "ENT-2", "DEP-18", None, "G5", "EMP-3032", "21 Nov 2013"),
+    ("EMP-3034", "Linnea Torbett", "warehouse supervisor", "ENT-2", "DEP-18", None, "G3", "EMP-3033", "7 Jan 2020"),
+    ("EMP-3035", "Hamish Corrigall", "warehouse operative", "ENT-2", "DEP-18", "CC-116", "G1", "EMP-3034", "30 Jun 2024"),
+    ("EMP-3036", "Viggo Larkspur", "transport manager", "ENT-2", "DEP-19", None, "G5", "EMP-3032", "18 Oct 2017"),
+    ("EMP-3037", "Della Moorcroft", "driver", "ENT-2", "DEP-19", None, "G2", "EMP-3036", "25 Mar 2021"),
+    ("EMP-3038", "Rafe Tennison", "driver", "ENT-2", "DEP-19", None, "G2", "EMP-3036", "11 Aug 2023"),
+    ("EMP-3039", "Saskia Brandreth", "sales director", "ENT-2", "DEP-20", None, "G6", "EMP-3032", "3 Feb 2015"),
+    ("EMP-3040", "Jonah Kilbride", "account manager", "ENT-2", "DEP-20", "CC-120", "G4", "EMP-3039", "19 May 2020"),
+    ("EMP-3041", "Mila Overend", "account manager", "ENT-2", "DEP-20", None, "G4", "EMP-3039", "8 Sep 2022"),
+    ("EMP-3042", "Toby Swaledale", "sales coordinator", "ENT-2", "DEP-20", None, "G2", "EMP-3039", "13 Jan 2025"),
+    ("EMP-3043", "Imogen Hartree", "customer service lead", "ENT-2", "DEP-21", None, "G4", "EMP-3032", "26 Jun 2018"),
+    ("EMP-3044", "Kasimir Dunlevy", "customer service adviser", "ENT-2", "DEP-21", None, "G1", "EMP-3043", "4 Oct 2023"),
+    ("EMP-3045", "Philippa Rendall", "managing director, Tarnwell Services", "ENT-3", "DEP-22", None, "G7", "EMP-3060",
+     "10 Mar 2014"),
+    ("EMP-3046", "Ronan Gilchrest", "installation manager", "ENT-3", "DEP-22", None, "G5", "EMP-3045", "29 Sep 2016"),
+    ("EMP-3047", "Elodie Sparrowe", "installation engineer", "ENT-3", "DEP-22", None, "G3", "EMP-3046", "15 Feb 2021"),
+    ("EMP-3048", "Barnaby Treloar", "installation engineer", "ENT-3", "DEP-22", None, "G3", "EMP-3046", "6 Jul 2022"),
+    ("EMP-3049", "Ysolde Marchbank", "installation engineer", "ENT-3", "DEP-22", None, "G2", "EMP-3046", "20 Apr 2025"),
+    ("EMP-3050", "Cormick Bale", "field maintenance manager", "ENT-3", "DEP-23", None, "G5", "EMP-3045", "1 Dec 2012"),
+    ("EMP-3051", "Niamh Arkwright", "field technician", "ENT-3", "DEP-23", None, "G2", "EMP-3050", "17 Mar 2019"),
+    ("EMP-3052", "Osric Penfold", "field technician", "ENT-3", "DEP-23", None, "G2", "EMP-3050", "9 Nov 2021"),
+    ("EMP-3053", "Talulah Greaves", "field technician", "ENT-3", "DEP-23", None, "G2", "EMP-3050", "24 Aug 2024"),
+    ("EMP-3054", "Severin Hallam", "service planning manager", "ENT-3", "DEP-24", None, "G5", "EMP-3045", "5 Jun 2017"),
+    ("EMP-3055", "Annika Roscoe", "service planner", "ENT-3", "DEP-24", None, "G3", "EMP-3054", "12 Oct 2020"),
+    ("EMP-3056", "Lorcan Whitby", "service sales lead", "ENT-3", "DEP-24", "CC-128", "G4", "EMP-3045", "28 Jan 2019"),
+    ("EMP-3057", "Delphine Cottam", "executive assistant", "ENT-1", "DEP-25", None, "G3", "EMP-3060", "3 Jul 2018"),
+    ("EMP-3058", "Gideon Ferrars", "internal audit manager", "ENT-1", "DEP-25", "CC-130", "G5", "EMP-3060", "14 Sep 2015"),
+    ("EMP-3059", "Morwenna Tregarth", "company secretary", "ENT-1", "DEP-25", None, "G5", "EMP-3060", "22 Apr 2016"),
+    ("EMP-3060", "Aurelio Banfield", "chief executive", "ENT-1", "DEP-25", None, "G7", None, "7 Jan 2009"),
+]
+
+# Later groups append their own lists here, each of rows shaped as EMPLOYEE_ROWS.
+EMPLOYEE_PARTS: list[list[tuple]] = [EMPLOYEE_ROWS]
+
+# ------------------------------------------------------------------ vendors, customers, banks, countries
+# vendor, name, supplies, country, email domain, terms
+VENDOR_ROWS = [
+    ("VEN-501", "Brackwater Steel Supplies", "steel bar and sheet", "Meridia", "brackwater-steel.example", "net 30"),
+    ("VEN-502", "Calloway Fasteners", "bolts, nuts, washers", "Meridia", "calloway-fasteners.example", "net 30"),
+    ("VEN-503", "Hesketh Pipe and Fitting", "pipe blanks, couplings, flanges", "Meridia", "hesketh-pipe.example", "2% 10, net 30"),
+    ("VEN-504", "Orrell Castings", "iron and brass castings", "Meridia", "orrell-castings.example", "net 45"),
+    ("VEN-505", "Pennard Coatings", "paint and zinc plating", "Meridia", "pennard-coatings.example", "net 30"),
+    ("VEN-506", "Quarrington Tooling", "press tools and dies", "Ostrenia", "quarrington-tooling.example", "net 60"),
+    ("VEN-507", "Rushmere Packaging", "cartons and pallet wrap", "Meridia", "rushmere-packaging.example", "2% 10, net 30"),
+    ("VEN-508", "Saltby Industrial Gases", "welding and cutting gases", "Meridia", "saltby-gases.example", "net 30"),
+    ("VEN-509", "Tolland Machine Services", "machine maintenance", "Meridia", "tolland-machine.example", "net 30"),
+    ("VEN-510", "Upwell Safety Wear", "protective clothing", "Meridia", "upwell-safety.example", "net 30"),
+    ("VEN-511", "Varley Electrical Wholesale", "electrical parts", "Meridia", "varley-electrical.example", "2% 10, net 30"),
+    ("VEN-512", "Wexcombe Forgings", "forged brackets and blanks", "Calvaro", "wexcombe-forgings.example", "net 45"),
+    ("VEN-513", "Yarrow Lubricants", "oils and greases", "Meridia", "yarrow-lubricants.example", "net 30"),
+    ("VEN-514", "Ashdown Fleet Leasing", "truck leasing", "Meridia", "ashdown-fleet.example", "net 30"),
+    ("VEN-515", "Barrowfield Tyres", "truck tyres", "Meridia", "barrowfield-tyres.example", "net 30"),
+    ("VEN-516", "Cleeve Fuel Cards", "fuel cards", "Meridia", "cleeve-fuel.example", "net 15"),
+    ("VEN-517", "Dunmore Racking", "warehouse racking", "Meridia", "dunmore-racking.example", "net 30"),
+    ("VEN-518", "Elsworth Forklift Hire", "forklift hire", "Meridia", "elsworth-forklift.example", "net 30"),
+    ("VEN-519", "Fenwick Freight", "road freight", "Meridia", "fenwick-freight.example", "net 30"),
+    ("VEN-520", "Garside Pallets", "wooden pallets", "Meridia", "garside-pallets.example", "2% 10, net 30"),
+    ("VEN-521", "Northgate Power and Water", "electricity and water", "Meridia", "northgate-power.example", "net 14"),
+    ("VEN-522", "Ferry Row Estates", "warehouse rent", "Meridia", "ferryrow-estates.example", "net 7"),
+    ("VEN-523", "Ilvane Mutual Insurance", "insurance", "Meridia", "ilvane-mutual.example", "net 7"),
+    ("VEN-524", "Port Ilvane Borough Council", "local business charges", "Meridia", "portilvane-borough.example", "net 30"),
+    ("VEN-525", "Harrowgate Office Supplies", "stationery", "Meridia", "harrowgate-office.example", "net 30"),
+    ("VEN-526", "Ingleby IT Services", "IT support and projects", "Meridia", "ingleby-it.example", "net 30"),
+    ("VEN-527", "Kelsall Software Licensing", "software licences", "Meridia", "kelsall-software.example", "net 30"),
+    ("VEN-528", "Lindale Telecom", "phone and data lines", "Meridia", "lindale-telecom.example", "net 30"),
+    ("VEN-529", "Marston Cleaning Services", "site cleaning", "Meridia", "marston-cleaning.example", "net 30"),
+    ("VEN-530", "Netherby Security", "site security", "Meridia", "netherby-security.example", "net 30"),
+    ("VEN-531", "Oakhurst Training", "training courses", "Meridia", "oakhurst-training.example", "net 30"),
+    ("VEN-532", "Pryor and Vane Advisory", "business advice", "Meridia", "pryorvane-advisory.example", "net 30"),
+    ("VEN-533", "Radley Recruitment", "recruitment", "Meridia", "radley-recruitment.example", "net 30"),
+    ("VEN-534", "Stainton Travel", "travel booking", "Meridia", "stainton-travel.example", "net 15"),
+    ("VEN-535", "Thornbury Hotels", "hotel rooms", "Meridia", "thornbury-hotels.example", "net 15"),
+    ("VEN-536", "Ulverston Van Hire", "van hire", "Meridia", "ulverston-vans.example", "net 30"),
+    ("VEN-537", "Whitlow Spares", "installation spares", "Meridia", "whitlow-spares.example", "net 30"),
+    ("VEN-538", "Axholme Lifting Gear", "lifting gear", "Meridia", "axholme-lifting.example", "net 30"),
+    ("VEN-539", "Bramwell Hand Tools", "hand tools", "Meridia", "bramwell-tools.example", "net 30"),
+    ("VEN-540", "Castleton Instruments", "test instruments", "Ostrenia", "castleton-instruments.example", "net 60"),
+]
+# Later groups append vendors from VEN-550 upward here, each row shaped as VENDOR_ROWS.
+VENDOR_PARTS: list[list[tuple]] = [VENDOR_ROWS]
+
+# The supplies an invoice with no purchase order may be accepted for (AP-8).
+NON_PO_SUPPLIES = ("electricity and water", "warehouse rent", "insurance", "local business charges")
+NON_PO_LIST_WORDS = "electricity and water, rent, insurance, local business charges"
+
+CUSTOMER_ROWS = [
+    ("CUS-601", "Brightwell Plumbing Merchants", "ENT-2", "Meridia", "net 30"),
+    ("CUS-602", "Corrin Building Supplies", "ENT-2", "Meridia", "net 30"),
+    ("CUS-603", "Dellow Construction", "ENT-3", "Meridia", "net 45"),
+    ("CUS-604", "Easterby Housing Trust", "ENT-3", "Meridia", "net 30"),
+    ("CUS-605", "Fallowfield Mechanical", "ENT-2", "Meridia", "net 30"),
+    ("CUS-606", "Gorsemoor Heating Services", "ENT-2", "Meridia", "net 30"),
+    ("CUS-607", "Hollybank Care Estates", "ENT-3", "Meridia", "net 45"),
+    ("CUS-608", "Inchbrook Shipyard Services", "ENT-1", "Meridia", "net 60"),
+    ("CUS-609", "Jessop and Wray Builders", "ENT-2", "Meridia", "net 30"),
+    ("CUS-610", "Kilnmoor Water Company", "ENT-3", "Meridia", "net 45"),
+    ("CUS-611", "Lowther Fire Systems", "ENT-1", "Meridia", "net 30"),
+    ("CUS-612", "Millbeck Retail Parks", "ENT-3", "Meridia", "net 30"),
+    ("CUS-613", "Nantwell Engineering", "ENT-1", "Ostrenia", "net 60"),
+    ("CUS-614", "Orchard Lane Schools Trust", "ENT-3", "Meridia", "net 30"),
+    ("CUS-615", "Pickering Vale Contractors", "ENT-2", "Meridia", "net 30"),
+    ("CUS-616", "Quenby Industrial Estates", "ENT-3", "Meridia", "net 45"),
+    ("CUS-617", "Redwick Marine", "ENT-1", "Calvaro", "net 60"),
+    ("CUS-618", "Stavely Rail Depots", "ENT-1", "Meridia", "net 45"),
+    ("CUS-619", "Tilbrook Hotels", "ENT-3", "Meridia", "net 30"),
+    ("CUS-620", "Upholland Agricultural Supplies", "ENT-2", "Meridia", "net 30"),
+]
+CUSTOMER_PARTS: list[list[tuple]] = [CUSTOMER_ROWS]
+
+COUNTRIES = [("QM", "Meridia", "the company's country"), ("QO", "Ostrenia", "a neighbouring country"),
+             ("QV", "Calvaro", "a neighbouring country")]
+BANKS = [("BNK-1", "Marrowgate Bank", "Meridia"), ("BNK-2", "Kesterby Bank", "Meridia"),
+         ("BNK-3", "Calvaro Commerce Bank", "Calvaro"), ("BNK-4", "Ostrenia Union Bank", "Ostrenia")]
+
+
+def read_terms(text: str) -> dict:
+    """'2% 10, net 30' -> discount 2.0 percent within 10 calendar days, otherwise net 30 calendar days."""
+    out = {"discount_percent": None, "discount_days": None, "net_days": None}
+    for part in text.split(","):
+        part = part.strip()
+        if part.startswith("net "):
+            out["net_days"] = int(part[4:])
+        elif "%" in part:
+            pct, days = part.split("%")
+            out["discount_percent"], out["discount_days"] = float(pct), int(days)
+    return out
+
+
+def terms_in_words(text: str) -> str:
+    t = read_terms(text)
+    net = f"due {t['net_days']} calendar days after the invoice date"
+    if t["discount_percent"]:
+        return (f"{t['discount_percent']:g}% of the gross off when paid within {t['discount_days']} calendar days of the "
+                f"invoice date, otherwise {net}")
+    return net
+
+
+# ------------------------------------------------------------------ the builders
+def limits_of(emp: dict) -> list[str]:
+    """The limits an employee holds, worked out from the grade, the position and the department."""
+    out = []
+    for lid, _, _, _, _, holder in APPROVAL_LIMITS:
+        if holder.get("grade") and emp.get("grade") == holder["grade"]:
+            out.append(lid)
+        elif holder.get("position") and emp.get("position_id") == holder["position"]:
+            out.append(lid)
+        elif holder.get("journals") and (emp.get("position_id") in JOURNAL_LIMITS or
+                                         (GRADE_RANK.get(emp.get("grade"), 0) >= 5 and emp.get("department_id") == "DEP-11")):
+            out.append(lid)
+    return out
+
+
+def employee_records(today: date) -> list[dict]:
+    first_cc = {dep: cc1[0] for dep, _, _, cc1, _, _ in DEPARTMENTS}
+    out = []
+    for rows in EMPLOYEE_PARTS:
+        for eid, name, title, ent, dep, cc, grade, manager, started in rows:
+            emp = {"id": eid, "name": name, "title": title, "position_id": f"POS-{int(eid[4:]) - 1000}", "entity_id": ent,
+                   "department_id": dep, "cost_centre_id": cc or first_cc.get(dep), "grade": grade, "manager_id": manager,
+                   "start_date": written_to_date(today, started)}
+            emp["limits"] = limits_of(emp)
+            out.append(emp)
+    return out
+
+
+def build_registry(today: date) -> dict:
+    employees = employee_records(today)
+    vendors = {}
+    for rows in VENDOR_PARTS:
+        for vid, name, supplies, country, domain, terms in rows:
+            vendors[vid] = {"id": vid, "name": name, "supplies": supplies, "country": country, "email_domain": domain,
+                            "terms": terms, **read_terms(terms), "on_the_non_po_list": supplies in NON_PO_SUPPLIES}
+    customers = {}
+    for rows in CUSTOMER_PARTS:
+        for cid, name, buys_from, country, terms in rows:
+            customers[cid] = {"id": cid, "name": name, "buys_from": buys_from, "country": country, "terms": terms,
+                              **read_terms(terms)}
+    departments, cost_centres = {}, {}
+    for dep, name, ent, cc1, cc2, head in DEPARTMENTS:
+        departments[dep] = {"id": dep, "name": name, "entity_id": ent, "cost_centres": [cc1[0], cc2[0]], "head_id": head}
+        for cc, cc_name in (cc1, cc2):
+            cost_centres[cc] = {"id": cc, "name": cc_name, "department_id": dep, "entity_id": ent, "manager_id": head}
+    return {
+        "rg_entities": {e: {"id": e, "name": n, "town": t, "what_it_does": w} for e, n, t, w in ENTITIES},
+        "rg_departments": departments,
+        "rg_cost_centres": cost_centres,
+        "rg_grades": {g: {"id": g, "meaning": m} for g, m in GRADES},
+        "rg_approval_limits": {lid: {"id": lid, "held_by": held, "approves": what, "up_to": up_to,
+                                     "limits_by_kind": dict(kinds), **({"amounts_by_holder": [
+                                         {"holder": "grade G5 or above in DEP-11", "up_to": 50000.0},
+                                         {"holder": "the finance controller (POS-2002)", "up_to": 500000.0},
+                                         {"holder": "the chief financial officer (POS-2001)", "up_to": None}]}
+                                        if lid == "AL-9" else {})}
+                               for lid, held, what, up_to, kinds, _ in APPROVAL_LIMITS},
+        "rg_employees": {e["id"]: e for e in employees},
+        "rg_positions": {e["position_id"]: {"id": e["position_id"], "title": e["title"], "employee_id": e["id"],
+                                            "department_id": e["department_id"], "entity_id": e["entity_id"]}
+                         for e in employees},
+        "rg_vendors": vendors,
+        "rg_customers": customers,
+        "rg_countries": {c: {"code": c, "name": n, "note": note} for c, n, note in COUNTRIES},
+        "rg_banks": {b: {"id": b, "name": n, "country": c} for b, n, c in BANKS},
+    }
+
+
+def counts(d: dict) -> dict:
+    return {"employees": len(d.get("rg_employees", {})), "vendors": len(d.get("rg_vendors", {})),
+            "customers": len(d.get("rg_customers", {}))}
+
+
+EVENTS: dict = {}
+
+
+# ------------------------------------------------------------------ helpers other systems import
+def _key(any_id) -> str:
+    return str(any_id or "").strip().upper()
+
+
+def employee_of(d: dict, employee_id) -> dict | None:
+    return d.get("rg_employees", {}).get(_key(employee_id))
+
+
+def vendor_of(d: dict, vendor_id) -> dict | None:
+    return d.get("rg_vendors", {}).get(_key(vendor_id))
+
+
+def customer_of(d: dict, customer_id) -> dict | None:
+    return d.get("rg_customers", {}).get(_key(customer_id))
+
+
+def entity_of(d: dict, entity_id) -> dict | None:
+    return d.get("rg_entities", {}).get(_key(entity_id))
+
+
+def department_of(d: dict, department_id) -> dict | None:
+    return d.get("rg_departments", {}).get(_key(department_id))
+
+
+def cost_centre_of(d: dict, cost_centre_id) -> dict | None:
+    return d.get("rg_cost_centres", {}).get(_key(cost_centre_id))
+
+
+def position_of(d: dict, position_id) -> dict | None:
+    return d.get("rg_positions", {}).get(_key(position_id))
+
+
+def bank_named(d: dict, name) -> dict | None:
+    return next((b for b in d.get("rg_banks", {}).values() if b.get("name") == name), None)
+
+
+def name_of(d: dict, any_id) -> str | None:
+    """The name of an employee, vendor, customer, entity, department or cost centre, or None when the register holds none."""
+    for rec in (employee_of(d, any_id), vendor_of(d, any_id), customer_of(d, any_id), entity_of(d, any_id),
+                department_of(d, any_id), cost_centre_of(d, any_id)):
+        if rec:
+            return rec.get("name")
+    return None
+
+
+def named(d: dict, any_id) -> str:
+    """'Petra Ollerby (EMP-3004)', or the id alone when the register holds no name for it."""
+    name = name_of(d, any_id)
+    return f"{name} ({_key(any_id)})" if name else str(any_id)
+
+
+def management_line(d: dict, employee_id) -> list[dict]:
+    """The employee's managers upward, nearest first, to the one who reports to no one."""
+    out, seen = [], set()
+    emp = employee_of(d, employee_id)
+    while emp and emp.get("manager_id") and emp["manager_id"] not in seen:
+        seen.add(emp["manager_id"])
+        emp = employee_of(d, emp["manager_id"])
+        if emp:
+            out.append(emp)
+    return out
+
+
+def limits_held(d: dict, employee_id, on: str | None = None) -> list[dict]:
+    """The limits an employee holds, each as held on the date given (an employee holds nothing before the start date)."""
+    emp = employee_of(d, employee_id)
+    if not emp or (on and emp.get("start_date", "") > on[:10]):
+        return []
+    table = d.get("rg_approval_limits", {})
+    return [table[lid] for lid in emp.get("limits", []) if lid in table]
+
+
+def approver_limit(d: dict, employee_id, kind: str, on: str | None = None) -> dict:
+    """The highest limit the employee holds for a kind of approval (purchase orders, expense claims, requisitions, offers,
+    payments, manual journals) on a date. up_to is the amount in USD; no_upper_limit is True where the limit has none.
+    An amount equal to the limit is within it."""
+    emp = employee_of(d, employee_id)
+    cands = []
+    for lim in limits_held(d, employee_id, on):
+        by_kind = lim.get("limits_by_kind", {})
+        if kind not in by_kind:
+            continue
+        amount = by_kind[kind]
+        if lim["id"] == "AL-9" and emp:
+            amount = JOURNAL_LIMITS.get(emp.get("position_id"), 50000.0)
+        cands.append({"limit_id": lim["id"], "up_to": amount, "no_upper_limit": amount is None})
+    open_ended = [c for c in cands if c["no_upper_limit"]]
+    best = open_ended[0] if open_ended else (max(cands, key=lambda c: c["up_to"]) if cands else None)
+    who = named(d, employee_id)
+    if best is None:
+        return {"employee_id": _key(employee_id), "kind": kind, "limit_id": None, "up_to": 0.0, "no_upper_limit": False,
+                "sentence": f"{who} holds no limit for {kind}" + (f" on {_written(on)}." if on else ".")}
+    amount = "no upper limit" if best["no_upper_limit"] else f"USD {best['up_to']:,.2f}"
+    return {"employee_id": _key(employee_id), "kind": kind, **best,
+            "sentence": f"{who} holds {best['limit_id']} for {kind}, {amount}" + (f", on {_written(on)}." if on else ".")}
+
+
+def covers(limit: dict, amount: float) -> bool:
+    """Whether a limit from approver_limit covers an amount. An amount equal to the limit is within it."""
+    return bool(limit.get("limit_id")) and (limit.get("no_upper_limit") or round(amount, 2) <= round(limit.get("up_to") or 0.0, 2))
+
+
+def _written(iso: str | None) -> str:
+    if not iso:
+        return ""
+    day = date.fromisoformat(iso[:10])
+    return f"{day.day} {list(MONTH_NO)[day.month - 1]} {day.year}"
