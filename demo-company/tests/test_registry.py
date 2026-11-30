@@ -24,8 +24,9 @@ def test_the_register_holds_what_the_area_file_fixes():
     hr_3 = ([f"EMP-{n}" for n in range(3240, 3247)] + [f"EMP-{n}" for n in range(3250, 3256)]
             + [f"EMP-{n}" for n in range(3260, 3263)] + [f"EMP-{n}" for n in range(3265, 3268)])
     assert ([f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"]
-            + hr_1 + hr_3 + [f"EMP-{n}" for n in range(3200, 3221)] == list(D["rg_employees"]))
-    assert [f"VEN-{n}" for n in range(501, 541)] == list(D["rg_vendors"])
+            + hr_1 + hr_3 + [f"EMP-{n}" for n in range(3200, 3221)] + ["EMP-3300", "EMP-3301", "EMP-3302"]
+            == list(D["rg_employees"]))
+    assert [f"VEN-{n}" for n in range(501, 541)] + [f"VEN-{n}" for n in range(560, 572)] == list(D["rg_vendors"])
     assert [f"CUS-{n}" for n in range(601, 621)] + [f"CUS-{n}" for n in range(640, 645)] == list(D["rg_customers"])
     assert [f"AL-{n}" for n in range(1, 10)] == list(D["rg_approval_limits"])
     assert {b["name"] for b in D["rg_banks"].values()} == {"Marrowgate Bank", "Kesterby Bank", "Calvaro Commerce Bank",
@@ -74,7 +75,8 @@ def test_employees_through_the_service(client):
     assert get(client, "/employees/EMP-3060")["added_by_the_company"]["manager"] == "none (reports to the board)"
     assert "EMP-4299" in get(client, "/employees/EMP-4299", 404)["detail"]
     assert get(client, "/employees?department_id=DEP-11")["count"] == 18
-    assert {x["id"] for x in get(client, "/employees?q=buyer treasury")["items"]} == {"EMP-3010", "EMP-3021", "EMP-3022", "EMP-3150"}
+    assert {x["id"] for x in get(client, "/employees?q=buyer treasury")["items"]} == {"EMP-3010", "EMP-3021", "EMP-3022", "EMP-3150",
+                                                                                    "EMP-3302"}
     assert get(client, "/employees?manager_id=EMP-3003")["count"] == 4
     nothing = get(client, "/employees?q=astronaut")
     assert nothing["count"] == 0 and "holds no employee" in nothing["sentence"]
