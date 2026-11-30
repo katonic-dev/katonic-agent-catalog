@@ -599,3 +599,14 @@ PROCUREMENT_1_VENDORS = [
 ]
 EMPLOYEE_PARTS.append(PROCUREMENT_1_ROWS)
 VENDOR_PARTS.append(PROCUREMENT_1_VENDORS)
+
+# ------------------------------------------------------------------ procurement group 2
+# Procurement group 2 (procurement/spec/02-suppliers.md): EMP-3325 to EMP-3328, the supplier desk. No vendor is added.
+PROCUREMENT_2_ROWS = [
+    ("EMP-3325", "Tamsyn Arbery", "supplier onboarding officer", "ENT-1", "DEP-14", "CC-107", "G3", "EMP-3020", "12 May 2022"),
+    ("EMP-3326", "Oswin Pellingham", "supplier quality engineer", "ENT-1", "DEP-14", "CC-108", "G3", "EMP-3020", "3 Oct 2021"),
+    ("EMP-3327", "Linnet Graveney", "supplier risk analyst", "ENT-1", "DEP-14", "CC-108", "G4", "EMP-3020", "17 Feb 2020"),
+    ("EMP-3328", "Ambrose Kettlewell", "catalogue and price analyst", "ENT-1", "DEP-14", "CC-107", "G3", "EMP-3020",
+     "8 Aug 2023"),
+]
+EMPLOYEE_PARTS.append(PROCUREMENT_2_ROWS)

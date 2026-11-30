@@ -35,10 +35,16 @@ CASES: list[str] = [
     'PRQ-7601', 'PRQ-7602', 'PRQ-7603', 'PRQ-7604', 'PRQ-7605', 'PRQ-7699', 'RFQ-7701', 'RFQ-7702', 'RFQ-7703',
     'RFQ-7704', 'RFQ-7705', 'RFQ-7706', 'RFQ-7799', 'SSR-7901', 'SSR-7902', 'SSR-7903', 'SSR-7904', 'SSR-7905',
     'SSR-7906', 'SSR-7999', 'POC-8001', 'POC-8002', 'POC-8003', 'POC-8004', 'POC-8005', 'POC-8006', 'POC-8099',
+    # procurement group 2, procurement: the supplier desk (procurement/spec/02-suppliers.md)
+    'SOB-8201', 'SOB-8202', 'SOB-8203', 'SOB-8204', 'SOB-8205', 'SOB-8299', 'SCO-VEN-504-2026-Q3', 'SCO-VEN-507-2026-Q3',
+    'SCO-VEN-511-2026-Q3', 'SCO-VEN-537-2026-Q3', 'SCO-VEN-512-2026-Q3', 'SCO-VEN-501-2026-Q3', 'SCO-VEN-599-2026-Q3',
+    'VEN-504', 'VEN-520', 'VEN-503', 'VEN-501', 'VEN-507', 'VEN-511', 'VEN-599', 'VEN-525, November 2026',
+    'VEN-538, November 2026', 'VEN-540, November 2026', 'VEN-537, November 2026', 'VEN-518, November 2026',
+    'VEN-512, November 2026',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
 BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-and-controls.md",
                          "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
                          "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md",
-                         "procurement/spec/01-requisitions-and-sourcing.md"]
+                         "procurement/spec/01-requisitions-and-sourcing.md", "procurement/spec/02-suppliers.md"]
