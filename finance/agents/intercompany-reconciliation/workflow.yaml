@@ -1,8 +1,12 @@
-# The workflow that wraps the tested chat agent, so that a clock starts it early each month for the month before and
-# the group reporting accountant can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
-name: Intercompany Reconciliation (automation)
-wraps: intercompany-reconciliation
+# The workflow of this agent, so that a clock starts it early each month for the month before and the group reporting
+# accountant can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the month with every pair worked out, Code steps hold the system's rows to the
+# three pairs and their control points in the rules' order, write the reply and the body of the save, and a Tool step
+# saves the draft. There is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml is.
+name: Intercompany Reconciliation
+agent: intercompany-reconciliation
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reconciles the intercompany balances of one month against the intercompany rules IR-1 to IR-7, saves the reconciliation as a draft and returns it for the group reporting accountant at the close and controls desk.
 trigger:
   kind: clock
@@ -16,28 +20,21 @@ form:
   # group reporting accountant fills it in, as the month and the year such as September 2026, to have another month
   # reconciled.
   - {id: month, label: Month (leave empty for the last month ended), kind: text, required: false, example: January 2027}
-steps:
-  - id: work
-    kind: agent
-    agent: intercompany-reconciliation
-    tier: reasoning
-    # With the field filled in, the message is, for example, "Reconcile intercompany balances for October 2026." With
-    # the field left empty, nothing stands in its place and the message is exactly "Reconcile intercompany balances
-    # for ." The agent then reads the month with the month left empty.
-    message: "Reconcile intercompany balances for {{month}}."
-  # No approval step and no tool step. Nothing in a run posts, settles or changes an entry: the group reporting
-  # accountant decides on each, and no operation of the company does it.
-result: work                 # the workflow's result is the work step's text
+# What the Request step receives: the message the tests send. With the field left empty, nothing stands in its place
+# and the message is exactly "Reconcile intercompany balances for ." Step 2 then gives the month as "-", which the
+# ledger reads as the last month ended, the same as an empty month.
+message: "Reconcile intercompany balances for {{month}}."
+steps: []                    # no change waits for a person: the only save is a draft. Nothing posts, settles or changes an entry.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (October, September, August, July, June and May 2026, and the field left empty). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (October, September, August, July, June and May 2026, and the field left empty). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reconciliations saved for a month, and nothing is posted or settled. The draft of May 2026 holds one row marked control point.
-  - Started once with April 2026 and once with November 2026. Each result is the two sentences of its test, and nothing is saved.
-  - Started once with the field left empty, on the company date 30 Nov 2026. The ledger reads an empty month as the last month ended, so the run reconciles October 2026 and passes the checks of the empty-month test, and its draft is saved for October 2026.
-  - Record what the work step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
+  - Started once with April 2026. The run ends at the step that reads the month, with the system's own words, and nothing is saved.
+  - Started once with November 2026. The read answers with the sentence that the month is reconciled once it has ended, and the run ends at the step that checks the read, with that sentence, and nothing is saved.
+  - Started once with the field left empty, on the company date 30 Nov 2026. The ledger reads the month "-" as the last month ended, so the run reconciles October 2026 and passes the checks of the empty-month test, and its draft is saved for October 2026.
+  - Record what the Request step's message and the form's field look like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
   - Record whether the platform's clock can start a run only on the third working day of a month. If it cannot, record what the cron line above starts and stop for a decision.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock, with the field empty. Record when it started, the month the result names and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the close and controls desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

@@ -1,0 +1,22 @@
+# Intercompany Reconciliation, Code step 1: the month in the message or the form's field, or a hyphen when none is named. The same text as step.py, cut to what this step needs.
+import re
+
+MONTH = r"\b((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}|\d{4}-\d{2})\b"
+NO_MONTH = r"\bfor\s*\.?\s*$"
+NOTHING = "Nothing was reconciled or saved."
+
+
+def find_month(message, month=""):
+    """The month the message or the form's field names, as written. A message that ends "for ." names none, and the
+    month is then "-", which the ledger reads as the last month ended. No month and no empty place, or two months,
+    stop the run."""
+    message, month = message or "", (month or "").strip()
+    found = set(re.findall(MONTH, message)) | ({month} if month else set())
+    if len(found) > 1 or (not found and not re.search(NO_MONTH, message)):
+        raise SystemExit("The message must name one month as the month and the year, for example October 2026, or leave the "
+                         "month empty for the last month ended. It names %s. %s" % (", ".join(sorted(found)) or "none", NOTHING))
+    return found.pop() if found else "-"
+
+
+# The message and the form's field are pasted here as bare text: read both.
+print(find_month(r'''$trigger.message''', r'''$trigger.month'''), end="")
