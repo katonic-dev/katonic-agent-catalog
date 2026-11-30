@@ -2,9 +2,9 @@
 
 A department starter pack: twelve agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
-**Status: the design is being written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
 
-- To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md) and [spec/00-company-and-rules.md](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
+- To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md) and [spec/00-company-and-rules.md](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
 
@@ -27,15 +27,15 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 3 | Offer Letter Check | Checks an offer against the requisition, the band and the templates, and drafts the covering note; the HR business partner approves before it is sent | Workflow, event-triggered, with an approval | Hiring and onboarding desk | Specified. Not yet written |
 | 4 | Onboarding Readiness | Each working day, every starter's onboarding tasks with the days to start and one proposed action each | Workflow, scheduled | Hiring and onboarding desk | Specified. Not yet written |
 | | **Pay and time** ([spec](spec/02-pay-and-time.md)) | | | | |
-| 5 | Leave Request Check | Checks a leave request against the balance, the leave type's rules, blocked days and team cover | Workflow, event-triggered | Pay and time desk | Planned |
-| 6 | Payroll Change Review | Checks a pay change against the band, the approval, the effective date and the payroll cut-off | Workflow, event-triggered | Pay and time desk | Planned |
-| 7 | Timesheet and Overtime Exceptions | Each week, the time sheets and overtime that break the rules, with hours the system works out | Workflow, scheduled | Pay and time desk | Planned |
-| 8 | Variable Pay Check | Checks each variable pay result against the plan's rules and the system's calculation | Workflow, scheduled | Pay and time desk | Planned |
+| 5 | Leave Request Check | Checks a leave request against the balance, the leave type's rules, blocked days and team cover | Workflow, event-triggered | Pay and time desk | Specified. Not yet written |
+| 6 | Payroll Change Review | Checks a pay change against the band, the approval, the effective date and the payroll cut-off | Workflow, event-triggered | Pay and time desk | Specified. Not yet written |
+| 7 | Timesheet and Overtime Exceptions | Each week, the time sheets and overtime that break the rules, with hours the system works out | Workflow, scheduled | Pay and time desk | Specified. Not yet written |
+| 8 | Variable Pay Check | Checks each variable pay result against the plan's rules and the system's calculation | Workflow, scheduled | Pay and time desk | Specified. Not yet written |
 | | **Employee relations** ([spec](spec/03-employee-relations.md)) | | | | |
-| 9 | Grievance Case Triage | Sets out a new grievance: the policy route, the deadlines, conflicts of interest and related cases | Workflow, event-triggered | Employee relations desk | Planned |
-| 10 | Probation Review Preparation | Gathers the objectives, the manager's recorded check-ins and the dates for a probation review | Workflow, scheduled | Employee relations desk | Planned |
-| 11 | Exit and Offboarding Checklist | Each leaver's offboarding steps, assets, final pay items and access removal, due from the last day | Workflow, event-triggered | Employee relations desk | Planned |
-| 12 | Handbook Q&A | Answers a question from the numbered sections of the employee handbook, with the section cited | Conversational, answering | Chat | Planned |
+| 9 | Grievance Case Triage | Sets out a new grievance: the policy route, the deadlines, conflicts of interest and related cases | Workflow, event-triggered | Employee relations desk | Specified. Not yet written |
+| 10 | Probation Review Preparation | Gathers the objectives, the manager's recorded check-ins and the dates for a probation review | Workflow, scheduled | Employee relations desk | Specified. Not yet written |
+| 11 | Exit and Offboarding Checklist | Each leaver's offboarding steps, assets, final pay items and access removal, due from the last day | Workflow, event-triggered | Employee relations desk | Specified. Not yet written |
+| 12 | Handbook Q&A | Answers a question from the numbered sections of the employee handbook, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 

@@ -52,7 +52,7 @@ The people of 01 this group reads: EMP-3002 (finance controller, AL-9 USD 500,00
 | 6800 | Depreciation | expense |
 | 6900 | Currency differences | expense |
 
-No other account is held; account 1099 is the bank account id not held. Bank account numbers are held in full and every read and reply gives only the last four digits.
+No other account is held by this group; group 3 adds the expense accounts 6100, 6150, 6200, 6350 and 6500; account 1099 is the bank account id not held. Bank account numbers are held in full and every read and reply gives only the last four digits.
 
 **The three lock dates.** Each is inclusive of its own date. The month lock date is set by close task CL-20 when a month closes: 31 Oct 2026, set on day 24 (6 Nov 2026) at 17:40. The year lock date is 31 Dec 2025, set after the audit of 2025. The tax lock date is 30 Sep 2026, moved when a tax return is filed. The ledger reads `get_lock_dates` (reads only).
 

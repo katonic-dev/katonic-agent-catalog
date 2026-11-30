@@ -2,9 +2,9 @@
 
 A department starter pack: twelve agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: three legal entities in the invented country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
-**Status: the design is being written. Nothing is built yet.** The State column says where each one stands.
+**Status: the design is written. Nothing is built yet.** The State column says where each one stands.
 
-- To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
+- To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md). The files `01` to `03` give one group each, and [04](spec/04-desks.md) gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
 
@@ -32,10 +32,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 7 | Intercompany Reconciliation | For a month, each entity pair's balances, the difference and what explains it | Workflow, scheduled | Close and controls desk | Specified. Not yet written |
 | 8 | Month-End Close Checklist | Each close task's owner, due day, evidence and dependencies, with the days of the close left | Workflow, scheduled | Close and controls desk | Specified. Not yet written |
 | | **Receivables and planning** ([spec](spec/03-receivables-and-planning.md)) | | | | |
-| 9 | Credit Limit Review | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk | Planned |
-| 10 | Collections Prioritisation | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk | Planned |
-| 11 | Budget Variance Commentary | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk | Planned |
-| 12 | Finance Policy Q&A | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat | Planned |
+| 9 | Credit Limit Review | Sets out a request for credit against the credit rules, payment history and exposure | Workflow, event-triggered | Receivables and planning desk | Specified. Not yet written |
+| 10 | Collections Prioritisation | Orders the overdue accounts by the system's priority and drafts the dunning letter; the credit controller approves before it is sent | Workflow, scheduled, with an approval | Receivables and planning desk | Specified. Not yet written |
+| 11 | Budget Variance Commentary | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk | Specified. Not yet written |
+| 12 | Finance Policy Q&A | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
 
 When an agent's folder is written, its name here becomes a link to it and its State becomes "Written. Not yet built on a cluster".
 

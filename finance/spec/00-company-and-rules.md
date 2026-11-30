@@ -46,7 +46,8 @@ The register is fixed in `demo-company/company_demo/seed_registry.py`, built wit
 | Bank reconciliation rule, intercompany rule, close rule | BR-1 to BR-9; IR-1 to IR-9; CK-1 to CK-9 | ledger |
 | Bank statement line, intercompany balance, close task | BSL-8201 to BSL-8299; IC-<period>-<pair>; CL-1 to CL-20 | ledger |
 | Finance policy section | FP-1 to FP-40 | ledger |
-| Customer invoice, credit rule, dunning letter | SI-9101 to SI-9199; CR-1 to CR-9; DUN-9201 to DUN-9299 | receivables |
+| Customer invoice or credit note (a negative amount), credit rule, dunning letter, dunning rule | SI-9101 to SI-9199; CR-1 to CR-9; DUN-9201 to DUN-9299; DN-1 to DN-9 | receivables |
+| Sales order, receipt, budget rule | SO-9301 to SO-9399; RCT-9401 to RCT-9499; BV-1 to BV-9 | receivables |
 | Budget line | BUD-<cost centre>-<period> | receivables |
 | Requisition, candidate, offer, HR rule | REQ-5101 to REQ-5199; CAN-5201 to CAN-5299; OFR-5301 to OFR-5399; HR-1 to HR-9 | people |
 | Onboarding case, leave request, time sheet | ONB-5401 to ONB-5499; LV-5501 to LV-5599; TS-5601 to TS-5699 | people |
