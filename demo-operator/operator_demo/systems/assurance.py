@@ -776,8 +776,10 @@ def build(ctx: Ctx):
                     f"{o['id']} ran from {long_time(o['start'])} "
                     + (f"to {long_time(o['end'])}: {_n(o['minutes'], 'minute')}. " if o["end"] else "and has not ended: its length cannot be told. ")
                     + ("It was planned, under " + str(o["change_id"]) + ". " if o["planned"] else "It was not planned. ")
-                    + f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
-                    f"Mobile lines: {mobile:,}. Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
+                    + (f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
+                       f"Mobile lines: {mobile:,}. " if "lines_out_at_peak" not in o else
+                       f"Lines out at the peak, as the outage records them: {o['lines_out_at_peak']:,}, in {' and '.join(o['regions'])}. ")
+                    + f"Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
             },
         }
 
