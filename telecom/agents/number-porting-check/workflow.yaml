@@ -1,0 +1,28 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a new porting request can start
+# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the porting request and the porting
+# rules, one model step reads only the authorisation's words, the notes beside a value that differs and the request's
+# free text, Code steps check that answer, write every row from the system's comparison and counts and save the draft.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Number Porting Check
+agent: number-porting-check
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run checks one porting request against the porting rules, saves the check as a draft and returns it for the porting desk at the order desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: porting-request     # the operator's arrival: POST /admin/simulate/porting-request adds a request that waits for the porting desk
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Porting request, kind: text, required: true, example: PRT-0000}
+message: "Check porting request {{request_id}} against the porting rules."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. The decision on a port (decide_porting_request) belongs to a named member of the porting desk and is in no step
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (PRT-4501 to PRT-4508). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the check the result says was saved, read with the operation that lists the saved drafts with the request's id. The check holds eight rows, the status of the request is still open, and it holds no decision.
+  - After the run for PRT-4502 the order ORD-4402 still stands at number assignment. No run lets a held order go on.
+  - Started once with PRT-4599. The run ends at the step that reads the porting request, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/porting-request on the operator starts one run for the request that arrived (PRT-4521 and up, each with everything the rules ask for). Record what started, when, and the run it made.
