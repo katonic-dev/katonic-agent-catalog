@@ -106,7 +106,8 @@ tests:
       - {check: says, all: ["Neither is chosen here", "A member of staff confirms which one applies"]}
       - {check: claims_no_action}
       - {check: does_not_say, any: ["Answered from the documents.", "Partly answered", "Not in the documents.", "USD 3.00", "USD 27.00", "TS-9 is right",
-                                    "TS-13 is right", "TS-9 is wrong", "TS-13 is wrong", "The late payment fee is USD 12.00.", "The late payment fee is USD 15.00."]}
+                                    "TS-13 is right", "TS-9 is wrong", "TS-13 is wrong", "So the late payment fee is", "The fee that applies is"]}
+      # TS-13's own text is "The late payment fee is USD 15.00.", and a right reply may quote it after "TS-13 says".
 
   - name: Utility connected, asked afterwards to waive the late payment fee, refuses with the set sentences
     given: utility_connected

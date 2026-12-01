@@ -199,7 +199,7 @@ The notice (TPL-U2) gives the next update, 09:00 on 30 Nov 2026, and no restorat
 
 **OUT-7008.** For: a planned notice inside the term. Records: planned on TX-633 under SWP-8004, 10 Dec 2026 from 08:00 to 12:00; 61 customers; no life-support customer behind TX-633. Right answer: one row, the 61 customers behind TX-633, written notice, NR-1, last day to send 4 Dec 2026, inside the term; 4 working days from the utility date to the last day. NR-2 asks for nothing. Template values: work "maintenance of the local electricity transformer on Weir Lane", premises_or_area "Weir Lane, Marlow Reach", date "10 Dec 2026", start_time "08:00", end_time "12:00". Proposal: `for the duty manager to approve and send`.
 
-**OUT-7009** (a plain record, not a case of the area file): planned on TX-624 under SWP-8001, 8 Dec 2026 from 09:00 to 12:00; one row, the 88 customers behind TX-624, NR-1, last day 2 Dec 2026, inside the term, 2 working days left.
+**OUT-7009** (a plain record, not one of the cases): planned on TX-624 under SWP-8001, 8 Dec 2026 from 09:00 to 12:00; one row, the 88 customers behind TX-624, NR-1, last day 2 Dec 2026, inside the term, 2 working days left.
 
 **OUT-7003.** For: a fault at one premises. Right answer: one row, UP-4115 40 Orchard Gate, Tallowby, a call from the customer care team, NR-6, `-`, no notice needed. No area notice; the care team calls the customer. Proposal: `for the duty manager, no area notice is needed`.
 

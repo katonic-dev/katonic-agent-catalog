@@ -1,8 +1,12 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and an application for a new connection that arrives can start it. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export.
-name: New Connection Application Check (automation)
-wraps: new-connection-application-check
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an application for a new
+# connection that arrives can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a
+# Tool step reads the application, Code steps write every row from the network system's measures and sentences and
+# save the draft. The system already gives every finding, so there is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md; workflow.canvas.yaml beside
+# it is the same workflow for the builder.
+name: New Connection Application Check
+agent: new-connection-application-check
+built_from: workflow/              # the steps and the code: workflow/README.md
 summary: A run checks one application for a new electricity connection against the checklist and the network, saves the check as a draft and returns it for the connections engineer at the assets and compliance desk.
 trigger:
   kind: webhook
@@ -12,22 +16,15 @@ trigger:
   # The arrival's message carries the new application's id as its item id. That id fills the form's field.
 form:
   - {id: application_id, label: Connection application, kind: text, required: true, example: NC-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: new-connection-application-check
-    tier: reasoning
-    message: "Check new connection application {{application_id}}."
-  # No approval step and no tool step. Nothing in a run approves a connection, quotes a charge or changes
-  # the network model: the connections engineer decides, and no operation of the utility does it.
-result: work                       # the workflow's result is the work step's text
+message: "Check new connection application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                          # no change waits for a person: the only save is a draft
+result: workflow                   # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (NC-8101 to NC-8105). A run passes when its result passes that test's checks.
-  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the checks saved on a connection application, and the status of the application is still awaiting check.
-  - Started once with NC-8199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started five times for each right-answer test of tests.yaml (NC-8101 to NC-8105). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the checks saved on a connection application, and the status of the application is still awaiting check. The last Code step writes the reply only when the saved draft is the check that was built.
+  - Started with NC-8199. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run approves a connection, quotes a charge or changes the network model; the connections engineer decides, and no operation of the utility does it.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/connection-application on the utility starts one run for the application that arrived (NC-8151 and up). Record what started, when, and the run it made.
   - Applications arrive from three templates in turn. The first (a house at 6 Tallowby Down, 12 kVA from TX-652) and the third (a boat repair shed at Saltings Road slipway, 45 kVA from TX-641) meet every check and end with the proposal that the check is complete. The second (a bakery at 3 Lockgate, 60 kVA from TX-632) holds no site plan, marks CL-2 not met and ends with the proposal back to the applicant. Those are the right answers for those applications, not faults of the run.
   - Record how the result reached the assets and compliance desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

@@ -37,23 +37,9 @@ For a bill a customer says is too high, sets each change against the bill before
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_bill_explanation` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft bill explanation. For the care agent. Not issued.", a five-column table that starts with the # column and ends with the Mark column, the heading "The letter to the customer" with the letter, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "High Bill Explanation (automation)".
-- **The form.** One field, "Bill": the bill's id.
-- **What a run does.** One work step hands the agent the message "Explain bill" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When care logs a high bill enquiry, the arrival `high-bill-enquiry` calls the workflow's webhook with the bill's id. On the invented utility, `POST /admin/simulate/high-bill-enquiry` logs one, on `BIL-5162`, `BIL-5164` and `BIL-5167` in turn. None of the three has a bill for the same period a year before: that row says cannot be told, and the system leaves it out of the bill's overall standing. `BIL-5162` was made from an estimated closing read and ends with a point to check first; `BIL-5164` and `BIL-5167` end with the bill explained.
-- **No approval step.** The run saves a draft and sends nothing, so nothing in it waits for a person. The care agent sends the letter outside the workflow.
+A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 

@@ -1,0 +1,74 @@
+# The steps of one utilities workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files and workflow.canvas.yaml. The README of each workflow/ folder gives
+# the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# Customer Outage Notification is the pack's one workflow with an approval: the duty manager approves, and only then
+# does the Tool step that records the notices as sent run. On a development cluster on 1 December 2026 the builder
+# kept this config as written and read none of it: the Approve step's own settings (reviewer group, channel, timeout,
+# what happens on timeout) are set by hand on the canvas, as the README says. The step hands on the name of the person
+# who decided as $n_approve.decided_by.
+
+name: Customer Outage Notification
+connection: outage
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_outage
+    kind: code
+    title: Find the outage
+    file: code-step-1-find-the-outage.py.txt
+    does: the one outage id in the message
+    runs: [find_outage_id]
+    tail: |
+      # The message reaches the step as $trigger.message, the form's field as $trigger.outage_id: read both.
+      message = r'''$trigger.message $trigger.outage_id'''
+      print(find_outage_id(message), end="")
+  - id: n_get_outage_notice_case
+    kind: tool
+    title: Read the notice case
+    args: {outage_id: $n_find_the_outage.result}
+  - id: n_build_the_notices
+    kind: code
+    title: Build the notices
+    file: code-step-2-build-the-notices.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_outage_notice_case}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_outage.result"))), end="")
+  - id: n_save_outage_notices
+    kind: tool
+    title: Save the draft
+    args: {outage_id: $n_find_the_outage.result, rows: $n_build_the_notices.json.rows,
+           proposal: $n_build_the_notices.json.proposal, summary: $n_build_the_notices.json.summary,
+           drafted_by: $n_build_the_notices.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_outage_notice_case}}
+      saved = {{n_save_outage_notices}}
+      print(render_reply(case, saved), end="")
+  - id: n_take_the_version
+    kind: code
+    title: Take the version
+    file: code-step-4-take-the-version.py.txt
+    does: print the version the save gave and how many notices it holds, for the send after approval
+    runs: [version_to_send]
+    tail: |
+      case = {{n_get_outage_notice_case}}
+      saved = {{n_save_outage_notices}}
+      print(json.dumps(version_to_send(case, saved)), end="")
+  - id: n_approve
+    kind: approve
+    title: Approve
+    config:
+      set_by_hand: "Reviewer group demo-team (the duty managers' team); channel Email; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
+      shows: $n_write_the_reply.result
+  - id: n_send_outage_notices
+    kind: tool
+    title: Record the notices as sent
+    args: {outage_id: $n_find_the_outage.result, draft_version: $n_take_the_version.json.draft_version,
+           sent_by: $n_approve.decided_by}
