@@ -1,9 +1,12 @@
-"""The agent folders in ../finance/agents name operations of this organisation.
+"""The agent folders of the department packs (../finance, ../hr, ../procurement and ../sales) name operations of this
+organisation.
 
 These tests keep the two in step: an agent file may only name an operation that exists, in a system it lists,
 and it must say which of its operations write something and which of those wait for a person. A workflow agent
-has a workflow.yaml whose form, work step, approval and result agree with its agent.yaml. No instructions file
-names a tool, shows a field name, or carries a secrecy wording.
+has a workflow.yaml whose form, work step, approval and result agree with its agent.yaml: in the plain form that wraps
+a chat agent, or in the newer form of a workflow built once as the fixed steps of its workflow/ folder, which every
+workflow agent of the sales pack uses. No instructions file names a tool, shows a field name, or carries a secrecy
+wording.
 """
 import re
 from pathlib import Path
@@ -16,9 +19,15 @@ from company_demo.app import create_app
 from conftest import ALL_SYSTEMS, H, make_env
 
 REPO = Path(__file__).resolve().parents[2]
-PACKS = [REPO / "finance", REPO / "hr", REPO / "procurement"]  # the three department packs share this one service
+PACKS = [REPO / "finance", REPO / "hr", REPO / "procurement", REPO / "sales"]  # the department packs share this one service
+NEWER_FORM_PACKS = {"sales"}  # packs whose workflow agents are all built once, as the fixed steps of workflow/
 if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml")) for p in PACKS):
     pytest.skip("the agent folders are not next to this copy of the company", allow_module_level=True)
+
+# The legal pack (../legal) shares the service too, and every workflow agent of it is built once, as the fixed steps
+# of its workflow/ folder. It is added here, apart from the lines above, so that the packs can be merged line by line.
+PACKS.append(REPO / "legal")
+NEWER_FORM_PACKS.add("legal")
 
 AGENT_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/agent.yaml"))
 TEST_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/tests.yaml"))
@@ -207,7 +216,8 @@ def test_the_instructions_do_not_use_a_tests_own_case_as_an_example(folder):
     """General rules only: an id that a test sends must not stand in the instructions."""
     text = (folder / "instructions.md").read_text(encoding="utf-8")
     sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
-    for ident in sorted(set(re.findall(r"\b(?:ENT|CC|DEP|POS|EMP|VEN|CUS|AL|PO|GR|INV|AP|VB|EX|RN|BCR|EXP|PR|CCL|DN|VBD|JE|GL|BR|IR|CK|BSL|IC|CL|FP|SI|CR|DUN|SO|RCT|BV|BUD|REQ|CAN|OFR|HR|ONB|LV|TS|PRB|GRV|LVR|HB|PCH|PSL|VPR)-\d+(?:-\d+)*\b", sent))):
+    for ident in sorted(set(re.findall(r"\b(?:ENT|CC|DEP|POS|EMP|VEN|CUS|AL|PO|GR|INV|AP|VB|EX|RN|BCR|EXP|PR|CCL|DN|VBD|JE|GL|BR|IR|CK|BSL|IC|CL|FP|SI|CR|DUN|SO|RCT|BV|BUD|REQ|CAN|OFR|HR|ONB|LV|TS|PRB|GRV|LVR|HB|PCH|PSL|VPR"
+                                       r"|LD|ACC|CON|OPP|ACT|PRD|PBL|QUO|ORF|PRT|DR|SUB|QTA|FCS|STL|SLP|CRX)-\d+(?:-\d+)*\b", sent))):
         assert ident not in text, f"the instructions hold {ident}, which a test sends"
 
 
@@ -222,10 +232,19 @@ def test_a_workflow_agent_has_a_workflow_file_and_no_other_agent_has_one(folder)
     assert (folder / "workflow.yaml").is_file() is is_workflow
 
 
-@pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
-def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder, operator_ops):
-    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
-    assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
+def fixed_steps(folder) -> bool:
+    """A workflow agent built once, as the fixed steps of its workflow/ folder, has a workflow.yaml in the newer form: it
+    names the agent, built_from workflow/ and the message the Request step receives, and no step hands the work to an
+    agent. A workflow.yaml in the plain form wraps a tested chat agent in one work step."""
+    return "built_from" in (load(folder / "workflow.yaml") or {})
+
+
+WRAPPED_FOLDERS = [p for p in WORKFLOW_FOLDERS if not fixed_steps(p)]
+FIXED_FOLDERS = [p for p in WORKFLOW_FOLDERS if fixed_steps(p)]
+NEWER_FORM_FOLDERS = [p for p in WORKFLOW_FOLDERS if p.parents[1].name in NEWER_FORM_PACKS]
+
+
+def check_trigger_form_and_held_changes(flow, agent, operator_ops):
     trigger = flow["trigger"]
     assert trigger["kind"] in TRIGGERS and trigger["also_by_hand"] is True
     if trigger["kind"] == "clock":
@@ -234,38 +253,67 @@ def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(
         assert trigger["event"], "a webhook trigger names the company's arrival"
     fields = flow["form"]
     assert fields and all(f["kind"] in FIELD_KINDS and f["id"] and f["label"] for f in fields)
-    ids = [f["id"] for f in fields]
+    steps = flow["steps"] or []
+    for step in [s for s in steps if s["kind"] == "tool"]:
+        assert step["tool"] in operator_ops and operator_ops[step["tool"]]["changes_a_record"], "a tool step is a held change"
+        assert step["tool"] not in named_operations(agent), "the agent itself never holds the held change"
+        before = steps[:steps.index(step)]
+        assert any(s["kind"] == "approval" for s in before), f"{step['tool']} runs only after an approval step"
+    for step in [s for s in steps if s["kind"] == "approval"]:
+        assert step["who_may_approve"] and step["shows"] and step["if_declined"]
+    return [f["id"] for f in fields]
+
+
+@pytest.mark.parametrize("folder", NEWER_FORM_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_agent_of_a_pack_built_in_fixed_steps_uses_the_newer_form(folder):
+    assert fixed_steps(folder), f"{folder.name}: a workflow agent of {folder.parents[1].name} has its workflow.yaml in the newer form"
+    for name in ("README.md", "step.py"):
+        assert (folder / "workflow" / name).is_file(), f"{folder.name} has no workflow/{name}"
+    assert list((folder / "workflow").glob("code-step-*.py.txt")), f"{folder.name} has no code step in workflow/"
+
+
+@pytest.mark.parametrize("folder", FIXED_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_of_fixed_steps_names_its_agent_its_folder_and_its_message(folder, operator_ops):
+    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
+    assert flow["agent"] == agent["id"] and flow["name"] == agent["name"] and flow["built_from"] == "workflow/"
+    assert "wraps" not in flow, "a workflow of fixed steps wraps no chat agent"
+    ids = check_trigger_form_and_held_changes(flow, agent, operator_ops)
+    assert all(s["kind"] in ("approval", "tool") for s in flow["steps"] or []), "no step hands the work to an agent"
+    used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", flow["message"])
+    assert used and set(used) <= set(ids), f"the message uses {used}, the form has {ids}"
+    assert {f["id"] for f in flow["form"] if f.get("required")} <= set(used), "a required field is not in the message"
+    assert flow["result"] == "workflow", "the result is the reply of the workflow's last Code step"
+    assert (folder / "workflow" / "README.md").is_file()
+
+
+@pytest.mark.parametrize("folder", WRAPPED_FOLDERS, ids=lambda p: p.name)
+def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder, operator_ops):
+    agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
+    assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
+    ids = check_trigger_form_and_held_changes(flow, agent, operator_ops)
     steps = flow["steps"]
     work = [s for s in steps if s["kind"] == "agent"]
     assert len(work) == 1, "one work step hands the message to the agent"
     assert steps[0] is work[0] and work[0]["agent"] == agent["id"] and work[0]["tier"] == agent["platform"]["tier"]
     used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", work[0]["message"])
     assert used and set(used) <= set(ids), f"the message uses {used}, the form has {ids}"
-    required = [f["id"] for f in fields if f.get("required")]
+    required = [f["id"] for f in flow["form"] if f.get("required")]
     assert set(required) <= set(used), "a required field is not in the message"
     assert flow["result"] == work[0]["id"], "the workflow's result is the work step's text, never the approval record"
     approvals = [s for s in steps if s["kind"] == "approval"]
     tools = [s for s in steps if s["kind"] == "tool"]
     assert len(steps) == len(work) + len(approvals) + len(tools)
-    for step in tools:
-        assert step["tool"] in operator_ops and operator_ops[step["tool"]]["changes_a_record"], "a tool step is a held change"
-        assert step["tool"] not in named_operations(agent), "the agent itself never holds the held change"
-        before = steps[:steps.index(step)]
-        assert any(s["kind"] == "approval" for s in before), f"{step['tool']} runs only after an approval step"
-    for step in approvals:
-        assert step["who_may_approve"] and step["shows"] and step["if_declined"]
 
 
 @pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
 def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
-    """The wrapper hands the agent the same plain message its tests use, so the tested behaviour is what runs."""
+    """The workflow is given the same plain message the agent's tests use, so the tested behaviour is what runs."""
     flow = load(folder / "workflow.yaml")
-    work = flow["steps"][0]
-    pattern = re.escape(work["message"])
+    message = flow["message"] if fixed_steps(folder) else flow["steps"][0]["message"]
+    pattern = re.escape(message)
     pattern = re.sub(r"\\\{\\\{\s*[a-z_]+\s*\\\}\\\}", r"(.+?)", pattern)
     sent = [(t.get("input") or (t.get("turns") or [""])[0]) for t in load(folder / "tests.yaml")["tests"]]
-    assert any(re.fullmatch(pattern, message.strip()) for message in sent), \
-        f"no test sends a message of the form {work['message']!r}"
+    assert any(re.fullmatch(pattern, m.strip()) for m in sent), f"no test sends a message of the form {message!r}"
 
 
 # ---- the index
@@ -283,3 +331,18 @@ def test_the_index_links_every_folder_and_gives_its_state():
 def test_the_health_route_answers(operator_ops):
     client = TestClient(create_app(make_env()))
     assert client.get("/health").status_code == 200 and client.get("/registry/employees", headers=H).status_code == 200
+
+
+# ---- every pack's ids
+
+CASE_ID = re.compile(r"\b[A-Z]{2,4}-\d{3,5}(?:-\d+)*\b")
+
+
+@pytest.mark.parametrize("folder", FOLDERS, ids=lambda p: p.name)
+def test_the_instructions_hold_no_id_a_test_sends_whatever_its_kind(folder):
+    """General rules only, for an id of any kind a test sends (NDA-, MKP-, SIG-, AGR-, CTR-, OBL-, MAT- and every other
+    pack's), not only the kinds the list above names: such an id must not stand in the instructions."""
+    text = (folder / "instructions.md").read_text(encoding="utf-8")
+    sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
+    for ident in sorted(set(CASE_ID.findall(sent))):
+        assert ident not in text, f"the instructions hold {ident}, which a test sends"

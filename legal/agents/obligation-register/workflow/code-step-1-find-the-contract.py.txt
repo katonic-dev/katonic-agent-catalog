@@ -1,0 +1,23 @@
+# Obligation Register, Code step 1: the one contract id in the message, or today. The same text as step.py, cut to what this step needs.
+import re
+
+CONTRACT_ID = r"\b(?:AGR|CTR)-\d{4}\b"
+TODAY = "today"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_contract(message):
+    """The one contract the message names: a customer agreement or a procurement contract by its id. A message that names
+    no contract and says today asks for the run for the company's date. Two different ids, or neither an id nor today,
+    stops the run."""
+    found = sorted(set(re.findall(CONTRACT_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    if not found and re.search(r"\btoday\b", message or "", re.I):
+        return TODAY
+    raise SystemExit("The message must name one contract by its id, for example AGR-0000 or CTR-0000, or say today. It "
+                     "names %s. %s" % (", ".join(found) if found else "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_contract(message), end="")
