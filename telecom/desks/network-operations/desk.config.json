@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the network operations desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its sites, its equipment, its tickets, its incidents and its security alerts are invented.",
+  "$comment": "What makes the generic case desk the network operations desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented.",
   "desk": {
     "id": "network-operations",
     "name": "Network operations desk",
@@ -7,7 +7,7 @@
     "caseNounPlural": "cases",
     "draftNoun": "draft",
     "deciderRole": "person who decides",
-    "tagline": "Trouble tickets, post-incident reviews and security alerts in one queue, a draft for each, a place to decide, and the register afterwards.",
+    "tagline": "Trouble tickets, customers' faults, post-incident reviews and security alerts in one queue, a draft for each, a place to decide, and the register afterwards.",
     "addLabel": "Add a case",
     "arrivedVia": {
       "feed": "the operator's assurance system",
@@ -30,11 +30,11 @@
     ],
     "showText": "text",
     "textHeading": "The case, as the desk holds it",
-    "noTextShown": "The desk holds no account of this case. The agent reads the ticket, the incident or the alert from the operator's assurance system.",
-    "noTextNote": "No account was supplied with this case. Work from the ticket, the incident or the alert the case names, read from the operator's assurance system.",
+    "noTextShown": "The desk holds no account of this case. The agent reads the ticket, the fault, the incident or the alert from the operator's assurance system.",
+    "noTextNote": "No account was supplied with this case. Work from the ticket, the service, the incident or the alert the case names, read from the operator's assurance system.",
     "askPlaceholder": "For example: which record gives the time of the first alarm?",
-    "searchPlaceholder": "Search by ticket, incident, alert, equipment or kind",
-    "demoNote": "Demo data: the operator, its customers, its sites, its equipment, its tickets, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.",
+    "searchPlaceholder": "Search by ticket, service, incident, alert, equipment or kind",
+    "demoNote": "Demo data: the operator, its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.",
     "listFields": [
       "reference"
     ],
@@ -119,6 +119,35 @@
           "policy": "Source"
         }
       },
+      "Fault": {
+        "agentEnv": "FAULT_AGENT_ID",
+        "instruction": "Diagnose the fault on the service named in the case below. The fault is on the operator's network operations desk, handed to the support engineer. Read the service's fault view and the diagnosis procedure from the operator's assurance system, and set out what the records show for each step of the procedure, DG-1 to DG-7, and which step comes next and why. The support engineer decides. Where the procedure's step is met in full, ask for the one thing it calls for, a line test that interrupts the service or a visit, and say that the request waits for the support engineer's approval. Never say that a test was run or a visit booked, name no cause the tests do not show, raise nothing to network operations yourself and speak to no customer.\n\nUse the id the case gives and no other, and use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Count no hours and use no clock of your own: the hours since a test, the limit and whether a test is in time are the system's figures and words. Take the steps in their order of precedence: an open outage first (no test and no visit); then a customer's report and a test in time of the same hours that disagree (the support engineer speaks to the customer first); then a last line test older than the limit or none on file (a new line test, asked for only where the customer's agreement is recorded as yes, and otherwise marked missing); then what the last line test in time shows (a fault inside the home: a visit; a fault at the cabinet: raised to network operations by the support engineer). Where no step covers what the records show, say so and ask for nothing. Where a request of that kind already waits, ask for no second one.\n\nReply in this shape and in no other, with two exceptions that come first. If the assurance system is not connected, or it holds no service with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15. Write a count of hours with its one decimal, as the system gives it. Show no field name or code with an underscore.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the service with the open ticket, the customer and the time of handover; what the records show, in one or two sentences; the next step with its step id and the reason; where a test or a visit was asked for, the request's id and that it waits for the support engineer's approval and has not been run or booked; that the support engineer decides. The last of them starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said.\n2. A blank line, then the heading \"Draft fault diagnosis. For the support engineer. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each step of the procedure, DG-1 to DG-7, in order. A cell is one line of plain text with no line break, no HTML and no vertical bar; an empty cell holds only \"-\".\n| # | Step | What the records show | Source | Mark |\n# is 1 to 7. Step is the step's id and title. What the records show is the facts, the figures and the system's sentences; a row on a test gives the system's figure of hours and its sentence in full. Source is the id of each record the fact comes from. Mark is exactly one of these six, in lower case: applies, does not apply, not reached, disagree, missing, procedure silent. Where the customer's report and a test disagree, give both accounts, each right after its source, and choose neither.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these seven. Write nothing after it.\n\"no test and no visit, an outage is open on the service\"\n\"a new line test, waiting for approval\"\n\"a visit, waiting for approval\"\n\"raise to network operations\"\n\"the support engineer speaks to the customer first\"\n\"for the support engineer, the procedure does not cover it\"\n\"for the support engineer, something is missing\"",
+        "decisions": [
+          "take_next_step",
+          "send_back",
+          "no_action"
+        ],
+        "marks": [
+          "applies",
+          "does not apply",
+          "not reached",
+          "disagree",
+          "missing",
+          "procedure silent"
+        ],
+        "markHints": {
+          "applies": "The records meet the step. The step that sets the next step is the first that applies, in the order of precedence",
+          "does not apply": "The step's condition is not met",
+          "not reached": "An earlier step already sets the next step",
+          "disagree": "The customer's report and a test of the same hours say different things. Both are shown and neither is chosen",
+          "missing": "Something the step needs is not recorded, such as the customer's agreement to a test",
+          "procedure silent": "No step covers what the records show. A person decides: the support engineer"
+        },
+        "rowLabels": {
+          "source": "What the records show",
+          "policy": "Source"
+        }
+      },
       "Security alert": {
         "agentEnv": "SECURITY_AGENT_ID",
         "instruction": "Write up the security alert named in the case below. The alert is on the operator's network operations desk. Read the alert with everything around it, set the past security incidents beside it, and write it up for the security team. Ask nothing and work to the end in one turn. The security team decides what the alert is and how to respond. You never name a cause or a person behind an alert, never block an address, never change a configuration, never close an alert and never sign in to equipment.\n\nRead the alert from the operator's assurance system before you write anything. It comes whole in one read: the alert as the security monitor raised it, the window, the log lines as numbered records, the readings the system worked out, the coverage of each log, the equipment with what rests on it, and the past security incidents like it. Use the id the case gives and no other, and use only ids, line numbers and addresses the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, count no minutes, count no log lines and use no clock of your own: every count, peak, volume, coverage and gap is the system's figure, and so is which past incidents are like the alert. The kind of an alert says what was measured, not what the alert is. What a past incident turned out to be is the outcome of that incident, never a finding on this alert.\n\nReply in this shape and in no other, with two exceptions that come first. If the assurance system is not connected, or it holds no security alert with the id in the case, the reply is only the short sentences your instructions give for that, with no heading, no table, no part of a write-up and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, and every time of day as hours and minutes on the 24-hour clock, for example 3 Feb 2027 at 02:15, never as 2027-02-03 and never as a count of days or hours ago. Write every figure and every address exactly as the system gives it. Show no field name or code with an underscore: write the plain words, such as \"raised\" and \"not acknowledged\". Write of what was measured and recorded, in the system's words: failed sign-ins, connection attempts, a volume out, a sign-in that succeeded. Do not use these words of the alert: attack, attacker, intruder, intrusion, breach, compromised, taken over, hacked, malicious, brute force.\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the alert (its id, its kind, when it was raised, the equipment by id, name and role, and its severity); what the records show, in one or two sentences, with the system's figures (a sign-in that succeeded after failed sign-ins first, with its line; then the main reading; two source addresses in two logs, each with its line; a gap, with both times and the system's minutes); the past incidents like it, each by its id with what it turned out to be, given as that incident's outcome, and a match with a planned scan said as a match that the security team confirms, or that the system holds no past incident like it; what a person must settle or decide (the point that needs settling first where there is one, and that the security team decides what the alert is and how to respond). The last of them starts \"Saved:\" and says whether the draft was saved and its version, using only what the system's reply said. If the system refused, give what it said.\n2. A blank line, then the heading \"Draft security write-up. For the security team. Not issued.\"\n3. A Markdown table with exactly these five columns and one row for each finding. A cell is one line of plain text with no line break, no HTML and no vertical bar; separate several items in one cell with semicolons.\n| # | Finding | What the record shows | Source | Mark |\n# is 1, 2, 3 in order. Finding is the few plain words given below for the row; it is never empty and never \"-\". What the record shows is the facts, the figures and the system's sentences. Source is the alert's id with a line number, in the form \"SEC-0000 line 7\" or \"SEC-0000 line 7 to line 9\"; the alert's id with the name of a reading, such as \"SEC-0000 log coverage\"; or a past incident's id. Mark is exactly one of these six, in lower case: recorded, like a past incident, matches a planned scan, missing, disagree, worth a look.\nRows, in this order. First, where the system says a sign-in from an address succeeded after failed sign-ins from that address: \"Sign-in that succeeded after failed sign-ins\", marked worth a look, with the system's words in full, the account, the end of the session where a line records it, and where the alert differs in this from a past incident that records no sign-in that succeeded. It is the only row ever marked worth a look. Then one row marked recorded for each reading that has a figure or an event, with the system's sentence in full: \"Failed sign-ins\"; \"Sign-in that succeeded\", where the window holds no failed sign-in; \"Connection attempts to many addresses\"; \"Volume out against the usual figure\". A reading with no figure gets no row. Then \"Source address\", marked recorded, where the logs give the same address or only one log gives one; or in its place \"Two source addresses in two logs\", marked disagree, where the system says the logs give different addresses: each account right after the log line that gives it, the system's sentence that it does not say which is right, and neither chosen. Then \"Gap in a log\", marked missing, for each gap in the coverage of a log that is kept: the system's sentence in full, both times and its minutes, and no reason. Say only that nothing was received from the log in those minutes. A log that is not kept for the alert gets no row. Then \"Past incident like it\" for each past incident the system gave, in its order: its id and date, what was seen, what it turned out to be as that incident's outcome, and the system's sentences on the role of the equipment and on the source address. Its mark is like a past incident. Where its record says it was a planned scan of the operator's own, with the scanner's address, the day of the month and the hours, and the alert's source address, day of the month and times all fit, the mark is matches a planned scan: the row gives the three facts beside the record and ends \"The security team confirms that the scan ran.\" Where the alert's logs give two addresses and the past incident's is one of them, the row says that the incident \"fits one of the two accounts only\" and does not settle which address is right.\n4. A blank line, then the heading \"Write-up\", then four parts in this order. Each part starts with a line of its own that holds its title, word for word, then the text in sentences. \"What the alert is\": the alert with its equipment, severity and state, the monitor's own line of detail, the system's sentence on what rests on the equipment, and this sentence: \"The kind says what was measured, not what the alert is.\" \"What the records show\": the window with both times, each reading with the system's sentence, the source address each log gives, and the system's sentence on the coverage of the logs. \"Past incidents like it and what each turned out to be\": each past incident and where the alert differs from it by the records; or, where the system gave none, its sentence on that and nothing else. \"What the records do not show\": each gap; each reading that cannot be told because its log is not kept; where a sign-in succeeded, that the records hold the sign-in and the end of the session and nothing between; where two logs give two addresses, that the records do not say which is right; where a planned scan matched, that the records do not say whether the scan ran. This part always ends with this sentence: \"The records do not say what the alert is: the security team decides.\"\n5. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these two. Write nothing after it.\n\"for the security team\"\n\"for the security team, with a point that needs settling first\", where a row is marked missing or disagree",
@@ -157,14 +186,14 @@
   "intake": {
     "ways": [
       "Entered by a member of the network operations team (the form at the top of the list)",
-      "Sent by the operator's assurance system when a trouble ticket is opened, an incident is closed or a security alert is raised (POST /api/intake with X-Intake-Token)"
+      "Sent by the operator's assurance system when a trouble ticket is opened, a customer's fault is handed to the support engineer, an incident is closed or a security alert is raised (POST /api/intake with X-Intake-Token)"
     ],
     "fields": [
       {
         "key": "title",
         "label": "Case title",
         "required": true,
-        "hint": "The name of the ticket or the incident, or the kind of alert and its equipment, for example: Fenwick Lane cabinet: the line terminal does not respond"
+        "hint": "The name of the ticket or the incident, the customer's fault, or the kind of alert and its equipment, for example: Fenwick Lane cabinet: the line terminal does not respond"
       },
       {
         "key": "kind",
@@ -174,20 +203,21 @@
         "options": [
           "Ticket",
           "Incident review",
+          "Fault",
           "Security alert"
         ]
       },
       {
         "key": "reference",
-        "label": "Ticket, incident or alert",
+        "label": "Ticket, service, incident or alert",
         "required": true,
-        "hint": "The id, for example TT-6001, INC-8001 or SEC-1901"
+        "hint": "The id, for example TT-6001, SVC-3701 for a fault, INC-8001 or SEC-1901"
       },
       {
         "key": "severity",
         "label": "Severity",
         "required": true,
-        "hint": "Of the ticket or the alert. For an incident review, of the incident's ticket",
+        "hint": "Of the ticket or the alert. For a fault, of its ticket. For an incident review, of the incident's ticket",
         "options": [
           "Critical",
           "Major",
@@ -199,25 +229,25 @@
         "key": "arrived",
         "label": "Reached the desk",
         "required": true,
-        "hint": "The day and the time, for example 28 Nov 2026 at 08:05. A ticket: when it was created. A review: when the incident was closed. An alert: when it was raised"
+        "hint": "The day and the time, for example 28 Nov 2026 at 08:05. A ticket: when it was created. A fault: when its ticket was handed to the support engineer. A review: when the incident was closed. An alert: when it was raised"
       },
       {
         "key": "names",
         "label": "Equipment or service",
         "required": false,
-        "hint": "The ids the ticket, the incident or the alert names, for example RES-2114; SVC-3001"
+        "hint": "The ids the ticket, the fault, the incident or the alert names, for example RES-2114; SVC-3001"
       },
       {
         "key": "text",
         "label": "What the desk holds of the case",
         "required": false,
         "type": "textarea",
-        "hint": "The ticket with its notes, the incident with its bridge notes or the alert with its log lines, and the request to the agent"
+        "hint": "The ticket with its notes, the service's fault view, the incident with its bridge notes or the alert with its log lines, and the request to the agent"
       }
     ]
   },
   "draft": {
-    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Ticket, Incident review and Security alert. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the assurance system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
+    "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Ticket, Incident review, Fault and Security alert. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing from the assurance system. Last, write one line that starts \"Proposal:\" and says to correct the kind of work and add the case again.",
     "sections": [
       "Summary",
       "Draft",
@@ -244,7 +274,11 @@
       "gap": "Gap",
       "not stated": "Not stated",
       "like a past incident": "Like a past incident",
-      "matches a planned scan": "Matches a planned scan"
+      "matches a planned scan": "Matches a planned scan",
+      "applies": "Applies",
+      "does not apply": "Does not apply",
+      "not reached": "Not reached",
+      "procedure silent": "Procedure silent"
     },
     "markTones": {
       "related": "info",
@@ -258,7 +292,11 @@
       "gap": "err",
       "not stated": "warn",
       "like a past incident": "plain",
-      "matches a planned scan": "plain"
+      "matches a planned scan": "plain",
+      "applies": "info",
+      "does not apply": "plain",
+      "not reached": "plain",
+      "procedure silent": "warn"
     },
     "markIcons": {
       "related": "•",
@@ -270,14 +308,18 @@
       "recorded": "•",
       "not stated": "?",
       "like a past incident": "≈",
-      "matches a planned scan": "="
+      "matches a planned scan": "=",
+      "applies": "•",
+      "procedure silent": "?"
     },
     "quietMarks": [
       "at the same site",
       "checked, nothing found",
       "recorded",
       "like a past incident",
-      "matches a planned scan"
+      "matches a planned scan",
+      "does not apply",
+      "not reached"
     ],
     "markHints": {
       "related": "An alarm on the ticket's equipment, at an end of its link or downstream of it. Also a service the system gives as affected, with its proof. It names no cause",
@@ -291,7 +333,11 @@
       "gap": "A wait the system says is longer than the limit of the review format",
       "not stated": "No record says it: a step with no recorded time, or a cause no record states",
       "like a past incident": "A past incident the system gave is alike in kind. Its outcome is its own, not a finding on this alert",
-      "matches a planned scan": "The address, the day of the month and the hour of the alert are those a past incident's record gives for a planned scan. The security team confirms that the scan ran"
+      "matches a planned scan": "The address, the day of the month and the hour of the alert are those a past incident's record gives for a planned scan. The security team confirms that the scan ran",
+      "applies": "The records meet the step of the procedure",
+      "does not apply": "The step's condition is not met",
+      "not reached": "An earlier step already sets the next step",
+      "procedure silent": "No step of the procedure covers what the records show. A person decides: the support engineer"
     },
     "proposalPrefix": "Proposal:",
     "reviewHeading": "Draft",
@@ -320,6 +366,14 @@
       "outcome": "issued",
       "needsNote": false,
       "hint": "Records that you accept version {version}{edited} of the draft review, in your name. It issues nothing and sends the review to nobody, and it changes nothing on the incident. You own the findings and the actions."
+    },
+    {
+      "id": "take_next_step",
+      "label": "Take the next step",
+      "outcome": "next_step_taken",
+      "needsNote": true,
+      "noteLabel": "The next step you take, and any request you approve in the assurance system (kept in the register)",
+      "noteHint": "Records the support engineer's decision on version {version}{edited} of the diagnosis, in your name. The desk approves no request, runs no test, books no visit and raises nothing to network operations: you approve a waiting request, and raise a fault at the cabinet, in the assurance system yourself."
     },
     {
       "id": "open_investigation",
@@ -361,20 +415,22 @@
     "for_the_ticket": "For the ticket",
     "issued": "Draft accepted",
     "no_action": "No action",
-    "removed": "Removed",
     "investigation": "Investigation opened",
-    "closed_as_known": "Closed as known"
+    "closed_as_known": "Closed as known",
+    "next_step_taken": "Next step taken",
+    "removed": "Removed"
   },
   "closedStatuses": [
     "for_the_ticket",
     "issued",
+    "next_step_taken",
     "no_action",
     "investigation",
     "closed_as_known",
     "removed"
   ],
   "register": {
-    "heading": "Every decision and every removal, in the order it was taken. The desk decides nothing about the network: it adds no note to a ticket, closes no ticket, names no cause, sends no review, blocks no address and closes no alert. The engineer who owns the ticket, the incident manager and the security team do that, with their own tools.",
+    "heading": "Every decision and every removal, in the order it was taken. The desk decides nothing about the network: it adds no note to a ticket, closes no ticket, names no cause, approves no test or visit, sends no review, blocks no address and closes no alert. The engineer who owns the ticket, the support engineer, the incident manager and the security team do that, with their own tools.",
     "columns": [
       "case_id",
       "reference",
@@ -426,9 +482,10 @@
   "next": {
     "for_the_ticket": "Recorded. The desk has added nothing to the ticket and changed no status: the engineer who owns the ticket adds the summary in the assurance system, and decides the cause and the fix.",
     "issued": "Recorded as accepted. Nothing was issued and the review went to nobody. The incident manager owns the findings and the actions, and decides who receives the review.",
-    "no_action": "Recorded as no action, with the reason you gave. Nothing changed on the ticket, the incident or the alert.",
+    "no_action": "Recorded as no action, with the reason you gave. Nothing changed on the ticket, the fault, the incident or the alert.",
     "investigation": "Recorded: the security team opens an investigation. The desk has blocked nothing, changed no configuration and closed no alert. The security team responds with its own tools, and decides what the alert is.",
-    "closed_as_known": "Recorded as known, with what you gave. The desk has closed no alert in the assurance system: the security team does that with its own tools."
+    "closed_as_known": "Recorded as known, with what you gave. The desk has closed no alert in the assurance system: the security team does that with its own tools.",
+    "next_step_taken": "Recorded: the support engineer takes the next step. The desk has approved no request, run no test, booked no visit and raised nothing to network operations: the support engineer does that in the assurance system."
   },
   "decisionLabels": {
     "for_the_ticket": "Took the summary for the ticket",
@@ -437,6 +494,7 @@
     "sent_back": "Sent back",
     "removed": "Removed from the desk",
     "investigation": "Opened an investigation",
-    "closed_as_known": "Closed as known"
+    "closed_as_known": "Closed as known",
+    "next_step_taken": "Took the next step"
   }
 }

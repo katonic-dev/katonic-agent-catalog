@@ -1,0 +1,49 @@
+# Regulatory Return Preparation, Code step 2: check the format and the figures that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_reads(fmt, data, asked_for=""):
+    """The two reads as Python values, or a stop: both must be of the return asked for, and every item of the format must
+    have its figure worked out, in the format's order."""
+    fmt, data = _loaded(fmt), _loaded(data)
+    if not isinstance(data, dict) or not data.get("id") or not isinstance(fmt, dict) or not fmt.get("id"):
+        raise SystemExit("The return was not read. %s" % NOTHING)
+    if asked_for and (data["id"] != asked_for or fmt["id"] != asked_for):
+        raise SystemExit("The message names %s and the return that was read is %s. %s" % (asked_for, data["id"], NOTHING))
+    missing = [k for k in ("kind", "title", "due_sentence", "items", "outages") if k not in data]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the return cannot be written from it. %s" % (data["id"], ", ".join(missing), NOTHING))
+    order = [i["id"] for i in fmt.get("format", {}).get("items", [])]
+    if not order or [i.get("item") for i in data["items"]] != order:
+        raise SystemExit("The figures of %s are not one for each item of its format, in its order. %s" % (data["id"], NOTHING))
+    if data["kind"] == "major outage report" and not isinstance(data.get("measure"), dict):
+        raise SystemExit("The read of %s gives no measure of RF-11. %s" % (data["id"], NOTHING))
+    return fmt, data
+
+
+def prepare(fmt, data, asked_for=""):
+    """Check the reads, then build what the model is given: each outage the return rests on, with its record as the
+    assurance system holds it and the notes of its tickets. Nothing else: every row is written by code."""
+    fmt, data = checked_reads(fmt, data, asked_for)
+    outages = []
+    for o in data["outages"]:
+        rec = o["record"]
+        outages.append({"outage_id": o["id"], "recorded_as": o["recorded_as"], "description": rec.get("description", ""),
+                        "notes": [{"note_ref": "%s note %s" % (n["ticket_id"], n["note_id"].rsplit(" ", 1)[-1]), "author": n["author"],
+                                   "time": n["date_written_out"], "text": n["text"]} for n in o["ticket_notes"]]})
+    return {"return_id": data["id"], "outages": outages}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+fmt = {{n_get_return_format}}
+data = {{n_get_return_data}}
+print(json.dumps(prepare(fmt, data, "$n_find_the_return.result")), end="")

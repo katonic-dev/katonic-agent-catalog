@@ -1,0 +1,129 @@
+# Predictive Maintenance, Code step 2: check the read of the equipment, and print the question for the model. The same text as checked_read and prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ALL_REGIONS = "all regions"
+NO_REGION = "Larkstone has no region named"
+SIGNS, EXPLAINED, DISAGREE, UNTOLD = "fault signs", "explained by the records", "disagree", "cannot be told"
+STANDINGS = ("fault signs", "cannot be told", "history too thin to tell")
+NOTHING = "Nothing was saved."
+READ_KEYS = ("region", "count", "items", "sentence", "in_order", "without_a_place", "left_out")
+ITEM_KEYS = ("resource_id", "name", "role", "model", "model_code", "site_ids", "region", "place", "readings", "standing_worked_out",
+             "standing_sentence", "record", "site_notes", "planned_work_at_the_site_in_the_last_14_days")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _date(iso):
+    """2026-11-05 as 5 Nov 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def checked_read(listing, asked=""):
+    """The read of the equipment as a Python value, or a stop. A region the system does not hold stops with the three
+    sentences the instructions set. Otherwise the read must be the region asked for, hold every part the proposal is
+    written from, keep the system's order and agree with itself."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The equipment of the region was not read. %s" % NOTHING)
+    sentence = _plain(listing.get("sentence"))
+    if not listing["items"] and sentence.startswith(NO_REGION):
+        regions = re.search(r"Its regions are (.+?)\. No equipment was listed\.", sentence)
+        if not regions:
+            raise SystemExit("The performance system holds no region named %s, and its answer does not list its regions. %s"
+                             % (_plain(asked or listing.get("region")), NOTHING))
+        raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
+                         % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the equipment does not hold %s, so the proposal cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    region = _plain(listing["region"])
+    if asked and _words(region) != _words(asked):
+        raise SystemExit("The message names %s and the equipment read is of %s. %s" % (_plain(asked), region or "no region", NOTHING))
+    items = listing["items"]
+    if listing["count"] != len(items):
+        raise SystemExit("The read of %s gives %s pieces of equipment and lists %d. %s" % (region, listing["count"], len(items), NOTHING))
+    faults, ids = [], []
+    for n, item in enumerate(items, start=1):
+        lacks = [key for key in ITEM_KEYS if key not in item] if isinstance(item, dict) else list(ITEM_KEYS)
+        if lacks:
+            faults.append("item %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        rid = item["resource_id"]
+        ids.append(rid)
+        if not re.fullmatch(r"RES-\d{4}", str(rid)):
+            faults.append("%s is not an id of equipment" % rid)
+        if region != ALL_REGIONS and _words(item["region"]) != _words(region):
+            faults.append("%s is equipment of %s" % (rid, item["region"]))
+        if item["standing_worked_out"] not in STANDINGS:
+            faults.append('%s has the standing "%s", which the list does not give' % (rid, item["standing_worked_out"]))
+        elif (item["standing_worked_out"] == SIGNS) != (item["place"] is not None):
+            faults.append("%s has the standing %s and %s place in the order" % (rid, item["standing_worked_out"],
+                                                                              "no" if item["standing_worked_out"] == SIGNS else "a"))
+        for r in item["readings"]:
+            c = r.get("comparison") or {}
+            if not _plain(c.get("sentence")) or not _plain((r.get("trend") or {}).get("sentence")):
+                faults.append("a reading of %s has no sentence on its trend or its comparison" % rid)
+    if len(set(ids)) != len(ids):
+        faults.append("a piece of equipment is listed twice")
+    placed = [i["resource_id"] for i in items if isinstance(i, dict) and i.get("place") is not None]
+    if not faults and (placed != listing["in_order"] or [i["place"] for i in items if i.get("place") is not None] != list(range(1, len(placed) + 1))):
+        faults.append("the places of the list are not the system's order")
+    if not faults and [i["resource_id"] for i in items if i.get("place") is None] != listing["without_a_place"]:
+        faults.append("the equipment with no place is not the list's")
+    if faults:
+        raise SystemExit("The read of %s cannot be used: %s. %s" % (region, "; ".join(faults), NOTHING))
+    return listing
+
+
+def _to_read(item):
+    """True when a reader has something to set beside the readings: a site note, or planned work at the site."""
+    return item["standing_worked_out"] == SIGNS and bool(item["site_notes"] or item["planned_work_at_the_site_in_the_last_14_days"])
+
+
+def prepare(listing, asked=""):
+    """The question for the model: each piece of equipment with fault signs that has a site note or planned work beside it,
+    with the readings in a range in the system's words, the record, the notes and the planned work. Equipment with
+    neither is marked fault signs by code, and equipment that cannot be told is marked so by code."""
+    listing = checked_read(listing, asked)
+    out = []
+    for item in listing["items"]:
+        if not _to_read(item):
+            continue
+        out.append({"equipment": item["resource_id"],
+                    "what_it_is": "%s %s, %s" % (item["role"], item["model_code"], ", ".join(item["site_ids"])),
+                    "readings_in_a_fault_range": [_sentence(r["latest_weekly_figure_words"]) + " " + _plain(r["comparison"]["sentence"])
+                                                  for r in item["readings"] if r["comparison"]["status"] == "in the range"],
+                    "record": (item["record"] or {}).get("sentence"),
+                    "site_notes": [{"date": _date(n["date"]), "written_by": n["written_by"], "text": n["text"]}
+                                   for n in item["site_notes"]],
+                    "planned_work": [{"change_id": w["change_id"], "text": w["sentence"]}
+                                     for w in item["planned_work_at_the_site_in_the_last_14_days"]]})
+    return {"region": _plain(listing["region"]), "equipment": out}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_equipment_with_fault_signs}}
+print(json.dumps(prepare(listing, "$n_find_the_region.result")), end="")

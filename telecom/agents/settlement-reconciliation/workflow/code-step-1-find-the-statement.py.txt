@@ -1,0 +1,18 @@
+# Settlement Reconciliation, Code step 1: the one settlement statement id in the message. The same text as find_statement_id in step.py.
+import re
+
+STATEMENT_ID = r"\bSTM-\d{4}\b"
+NOTHING = "Nothing was reconciled or saved."
+
+
+def find_statement_id(message):
+    """The one settlement statement id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(STATEMENT_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one settlement statement by its id, for example STM-5401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_statement_id(message), end="")

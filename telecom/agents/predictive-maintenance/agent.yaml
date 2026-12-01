@@ -1,0 +1,53 @@
+id: predictive-maintenance
+name: Predictive Maintenance
+pack: telecom
+area: Service assurance and field
+summary: >
+  Each week, for one region or for all regions, reads the equipment whose
+  readings the operator's performance system flags, sets the site notes and the
+  planned work at the site beside the readings and the fault history, and
+  prepares a maintenance proposal for the maintenance planners. It says what
+  the records show, never that a fault will happen, and raises no work order.
+
+type: workflow
+form: scheduled
+started_by: A weekly clock, for all regions. Staff can also start a run by hand for one region or for all
+
+# It is not behind a desk. The workflow's result goes to the maintenance
+# planners.
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# One read lists the region's equipment with fault signs, readings missing or a
+# history too thin to tell, whole and in the system's order: each reading with
+# its trend and its comparison with the fault history worked out, the record,
+# the site notes and the planned work at the site. The read of one piece of
+# equipment is for a later question about it.
+needs:
+  - id: performance-system
+    kind: api
+    required: true
+    label: The operator's performance system, to list the equipment with fault signs with every measure worked out, to read one piece of equipment, and to save a draft maintenance proposal
+    operations:
+      - list_equipment_with_fault_signs
+      - get_equipment_readings
+      - save_maintenance_proposal
+
+demo_operator_systems: [performance]
+
+stops_for_a_person:
+  - The maintenance planners read the proposal and decide what is serviced and when. The agent decides nothing and raises no work order.
+  - The agent says what the readings and the fault history show. It does not say that a fault will happen and gives no date for one.
+  - Where a site note contradicts a record of the system, the agent shows both and chooses neither. A person corrects the record.
+  - Where the system says a comparison cannot be told, the agent says so and estimates nothing.
+
+# Saving a maintenance proposal is a draft kept with its author, a time and a
+# version number. It raises no work order and changes no reading or record.
+# Raising a work order is a change for a named maintenance planner, and no agent
+# holds it.
+changes:
+  - {tool: save_maintenance_proposal, waits_for_approval: false}

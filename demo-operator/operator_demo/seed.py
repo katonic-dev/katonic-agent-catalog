@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import (seed_assurance, seed_billing, seed_care, seed_catalogue, seed_change, seed_customer, seed_fraud, seed_inventory,
-               seed_orders, seed_performance)
+from . import (seed_assurance, seed_billing, seed_business, seed_care, seed_catalogue, seed_change, seed_compliance, seed_customer,
+               seed_field, seed_fraud, seed_inventory, seed_orders, seed_performance)
+from . import seed_wholesale
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -19,6 +20,10 @@ SEEDS = {
     "care": (seed_care, seed_care.build_care),
     "billing": (seed_billing, seed_billing.build_billing),
     "orders": (seed_orders, seed_orders.build_orders),
+    "field": (seed_field, seed_field.build_field),
+    "business": (seed_business, seed_business.build_business),
+    "wholesale": (seed_wholesale, seed_wholesale.build_wholesale),
+    "compliance": (seed_compliance, seed_compliance.build_compliance),
 }
 
 
@@ -30,6 +35,7 @@ def build_all(today: date) -> dict:
         if clash:
             raise ValueError(f"Two systems use the same record set name: {sorted(clash)}")
         data.update(part)
+    seed_compliance.add_to_other_systems(data, today)
     return data
 
 

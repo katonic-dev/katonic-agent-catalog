@@ -39,7 +39,14 @@ CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-
          # the fifth area file: orders and activation
          + [f"ORD-440{n}" for n in range(1, 9)] + ["ORD-4499"]
          + [f"PRT-450{n}" for n in range(1, 9)] + ["PRT-4599"]
-         + [f"REC-50{n}" for n in range(1, 9)] + ["SIT-152", "RES-2511", "RES-2520", "SVC-3511", "PORT-2511-07"])
+         + [f"REC-50{n}" for n in range(1, 9)] + ["SIT-152", "RES-2511", "RES-2520", "SVC-3511", "PORT-2511-07"]
+         # the sixth area file: business customers
+         + [f"REQ-460{n}" for n in range(1, 8)] + ["REQ-4699", "TND-4701", "TND-4702", "TND-4799"]
+         + [f"CTR-480{n}" for n in range(1, 6)] + ["CTR-4899"] + [f"PX-{n}" for n in range(1, 9)] + [f"SL-{n}" for n in range(1, 7)]
+         + [f"ANS-{n:02d}" for n in (1, 4, 5, 7, 9, 10, 11)] + ["CRT-01", "CRT-02"] + [f"SIT-16{n}" for n in range(5)]
+         + [f"SVC-355{n}" for n in range(5)] + [f"TT-680{n}" for n in range(1, 9)] + [f"OUT-780{n}" for n in range(1, 8)])
+CASES += (["AGR-5301", "AGR-5302", "AGR-5303", "AGR-5399", "AGR-5311", "AGR-5312", "AGR-5313"]   # the eighth area file: wholesale
+          + ["STM-5401", "STM-5402", "STM-5403", "STM-5405", "STM-5499", "STD-1", "STD-2", "STD-3"] + [f"RC-{n}" for n in range(1, 10)])
 
 
 def joiner():

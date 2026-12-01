@@ -23,7 +23,11 @@ READ_CALLS = {
     "care": ("get_complaint", {"complaint_id": "CMP-1501"}, "id", "CMP-1501"),
     "billing": ("get_tariff", {"tariff_id": "TF-11"}, "id", "TF-11"),
     "orders": ("get_order", {"order_id": "ORD-4401"}, "id", "ORD-4401"),
+    "field": ("get_job", {"job_id": "JOB-5101"}, "id", "JOB-5101"),
+    "business": ("get_requirement", {"requirement_id": "REQ-4601"}, "id", "REQ-4601"),
 }
+READ_CALLS["wholesale"] = ("get_agreement", {"agreement_id": "AGR-5301"}, "id", "AGR-5301")
+READ_CALLS["compliance"] = ("get_data_subject_request", {"request_id": "DSR-5601"}, "id", "DSR-5601")
 
 
 def doc_ops(client, system):

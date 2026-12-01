@@ -1,0 +1,36 @@
+# The workflow of this agent, so that a call starts it when a partner's agreement is sent for review and staff start it
+# from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read
+# the agreement, the review checklist and the standard terms, one model step reads the agreement against the checklist
+# and gives for each point the parts that address it, their words and a mark from a closed list, Code steps check that
+# answer against the records, write every row from the records' own words and figures and the reply, and a Tool step
+# saves the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Wholesale Agreement Review
+agent: wholesale-agreement-review
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run sets one partner's agreement against the standard terms on the nine points of the review checklist, saves the review as a draft and returns it for the wholesale manager and the legal team.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The wholesale team's contract system, when a partner operator's agreement is sent for review. It calls the published workflow with the agreement's id in the form's field.
+  event: null
+  schedule: null
+form:
+  - {id: agreement_id, label: Agreement, kind: text, required: true, example: AGR-0000}
+message: "Review agreement {{agreement_id}} against the standard terms."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. record_agreement_decision is held for the wholesale manager and no step reaches it
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+# The agent is not behind a desk. The run's result is what the wholesale manager and the legal team read:
+# the design has it sent to the wholesale manager. How it reaches them (the run's page in Automations,
+# or a notice) is set when the workflow is built, and is not set up yet.
+result_goes_to: The wholesale manager and the legal team
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (AGR-5301, AGR-5302 and AGR-5303). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on an agreement, with the proposal of the result, and the status of the agreement is still proposed.
+  - Started once with AGR-5399. The run ends at the step that reads the agreement, with the system's own words, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Record how the save's arguments had to be given, the body under one name or as the whole arguments.
+  - The workflow's result is the last Code step's text, word for word.
+  - The operator holds no decision on any agreement after any run. The workflow has no step that records one.
+  - One real start by a call. Call the published workflow's API with the agreement's id, as the contract system would, and record what started, when, and the run it made.
+  - Record how the result reached the wholesale manager, or that it did not.

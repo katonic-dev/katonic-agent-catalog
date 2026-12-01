@@ -10,7 +10,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, model_validator
 
-from . import assurance_security
+from . import assurance_security, assurance_tests
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_assurance import CAUSE_OPENINGS, NOT_OPEN_STATUSES, REVIEW_GAP_LIMIT_MINUTES
 from ..seed_common import clock, hours_between, long_time, minutes_between
@@ -775,9 +775,12 @@ def build(ctx: Ctx):
                 "sentence": (
                     f"{o['id']} ran from {long_time(o['start'])} "
                     + (f"to {long_time(o['end'])}: {_n(o['minutes'], 'minute')}. " if o["end"] else "and has not ended: its length cannot be told. ")
-                    + ("It was planned, under " + str(o["change_id"]) + ". " if o["planned"] else "It was not planned. ")
-                    + f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
-                    f"Mobile lines: {mobile:,}. Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
+                    + (("It was planned, under " + str(o["change_id"]) + ". " if o["change_id"] else "It was planned. ")
+                       if o["planned"] else "It was not planned. ")
+                    + (f"Services that lost service: {len(lost)}. Business customers among them: {len(business)}. Home lines: {home:,}. "
+                       f"Mobile lines: {mobile:,}. " if "lines_out_at_peak" not in o else
+                       f"Lines out at the peak, as the outage records them: {o['lines_out_at_peak']:,}, in {' and '.join(o['regions'])}. ")
+                    + f"Services that stayed up on a second path: {', '.join(o['services_on_a_second_path']) or 'none'}."),
             },
         }
 
@@ -1125,5 +1128,7 @@ def build(ctx: Ctx):
 
     # The security alerts are a part of this system kept in a file of its own.
     assurance_security.register(app, ctx)
+    # The service tests, the diagnosis procedure and the two requests that wait are a part kept in a file of its own.
+    assurance_tests.register(app, ctx)
 
     return app

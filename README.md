@@ -23,8 +23,8 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-retailer/`](demo-retailer/README.md) | Rowanmere Group, an invented retailer and restaurant operator: its back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`insurance/`](insurance/README.md) | The insurance pack: 31 agents, and the desks people use them through |
 | [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, an invented insurer: nine back-office systems behind an API, each with an OpenAPI file and an MCP address |
-| [`telecom/`](telecom/README.md) | The telecom pack: nine agents for network operations, security and customer care, and the two desks people use them through |
-| [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: ten back-office systems behind an API, each with an OpenAPI file and an MCP address |
+| [`telecom/`](telecom/README.md) | The telecom pack: 21 agents for network operations, security, customer care, business customers, service assurance and field, wholesale and regulatory work, and the four desks people use them through |
+| [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, an invented operator: fourteen back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`utilities/`](utilities/README.md) | The utilities pack: 12 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |
 | [`demo-utility/`](demo-utility/README.md) | Quillmoor Utilities, an invented utility: its network model, outage, assets, meter and customer systems behind an API, each with an OpenAPI file and an MCP address |
 | [`government/`](government/README.md) | The government and public sector pack: 12 agents and three desks for a city authority (permits and licensing, citizen services, grants and procurement) |

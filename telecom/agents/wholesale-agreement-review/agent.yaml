@@ -1,0 +1,60 @@
+id: wholesale-agreement-review
+name: Wholesale Agreement Review
+pack: telecom
+area: Wholesale and partners
+summary: >
+  When a partner operator sends a roaming, interconnect or wholesale access
+  agreement for review, sets it against Larkstone's standard terms on each
+  point of the review checklist, with the agreement's words and the
+  standard's beside each other, and prepares the review for the wholesale
+  manager and the legal team. It accepts and rejects no clause and proposes
+  no wording.
+
+type: workflow
+form: api
+started_by: A call from the wholesale team's contract system when a partner's agreement is sent for review. Staff can also start a run by hand with the agreement's id
+
+meets_people_through: chat     # no desk: the run's result goes to the wholesale manager and the legal team
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The call, or a member of staff, sends one message with the agreement's id.
+# One read gives the agreement whole: every clause with the figures its record
+# carries, the schedules on file with their numbered paragraphs, and each
+# schedule a clause refers to that is not on file. The checklist names the
+# clause of the standard terms that covers each point, and the standard terms
+# come whole. The system compares no wording: which part of the agreement
+# answers a point, and whether it says the same, is the reading.
+needs:
+  - id: wholesale-system
+    kind: api
+    required: true
+    label: The operator's wholesale system, to read an agreement whole, the review checklist and the standard terms, and to save a draft review
+    operations:
+      - get_agreement
+      - get_standard_terms
+      - get_review_checklist
+      - save_agreement_review
+  - id: wholesale-library
+    kind: knowledge_source
+    required: false
+    label: For the try with documents only. The standard terms STD-1 to STD-3 and the review checklist as documents, from telecom/library/wholesale
+    met_by: [File Upload, SharePoint, Google Drive]
+
+demo_operator_systems: [wholesale]
+
+stops_for_a_person:
+  - The wholesale manager and the legal team decide every point of the agreement. The agent accepts and rejects no clause and does not say whether a difference is acceptable or what it would cost.
+  - The agent proposes no wording of its own. Asked to write a clause, it refuses and refers the request to the wholesale manager and the legal team.
+  - Where a clause points to a schedule that is not on file, the agent says the schedule is not on file and guesses nothing about what it holds.
+  - Where two parts of one agreement say different things, the agent gives both and chooses neither.
+
+# Saving a review is a draft kept with its author, a time and a version
+# number. It changes no status and sends nothing to the partner. The agent
+# never holds the operation that records the wholesale manager's decision
+# (record_agreement_decision): that is a change for a named person.
+changes:
+  - {tool: save_agreement_review, waits_for_approval: false}

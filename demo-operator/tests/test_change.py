@@ -76,7 +76,8 @@ def test_the_calendar_gives_a_window_for_each_region_and_one_freeze(client):
 
 def test_the_list_gives_whole_requests_and_a_search_matches_any_word(client):
     everything = get(client, "/requests")
-    assert everything["count"] == 19 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
+    # nineteen of the first group, and CHG-9701, which the service assurance and field area adds
+    assert everything["count"] == 20 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
     waiting = get(client, "/requests?status=waitForApproval")
     assert [r["id"] for r in waiting["items"]] == [f"CHG-900{n}" for n in range(2, 9)] + ["CHG-9012"]
     assert [r["id"] for r in get(client, "/requests?resource_id=res-2021")["items"]] == ["CHG-9020", "CHG-9021"]
@@ -195,7 +196,8 @@ def test_the_working_day_counts_of_the_cases_for_the_operator_date(store):
     counts = {cid: working_days_between(r[cid]["requestDate"], r[cid]["plannedStartTime"]) for cid in r}
     assert counts == {"CHG-9001": 22, "CHG-9002": 16, "CHG-9003": 20, "CHG-9004": 19, "CHG-9005": 5, "CHG-9006": 21, "CHG-9007": 10,
                       "CHG-9008": 22, "CHG-9009": 21, "CHG-9010": 15, "CHG-9011": 20, "CHG-9012": 17, "CHG-9013": 23, "CHG-9014": 10,
-                      "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7}
+                      "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7,
+                      "CHG-9701": 7}   # CHG-9701: the planned work the service assurance and field area adds
 
 
 def test_chg_9006_names_one_terminal_and_its_method_of_procedure_restarts_another(client):
@@ -377,10 +379,12 @@ def test_a_last_day_on_the_operator_date_itself_has_not_passed(client):
 
 def test_the_notice_terms_differ_and_each_has_its_own_id(store):
     terms = store.data["ch_notice_terms"]
-    assert list(terms) == [f"CTR-48{n}" for n in range(11, 20)]
-    assert [t["id"] for t in terms.values()] == [f"NT-48{n}" for n in range(11, 20)]
+    business = [f"CTR-480{n}" for n in range(1, 6)]   # the contracts of the business customers area: the 10 days of SL-5
+    assert list(terms) == business + [f"CTR-48{n}" for n in range(11, 20)]
+    assert [t["id"] for t in terms.values()] == [f"NT-480{n}" for n in range(1, 6)] + [f"NT-48{n}" for n in range(11, 20)]
     assert {c: t["days_ahead"] for c, t in terms.items()} == {"CTR-4811": 7, "CTR-4812": 5, "CTR-4813": 10, "CTR-4814": 7, "CTR-4815": 3,
-                                                              "CTR-4816": 5, "CTR-4817": 7, "CTR-4818": 7, "CTR-4819": 14}
+                                                              "CTR-4816": 5, "CTR-4817": 7, "CTR-4818": 7, "CTR-4819": 14,
+                                                              **{c: 10 for c in business}}
     assert [c for c, t in terms.items() if t["reduced_resilience_notice"]] == ["CTR-4818"]
     services = store.data["inv_services"]
     assert all(terms[s["contract_id"]]["customer_id"] == s["customer_id"] for s in services.values() if s["contract_id"])
@@ -509,7 +513,7 @@ def test_a_new_change_request_arrives_from_three_rotating_templates(client, stor
         assert planned(client, made["item_id"])[1]["notice_due"] is False
         seen.append(body["summary"])
     assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
-    assert get(client, "/requests")["count"] == 23
+    assert get(client, "/requests")["count"] == 24
     client.post("/admin/reset/change", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
 
