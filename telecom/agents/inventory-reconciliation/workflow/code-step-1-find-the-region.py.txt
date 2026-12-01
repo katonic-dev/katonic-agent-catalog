@@ -1,0 +1,35 @@
+# Inventory Reconciliation, Code step 1: the one region the message names. The same text as find_region in step.py.
+import re
+
+REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
+REGION_ALONE = r"[A-Za-z][A-Za-z' -]{0,58}"
+ALL_REGIONS = ("all regions", "all", "every region", "any")
+NOTHING_READ = "Nothing was read or saved."
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def find_region(message):
+    """The one region the message names, in the words "for the <name> region", or a message that is only a region's
+    name, as the form's field gives it. No name stops the run with the two sentences the instructions set, and two
+    different names stop it too. The system says whether it holds the name."""
+    found = []
+    for name in re.findall(REGION_NAMED, message or "", re.I):
+        name = " ".join(name.split())
+        if _words(name) not in [_words(x) for x in found]:
+            found.append(name)
+    alone = " ".join(str(message or "").split())
+    if not found and alone and len(alone.split()) <= 4 and re.fullmatch(REGION_ALONE, alone):
+        found.append(alone)
+    if not found:
+        raise SystemExit("Please name the region the inventory reconciliation is for. %s" % NOTHING_READ)
+    if len(found) > 1 or _words(found[0]) in ALL_REGIONS:
+        raise SystemExit("The message must name one region, and it names %s. %s" % (" and ".join(found), NOTHING_READ))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_region(message), end="")
