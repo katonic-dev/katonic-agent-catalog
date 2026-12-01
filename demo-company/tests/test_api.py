@@ -102,8 +102,10 @@ def test_another_date_moves_every_date_with_it():
     """Nothing in the data is typed as a fixed date. A typed date is in the data whatever the company date; a date built
     from the company date moves with it. So no date of the data for the company date is also in the data for two other
     dates in different years (one date may land on another by chance; landing on both is not chance. A date set by the calendar of the company year, such as a rate change on 1 Oct, moves with the year)."""
-    first = dates_in(build_all(TODAY_D))
-    typed = first & dates_in(build_all(date(2027, 8, 17))) & dates_in(build_all(date(2028, 11, 20)))
+    one, two, three = build_all(TODAY_D), build_all(date(2027, 8, 17)), build_all(date(2028, 11, 20))
+    typed = set()  # set by set: a typed date stays in its own record set, and two sets may share a day by chance
+    for name in one:
+        typed |= dates_in(one[name]) & dates_in(two.get(name)) & dates_in(three.get(name))
     assert not typed, f"dates that do not move with the company date: {sorted(typed)[:5]}"
 
 
