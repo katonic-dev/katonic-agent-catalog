@@ -1,0 +1,53 @@
+id: record-check
+name: Record Check
+pack: sales
+area: Deals and quotes
+summary: >
+  Checks an opportunity's record when it changes, one row for each check: the
+  fields its stage needs, the close date, the amount against the product lines
+  and the latest quote sent, the stage history, the next step, the owner and
+  how often the close date moved later. A close date moved later three or more
+  times in 90 days is named as a control point in a row of its own, accusing
+  no one. It prepares the check for the sales operations manager. It changes
+  no field, no stage and no close date.
+
+type: workflow
+form: event-triggered
+started_by: An opportunity changing (the arrival opportunity-updated), or the opportunity handed to the desk
+
+meets_people_through: application
+application: Deal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the opportunity's id and
+# reads the reply. One read gives the whole case: the opportunity with its
+# account, owner, stage, amount, close date, lead source, primary contact,
+# product lines, stage history, close date history and next step; and under
+# what the company worked out the latest quote sent, one measure for each
+# check with a standing and a sentence, and the proposal the rules give. So
+# the agent holds no operation of the register and does not read the rules
+# or the quotes apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an opportunity with every record rule worked out, and to save a draft check
+    operations:
+      - get_record_check
+      - save_record_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales operations manager decides on the check, and the owner completes the record. The agent changes no field, no stage and no close date.
+  - Where the product lines and the latest quote sent give a different total, the agent shows both and chooses neither. The sales operations manager settles it.
+  - Where the stage is one the stage table does not hold, the agent marks the stage fields rules silent, and the sales operations manager decides.
+  - A close date moved later three or more times in the 90 days is named as a control point in a row of its own, with each move. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the opportunity with its author, a time and
+# a version number. It changes no field and no stage.
+changes:
+  - {tool: save_record_check, waits_for_approval: false}

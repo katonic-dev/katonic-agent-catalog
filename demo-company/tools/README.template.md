@@ -45,7 +45,7 @@ curl -H "Authorization: Bearer <key>" http://localhost:8080/registry/employees/E
 
 For play on your own laptop only, `COMPANY_AUTH=off` turns the key check off. The landing page then shows a warning.
 
-Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id of a built area file is on it. `tests/test_agent_folders.py` checks every agent folder in `../finance/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
+Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id the design notes name is on it, where the notes are present. `tests/test_agent_folders.py` checks every agent folder in `../finance/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
 
 ## Sign-in
 
