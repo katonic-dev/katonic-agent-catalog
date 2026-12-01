@@ -9,7 +9,6 @@ For a day's berth and yard plan, sets out each berth's calls and their windows w
 | How people meet it | A day's plan: the Port and terminal desk. The terminal planning manager can also start it from Work Room, Automations |
 | Reads from | The operator's terminal system: the plan as built at 05:30 with the calls, windows and cranes, the TEU in each block, the reefers on plug and due, the dangerous goods containers in the yard, the engineering records of the date, and the system's measure of each row, in one read |
 | Changes | Saves a draft plan review. The draft changes no berth, moves no container, assigns no crane and leaves the plan as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review the berth and yard plan for" with that date. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each day at 06:00, half an hour after the terminal builds the day's plan. The clock leaves the date empty, and the agent asks the terminal system for the plan of the operator's day. The terminal system reads it as the operator's date and names the plan it read.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each date test, the draft the operator holds after each, and one real start by the clock.
 
 ## Try it
 

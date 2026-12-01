@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and a switching plan submitted for checking can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Switching Plan and Permit Review (automation)
 wraps: switching-plan-review
 summary: A run checks one switching plan against the switching rules, saves the review as a draft and returns it for the control engineer at the outage and field desk.

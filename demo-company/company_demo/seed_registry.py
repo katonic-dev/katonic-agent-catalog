@@ -1,6 +1,6 @@
 """Seed of the registry: the fixed register every system of both packs reads and none changes.
 
-The register of finance/spec/01-payables.md: the three entities, the departments with two cost centres each, the grades,
+The register of: the three entities, the departments with two cost centres each, the grades,
 the approval matrix AL-1 to AL-9, the employees EMP-3001 to EMP-3060 with their positions POS-2001 to POS-2060, the vendors
 VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the invented banks and the countries.
 
@@ -164,19 +164,19 @@ EMPLOYEE_ROWS = [
     ("EMP-3060", "Aurelio Banfield", "chief executive", "ENT-1", "DEP-25", None, "G7", None, "7 Jan 2009"),
 ]
 
-# Finance group 2 (finance/spec/02-close-and-controls.md): EMP-3150 to EMP-3153. EMP-3154 to EMP-3169 stay free.
+# Finance group 2: EMP-3150 to EMP-3153. EMP-3154 to EMP-3169 stay free.
 FINANCE_2_ROWS = [
     ("EMP-3150", "Sabine Ottery", "treasury accountant", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3002", "14 Apr 2021"),
     ("EMP-3151", "Rufus Haldane", "group reporting accountant", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "6 Feb 2019"),
     ("EMP-3152", "Yara Pendlebury", "general ledger accountant", "ENT-1", "DEP-11", "CC-102", "G3", "EMP-3011", "21 Jun 2022"),
     ("EMP-3153", "Corvin Fairleigh", "fixed assets accountant", "ENT-1", "DEP-11", "CC-102", "G4", "EMP-3011", "10 Jan 2020"),
 ]
-# Finance group 3 (finance/spec/03-receivables-and-planning.md): EMP-3170. EMP-3171 to EMP-3179 stay free.
+# Finance group 3: EMP-3170. EMP-3171 to EMP-3179 stay free.
 FINANCE_3_ROWS = [
     ("EMP-3170", "Wynne Calderbrook", "finance business partner", "ENT-1", "DEP-11", "CC-102", "G5", "EMP-3002", "2 Mar 2020"),
 ]
 
-# HR group 1 (hr/spec/01-hiring-and-onboarding.md): EMP-3100 to EMP-3137 as named; every other id from EMP-3100 to
+# HR group 1: EMP-3100 to EMP-3137 as named; every other id from EMP-3100 to
 # EMP-3149 stays free. The people system holds the leaving dates and the leave category beside the register.
 HR_1_ROWS = [
     ("EMP-3100", "Hadley Marrish", "head of service operations", "ENT-3", "DEP-23", "CC-125", "G6", "EMP-3045", "3 Mar 2020"),
@@ -193,7 +193,7 @@ HR_1_ROWS = [
     ("EMP-3136", "Gawen Trebilcock", "driver", "ENT-2", "DEP-19", "CC-117", "G2", "EMP-3036", "15 Dec 2026"),
     ("EMP-3137", "Merryn Kitto", "installation engineer", "ENT-3", "DEP-22", "CC-123", "G3", "EMP-3046", "23 Nov 2026"),
 ]
-# HR group 3 (hr/spec/03-employee-relations.md): EMP-3240 to EMP-3246, EMP-3250 to EMP-3255, EMP-3260 to EMP-3262 and
+# HR group 3: EMP-3240 to EMP-3246, EMP-3250 to EMP-3255, EMP-3260 to EMP-3262 and
 # EMP-3265 to EMP-3267. Every other id from EMP-3240 to EMP-3270 stays free.
 HR_3_ROWS = [
     ("EMP-3240", "Corvin Pellow", "machine operator", "ENT-1", "DEP-15", "CC-109", "G1", "EMP-3025", "4 Mar 2024"),
@@ -218,7 +218,7 @@ HR_3_ROWS = [
     ("EMP-3267", "Kerra Jewell", "equality case specialist", "ENT-1", "DEP-12", "CC-103", "G4", "EMP-3265", "15 Jan 2020"),
 ]
 
-# HR group 2 (hr/spec/02-pay-and-time.md): EMP-3200 to EMP-3220. EMP-3221 to EMP-3229 stay free. The people system holds
+# HR group 2: EMP-3200 to EMP-3220. EMP-3221 to EMP-3229 stay free. The people system holds
 # beside the register EMP-3207's work week, EMP-3216's earlier position and EMP-3217's leave category; EMP-3214's leaving
 # date is held by HR group 3's part.
 HR_2_ROWS = [
@@ -574,7 +574,7 @@ def _written(iso: str | None) -> str:
 
 
 # ------------------------------------------------------------------ procurement group 1
-# Procurement group 1 (procurement/spec/01-requisitions-and-sourcing.md): EMP-3300 to EMP-3302 and VEN-560 to VEN-571.
+# Procurement group 1: EMP-3300 to EMP-3302 and VEN-560 to VEN-571.
 # EMP-3303 to EMP-3324 stay free for group 1; groups 2 and 3 take theirs from EMP-3325 and VEN-572.
 PROCUREMENT_1_ROWS = [
     ("EMP-3300", "Imelda Garrow", "category manager, direct materials", "ENT-1", "DEP-14", "CC-107", "G5", "EMP-3020",
@@ -601,7 +601,7 @@ EMPLOYEE_PARTS.append(PROCUREMENT_1_ROWS)
 VENDOR_PARTS.append(PROCUREMENT_1_VENDORS)
 
 # ------------------------------------------------------------------ procurement group 2
-# Procurement group 2 (procurement/spec/02-suppliers.md): EMP-3325 to EMP-3328, the supplier desk. No vendor is added.
+# Procurement group 2: EMP-3325 to EMP-3328, the supplier desk. No vendor is added.
 PROCUREMENT_2_ROWS = [
     ("EMP-3325", "Tamsyn Arbery", "supplier onboarding officer", "ENT-1", "DEP-14", "CC-107", "G3", "EMP-3020", "12 May 2022"),
     ("EMP-3326", "Oswin Pellingham", "supplier quality engineer", "ENT-1", "DEP-14", "CC-108", "G3", "EMP-3020", "3 Oct 2021"),
@@ -610,6 +610,40 @@ PROCUREMENT_2_ROWS = [
      "8 Aug 2023"),
 ]
 EMPLOYEE_PARTS.append(PROCUREMENT_2_ROWS)
+
+# ------------------------------------------------------------------ sales group 1
+# Sales group 1 (sales/spec/01-leads-and-accounts.md): EMP-3350 to EMP-3358, the sales team the sales pack's cases name.
+SALES_ROWS = [
+    ("EMP-3350", "Wilhelmina Corrow", "sales operations manager", "ENT-2", "DEP-20", "CC-119", "G5", "EMP-3039", "6 Mar 2019"),
+    ("EMP-3351", "Dorian Halsey", "account executive", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "14 Jun 2021"),
+    ("EMP-3352", "Perpetua Venn", "account executive", "ENT-2", "DEP-20", "CC-120", "G4", "EMP-3039", "2 Oct 2020"),
+    ("EMP-3353", "Rollo Fenwick", "account executive", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "9 Jan 2023"),
+    ("EMP-3354", "Anouk Treharne", "sales development lead", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3350", "17 Apr 2022"),
+    ("EMP-3355", "Barnaby Coote", "partner manager", "ENT-2", "DEP-20", "CC-120", "G5", "EMP-3039", "5 Sep 2018"),
+    ("EMP-3356", "Cressida Holm", "deal desk manager", "ENT-2", "DEP-20", "CC-120", "G5", "EMP-3039", "21 Nov 2017"),
+    ("EMP-3357", "Lorcan Pryce", "renewals manager", "ENT-3", "DEP-24", "CC-128", "G5", "EMP-3054", "11 Feb 2020"),
+    ("EMP-3358", "Ysolde Marr", "sales development representative", "ENT-2", "DEP-20", "CC-119", "G2", "EMP-3354", "3 Mar 2025"),
+]
+EMPLOYEE_PARTS.append(SALES_ROWS)
+
+# ------------------------------------------------------------------ customer service group 1
+# Customer service group 1 (customer-service/spec/01-contacts.md): EMP-3380 to EMP-3391, the customer service team in
+# DEP-21 of Tarnwell Distribution that the customer service pack's cases name.
+CUSTOMER_SERVICE_ROWS = [
+    ("EMP-3380", "Wendeline Asquith", "team leader, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G3", "EMP-3043", "4 Mar 2019"),
+    ("EMP-3381", "Corwen Lattimer", "team leader, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "11 Sep 2020"),
+    ("EMP-3382", "Philomena Garrard", "complaints handler", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "2 May 2018"),
+    ("EMP-3383", "Ruairi Stannard", "refunds and credits officer", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "19 Jan 2021"),
+    ("EMP-3384", "Bryony Lisle", "customer service adviser, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G1", "EMP-3380", "7 Jun 2022"),
+    ("EMP-3385", "Cosmo Allerdyce", "customer service adviser, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G1", "EMP-3380", "15 Feb 2024"),
+    ("EMP-3386", "Henrietta Vosper", "customer service adviser, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G2", "EMP-3381", "23 Aug 2019"),
+    ("EMP-3387", "Lucius Marchetti", "customer service adviser, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3381", "16 Jan 2025"),
+    ("EMP-3388", "Agathe Rowntree", "customer service adviser, accounts and invoices", "ENT-2", "DEP-21", "CC-121", "G2", "EMP-3043", "30 Oct 2017"),
+    ("EMP-3389", "Isadora Quint", "knowledge base owner", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "12 Apr 2021"),
+    ("EMP-3390", "Ptolemy Garnett", "quality and training lead", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "5 Jul 2018"),
+    ("EMP-3391", "Marigold Fenn", "customer service adviser, returns and refunds", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3383", "14 Mar 2023"),
+]
+EMPLOYEE_PARTS.append(CUSTOMER_SERVICE_ROWS)
 
 # ------------------------------------------------------------------ legal group 1
 # Legal group 1 (legal/spec/01-contracts.md): the in-house legal team EMP-3440 to EMP-3446 and the law firms VEN-590 to

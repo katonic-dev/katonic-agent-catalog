@@ -56,4 +56,4 @@ Add the section below to the end of the agent's instructions before the desk is 
 
 ## State
 
-These sections are written and not yet in the four agent folders. No agent has been run with them. The four agents are written and not yet built on a platform, so each needs a run with its section before the desk is pointed at it.
+Add each section to its agent's instructions, and run the agent's tests again with it, before you point the desk at the agent.

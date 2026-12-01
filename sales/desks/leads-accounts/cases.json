@@ -1,0 +1,302 @@
+{
+ "$comment": "27 invented cases for the demo, from the invented company Tarnwell Group, read from its sales system as it stands on its date of 30 Nov 2026. The companies, contacts, accounts, partners, staff and registrations do not exist. Inbound lead: LD-1401 ready for an account executive, exactly 20 employees and exactly 80 points; LD-1402 back to marketing, no consent recorded and two accounts already held; LD-1403 a domain on the competitor list, a control point; LD-1404 the form and the company register extract disagree on the size; LD-1405 a request to resell the rules do not cover; LD-1406 to nurture, 60 points; LD-1499 not held. Lead to route: LD-1411 to Dorian Halsey, whose 24 open leads leave room for exactly 25; LD-1412 exactly 500 employees, key accounts, and no owner has room; LD-1413 the owner proposed qualified the lead, a control point; LD-1414 the form and the extract disagree on the town; LD-1415 a lead for services only the rules do not cover; LD-1401 not marked sales-ready, the system's sentence; LD-1499 not held. Account: ACC-1201 a duplicate of ACC-1211, which survives; ACC-1202 no duplicate; ACC-1203 the same name only; ACC-1204 two open opportunities with two owners, a control point; ACC-1205 the same domain and two registration numbers disagree; ACC-1206 a recorded parent the rules do not cover; ACC-1299 not held. Deal registration: DR-2201 ready to approve, exactly the gold limit; DR-2202 the account in play, back to the partner; DR-2203 entered by the partner manager, a control point; DR-2204 the form and the portal disagree on the value; DR-2205 a service the rules do not cover; DR-2299 not held. The queue is by kind of work in the order of the desk's table, the set order of the design within a kind, the set reply and the case not held last. The desk lists the newest case first, so the file is written last to first.",
+ "cases": [
+  {
+   "title": "DR-2299: id given by phone",
+   "kind": "Deal registration",
+   "reference": "DR-2299",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REGISTRATION\nDeal registration: DR-2299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck deal registration DR-2299.\nTHE AGENT'S TASK\nThe agent reads the deal registration from the company's sales system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+  },
+  {
+   "title": "DR-2205: Fenmarch Installations on Ottery Science Park",
+   "kind": "Deal registration",
+   "reference": "DR-2205",
+   "when": "Submitted 29 Nov 2026",
+   "party": "Fenmarch Installations, gold partner",
+   "detail": "press-fit tees and planned maintenance for 6 sites for Ottery Science Park",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Products (PD-9)",
+   "text": "THE REGISTRATION\nRegistration: DR-2205\nPartner: Fenmarch Installations (PRT-2101), gold, agreement from 18 Jul 2025 to 18 Jun 2027\nAccount: Ottery Science Park (ACC-1224), a prospect\nFor: press-fit tees and planned maintenance for 6 sites\nProducts: press-fit tee 22 mm, box of 50 (PRD-1702); planned maintenance, one site a year (PRD-1707)\nValue: by the registration form USD 41,000.00; by the partner portal USD 41,000.00\nSubmitted: 29 Nov 2026 at 10:30\nEntered by: the partner, on the partner portal\nTHE ASK\nCheck deal registration DR-2205.\nTHE AGENT'S TASK\nThe agent reads the registration and the partner registration rules PD-1 to PD-9 from the company's sales system: the partner's agreement on the date submitted, the tier's limit against the value by each record, whether the account is a customer, any open opportunity or other partner's registration in force on it, the products against the partner price list, and who entered it. It approves nothing and writes to no partner. The partner manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "DR-2204: Holloway Heating Partners on Netherbrook Lettings",
+   "kind": "Deal registration",
+   "reference": "DR-2204",
+   "when": "Submitted 28 Nov 2026",
+   "party": "Holloway Heating Partners, silver partner",
+   "detail": "press-fit fittings for the lettings refit for Netherbrook Lettings",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Tier limit (PD-2, PD-7)",
+   "text": "THE REGISTRATION\nRegistration: DR-2204\nPartner: Holloway Heating Partners (PRT-2102), silver, agreement from 26 Oct 2025 to 10 Mar 2027\nAccount: Netherbrook Lettings (ACC-1223), a prospect\nFor: press-fit fittings for the lettings refit\nProducts: press-fit elbow 22 mm, box of 50 (PRD-1701); press-fit tee 22 mm, box of 50 (PRD-1702)\nValue: by the registration form USD 46,000.00; by the partner portal USD 64,000.00\nSubmitted: 28 Nov 2026 at 10:30\nEntered by: the partner, on the partner portal\nTHE ASK\nCheck deal registration DR-2204.\nTHE AGENT'S TASK\nThe agent reads the registration and the partner registration rules PD-1 to PD-9 from the company's sales system: the partner's agreement on the date submitted, the tier's limit against the value by each record, whether the account is a customer, any open opportunity or other partner's registration in force on it, the products against the partner price list, and who entered it. It approves nothing and writes to no partner. The partner manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "DR-2203: Wendover Trade Partners on Marrick Leisure Centres",
+   "kind": "Deal registration",
+   "reference": "DR-2203",
+   "when": "Submitted 27 Nov 2026",
+   "party": "Wendover Trade Partners, gold partner",
+   "detail": "brackets and channel for three leisure centres for Marrick Leisure Centres",
+   "controlPoint": "Entered by (PD-6): entered on 27 Nov 2026 at 10:30 by Barnaby Coote (EMP-3355), the partner manager who decides it",
+   "settleFirst": "",
+   "text": "THE REGISTRATION\nRegistration: DR-2203\nPartner: Wendover Trade Partners (PRT-2104), gold, agreement from 30 Mar 2025 to 26 Sep 2027\nAccount: Marrick Leisure Centres (ACC-1222), a prospect\nFor: brackets and channel for three leisure centres\nProducts: heavy wall bracket, box of 20 (PRD-1704); pipe support channel 3 m (PRD-1705)\nValue: by the registration form USD 72,000.00; by the partner portal USD 72,000.00\nSubmitted: 27 Nov 2026 at 10:30\nEntered by: Barnaby Coote (EMP-3355)\nTHE ASK\nCheck deal registration DR-2203.\nTHE AGENT'S TASK\nThe agent reads the registration and the partner registration rules PD-1 to PD-9 from the company's sales system: the partner's agreement on the date submitted, the tier's limit against the value by each record, whether the account is a customer, any open opportunity or other partner's registration in force on it, the products against the partner price list, and who entered it. It approves nothing and writes to no partner. The partner manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "DR-2202: Wendover Trade Partners on Hexworthy Marine",
+   "kind": "Deal registration",
+   "reference": "DR-2202",
+   "when": "Submitted 28 Nov 2026",
+   "party": "Wendover Trade Partners, gold partner",
+   "detail": "isolation valves for the dry dock for Hexworthy Marine",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REGISTRATION\nRegistration: DR-2202\nPartner: Wendover Trade Partners (PRT-2104), gold, agreement from 30 Mar 2025 to 26 Sep 2027\nAccount: Hexworthy Marine (ACC-1204), a prospect\nFor: isolation valves for the dry dock\nProducts: isolation valve 22 mm (PRD-1703)\nValue: by the registration form USD 38,000.00; by the partner portal USD 38,000.00\nSubmitted: 28 Nov 2026 at 10:30\nEntered by: the partner, on the partner portal\nTHE ASK\nCheck deal registration DR-2202.\nTHE AGENT'S TASK\nThe agent reads the registration and the partner registration rules PD-1 to PD-9 from the company's sales system: the partner's agreement on the date submitted, the tier's limit against the value by each record, whether the account is a customer, any open opportunity or other partner's registration in force on it, the products against the partner price list, and who entered it. It approves nothing and writes to no partner. The partner manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "DR-2201: Fenmarch Installations on Abbotsleigh Leisure",
+   "kind": "Deal registration",
+   "reference": "DR-2201",
+   "when": "Submitted 29 Nov 2026",
+   "party": "Fenmarch Installations, gold partner",
+   "detail": "press-fit elbows and isolation valves for the leisure park for Abbotsleigh Leisure",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REGISTRATION\nRegistration: DR-2201\nPartner: Fenmarch Installations (PRT-2101), gold, agreement from 18 Jul 2025 to 18 Jun 2027\nAccount: Abbotsleigh Leisure (ACC-1221), a prospect\nFor: press-fit elbows and isolation valves for the leisure park\nProducts: press-fit elbow 22 mm, box of 50 (PRD-1701); isolation valve 22 mm (PRD-1703)\nValue: by the registration form USD 250,000.00; by the partner portal USD 250,000.00\nSubmitted: 29 Nov 2026 at 10:30\nEntered by: the partner, on the partner portal\nTHE ASK\nCheck deal registration DR-2201.\nTHE AGENT'S TASK\nThe agent reads the registration and the partner registration rules PD-1 to PD-9 from the company's sales system: the partner's agreement on the date submitted, the tier's limit against the value by each record, whether the account is a customer, any open opportunity or other partner's registration in force on it, the products against the partner price list, and who entered it. It approves nothing and writes to no partner. The partner manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1299: id given by phone",
+   "kind": "Account",
+   "reference": "ACC-1299",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE ACCOUNT\nAccount: ACC-1299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck account ACC-1299 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account from the company's sales system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+  },
+  {
+   "title": "ACC-1206: Linthorpe Care",
+   "kind": "Account",
+   "reference": "ACC-1206",
+   "when": "Created 27 Nov 2026",
+   "party": "Linthorpe Care, linthorpe-care.example",
+   "detail": "Owner Perpetua Venn (EMP-3352); registration number MR-830240",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Candidate ACC-1215 (DU-9)",
+   "text": "THE ACCOUNT\nACC-1206 Linthorpe Care, web domain linthorpe-care.example, registration number MR-830240, Tallowby, Meridia, created 27 Nov 2026, owner Perpetua Venn (EMP-3352), recorded parent ACC-1215\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nACC-1215 Linthorpe Care Homes, web domain linthorpe-care.example, registration number MR-830001, Tallowby, Meridia, created 18 Jul 2025, owner Perpetua Venn (EMP-3352)\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nNone\nTHE ASK\nCheck account ACC-1206 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1205: Corvey Building Services",
+   "kind": "Account",
+   "reference": "ACC-1205",
+   "when": "Created 24 Nov 2026",
+   "party": "Corvey Building Services, corvey-bs.example",
+   "detail": "Owner Dorian Halsey (EMP-3351); registration number MR-448812",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Candidate ACC-1214 (DU-7)",
+   "text": "THE ACCOUNT\nACC-1205 Corvey Building Services, web domain corvey-bs.example, registration number MR-448812, Halden Cross, Ostrenia, created 24 Nov 2026, owner Dorian Halsey (EMP-3351)\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nACC-1214 Corvey Building Services, web domain corvey-bs.example, registration number MR-448821, Halden Cross, Ostrenia, created 3 Jul 2026, owner Perpetua Venn (EMP-3352)\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nNone\nTHE ASK\nCheck account ACC-1205 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1204: Hexworthy Marine",
+   "kind": "Account",
+   "reference": "ACC-1204",
+   "when": "Created 25 Nov 2026",
+   "party": "Hexworthy Marine, hexworthy-marine.example",
+   "detail": "Owner Dorian Halsey (EMP-3351); registration number MR-701822",
+   "controlPoint": "Two owners, ACC-1213 (DU-6): OPP-1531 open on ACC-1204, owner Dorian Halsey (EMP-3351); OPP-1532 open on ACC-1213, owner Jonah Kilbride (EMP-3040)",
+   "settleFirst": "",
+   "text": "THE ACCOUNT\nACC-1204 Hexworthy Marine, web domain hexworthy-marine.example, registration number MR-701822, Port Ilvane, Meridia, created 25 Nov 2026, owner Dorian Halsey (EMP-3351)\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nACC-1213 Hexworthy Marine, web domain hexworthy-marine.example, registration number MR-701822, Port Ilvane, Meridia, created 4 May 2026, owner Jonah Kilbride (EMP-3040)\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nOPP-1531 on ACC-1204, owner Dorian Halsey (EMP-3351)\nOPP-1532 on ACC-1213, owner Jonah Kilbride (EMP-3040)\nTHE ASK\nCheck account ACC-1204 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1203: The Ruddock Group",
+   "kind": "Account",
+   "reference": "ACC-1203",
+   "when": "Created 26 Nov 2026",
+   "party": "The Ruddock Group, ruddock-group.example",
+   "detail": "Owner Rollo Fenwick (EMP-3353); registration number MR-620117",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE ACCOUNT\nACC-1203 The Ruddock Group, web domain ruddock-group.example, registration number MR-620117, Ferry Row, Meridia, created 26 Nov 2026, owner Rollo Fenwick (EMP-3353)\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nACC-1212 Ruddock, web domain ruddock.example, registration number none held, Ferry Row, Meridia, created 3 Feb 2026, owner Mila Overend (EMP-3041)\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nNone\nTHE ASK\nCheck account ACC-1203 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1202: Gallowhill Joinery",
+   "kind": "Account",
+   "reference": "ACC-1202",
+   "when": "Created 28 Nov 2026",
+   "party": "Gallowhill Joinery, gallowhill-joinery.example",
+   "detail": "Owner Rollo Fenwick (EMP-3353); registration number MR-512090",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE ACCOUNT\nACC-1202 Gallowhill Joinery, web domain gallowhill-joinery.example, registration number MR-512090, Tallowby, Meridia, created 28 Nov 2026, owner Rollo Fenwick (EMP-3353)\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nNone\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nNone\nTHE ASK\nCheck account ACC-1202 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "ACC-1201: Pellworth Estates",
+   "kind": "Account",
+   "reference": "ACC-1201",
+   "when": "Created 27 Nov 2026",
+   "party": "Pellworth Estates, pellworth-estates.example",
+   "detail": "Owner Dorian Halsey (EMP-3351); registration number MR-310455",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE ACCOUNT\nACC-1201 Pellworth Estates, web domain pellworth-estates.example, registration number MR-310455, Northgate, Meridia, created 27 Nov 2026, owner Dorian Halsey (EMP-3351)\nOTHER ACCOUNTS HELD WITH THE SAME WEB DOMAIN, REGISTRATION NUMBER OR NAME\nACC-1211 Pellworth Estates Ltd, web domain pellworth-estates.example, registration number MR-310455, Northgate, Meridia, created 26 Oct 2025, owner Dorian Halsey (EMP-3351)\nOPEN OPPORTUNITIES ON THESE ACCOUNTS\nNone\nTHE ASK\nCheck account ACC-1201 for duplicates.\nTHE AGENT'S TASK\nThe agent reads the account and the duplicate rules DU-1 to DU-9 from the company's sales system: each other account with the same web domain, registration number or name written plainly, which record would survive a merge, the contacts, opportunities and activities a merge would move, and open opportunities with different owners on both records. It merges nothing and changes no record. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1499, to route: id given by phone",
+   "kind": "Lead to route",
+   "reference": "LD-1499",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nRoute lead LD-1499.\nTHE AGENT'S TASK\nThe agent reads the lead from the company's sales system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+  },
+  {
+   "title": "LD-1401, to route: Wraysbury Facilities",
+   "kind": "Lead to route",
+   "reference": "LD-1401",
+   "when": "Received 29 Nov 2026, not marked sales-ready",
+   "party": "Wraysbury Facilities, facilities management",
+   "detail": "A lead that is new",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1401\nCompany: Wraysbury Facilities, web domain wraysbury-facilities.example\nWhere: Northgate, Meridia\nEmployees: 20 by the form\nIndustry: facilities management\nEnquiry: \"Fittings and brackets for planned works at our client sites.\"\nContact: Odile Penhale, facilities manager, writing from wraysbury-facilities.example\nConsent: given on 29 Nov 2026, on the web form\nBudget: about USD 40,000 a year\nTiming: none stated\nReceived: 29 Nov 2026 at 10:20 by the web form WF-26-3318\nTHE ASK\nRoute lead LD-1401.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Only a sales-ready lead is routed: where the system says the lead is not marked sales-ready, the agent gives the system's sentence and prepares nothing. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1415, to route: Ruthven Care Group",
+   "kind": "Lead to route",
+   "reference": "LD-1415",
+   "when": "Qualified 29 Nov 2026",
+   "party": "Ruthven Care Group, facilities management, Northgate",
+   "detail": "220 employees, Meridia; qualified by Anouk Treharne (EMP-3354)",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Kind of lead (RT-9)",
+   "text": "THE LEAD\nLead: LD-1415\nCompany: Ruthven Care Group, web domain ruthven-care.example\nWhere: Northgate, Meridia\nEmployees: 220 by the form\nIndustry: facilities management\nEnquiry: \"A maintenance contract for the heating at 14 sites.\"\nContact: Beatrice Lusk, estates manager, writing from ruthven-care.example\nConsent: given on 29 Nov 2026, on the web form\nBudget: USD 30,000 a year\nTiming: 29 Jan 2027\nReceived: 29 Nov 2026 at 09:50 by the web form WF-26-3320\nQualified: by Anouk Treharne (EMP-3354) on 29 Nov 2026 at 16:00\nTHE ASK\nRoute lead LD-1415.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1414, to route: Kelderby Homes",
+   "kind": "Lead to route",
+   "reference": "LD-1414",
+   "when": "Qualified 27 Nov 2026",
+   "party": "Kelderby Homes, housing, Tallowby",
+   "detail": "80 employees, Meridia; qualified by Anouk Treharne (EMP-3354)",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Territory (RT-2); Owner proposed (RT-5, RT-7)",
+   "text": "THE LEAD\nLead: LD-1414\nCompany: Kelderby Homes, web domain kelderby-homes.example\nWhere: Tallowby, Meridia\nEmployees: 80 by the form\nIndustry: housing\nEnquiry: \"Fittings for 40 new homes.\"\nContact: Noor Halloran, site manager, writing from kelderby-homes.example\nConsent: given on 27 Nov 2026, on the web form\nBudget: USD 30,000\nTiming: 14 Jan 2027\nReceived: 27 Nov 2026 at 11:45 by the web form WF-26-3303\nQualified: by Anouk Treharne (EMP-3354) on 27 Nov 2026 at 16:00\nTHE COMPANY REGISTER EXTRACT\nCRX-5540: 80 employees, town Marlow Reach\nTHE ASK\nRoute lead LD-1414.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1413, to route: Hartfield Plumbing",
+   "kind": "Lead to route",
+   "reference": "LD-1413",
+   "when": "Qualified 28 Nov 2026",
+   "party": "Hartfield Plumbing, building services, Ferry Row",
+   "detail": "60 employees, Meridia; qualified by Rollo Fenwick (EMP-3353)",
+   "controlPoint": "Owner proposed (RT-5, RT-6): Rollo Fenwick (EMP-3353) is proposed and qualified the lead on 28 Nov 2026 at 16:00",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1413\nCompany: Hartfield Plumbing, web domain hartfield-plumbing.example\nWhere: Ferry Row, Meridia\nEmployees: 60 by the form\nIndustry: building services\nEnquiry: \"Called for a price on press-fit elbows.\"\nContact: Gwen Arkle, owner, writing from hartfield-plumbing.example\nConsent: given on 28 Nov 2026, on the call, recorded by EMP-3353\nBudget: USD 8,000\nTiming: 1 Jan 2027\nReceived: 28 Nov 2026 at 14:20 by the call CALL-26-0907\nQualified: by Rollo Fenwick (EMP-3353) on 28 Nov 2026 at 16:00\nTHE ASK\nRoute lead LD-1413.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1412, to route: Gannet Port Authority Services",
+   "kind": "Lead to route",
+   "reference": "LD-1412",
+   "when": "Qualified 27 Nov 2026",
+   "party": "Gannet Port Authority Services, marine, Port Ilvane",
+   "detail": "500 employees, Meridia; qualified by Anouk Treharne (EMP-3354)",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1412\nCompany: Gannet Port Authority Services, web domain gannet-port.example\nWhere: Port Ilvane, Meridia\nEmployees: 500 by the form\nIndustry: marine\nEnquiry: \"Valves and fittings for the quay buildings.\"\nContact: Thane Molloy, engineering manager, writing from gannet-port.example\nConsent: given on 27 Nov 2026, on the web form\nBudget: USD 120,000\nTiming: 28 Feb 2027\nReceived: 27 Nov 2026 at 10:10 by the web form WF-26-3305\nQualified: by Anouk Treharne (EMP-3354) on 27 Nov 2026 at 16:00\nTHE ASK\nRoute lead LD-1412.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1411, to route: Fernleigh Joinery",
+   "kind": "Lead to route",
+   "reference": "LD-1411",
+   "when": "Qualified 28 Nov 2026",
+   "party": "Fernleigh Joinery, building services, Northgate",
+   "detail": "120 employees, Meridia; qualified by Anouk Treharne (EMP-3354)",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1411\nCompany: Fernleigh Joinery, web domain fernleigh-joinery.example\nWhere: Northgate, Meridia\nEmployees: 120 by the form\nIndustry: building services\nEnquiry: \"Fittings for a new site.\"\nContact: Rosalind Ebb, contracts manager, writing from fernleigh-joinery.example\nConsent: given on 28 Nov 2026, on the web form\nBudget: USD 25,000\nTiming: 29 Jan 2027\nReceived: 28 Nov 2026 at 09:00 by the web form WF-26-3310\nQualified: by Anouk Treharne (EMP-3354) on 28 Nov 2026 at 16:00\nTHE ASK\nRoute lead LD-1411.\nTHE AGENT'S TASK\nThe agent reads the lead and the routing rules RT-1 to RT-9 from the company's sales system: the kind of lead, the segment, the territory, any account held with the lead's web domain, the open leads each owner the rules name holds against the limit of 25, and the owner the rules propose, each way where two records give the town. It assigns no lead. The sales operations manager decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1499: id given by phone",
+   "kind": "Inbound lead",
+   "reference": "LD-1499",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nCheck inbound lead LD-1499.\nTHE AGENT'S TASK\nThe agent reads the lead from the company's sales system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was checked or saved, and prepares nothing."
+  },
+  {
+   "title": "LD-1406: Tarrant Rail Services",
+   "kind": "Inbound lead",
+   "reference": "LD-1406",
+   "when": "Received 26 Nov 2026",
+   "party": "Tarrant Rail Services, rail, Northgate",
+   "detail": "By the web form WF-26-3297; contact Ivor Pellew, works manager",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1406\nCompany: Tarrant Rail Services, web domain tarrant-rail.example\nWhere: Northgate, Meridia\nEmployees: 35 by the form\nIndustry: rail\nEnquiry: \"Brackets and supports for depot works.\"\nContact: Ivor Pellew, works manager, writing from tarrant-rail.example\nConsent: given on 26 Nov 2026, on the web form\nBudget: none stated\nTiming: none stated\nReceived: 26 Nov 2026 at 10:00 by the web form WF-26-3297\nTHE ASK\nCheck inbound lead LD-1406.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1405: Selworthy Trade Supplies",
+   "kind": "Inbound lead",
+   "reference": "LD-1405",
+   "when": "Received 29 Nov 2026",
+   "party": "Selworthy Trade Supplies, builders' merchant, Vessa",
+   "detail": "By the call CALL-26-0912; contact Matteo Brune, director",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Kind of enquiry (QL-1)",
+   "text": "THE LEAD\nLead: LD-1405\nCompany: Selworthy Trade Supplies, web domain selworthy-trade.example\nWhere: Vessa, Calvaro\nEmployees: 60 by the form\nIndustry: builders' merchant\nEnquiry: \"We would like to resell your fittings to installers in Calvaro.\"\nContact: Matteo Brune, director, writing from selworthy-trade.example\nConsent: given on 29 Nov 2026, on the call, recorded by EMP-3358\nBudget: none stated\nTiming: none stated\nReceived: 29 Nov 2026 at 13:30 by the call CALL-26-0912\nTHE ASK\nCheck inbound lead LD-1405.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1404: Ormsby Housing Partnership",
+   "kind": "Inbound lead",
+   "reference": "LD-1404",
+   "when": "Received 27 Nov 2026",
+   "party": "Ormsby Housing Partnership, housing, Ferry Row",
+   "detail": "By the web form WF-26-3301; contact Cerys Mabley, asset manager",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Company size (QL-3); Score (QL-9)",
+   "text": "THE LEAD\nLead: LD-1404\nCompany: Ormsby Housing Partnership, web domain ormsby-housing.example\nWhere: Ferry Row, Meridia\nEmployees: 45 by the form\nIndustry: housing\nEnquiry: \"Valves for a refit of 300 homes.\"\nContact: Cerys Mabley, asset manager, writing from ormsby-housing.example\nConsent: given on 27 Nov 2026, on the web form\nBudget: none stated\nTiming: 15 Feb 2027\nReceived: 27 Nov 2026 at 09:15 by the web form WF-26-3301\nTHE COMPANY REGISTER EXTRACT\nCRX-5521: 12 employees, town Ferry Row\nTHE ASK\nCheck inbound lead LD-1404.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1403: Brackley Valve Works",
+   "kind": "Inbound lead",
+   "reference": "LD-1403",
+   "when": "Received 28 Nov 2026",
+   "party": "Brackley Valve Works, valves and fittings, Tallowby",
+   "detail": "By the web form WF-26-3322; contact Hester Quill, commercial manager",
+   "controlPoint": "Competitor list (QL-7): the web domain brackley-valves.example is on the competitor list",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1403\nCompany: Brackley Valve Works, web domain brackley-valves.example\nWhere: Tallowby, Meridia\nEmployees: 300 by the form\nIndustry: valves and fittings\nEnquiry: \"Please send your full price list and lead times.\"\nContact: Hester Quill, commercial manager, writing from brackley-valves.example\nConsent: given on 28 Nov 2026, on the web form\nBudget: not given in figures; asks for a price list\nTiming: 31 Dec 2026\nReceived: 28 Nov 2026 at 15:40 by the web form WF-26-3322\nTHE ASK\nCheck inbound lead LD-1403.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1402: Corvey Building Services",
+   "kind": "Inbound lead",
+   "reference": "LD-1402",
+   "when": "Received 28 Nov 2026",
+   "party": "Corvey Building Services, building services, Halden Cross",
+   "detail": "By the trade show list TS-26-114; contact Ansel Brightmore, buyer",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1402\nCompany: Corvey Building Services, web domain corvey-bs.example\nWhere: Halden Cross, Ostrenia\nEmployees: 140 by the form\nIndustry: building services\nEnquiry: \"Spoke at the stand about press-fit fittings.\"\nContact: Ansel Brightmore, buyer, writing from corvey-bs.example\nConsent: none recorded\nBudget: none stated\nTiming: 31 Mar 2027\nReceived: 28 Nov 2026 at 11:05 by the trade show list TS-26-114\nTHE ASK\nCheck inbound lead LD-1402.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "LD-1401: Wraysbury Facilities",
+   "kind": "Inbound lead",
+   "reference": "LD-1401",
+   "when": "Received 29 Nov 2026",
+   "party": "Wraysbury Facilities, facilities management, Northgate",
+   "detail": "By the web form WF-26-3318; contact Odile Penhale, facilities manager",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LEAD\nLead: LD-1401\nCompany: Wraysbury Facilities, web domain wraysbury-facilities.example\nWhere: Northgate, Meridia\nEmployees: 20 by the form\nIndustry: facilities management\nEnquiry: \"Fittings and brackets for planned works at our client sites.\"\nContact: Odile Penhale, facilities manager, writing from wraysbury-facilities.example\nConsent: given on 29 Nov 2026, on the web form\nBudget: about USD 40,000 a year\nTiming: none stated\nReceived: 29 Nov 2026 at 10:20 by the web form WF-26-3318\nTHE ASK\nCheck inbound lead LD-1401.\nTHE AGENT'S TASK\nThe agent reads the lead and the inbound lead rules QL-1 to QL-9 from the company's sales system: the kind of enquiry, the country, the company's size, the industry, the consent, the email domain, the competitor list, any account or open lead held with the same web domain, and the fit score with its band, each way where two records give the size. It contacts no one and assigns the lead to no one. The sales development lead decides. Everything above is as the company's sales system holds it. The agent reads the record itself from the system."
+  }
+ ]
+}

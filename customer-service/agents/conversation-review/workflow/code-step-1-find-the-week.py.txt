@@ -1,0 +1,28 @@
+# Conversation Review, Code step 1 of the run for a week's sample: the one week in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WEEK_DAY = r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b"
+LAST_WEEK = r"\blast week\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_week(message):
+    """The one week the message names, as the date of its first day (2026-11-23), or "-" for the words last week, which
+    the system reads as the week just ended. None, or two different weeks, stops the run."""
+    found = set()
+    for hit in re.finditer(WEEK_DAY, message or ""):
+        if hit.group(1):
+            found.add("%s-%02d-%02d" % (hit.group(3), MONTHS.index(hit.group(2)) + 1, int(hit.group(1))))
+        else:
+            found.add("%s-%s-%s" % (hit.group(4), hit.group(5), hit.group(6)))
+    if re.search(LAST_WEEK, message or "", re.I):
+        found.add("-")
+    if len(found) == 1:
+        return found.pop()
+    raise SystemExit("The message must name one week by the date of its first day, for example 23 Nov 2026, or say last "
+                     "week. It names %s. %s" % (", ".join(sorted(found)) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_week(message), end="")

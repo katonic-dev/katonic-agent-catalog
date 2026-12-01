@@ -9,8 +9,7 @@ Each month, once for each open matter with a budget, or for one matter and month
 | How people meet it | A matter budget: the Matters desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the matter with its budget by phase, its engagements with their fees estimates, the responsible lawyer, the invoices on the matter to the month's end, and the system's measure of each matter budget rule, in one read |
 | Changes | Saves a draft report for the matter and month. The draft changes no budget |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** Two fields, "Matter" (the matter's id) and "Month (name and year)".
 - **What a run does.** It takes the message "Prepare the budget report for" with the matter's id, "for" and the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A clock, on the fourth working day of each month at 08:00, one schedule for each open matter with a budget, each carrying its matter's id and the month before. October's runs were on 5 Nov 2026 and the next clock day is 4 Dec 2026, so on the invented company, whose date is pinned at 30 Nov 2026, every case is run by hand.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and how the clock is set to start one run for each matter with the month before.
 
 ## Try it
 

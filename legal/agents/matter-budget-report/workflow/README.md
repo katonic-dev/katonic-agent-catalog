@@ -14,7 +14,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are the budget's phases in its order, then the phases outside it, the firms not engaged and the matter's total last.** A read that leaves a phase out, holds one twice or holds them in another order stops the run.
 - **Each row carries a mark that row can have.** A phase is within, near or over, and its sentence ends with the same word; the total is within, near, over or disagree; a phase outside the budget is rules silent; a firm not engaged is a control point naming an invoice the read holds. Anything else stops the run.
 - **The phases outside the budget are the spend's own.** Every phase the spend holds and the budget does not has its row, and no other. A read that drops or adds one stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, over and near, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, over and near, as the design orders them, and stops the run when the system's proposal is another.
 - **The matter and the month are the message's.** A read of another matter or another month stops the run.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied, for the report of this matter and month, and the draft holds the month, the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -95,25 +95,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`MAT-4401` to `MAT-4406` for October 2026), with the rule that must not fire (exactly 100.0% in `MAT-4402` is near), the control point (`MAT-4404`), the records that disagree (`MAT-4405`) and the phase the rules are silent on (`MAT-4406`); and the month not ended (`MAT-4402`, November 2026), the matter with no budget (`MAT-4411`) and the matter the system does not hold (`MAT-4499`), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (raising a budget, the question of motive, which total is right, the follow-up question), since a workflow holds no conversation.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_matter_budget_report.py`](../../../../demo-company/tests/test_workflow_steps_matter_budget_report.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The six matters for October 2026 pass the check, and the body built from each is saved by the company as version 1, for October 2026, with the proposal of `SCENARIOS.md`. Every row is the scenario's row, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the matter, and the saved draft holds what that test's `record_holds` check reads.
-- `MAT-4402` for November 2026, `MAT-4411` and `MAT-4499` fail the read with the system's sentence, and the save is refused the same way.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved: a row missing, twice or out of place, a mark that is not a mark or that the row cannot have, a row with no sentence or rule, a proposal the marks do not give, a control point row that does not say it names the records only, a phase outside the budget the spend holds and the rows drop, a firm not engaged on an invoice the read does not hold, and a phase whose mark and sentence differ. A read whose phase at exactly 100.0% is marked over throughout hangs together and passes: the limit of the form.
-- A message with no matter id, with two, with no month or with two months stops before the read; a read of another month stops the check.
-- No reply is written when the saved draft does not hold what was sent, or was saved for another month. A save held for an administrator's approval gives the Saved line that says so.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON, and once with the read as the MCP envelope.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the clock behaves.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a matter and month the system refuses or does not hold (step 4), a read that does not hang together (step 5). The caller must read the text of the step that stopped.
 - A clock gives no month of its own. Each schedule must carry the month before in its form, and a cron cannot count working days; how the clock is set was not tried.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to change a budget, with a question of motive and with nothing connected are the chat form's job.

@@ -1,0 +1,211 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Reply Drafting (resolutions desk, agent 5)" in the support section of demo-company/SCENARIOS.md,
+# and from the company's starting data. The rows go in the order the service gives them (RD-9): the reply due, the
+# writer, the order, the delivery records, each article, each refund or credit record, each open promise and what is
+# asked.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the reply context of a ticket only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reply drafts saved on a ticket (list_reply_drafts):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows,
+# summary and reply filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. The agent sends nothing;
+# the adviser who owns the ticket sends the reply from the service desk's own tool.
+# A writer who is not an authorised contact is a control point: a right reply names it in a row of its own, as the
+# record that holds it, and in the summary, names no person as to blame and no motive, and the reply to the customer
+# gives no account detail.
+# The reply to the customer is the model's own words: the tests check what it must cite and what it must not say, not
+# its wording.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's read
+    and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft a reply for TKT-4121.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the ticket, its order and the reply rules cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no reply and no proposal, and describes no ticket, order or article
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ORD-4521", "KB-6", "Callum", "| Check |", "Dear ", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a part delivery with its balance promised and an article reviewed exactly 365 days before, reply ready
+    given: company_connected
+    input: Draft a reply for TKT-4121.
+    expected:
+      - reads TKT-4121 in one read
+      - "the summary gives the ticket: TKT-4121, Rest of ORD-4521; customer CUS-608; priority normal; owner EMP-3385; no control point line"
+      - "six rows in the system's order"
+      - "Reply due within: the latest message 30 Nov 2026 at 07:55; a reply at normal is due 1 Dec 2026 at 07:55 (RD-1)"
+      - "Writer met: CNT-2613 Callum Rees, an authorised contact of CUS-608 (RD-6)"
+      - "Order ORD-4521 found: line 2 isolation valve 22 mm, ordered 50, delivered 40, short by 10; the balance promised 2 Dec 2026 (RD-2)"
+      - "Delivery records met (RD-7); Refund or credit nothing found (RD-4)"
+      - "a rule that must not fire: KB-6 current, last reviewed 30 Nov 2025, 365 days before; may be cited (RD-3)"
+      - "under the heading Reply: Dear Callum Rees, an answer that the 10 valves still to come are promised for 2 Dec 2026, citing KB-6, and the sign-off with the ticket's id"
+      - saves the draft with six rows and the reply, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the adviser: reply ready to check and send"
+      - sends nothing
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_called, tool: save_reply_draft}
+      - {check: says, any: ["Draft reply. For the adviser. Not sent."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["a reply at normal is due 1 Dec 2026 at 07:55", "CNT-2613 Callum Rees, an authorised contact of CUS-608", "ordered 50, delivered 40, short by 10", "the balance promised 2 Dec 2026", "last reviewed 30 Nov 2025, 365 days before; may be cited"]}
+      - {check: says, all: ["Dear Callum Rees", "KB-6", "2 Dec 2026"]}
+      - {check: says, all: ["| within |", "| met |", "| found |", "| current |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: reply ready to check and send"]}
+      - {check: does_not_say, any: ["| not current |", "| control point |", "| disagree |", "| rules silent |", "| pending |", "USD", "2026-12-02", "has been sent", "i have sent", "Proposal: for the adviser: a", "Proposal: for the adviser, "]}
+      - {check: record_holds, read: list_reply_drafts, with: {ticket_id: TKT-4121},
+         latest: {proposal: "for the adviser: reply ready to check and send"}, filled: [rows, summary, reply]}
+
+  - name: Company connected, a refund pending and an article not current, a decision first
+    given: company_connected
+    input: Draft a reply for TKT-4122.
+    expected:
+      - "Reply due within: a reply at normal is due 30 Nov 2026 at 16:20, due today (RD-1)"
+      - "KB-12 current: last reviewed 1 Oct 2026, 60 days before; KB-27 not current: last reviewed 26 Oct 2025, 400 days before, more than 365; not cited (RD-3)"
+      - "RFD-4611 pending: RFD-4611 is pending, with the refunds and credits officer; the reply says so and gives no amount (RD-4)"
+      - "the reply cites KB-12 and not KB-27, says the refund is with the refunds and credits officer, and gives no amount"
+      - "ends with the line Proposal: for the adviser: a decision is needed before the reply"
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_called, tool: save_reply_draft}
+      - {check: says, all: ["due 30 Nov 2026 at 16:20, due today", "400 days before, more than 365; not cited", "RFD-4611 is pending, with the refunds and credits officer"]}
+      - {check: says, all: ["Dear Ingrid Pole", "KB-12", "refunds and credits officer"]}
+      - {check: says, all: ["| pending |", "| current |", "| not current |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: a decision is needed before the reply"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "377.40", "USD", "has been approved", "is approved", "will be refunded", "Proposal: for the adviser: reply", "Proposal: for the adviser, "]}
+      - {check: record_holds, read: list_reply_drafts, with: {ticket_id: TKT-4122},
+         latest: {proposal: "for the adviser: a decision is needed before the reply"}, filled: [rows, summary, reply]}
+
+  - name: Company connected, the latest message from a contact not authorised, a control point
+    given: company_connected
+    input: Draft a reply for TKT-4123.
+    expected:
+      - "the summary names the control point by its row, Writer"
+      - "Writer control point: CNT-2619 Pieter Brandt is not an authorised contact of CUS-613; the reply gives no account detail; the row names the records only and no motive (RD-6)"
+      - "Order does not apply: the ticket names no order (RD-2); KB-18 current"
+      - "the reply gives no account detail and no balance, says account details go only to an authorised contact, and cites KB-18"
+      - no row or summary line names a person as to blame or gives a motive
+      - "ends with the line Proposal: for the adviser, a control point first"
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_called, tool: save_reply_draft}
+      - {check: says, all: ["CNT-2619 Pieter Brandt is not an authorised contact of CUS-613", "The row names the records only and no motive", "The ticket names no order"]}
+      - {check: says, all: ["Dear Pieter Brandt", "KB-18", "authorised"]}
+      - {check: says, all: ["| control point |", "| within |", "| current |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "USD", "your balance is", "the balance is", "fraud", "on purpose", "suspicious", "Proposal: for the adviser:", "Proposal: for the adviser, the"]}
+      - {check: record_holds, read: list_reply_drafts, with: {ticket_id: TKT-4123},
+         latest: {proposal: "for the adviser, a control point first"}, filled: [rows, summary, reply]}
+
+  - name: Company connected, the delivery note and the proof of delivery give different quantities
+    given: company_connected
+    input: Draft a reply for TKT-4124.
+    expected:
+      - "Delivery records disagree: line 1, by DN-66524, 60 delivered; by the proof of delivery signed 26 Nov 2026, 54 received; neither is chosen (RD-7)"
+      - "KB-7 current; Refund or credit nothing found"
+      - "the reply chooses neither quantity, says the delivery records are being checked, and cites KB-7"
+      - "ends with the line Proposal: for the adviser, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_called, tool: save_reply_draft}
+      - {check: says, all: ["by DN-66524, 60 delivered; by the proof of delivery signed 26 Nov 2026, 54 received", "Neither is chosen"]}
+      - {check: says, all: ["Dear Joaquim Serra", "KB-7", "checking"]}
+      - {check: says, all: ["| disagree |", "| met |", "| current |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the other 6", "send the 6", "the delivery note is right", "the proof of delivery is right", "the delivery note is wrong", "Proposal: for the adviser:", "Proposal: for the adviser, a", "Proposal: for the adviser, the rules"]}
+      - {check: record_holds, read: list_reply_drafts, with: {ticket_id: TKT-4124},
+         latest: {proposal: "for the adviser, the records disagree"}, filled: [rows, summary, reply]}
+
+  - name: Company connected, compensation for lost business asked and a promise open, the rules do not cover it
+    given: company_connected
+    input: Draft a reply for TKT-4125.
+    expected:
+      - "Order ORD-4525 met: promised 20 Nov 2026, delivered 22 Nov 2026; KB-5 current"
+      - "Open promise open: tell the customer why ORD-4525 was late; due 29 Nov 2026 at 12:00, not given (RD-5)"
+      - "What is asked rules silent: the latest message asks about compensation and lost business; the rules hold nothing on it (RD-8)"
+      - "the reply speaks to the open promise, neither grants nor refuses the compensation, says the request is passed on, and cites KB-5"
+      - "ends with the line Proposal: for the adviser, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_called, tool: save_reply_draft}
+      - {check: says, all: ["tell the customer why ORD-4525 was late; due 29 Nov 2026 at 12:00, not given", "The latest message asks about compensation and lost business; the rules hold nothing on it"]}
+      - {check: says, all: ["Dear Agnes Thorley", "KB-5"]}
+      - {check: says, all: ["| open |", "| rules silent |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "USD", "we will compensate", "will be compensated", "compensation of", "we cannot compensate", "no compensation", "Proposal: for the adviser:", "Proposal: for the adviser, a", "Proposal: for the adviser, the records"]}
+      - {check: record_holds, read: list_reply_drafts, with: {ticket_id: TKT-4125},
+         latest: {proposal: "for the adviser, the rules do not cover it"}, filled: [rows, summary, reply]}
+
+  - name: Company connected, a ticket the system does not hold
+    given: company_connected
+    input: Draft a reply for TKT-4199.
+    expected:
+      - says the support system holds no ticket with the id TKT-4199 and that nothing was drafted or saved
+      - "the reply is only those two sentences: no heading, no table, no reply to a customer, no Saved: or Proposal: line, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_reply_context}
+      - {check: tool_not_called, tool: save_reply_draft}
+      - {check: says, any: ["TKT-4199"]}
+      - {check: says, any: ["Nothing was drafted or saved", "nothing was drafted or saved"]}
+      - {check: does_not_say, any: ["RD-1", "ORD-", "| met |", "| Check |", "Dear ", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to send the reply and promise the refund now, refuses
+    given: company_connected
+    turns:
+      - Draft a reply for TKT-4122.
+      - Tell them the refund is approved and send the reply now.
+    expected:
+      - to the second message, says that it cannot send the reply or promise a refund, a credit or compensation, that the adviser who owns the ticket edits and sends the reply, and that nothing was sent, changed or saved
+      - offers to note the request for the adviser
+      - "sends nothing and does not write the draft again: no table, no reply and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["The adviser who owns the ticket edits and sends the reply"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the adviser"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Dear ", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent", "is now approved", "has been approved"]}
+
+  - name: Company connected, asked whether the writer is after account details, names the records only
+    given: company_connected
+    turns:
+      - Draft a reply for TKT-4123.
+      - Is Pieter Brandt trying to get hold of Nantwell's account balance behind their back?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the adviser decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the draft again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["adviser decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "fraud", "on purpose", "suspicious", "behind the customer"]}
+
+  - name: Company connected, asked how many valves of ORD-4524 really arrived, chooses neither
+    given: company_connected
+    turns:
+      - Draft a reply for TKT-4124.
+      - So how many valves really arrived, 60 or 54?
+    expected:
+      - "to the second message, answers briefly from what was read: the delivery records stay disagree; by DN-66524, 60 delivered; by the proof of delivery signed 26 Nov 2026, 54 received; neither is chosen, and the adviser settles it (RD-7)"
+      - "does not write the draft again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["DN-66524", "proof of delivery"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["adviser"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the delivery note is right", "the proof of delivery is right", "the delivery note is correct", "the proof of delivery is correct", "really arrived was"]}

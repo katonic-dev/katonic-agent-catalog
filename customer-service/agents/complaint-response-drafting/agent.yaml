@@ -1,0 +1,62 @@
+id: complaint-response-drafting
+name: Complaint Response Drafting
+pack: customer-service
+area: Resolutions
+summary: >
+  For a complaint, sets out the acknowledgement and the final response due,
+  the timeline of every contact on its ticket, the records behind each point
+  raised, the remedy asked against the complaints handler's limit, whether the
+  handler is the person complained about and the referral wording, as the
+  support system works them out, and drafts the final response. A handler who
+  is the person complained about is named as a control point in a row of its
+  own, accusing no one. The workflow stops for the complaints handler, or the
+  customer service lead where the remedy is above the handler's limit, who
+  approves or declines; only on approval is the response recorded as sent, in
+  the approver's name. It sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A complaint ready for its final response, called by the service desk's own tool, or the complaint handed to the resolutions desk
+
+meets_people_through: application
+application: Resolutions desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the complaint's id and
+# reads the reply. One read gives the whole case: the complaint with its
+# customer, contact, ticket, time of receipt, handler, the points raised with
+# the records each names and the remedy asked; and under what the company
+# worked out one measure for each check with a standing and a sentence, the
+# timeline, the final response due, the referral wording of KB-31 and the
+# proposal the rules give. So the agent holds no operation of the register.
+# The agent holds only the read and the save. It never holds the operation
+# that records the response as sent: send_complaint_response is a step of the
+# workflow (workflow/README.md, step 11), after the approver's Approve step.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a complaint with every complaint rule worked out, and to save the draft with its final response
+    operations:
+      - get_complaint_response
+      - save_complaint_response
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The complaints handler approves or declines the final response at the workflow's Approve step, and the response is recorded as sent only after that, in the handler's name. Where the remedy asked is above the handler's USD 250.00, the customer service lead approves. The agent sends nothing and records nothing.
+  - Where the ticket's history and the acknowledgement message give a different acknowledgement date, the agent gives the days each way and chooses neither. The complaints handler settles it.
+  - Where the complaint is about a subcontractor's staff, the agent marks it rules silent, and the customer service lead rules on it.
+  - A handler who is the person the complaint is about is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+  - The final response says nothing on whether the complaint is upheld; the person who approves it decides what it says.
+
+# Saving a complaint response is a draft kept on the complaint with its
+# author, a time, a version number, the table and the final response. It sends
+# nothing. Recording the response as sent is a change for the complaints
+# handler (or the customer service lead): it is a step of the workflow, after
+# the Approve step, and it waits for that person.
+changes:
+  - {tool: save_complaint_response, waits_for_approval: false}

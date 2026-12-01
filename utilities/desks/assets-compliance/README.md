@@ -117,7 +117,7 @@ The kind of a case is the value of its "Kind of work" field: `Inspection round`,
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INS-311:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INS-311:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/utilities/desks/assets-compliance/desk.config.json PORT=4736 node demo/fake-platform.js
@@ -129,20 +129,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:4736`, `PORT=4735`, 
 
 A member of the desk enters it, or the utility's systems send it to `POST /api/intake` with the intake token: the assets system when an inspection round closes, the outage system when a quarter ends, and the network system when a connection application arrives. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 29 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 4735 and the stand-in on 4736: the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests; the twelve demo cases in the order of the queue, with their rows, marks, rules, figures, tones and proposals, each checked against the assets, outage and network sections of the invented utility's scenario list and against what the utility returns; the life-support and past-due chips; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of the text; every decision on a case it fits, with the three waits and what came back; decisions the kind does not allow, refused by the server; the register and its export; filters and search; a case entered by hand, an invalid form (also on a phone) and a kind the desk does not know; the themes, with the contrast of every mark and chip measured in light and in dark; a phone-width window at 390 and 360; and a reload.
-
-The first run passed 14 of the 15 scenarios (417 of 418 checks); the one failure was a wrong expectation in the test script. After the design review the settings changed (shorter queue titles, plain labels in the case text, a question box that fits every kind, and no filled button on any case). The final run passed all 15 scenarios (410 checks), with no console error, page error or failed request. Later the same day the round's read began to give the life-support and priority customers each asset serves, and Asset Condition Review began to name each in a row of its own; the instruction, the canned reply of INS-311 and the chips (now from the read) followed, and the whole run was repeated: all 15 scenarios passed (414 checks). Then the customer rows gained marks of their own, "life support" and "priority customer", with no rule; the instruction, the canned reply and the marks followed, and the whole run was repeated again: all 15 scenarios passed (415 checks), and the count on INS-311 reads one mark per row.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder, the long phone pages cut into pieces.
-
-Not yet done: a run against real agents on a platform. None of the three agents is built on a cluster yet.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The twelve demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

@@ -9,7 +9,6 @@ Turns a colleague's account of an accident or an incident into the report form, 
 | How people meet it | An application: the store website. It also works in a chat |
 | Reads from | The company's store and restaurant records (the colleague's account) and a knowledge source that holds the Store Procedures Manual |
 | Changes | Saves the report form as a draft on the account. The draft submits nothing |
-| State | Tested as a draft on a development cluster. Every saved form was right in twelve runs of twelve. Not published |
 
 ## What it does
 
@@ -41,8 +40,6 @@ Turns a colleague's account of an accident or an incident into the report form, 
 
 ## Build it
 
-Built this way as a draft on a development cluster on 25 November 2026.
-
 1. In Control Room, Tools, import the stores system from its OpenAPI address. For the invented retailer, that is the document at `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Knowledge, connect a source by file upload and add the Store Procedures Manual.
 3. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -52,18 +49,6 @@ Built this way as a draft on a development cluster on 25 November 2026.
 7. In Knowledge, attach the source that holds the manual.
 8. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, the second with the tools attached and the source detached, and the others with both. Reset the retailer before each run, because a run saves a draft.
 9. To put it on a store website, publish it and call it through the platform's public API from the page. The key and the agent id are settings of the site, never part of a file in this repository.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- Tested as a draft, with the Store Procedures Manual in a knowledge source. On that cluster an agent with a knowledge source could not be published.
-- Eight of the ten tests pass three runs in a row. In the other two the answer was right and a check phrase tripped. Both checks are corrected here and have not been run again.
-- With the first text the saved form was wrong on two accounts in every run: first aid and the shift manager were saved as not said.
-- The text was changed, and every saved form was right in twelve runs of twelve.
-- A save that is called and refused still passes its check. The saved form was read back by hand.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

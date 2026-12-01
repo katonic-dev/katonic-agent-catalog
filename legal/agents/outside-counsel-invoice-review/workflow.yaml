@@ -3,7 +3,7 @@
 # with every billing guideline worked out, Code steps check the read and write the reply, a Tool step saves the draft, and
 # a Code step lets only a review that proposes to approve go on. There is no model step: the legal system gives every
 # finding and the amount the rules give. It is not a chat agent with a workflow that wraps it. Written by hand in the
-# plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
 # This is the legal pack's one workflow that shows a hold. The steps only draft and save. Recording the invoice as
 # approved for payment is a change for the matter's responsible lawyer: it is a step of this workflow, after an approval

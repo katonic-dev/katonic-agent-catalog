@@ -4,8 +4,6 @@ The settings folder that turns the Katonic case desk into the matters desk of a 
 
 Tarnwell Group (an invented company), its matters, law firms, invoices, documents and staff are invented. Nothing here is legal advice.
 
-**State: written, and run against the engine's stand-in agent through the desk's own API on the engine's `main` at commit 4510e5e (466 checks, no fault). Not yet looked at in a browser, and not yet run against real agents on a platform.**
-
 ## The four kinds of case
 
 | Kind | Agent | Opens with | What the agent does | Who decides |
@@ -99,7 +97,7 @@ In the order of the queue. Every figure is what the invented company returns for
 
 ## What the engine cannot do here
 
-- **The decisions are the kind's, not the case's** (`routing.kinds[].decisions`). The area file shows "Approve the amount" and "Decline the invoice" only on an invoice whose saved draft proposes to approve; the engine shows a kind's buttons on every case of the kind. So on OCI-4603 to OCI-4606 both buttons show; neither is marked as the agent's proposal, and the decider uses "Settle a record first" or "Send back to the agent". Pressing "Approve the amount" there records a decision in the desk's register and nothing at the company: the workflow stops such an invoice at its gate, and the company refuses `record_invoice_approval` for a review that does not propose to approve.
+- **The decisions are the kind's, not the case's** (`routing.kinds[].decisions`). The design shows "Approve the amount" and "Decline the invoice" only on an invoice whose saved draft proposes to approve; the engine shows a kind's buttons on every case of the kind. So on OCI-4603 to OCI-4606 both buttons show; neither is marked as the agent's proposal, and the decider uses "Settle a record first" or "Send back to the agent". Pressing "Approve the amount" there records a decision in the desk's register and nothing at the company: the workflow stops such an invoice at its gate, and the company refuses `record_invoice_approval` for a review that does not propose to approve.
 - **"Approve the amount" on the desk does not reach the workflow.** It records the lawyer's decision in the register; the approval step of Outside Counsel Invoice Review's workflow is answered in Work Room, and only that step's run calls `record_invoice_approval`. The desk and the workflow are not joined.
 - **One chip per case**, the first flag that fits, so a case whose rows hold two of control point, records disagree and rules silent shows only the first; the rows show both. No demo case has two.
 - **A kind's count shows a zero for each mark it lists**, so each kind lists only the marks worth a zero: for a dispute file missed, due soon, awaiting reply, control point, disagree and rules silent; for a review batch flagged, shared outside, control point, disagree and rules silent; for a law firm invoice the four reductions, over the cap, control point, disagree and rules silent; for a matter budget near, over, control point, disagree and rules silent.
@@ -135,7 +133,7 @@ The kind of a case is the value of its "Kind of work" field: `Dispute file`, `Re
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `MAT-4401:`, `PRV-4501:`, `OCI-4601:`, `MAT-4401, October 2026:` or `MAT-4499: id given by phone, dispute`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. A set reply is the system's own sentence, and a case not held gets the two sentences. [`test_matters_desk_cases.py`](../../../demo-company/tests/test_matters_desk_cases.py) holds every reply to the workflow's own reply and to the system's sentences.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `MAT-4401:`, `PRV-4501:`, `OCI-4601:`, `MAT-4401, October 2026:` or `MAT-4499: id given by phone, dispute`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. A set reply is the system's own sentence, and a case not held gets the two sentences. [`test_matters_desk_cases.py`](../../../demo-company/tests/test_matters_desk_cases.py) holds every reply to the workflow's own reply and to the system's sentences.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/legal/desks/matters/desk.config.json PORT=8951 node demo/fake-platform.js
@@ -147,16 +145,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8951`, `PORT=8950`, 
 
 A member of the desk enters it, or the company's legal system sends it to `POST /api/intake` with the intake token: when a document is added to a dispute file (`dispute-document`), a review batch is collected (`review-batch-ready`) or a law firm's invoice is received (`counsel-invoice`), and the monthly clock for each matter's budget. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in agent, on the engine's `main` at commit 4510e5e, with the stand-in on port 8976 and the desk on port 8975 (four agent ids, one for each kind, the sign-in headers trusted so that two people could act, an intake token and an empty data folder), and driven through the desk's own HTTP API by a script: the settings, with each kind's instruction set against its agent's sections; the thirty-one demo cases in the order of the queue; a draft of every case, with each case's rows, cells, marks, tones and proposal set against what the invented company returns, the agent each kind called, the chip, and the button each proposal marks; the set reply of each case the system refuses and of each id not held; a decision on every case (the marked button, "Settle a record first" where the rules are silent or the invoice is above the cap, "Decline the invoice" on OCI-4602, and a removal for each set reply and each id not held), with the status each records; a case entered by hand, an invalid form, four eyes (the person who entered it cannot decide it but can send it back), a send-back that drafts again with the note, a decision the kind does not offer refused by the server, a wait for a record to be settled on MAT-4405 and what came back, the intake with a good and a bad token, and the register with its export. The run made 466 checks with no fault.
-
-Not done: the desk was not opened in a browser, so the page itself (the queue, the chips, the count, the themes, a phone-width window) has not been looked at by a person or a test; a question to the agent on a case was not asked; whether the desk called nothing but the platform's chat was not recorded; and it has not been run against real agents on a platform, or beside the workflow of Outside Counsel Invoice Review.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The thirty-one demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

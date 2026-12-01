@@ -34,29 +34,9 @@ Notes on the code:
 7. Click the LLM step and write the prompt. Give it the output of step 5 and the answer of step 6. Tell it to add no line, remove none and change no figure, and to end on the fixed last line of the chat form.
 8. On the Test tab, type a request. Reset the retailer before each run, because a run saves a draft. Then publish.
 
-## Results on a development cluster
+## What this form does not do
 
-Run on 25 November 2026 against the invented retailer, with the request "Prepare this week's replenishment plan." The stock system was reset before each run and the saved plan was read back after it.
-
-| | This form | The chat form |
-|---|---|---|
-| Whole plan saved right, Test tab | 6 of 6 | 5 of 10 |
-| Whole plan saved right, Work Room | 1 of 1 | |
-| Saves in a run | One | |
-| Run time on the Test tab | 12.8 to 16.8 seconds | |
-| Run time in the Work Room | 14.9 seconds | |
-
-- Right means the five lines with their cases and suppliers, the three overstocked lines, and three draft orders with their units.
-- In all six runs the reply held the figures 87, 73, 145, 1740, 876 and 1160 and the three overstocked lines, with the last line exact.
-- In the Work Room run the reads took 0.2 to 0.4 seconds each, the Code step 3.9 seconds, the save 0.03 seconds and the reply 8.4 seconds.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The run after the change saved the right result, and no run waited for an approval.
-
-## What this form does not do yet
-
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered. A question about one line gets the whole plan, saved. Answering a question with no save needs a Branch step, which could not be placed between two steps by hand.
 - The person's message reaches a workflow as text. Nothing is taken from it here: no Code step reads the message, and the workflow always works out the whole plan.
 - The workflow has no step that approves a plan, and it cannot refuse a request, because it does not read the request.

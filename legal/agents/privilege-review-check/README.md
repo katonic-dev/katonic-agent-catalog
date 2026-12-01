@@ -9,8 +9,7 @@ For a batch of documents collected for disclosure in a dispute, sets out each do
 | How people meet it | A review batch: the Matters desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the batch with its matter, who collected it and when, each document's date, kind, title, author, header author, recipients, mark and earlier production, the lawyer list, and the system's measure of each privilege rule, in one read |
 | Changes | Saves a draft check. The draft decides no privilege and releases no document |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Review batch": the batch's id.
 - **What a run does.** It takes the message "Check review batch" with that id and "for privilege". It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A webhook. When a batch is collected, the arrival `review-batch-ready` calls the workflow's webhook with the batch's id. On the invented company, `POST /admin/simulate/review-batch-ready` makes one arrive, numbered from `PRV-4520`.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

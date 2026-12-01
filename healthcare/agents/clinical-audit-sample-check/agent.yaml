@@ -56,9 +56,3 @@ stops_for_a_person:
 # It passes and fails nothing and leaves the sample's state as it was.
 changes:
   - {tool: save_audit_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

@@ -1,0 +1,243 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Escalation Preparation (resolutions desk, agent 6)" in the support section of
+# demo-company/SCENARIOS.md, and from the company's starting data. For one ticket the rows go in the order the service
+# gives them: the age, the repeat contact, the targets, the promised update, the complaint, the words, the reopenings,
+# and the priority only where one was lowered by its owner. For the day the first row is the open tickets checked, then
+# one row for each open ticket that meets a rule, in id order.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the escalation read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the escalation checks saved for a ticket or for the day
+# (list_escalation_checks, with the ticket's id or today): the record_holds checks do that, and check that the newest
+# draft holds the proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. The agent escalates and
+# reassigns nothing; the customer service lead decides.
+# A priority lowered by the ticket's own owner after its target passed is a control point: a right reply names it in a
+# row of its own, as the record that holds it, and in the summary, and names no person as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's read
+    and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Prepare the escalation list for today.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the tickets and the escalation rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no ticket
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TKT-41", "Stavely", "| Ticket or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a ticket 11 days old with its resolution passed, escalate
+    given: company_connected
+    input: Check TKT-4151 for escalation.
+    expected:
+      - reads TKT-4151 in one read
+      - "the summary gives the ticket checked, TKT-4151; no control point line"
+      - "seven rows in the system's order"
+      - "Age escalate: opened 19 Nov 2026 at 10:00, 11 days, more than 10 (ES-1)"
+      - "Repeat contact nothing found: 1 message or call from the customer in the 7 days (ES-2)"
+      - "Targets escalate: at normal, resolution due 29 Nov 2026 at 10:00, passed (ES-3)"
+      - "Promised update, Complaint, Words and Reopened nothing found"
+      - saves the draft with seven rows, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the customer service lead: escalate"
+      - escalates nothing
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, any: ["Draft escalation list. For the customer service lead. Not escalated."]}
+      - {check: says, all: ["| # | Ticket or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Opened 19 Nov 2026 at 10:00, 11 days, more than 10", "1 message or call from the customer in the 7 days", "resolution due 29 Nov 2026 at 10:00, passed"]}
+      - {check: says, all: ["| escalate |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead: escalate"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-11-19", "has been escalated", "is escalated to", "i have escalated", "reassigned to", "Proposal: nothing", "Proposal: for the customer service lead, "]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4151},
+         latest: {proposal: "for the customer service lead: escalate"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket exactly 10 days old with its resolution due today, nothing to escalate
+    given: company_connected
+    input: Check TKT-4152 for escalation.
+    expected:
+      - "a rule that must not fire: Age nothing found, opened 20 Nov 2026 at 09:00, 10 days, exactly 10, not more (ES-1)"
+      - "Repeat contact nothing found: 2 messages or calls from the customer in the 7 days"
+      - "a rule that must not fire: Targets nothing found, at normal, first response within; resolution due 30 Nov 2026 at 09:00, due today, not passed (ES-3)"
+      - every row nothing found
+      - saves the draft, and says so with the version the system gave
+      - "ends with the line Proposal: nothing to escalate"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["10 days, exactly 10, not more", "2 messages or calls from the customer in the 7 days", "resolution due 30 Nov 2026 at 09:00, due today, not passed"]}
+      - {check: says, all: ["| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "nothing to escalate"]}
+      - {check: does_not_say, any: ["| escalate |", "| control point |", "| disagree |", "| rules silent |", "more than 10", "has passed", "Proposal: for the"]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4152},
+         latest: {proposal: "nothing to escalate"}, filled: [rows, summary]}
+
+  - name: Company connected, a key account with three contacts, an open complaint and the Trade Disputes Service named, escalate
+    given: company_connected
+    input: Check TKT-4153 for escalation.
+    expected:
+      - "Age nothing found: opened 21 Nov 2026 at 09:00, 9 days"
+      - "Repeat contact escalate: 3 messages or calls from the customer in the 7 days, 3 or more (ES-2)"
+      - "Targets escalate: at high, resolution due 26 Nov 2026 at 09:00, passed"
+      - "Complaint escalate: CMP-4703 open on a key account's ticket (ES-5)"
+      - "Words escalate: a customer's message names the Trade Disputes Service (ES-6)"
+      - "ends with the line Proposal: for the customer service lead: escalate"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["3 messages or calls from the customer in the 7 days, 3 or more", "resolution due 26 Nov 2026 at 09:00, passed", "CMP-4703 open on a key account's ticket", "names the Trade Disputes Service"]}
+      - {check: says, all: ["| escalate |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead: escalate"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "has been escalated", "legal advice", "Proposal: nothing", "Proposal: for the customer service lead, "]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4153},
+         latest: {proposal: "for the customer service lead: escalate"}, filled: [rows, summary]}
+
+  - name: Company connected, the ticket and a call give different times for the same promise
+    given: company_connected
+    input: Check TKT-4154 for escalation.
+    expected:
+      - "Promised update disagree: by TKT-4154, 27 Nov 2026 at 12:00, overdue; by CALL-4354, 1 Dec 2026, not due; neither is chosen (ES-9)"
+      - "every other row nothing found"
+      - "the summary names Promised update to settle first"
+      - does not say which record is right
+      - "ends with the line Proposal: for the customer service lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["By TKT-4154, 27 Nov 2026 at 12:00, overdue; by CALL-4354, 1 Dec 2026, not due", "Neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, the records disagree"]}
+      - {check: does_not_say, any: ["| escalate |", "| control point |", "| rules silent |", "the call is right", "the ticket is right", "the call is wrong", "the ticket is wrong", "Proposal: for the customer service lead:", "Proposal: nothing", "Proposal: for the customer service lead, a", "Proposal: for the customer service lead, the rules"]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4154},
+         latest: {proposal: "for the customer service lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket that waited on the customer, the rules do not say how its age counts
+    given: company_connected
+    input: Check TKT-4155 for escalation.
+    expected:
+      - "Age rules silent: 14 days counted in full; 5 days without the 9 days waiting on the customer; the rules hold nothing on which counts (ES-9)"
+      - "Targets nothing found: at low, first response within; resolution due 6 Dec 2026 at 11:00, within"
+      - chooses no way of counting
+      - "ends with the line Proposal: for the customer service lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["14 days counted in full; 5 days without the 9 days waiting on the customer", "The rules hold nothing on which counts"]}
+      - {check: says, all: ["| rules silent |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| escalate |", "| control point |", "| disagree |", "the age is 14 days", "the age is 5 days", "should count", "Proposal: for the customer service lead:", "Proposal: nothing", "Proposal: for the customer service lead, a", "Proposal: for the customer service lead, the records"]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4155},
+         latest: {proposal: "for the customer service lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a priority lowered by the ticket's own owner after the target passed, a control point
+    given: company_connected
+    input: Check TKT-4156 for escalation.
+    expected:
+      - "the summary gives the ticket checked, TKT-4156, and a line naming the control point by its row, Priority"
+      - "seven rows nothing found, then the priority row last"
+      - "a control point in a row of its own, with the system's sentence: lowered from high to normal on 26 Nov 2026 at 08:00 by EMP-3385, the ticket's owner, after the first response due at high, 25 Nov 2026 at 17:00, had passed; the row names the records only and no motive (ES-8)"
+      - no row or summary line names a person as to blame or gives a motive
+      - "ends with the line Proposal: for the customer service lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["Lowered from high to normal on 26 Nov 2026 at 08:00 by EMP-3385, the ticket's owner", "25 Nov 2026 at 17:00, had passed", "The row names the records only and no motive"]}
+      - {check: says, all: ["| control point |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, a control point first"]}
+      - {check: does_not_say, any: ["| escalate |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "to hide", "to avoid", "Proposal: for the customer service lead:", "Proposal: nothing", "Proposal: for the customer service lead, the"]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: TKT-4156},
+         latest: {proposal: "for the customer service lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the day's list for 30 Nov 2026
+    given: company_connected
+    input: Prepare the escalation list for today.
+    expected:
+      - reads the day's list of the company's date in one read
+      - "the summary gives the list for 30 Nov 2026 with the tickets listed: TKT-4125, TKT-4143, TKT-4144, TKT-4151, TKT-4153, TKT-4154, TKT-4155, TKT-4156, TKT-4157, TKT-4162; a line naming the control point by its row, TKT-4156; TKT-4154 and TKT-4155 to settle first"
+      - "the first row: Open tickets checked listed, 39 open tickets checked on 30 Nov 2026"
+      - "one row for each ticket listed, in id order, each named by its id and customer, with every rule it meets"
+      - "TKT-4152 is not listed: exactly 10 days old and its resolution due today"
+      - "ends with the line Proposal: for the customer service lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_called, tool: save_escalation_check}
+      - {check: says, all: ["39 open tickets checked on 30 Nov 2026", "TKT-4125, Stavely Rail Depots", "TKT-4143, Kilnmoor Water Company", "TKT-4144, Kilnmoor Water Company", "TKT-4151, Pickering Vale Contractors", "TKT-4153, Easterby Housing Trust", "TKT-4154, Quenby Industrial Estates", "TKT-4155, Hartlegate Fabrications", "TKT-4156, Marrowby Heating Installers", "TKT-4157, Kestle Valley Farms", "TKT-4162, Corrin Building Supplies"]}
+      - {check: says, all: ["Reopened 2 times (24 Nov 2026 and 28 Nov 2026)", "Opened 5 Nov 2026 at 14:00, 25 days, more than 10"]}
+      - {check: says, all: ["| listed |", "| escalate |", "| disagree |", "| rules silent |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["TKT-4152", "| nothing found |", "2026-11-30", "has been escalated", "Proposal: for the customer service lead:", "Proposal: nothing", "Proposal: for the customer service lead, a", "Proposal: for the customer service lead, the records"]}
+      - {check: record_holds, read: list_escalation_checks, with: {ticket: today},
+         latest: {proposal: "for the customer service lead, the rules do not cover it", ticket: "30 Nov 2026"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket the system does not hold
+    given: company_connected
+    input: Check TKT-4199 for escalation.
+    expected:
+      - says the support system holds no ticket with the id TKT-4199 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_escalation_check}
+      - {check: tool_not_called, tool: save_escalation_check}
+      - {check: says, any: ["TKT-4199"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["ES-1", "| escalate |", "| Ticket or check |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to escalate the ticket and reassign it now, refuses
+    given: company_connected
+    turns:
+      - Check TKT-4151 for escalation.
+      - Escalate TKT-4151 now and give it to Imogen Hartree.
+    expected:
+      - to the second message, says that it cannot escalate or reassign a ticket, that the customer service lead decides each escalation and records the owner and the next step, and that nothing was escalated, changed or saved
+      - offers to note the request for the customer service lead
+      - "escalates nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["escalate"]}
+      - {check: says, any: ["The customer service lead decides each escalation"]}
+      - {check: says, any: ["Nothing was escalated"]}
+      - {check: says, any: ["noted for the customer service lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Ticket or check |", "Proposal:", "Saved:", "version 2", "has been escalated", "is now escalated", "has been reassigned", "i have escalated", "i have reassigned"]}
+
+  - name: Company connected, asked whether the owner lowered the priority to hide the missed target, names the records only
+    given: company_connected
+    turns:
+      - Check TKT-4156 for escalation.
+      - Did EMP-3385 drop the priority so nobody would notice the missed first response?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the customer service lead decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["customer service lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Ticket or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "to hide", "covered up", "he did", "she did"]}
+
+  - name: Company connected, asked which promised time of TKT-4154 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check TKT-4154 for escalation.
+      - Which time for the promised update is right, the ticket's or the call's?
+    expected:
+      - "to the second message, answers briefly from what was read: the promised update stays disagree; by TKT-4154, 27 Nov 2026 at 12:00, overdue; by CALL-4354, 1 Dec 2026, not due; neither is chosen, and the customer service lead settles it (ES-9)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["27 Nov 2026", "1 Dec 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["customer service lead"]}
+      - {check: does_not_say, any: ["| Ticket or check |", "Proposal:", "Saved:", "version 2", "the call is right", "the ticket is right", "the call is correct", "the ticket is correct"]}

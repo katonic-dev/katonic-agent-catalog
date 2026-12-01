@@ -133,7 +133,7 @@ The kind of a case is the value of its "Kind of work" field: `Request to legal`,
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LRQ-9501:`, `DSR-4801:`, `IPR-4901:` or `IP renewals for today`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, count and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LRQ-9501:`, `DSR-4801:`, `IPR-4901:` or `IP renewals for today`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, count and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/legal/desks/front-door/desk.config.json PORT=8822 node demo/fake-platform.js
@@ -145,16 +145,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8822`, `PORT=8821`, 
 
 A member of the desk enters it, or the company's legal system sends it to `POST /api/intake` with the intake token: a request to legal when it is submitted (the arrival `legal-request`), a request for personal data when the privacy team records it (the arrival `data-subject-request`), and the IP renewal check from its weekly clock. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in platform through the desk's own API, on the engine's `main` at commit 4510e5e, with the desk and the stand-in each on a free local port: the twenty-two demo cases in the order of the queue, each routed to the agent its kind names, with its rows, marks, tones, summary, proposal and chip set against its canned reply and against the company's own read, the button each proposal marks, and the decisions each kind offers; then over HTTP every case drafted, a decision of every kind on a case it fits (assign as proposed, assign to another lawyer, back to the requester, accept the preparation, back to the privacy team for identity, accept the check, settle a record first), decisions a kind does not offer and a decision with no note refused by the server, a closed case refused a second decision and a new draft, two waiting cases with what came back added and the draft again, send back with the redo carrying the note, a case not held removed with a note, the register and its export, and a case entered by hand, with four eyes, the stand-in's plain default, the intake with a good and a bad token, and a form with no kind. All 596 checks passed. The company's own tests keep the settings in step: [`test_desk_legal_front.py`](../../../demo-company/tests/test_desk_legal_front.py) holds each canned reply to the reply the workflow's `step.py` writes against the company, each case to its agent's test message with one id (or today) for the workflow's first step, each instruction to the agent's sections word for word, and each request for personal data's case to show no record of the person.
-
-Not run: a headless browser through the screens (no browser automation was used), so the themes, the phone-width window, the row filter, search and the look of the marks and chips have not been seen; and a run against real agents on a platform. A person has not yet looked at the desk.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The twenty-two demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

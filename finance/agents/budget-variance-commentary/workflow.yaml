@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it on the sixth working day of each month and
 # the finance business partner can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Budget Variance Commentary (automation)
 wraps: budget-variance-commentary
 summary: A run sets out one cost centre's closed month against the budget rules BV-1 to BV-7, writes the commentary from the explanations on record, saves both as a draft and returns them for the finance business partner at the receivables and planning desk.

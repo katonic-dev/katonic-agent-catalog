@@ -3,7 +3,7 @@
 # a Code step takes the contract, or today, from the message, a Tool step reads the register with every obligation rule
 # measured, a Code step holds that read to the rules' order and builds the draft, a Tool step saves it, and a Code step
 # writes the reply. There is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the
-# plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Obligation Register
 agent: obligation-register
 built_from: workflow/        # the steps and the code: workflow/README.md

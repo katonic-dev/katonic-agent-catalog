@@ -1,0 +1,34 @@
+# The workflow of this agent, so that a daily clock starts the day's list and staff start it from Work Room, Automations,
+# for the day or for one ticket. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# takes the ticket or the day from the message, a Tool step reads the escalation check, a Code step checks the read and
+# builds the draft, a Tool step saves it, and a Code step writes the reply. There is no model step: the support system
+# gives every finding. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Escalation Preparation
+agent: escalation-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets out the escalation check of one ticket, or the day's list of every open ticket that meets an escalation rule, under the rules ES-1 to ES-9, saves it as a draft and returns it for the customer service lead at the resolutions desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for an escalation list
+  schedule:
+    in_words: Every day at 08:00. The schedule carries the word today in the form's field, so each run is the list of the company's date and needs no date of its own.
+    cron: "0 8 * * *"
+    message: "Prepare the escalation list for today."   # what the Request step receives from the clock: the message the tests send for the day
+form:
+  - {id: ticket, label: Ticket (TKT-0000) or today, kind: text, required: true, example: TKT-0000}
+message: "Check {{ticket}} for escalation."   # what the Request step receives from the form: the message the tests send for one ticket
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (TKT-4151 to TKT-4156, and the day's list). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the escalation checks saved for a ticket or for the day (ESC-TKT-4151, ESC-2026-11-30), and every ticket is as it was. The draft of TKT-4156 holds one row marked control point.
+  - Started once with TKT-4199. The run ends at the step that reads the check, with the system's sentence that it holds no such ticket, and nothing is saved.
+  - Started once with a message that names neither a ticket nor today. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the clock. Record when it started, the message it carried and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the resolutions desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the eleven rows of the day's list whole, and whether a row marked control point shows as a mark of its own.

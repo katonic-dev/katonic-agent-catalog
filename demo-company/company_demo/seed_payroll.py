@@ -1,4 +1,4 @@
-"""Seed of the payroll system (HR group 2, hr/spec/02-pay-and-time.md): the pay elements, the payroll calendar, payroll
+"""Seed of the payroll system (HR group 2): the pay elements, the payroll calendar, payroll
 changes with the payroll rules PC-1 to PC-7 (Payroll Change Review), payslips, the overtime conditions and the overtime
 approvals (read by the time sheet read of the people system), and the variable pay plans with their results and the plan
 rules VP-1 to VP-8 (Variable Pay Check).

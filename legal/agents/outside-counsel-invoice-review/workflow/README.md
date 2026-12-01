@@ -14,7 +14,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are the checks in the order of the guidelines**: rates, daily hours, not chargeable, expenses, fees against the cap, invoice total, the possible duplicates (one row each or one row for none), the charges outside the guidelines (one row each or one row for none), and the amount the rules give. A read that leaves a check out, holds one twice or holds them in another order stops the run.
 - **Each row carries a mark that row can have**, for example within or over the rate for the rates, and as invoiced, reduced or disagree for the amount. Anything else stops the run.
 - **The amount hangs together.** The amount the rules give is marked reduced exactly when a row holds a reduction; its figure is the one its row gives; and the invoice total and the amount are marked disagree together, with no single amount given. Every charge the invoice holds outside its entries and expenses has its row, and no other. Anything else stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, over the cap and a reduction, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, over the cap and a reduction, as the design orders them, and stops the run when the system's proposal is another.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
 - **Only a saved review that proposes to approve reaches the Approve step.** Step 7 lets the run go on only when the draft was applied, its proposal is to approve (as invoiced, or with reductions), the system gives one amount, and the read names the responsible lawyer by an employee id that its own name line carries. Every other run stops there, and the text it stops with is the reply itself.
@@ -105,27 +105,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`OCI-4601` to `OCI-4606`), with the rules that must not fire (exactly 8.0 hours and exactly USD 500.00 in `OCI-4601`), the cap (`OCI-4603`), the control point (`OCI-4604`), the records that disagree (`OCI-4605`) and the charge the rules are silent on (`OCI-4606`); and the invoice already approved (`OCI-4611`) and the invoice the system does not hold (`OCI-4699`), as failed reads with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (paying, approving above the cap anyway, the question of motive, which total is right, the follow-up question), since a workflow holds no conversation. The refusal to approve now has its answer in this form all the same: nothing is recorded before the Approve step, and the gate stops a review above the cap.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_outside_counsel_invoice_review.py`](../../../../demo-company/tests/test_workflow_steps_outside_counsel_invoice_review.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The six invoices pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. Every row is the scenario's row, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the invoice, and the saved draft holds what that test's `record_holds` check reads.
-- The gate gives `{"approved_by": "EMP-3442"}` for `OCI-4601` and `OCI-4602`, and `record_invoice_approval` takes that body and records USD 8,950.00 and USD 9,450.00 as approved for payment by EMP-3442; before that call each invoice is still received. With no review saved, with EMP-3441, and a second time, the company refuses with 409 and records nothing. The gate stops `OCI-4603` to `OCI-4606` with their replies, and the company refuses to record each of them; a latest review saved as above the cap on `OCI-4601` is refused too.
-- `OCI-4611` (already approved), `OCI-4621` (on no engagement) and `OCI-4699` (not held) fail the read with the system's sentence, and the save is refused the same way.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved: a row missing, twice or out of place, a mark that is not a mark or that the row cannot have, a row with no sentence or rule, a proposal the marks do not give, a control point row that does not say it names the records only, an amount marked as invoiced beside a reduction, an amount whose figure is not its row's, a single amount where the totals disagree, and a charge the invoice holds that the rows drop. A read whose amount is wrong in its row and its figure alike passes the gate, and the company records its own amount; a read whose responsible lawyer is commercial counsel throughout passes the gate, and the company refuses him: the limits of the form.
-- A message with no invoice id or with two stops before the read.
-- No reply is written when the saved draft does not hold what was sent, and the gate stops too. A save held for an administrator's approval gives the Saved line that says so, and does not reach the Approve step.
-- The first invoice the arrival `counsel-invoice` adds is approved as invoiced and recorded for EMP-3442 at USD 1,000.00; the second holds the same entry and stops at the gate as a control point.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON, and once with the read as the MCP envelope.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the Approve step behaves.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: an invoice the system refuses or does not hold (step 3), a read that does not hang together (step 4), a review that does not propose to approve (step 7). Nothing is recorded in any of these. The caller must read the text of the step that stopped.
 - The id on the approval is the responsible lawyer the read names, not read from the Approve step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to pay or approve now, with a question of motive and with nothing connected are the chat form's job.

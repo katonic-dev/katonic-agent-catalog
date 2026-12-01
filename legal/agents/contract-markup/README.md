@@ -9,8 +9,7 @@ For a customer's markup of the company's standard terms of supply, sets out ever
 | How people meet it | Markups: the Legal contracts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the markup with its agreement, customer, entity and yearly value by the record and by any pricing schedule, each clause beside the template's, the playbook's positions LPB-7 to LPB-12, and the system's measure of each row with the reply points, in one read |
 | Changes | Saves a draft review on the markup. The draft agrees no clause and sends no reply |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -56,8 +55,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Review the markup" with the markup's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `markup-received`, which adds an agreement from AGR-9770 and its markup from MKP-9720 upward, a wording change only and payment within 45 days in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

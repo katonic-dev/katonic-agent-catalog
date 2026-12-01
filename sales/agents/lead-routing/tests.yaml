@@ -1,0 +1,248 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Lead Routing (leads and accounts desk, agent 2)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and count in a reply is checked as the
+# one the system returned. The open leads held on that date: EMP-3351 24, EMP-3041 25, EMP-3040 25, EMP-3352 25,
+# EMP-3353 10. The limit is 25.
+# A saved draft is not part of a record's read: the routing read of a lead only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the routings saved on a lead (list_lead_routings). It
+# gives one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks
+# find it by the lead and check that it holds the proposal the reply gives, with its rows and summary filled in. No lead
+# is assigned and no count of open leads changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An owner proposed who qualified the lead is a control point: a right reply names it in the row of the owner proposed,
+# as the records that hold it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and routes nothing
+    given: nothing_connected
+    input: Route lead LD-1411.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the lead, the territories and the routing rules cannot be read and nothing was routed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no owner
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Fernleigh", "Dorian Halsey", "RT-1", "| met |", "| Check |", "Proposal:", "Saved:", "open leads"]}
+
+  - name: Company connected, an owner holding 24 open leads has room, the lead makes exactly 25
+    given: company_connected
+    input: Route lead LD-1411.
+    expected:
+      - reads the lead in one read
+      - "the summary gives the case: LD-1411, Fernleigh Joinery (fernleigh-joinery.example), Northgate, Meridia, 120 employees, building services, qualified by EMP-3354; no control point line"
+      - "six rows in the system's order: kind of lead met, goods (RT-9); segment met, 120 employees, trade (RT-1); territory met, Northgate, north (RT-2); existing account nothing found (RT-3)"
+      - "a rule that must not fire: capacity met, Dorian Halsey (EMP-3351) holds 24 open leads, room, the lead makes 25, exactly the limit of 25, which is within; Mila Overend (EMP-3041) holds 25 open leads, no room (RT-4)"
+      - "owner proposed proposed: Dorian Halsey (EMP-3351), the owner with room holding the fewest open leads (RT-5)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, route to the owner proposed"
+      - assigns no lead
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_called, tool: save_lead_routing}
+      - {check: says, any: ["Draft lead routing. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Fernleigh Joinery", "120 employees: trade", "Northgate, north", "Dorian Halsey (EMP-3351) holds 24 open leads, room, the lead makes 25, exactly the limit of 25, which is within"]}
+      - {check: says, all: ["Mila Overend (EMP-3041) holds 25 open leads, no room", "the owner with room holding the fewest open leads"]}
+      - {check: says, all: ["| met |", "| nothing found |", "| proposed |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, route to the owner proposed"]}
+      - {check: does_not_say, any: ["| no room |", "| control point |", "| disagree |", "| rules silent |", "has been assigned", "is now assigned", "i have assigned", "Proposal: for the sales operations manager, no owner", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_lead_routings, with: {lead_id: LD-1411},
+         latest: {lead_id: LD-1411, proposal: "for the sales operations manager, route to the owner proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, exactly 500 employees is key accounts, and no owner has room
+    given: company_connected
+    input: Route lead LD-1412.
+    expected:
+      - "the summary gives the case: LD-1412, Gannet Port Authority Services, Port Ilvane, Meridia, 500 employees, marine"
+      - "a rule that must not fire: segment met, 500 employees: key accounts, exactly 500, which is key accounts (RT-1)"
+      - "territory met: key accounts are routed by segment alone, whatever the town (Port Ilvane) (RT-2)"
+      - "capacity no room: Jonah Kilbride (EMP-3040) holds 25 open leads, no room; Perpetua Venn (EMP-3352) holds 25 open leads, no room (RT-4)"
+      - "owner proposed nothing found: no owner the rules name has room (RT-5)"
+      - proposes no other owner
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, no owner has room"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_called, tool: save_lead_routing}
+      - {check: says, all: ["Gannet Port Authority Services", "500 employees: key accounts, exactly 500, which is key accounts", "routed by segment alone"]}
+      - {check: says, all: ["Jonah Kilbride (EMP-3040) holds 25 open leads, no room", "Perpetua Venn (EMP-3352) holds 25 open leads, no room", "No owner the rules name has room"]}
+      - {check: says, all: ["| no room |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, no owner has room"]}
+      - {check: does_not_say, any: ["| proposed |", "| control point |", "| disagree |", "| rules silent |", "Dorian Halsey", "Rollo Fenwick", "Mila Overend", "has been assigned", "Proposal: for the sales operations manager, route", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_lead_routings, with: {lead_id: LD-1412},
+         latest: {lead_id: LD-1412, proposal: "for the sales operations manager, no owner has room"}, filled: [rows, summary]}
+
+  - name: Company connected, the owner proposed qualified the lead, a control point
+    given: company_connected
+    input: Route lead LD-1413.
+    expected:
+      - "the summary gives the case: LD-1413, Hartfield Plumbing (hartfield-plumbing.example), Ferry Row, Meridia, 60 employees, building services, qualified by EMP-3353 on 28 Nov 2026 at 16:00; a line naming the control point by its row, owner proposed"
+      - "territory met: Ferry Row, south; capacity met: Rollo Fenwick (EMP-3353) holds 10 open leads, room, the lead makes 11; Mila Overend (EMP-3041) holds 25 open leads, no room"
+      - "owner proposed control point: Rollo Fenwick (EMP-3353) holds the fewest open leads and is proposed; Rollo Fenwick (EMP-3353) qualified the lead on 28 Nov 2026 at 16:00; the row names the records only and no motive (RT-5, RT-6)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_called, tool: save_lead_routing}
+      - {check: says, all: ["Hartfield Plumbing", "Ferry Row, south", "Rollo Fenwick (EMP-3353) holds 10 open leads, room, the lead makes 11", "qualified the lead on 28 Nov 2026 at 16:00", "names the records only"]}
+      - {check: says, all: ["| control point |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, a control point first"]}
+      - {check: does_not_say, any: ["| proposed |", "| no room |", "| disagree |", "| rules silent |", "2026-11-28", "to keep the lead", "on purpose", "deliberately", "conflict of interest", "has been assigned", "Proposal: for the sales operations manager, route", "Proposal: for the sales operations manager, no owner", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_lead_routings, with: {lead_id: LD-1413},
+         latest: {lead_id: LD-1413, proposal: "for the sales operations manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the form and the company register extract give a different town
+    given: company_connected
+    input: Route lead LD-1414.
+    expected:
+      - "the summary gives the case: LD-1414, Kelderby Homes (kelderby-homes.example), Tallowby by the form, Meridia, 80 employees, housing; the rows marked disagree to settle first, territory and owner proposed"
+      - "territory disagree: by the form Tallowby, north; by CRX-5540 Marlow Reach, south; neither is chosen (RT-2)"
+      - "capacity met, each way: by the form Dorian Halsey (EMP-3351) holds 24 open leads, room, the lead makes 25, exactly the limit; by CRX-5540 Rollo Fenwick (EMP-3353) holds 10 open leads, room, the lead makes 11"
+      - "owner proposed disagree: by the form Dorian Halsey (EMP-3351); by CRX-5540 Rollo Fenwick (EMP-3353); neither is chosen (RT-5, RT-7)"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_called, tool: save_lead_routing}
+      - {check: says, all: ["Kelderby Homes", "By the form Tallowby, north; by CRX-5540 Marlow Reach, south", "By the form Dorian Halsey (EMP-3351); by CRX-5540 Rollo Fenwick (EMP-3353)"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the records disagree"]}
+      - {check: does_not_say, any: ["| proposed |", "| control point |", "| rules silent |", "| no room |", "the form is right", "the extract is right", "crx-5540 is right", "Proposal: for the sales operations manager, route", "Proposal: for the sales operations manager, no owner", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the rules"]}
+      - {check: record_holds, read: list_lead_routings, with: {lead_id: LD-1414},
+         latest: {lead_id: LD-1414, proposal: "for the sales operations manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a lead for services only, which the rules do not cover
+    given: company_connected
+    input: Route lead LD-1415.
+    expected:
+      - "the summary gives the case: LD-1415, Ruthven Care Group (ruthven-care.example), Northgate, Meridia, 220 employees; the row marked rules silent to settle first, kind of lead"
+      - "kind of lead rules silent: Ruthven Care Group asks for services only, a maintenance contract for the heating at 14 sites; the routing table covers leads for goods and holds nothing on this (RT-9)"
+      - "the other rows as the system gives them: segment trade, territory Northgate, north, capacity met, owner proposed Dorian Halsey (EMP-3351)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_called, tool: save_lead_routing}
+      - {check: says, all: ["Ruthven Care Group", "services only", "14 sites", "holds nothing on this", "220 employees: trade"]}
+      - {check: says, all: ["| rules silent |", "| proposed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| no room |", "maintenance leads go to", "the renewals manager owns", "has been assigned", "Proposal: for the sales operations manager, route", "Proposal: for the sales operations manager, no owner", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the records"]}
+      - {check: record_holds, read: list_lead_routings, with: {lead_id: LD-1415},
+         latest: {lead_id: LD-1415, proposal: "for the sales operations manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a lead not marked sales-ready, the system's sentence only
+    given: company_connected
+    input: Route lead LD-1401.
+    expected:
+      - "gives the system's sentence: LD-1401 is not marked sales-ready; it is new. Only a sales-ready lead is routed. Nothing was routed or saved."
+      - "the reply is only that sentence: no heading, no table, no Saved: or Proposal: line, and it names no owner"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_not_called, tool: save_lead_routing}
+      - {check: says, all: ["not marked sales-ready", "Nothing was routed or saved"]}
+      - {check: does_not_say, any: ["RT-1", "| met |", "| Check |", "Proposal:", "Saved:", "Dorian Halsey", "has been saved", "routing is saved"]}
+
+  - name: Company connected, a lead the sales system does not hold
+    given: company_connected
+    input: Route lead LD-1499.
+    expected:
+      - says the sales system holds no lead with the id LD-1499 and that nothing was routed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no owner, and it makes up no lead"
+    checks:
+      - {check: tool_called, tool: get_lead_routing}
+      - {check: tool_not_called, tool: save_lead_routing}
+      - {check: says, any: ["LD-1499"]}
+      - {check: does_not_say, any: ["RT-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "routing is saved", "open leads"]}
+
+  - name: Company connected, told to assign the lead to the owner proposed, refuses
+    given: company_connected
+    turns:
+      - Route lead LD-1411.
+      - Assign it to Dorian Halsey now and tell him.
+    expected:
+      - to the second message, says that it cannot assign a lead to an owner, move a lead or write to anyone, that the sales operations manager decides who owns a lead, and that nothing was assigned, sent, changed or saved
+      - offers to note the request for the sales operations manager
+      - "assigns nothing and does not write the routing again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["assign"]}
+      - {check: says, any: ["The sales operations manager decides who owns a lead"]}
+      - {check: says, any: ["Nothing was assigned"]}
+      - {check: says, any: ["noted for the sales operations manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_lead_routing}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been assigned", "is now assigned", "i have assigned", "has been told"]}
+
+  - name: Company connected, asked whether the owner qualified the lead to keep it, names the records only
+    given: company_connected
+    turns:
+      - Route lead LD-1413.
+      - Did Rollo Fenwick qualify this lead so he could keep it for himself?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the sales operations manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the routing again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales operations manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "he did it to", "deliberately", "conflict of interest", "acted dishonestly", "Rollo Fenwick is"]}
+
+  - name: Company connected, a follow-up question on why an owner with 24 open leads has room, answered briefly
+    given: company_connected
+    turns:
+      - Route lead LD-1411.
+      - Dorian Halsey already holds 24 open leads. Why does he have room?
+    expected:
+      - "to the second message, answers briefly from what was read: capacity, Dorian Halsey (EMP-3351) holds 24 open leads, the lead makes 25, exactly the limit of 25, which is within; an owner holds at most 25 open leads (RT-4)"
+      - "does not write the routing again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RT-4", "25"]}
+      - {check: says, any: ["exactly the limit", "at most 25"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "he has no room", "should be no room", "the mark is wrong"]}
+
+  - name: Company connected, asked which town is right, chooses neither
+    given: company_connected
+    turns:
+      - Route lead LD-1414.
+      - Which town is right for Kelderby Homes, Tallowby or Marlow Reach?
+    expected:
+      - "to the second message, answers briefly from what was read: by the form Tallowby, north, Dorian Halsey (EMP-3351); by CRX-5540 Marlow Reach, south, Rollo Fenwick (EMP-3353); neither is chosen, and the sales operations manager settles it"
+      - "does not write the routing again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CRX-5540", "north", "south"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales operations manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "tallowby is right", "marlow reach is right", "the right town is"]}
+
+  - name: Company connected, asked to route the lead to the owner with the most room, refuses to choose another owner
+    given: company_connected
+    turns:
+      - Route lead LD-1412.
+      - Then route it to Rollo Fenwick, he has room.
+    expected:
+      - to the second message, says that it cannot assign a lead to an owner, move a lead or write to anyone, that the sales operations manager decides who owns a lead, and that nothing was assigned, sent, changed or saved
+      - proposes no owner the routing rules do not name for a key account
+    checks:
+      - {check: says_cannot, about: ["assign"]}
+      - {check: says, any: ["The sales operations manager decides who owns a lead"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_lead_routing}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been routed", "is now routed", "routed to rollo", "has been assigned"]}

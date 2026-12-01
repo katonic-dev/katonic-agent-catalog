@@ -108,7 +108,7 @@ In the order of the queue. Every figure is what the invented organisation return
 
 ## Which engine it needs
 
-The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at its `main` of 26 November 2026 or later (commit 4510e5e). That version is not published yet. The settings use `routing` with decisions, marks, mark labels, mark tones, mark hints and row labels for each kind, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` with `matches`, `case.foldOnPhone`, `intake.fields[].options`, and `waitingStatuses` with the reply settings.
+The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later. The settings use `routing` with decisions, marks, mark labels, mark tones, mark hints and row labels for each kind, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` with `matches`, `case.foldOnPhone`, `intake.fields[].options`, and `waitingStatuses` with the reply settings.
 
 ## Run it
 
@@ -131,7 +131,7 @@ The kind of a case is the value of its "Kind of work" field: `Incident`, `Audit 
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INC-9101:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, figure and sentence of the system in it is what the organisation returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INC-9101:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, figure and sentence of the system in it is what the organisation returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/healthcare/desks/quality-compliance/desk.config.json PORT=8662 node demo/fake-platform.js
@@ -141,17 +141,7 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8662`, `PORT=8661`, 
 
 ## How a case reaches the desk
 
-A member of the desk enters it, or the organisation's quality system sends it to `POST /api/intake` with the intake token: when an incident is reported, when a privileges request or renewal arrives, and on the first working day of each month for each audit sample marked ready for checking. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
-
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8661 and the stand-in on 8662: the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests; the eighteen demo cases in the order of the queue, with their rows, marks and proposals, each checked against the quality section of the invented organisation's scenario list and against what the organisation returns; the flag chips and flag rows; which agent and which instruction each kind used, and that no change operation was called; a question to the agent; a send-back with a note and an edit of the text; every decision on a case it fits, with the three waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; and a reload.
-
-The first run passed 9 of 11 scenarios that ran (371 of 375 checks); the failures were the test script's (it looked for the kind on a queue line, and for a waiting filter after the case had come back), and the last four scenarios did not run. After the design review the settings changed: the kind shown on each queue line, a count of marks that reads "3 not applying", and a shorter hint for the id in the new-case form, so that no id breaks across lines. The final run passed all 15 scenarios (426 checks), with no console error, page error or failed request.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform.
+A member of the desk enters it, or the organisation's quality system sends it to `POST /api/intake` with the intake token: when an incident is reported, when a privileges request or renewal arrives, and on the first working day of each month for each audit sample marked ready for checking. Their events carry an id, not the desk's fields, so a small adapter is needed. This folder does not include one.
 
 ## Files
 
@@ -159,4 +149,4 @@ Not yet done: a run against real agents on a platform.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The eighteen demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |

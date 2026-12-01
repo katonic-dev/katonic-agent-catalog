@@ -52,9 +52,3 @@ stops_for_a_person:
 # workflow.yaml.
 changes:
   - {tool: save_outage_notices, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

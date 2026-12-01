@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a lead marked sales-ready can start
+# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the lead, a Tool step
+# reads it with every routing rule measured, a Code step holds that read to the rules' order and builds the draft, a
+# Tool step saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Lead Routing
+agent: lead-routing
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run proposes the owner of one sales-ready lead under the routing rules RT-1 to RT-9, saves the routing as a draft and returns it for the sales operations manager at the leads and accounts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: lead-qualified      # the company's arrival: POST /admin/simulate/lead-qualified adds a sales-ready lead, LD-1480 onward
+  schedule: null
+  # The arrival's message carries the new lead's id as its item id. That id fills the form's field.
+form:
+  - {id: lead_id, label: Lead, kind: text, required: true, example: LD-0000}
+message: "Route lead {{lead_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and no lead is assigned
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LD-1411 to LD-1415). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the routings saved on a lead, with its rows and the proposal of the result, and the lead is still sales-ready, with no owner. The draft of LD-1413 holds one row marked control point.
+  - Started once with LD-1401, a lead not marked sales-ready. The run ends at the step that reads the lead, with the system's own sentence that only a sales-ready lead is routed, and nothing is saved.
+  - Started once with LD-1499. The run ends at the step that reads the lead, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/lead-qualified on the company starts one run for the lead that arrived (LD-1480 and up). Record what started, when, and the run it made. The first lead to arrive is from Tallowby and goes to EMP-3351; the second is from outside Meridia, where EMP-3041 has no room. Those are the right answers for those leads, not faults of the run.
+  - Record how the result reached the leads and accounts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

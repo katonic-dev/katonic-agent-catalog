@@ -20,7 +20,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow, sends one message with the
 # ticket's id and reads the reply. One read gives the whole case: the ticket,
 # the equipment and service it names with what depends on them, every alarm in
 # the window with where it sits, the changes on the same equipment, the other
@@ -47,20 +47,3 @@ stops_for_a_person:
 # number. It leaves the status and the notes of the ticket as they were.
 changes:
   - {tool: save_ticket_enrichment, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
-    assurance system's two tools imported from its OpenAPI file. Run in Studio's Test tab: test 1 (nothing
-    connected) and tests 3 to 8 passed five runs in a row. Test 2 passed three of five: in two runs the row of
-    services checked with nothing found named SVC-3002 without its second path through RES-2116, which the
-    instructions ask for. Every saved summary read back from the operator held the findings the reply gave,
-    and no ticket's status changed. Tests 9, 10 and 11 have two messages and the Test tab sends no history: not
-    run. Not published, and not tested further: under the build plan of 30 Nov 2026 this agent is built as the
-    fixed steps of its workflow/ folder, which is written and passes on a laptop (demo-operator/tests/
-    test_workflow_steps.py). The workflow was built on try.katonic.ai on 30 Nov 2026 from workflow.canvas.yaml and
-    run from the builder's Test tab: TT-6001 to TT-6006 each passed five runs in a row, every saved draft read back was
-    the one step.py gives, and TT-6999 stopped at the read with nothing saved. Not yet published or started by its event.

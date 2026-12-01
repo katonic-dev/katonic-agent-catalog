@@ -9,7 +9,6 @@ Answers a question from a member of staff about how to work with the legal team 
 | How people meet it | Chat. It has no desk |
 | Reads from | The company's legal policy: forty numbered sections, LGP-1 to LGP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 Nothing this agent says is legal advice. The company and its policy are invented, and the policy describes no real law, court or country.
 
@@ -65,7 +64,7 @@ It is chat only: there is no workflow, no wrapper and no desk for it.
 
 ## Also tried with documents
 
-Not yet run. Once the ten tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`legal/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_legal_policy_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`legal/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_legal_policy_documents.py`. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on who may sign an NDA is still given two ways, LGP-9 and LGP-10, and not settled by whichever passage the search returned first. On the numbered sections a search for "sign NDA" ranks LGP-9 and LGP-10 first, side by side;
 - whether the follow-up of exactly USD 250,000 still goes to commercial counsel;

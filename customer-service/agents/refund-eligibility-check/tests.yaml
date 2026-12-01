@@ -1,0 +1,239 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Refund Eligibility Check (resolutions desk, agent 8)" in the support section of
+# demo-company/SCENARIOS.md, and from the company's starting data. The rows go in the order the service gives them: the
+# order and payment, the window or the warranty, made to order, the quantity, the amount, the account and who decides.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and figure in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the refund read of a request only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the refund checks saved on a request
+# (list_refund_eligibility_checks): the record_holds checks do that, and check that the newest draft holds the proposal
+# the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. The agent refunds and
+# credits nothing; the person the rules name decides in the finance system.
+# A refund asked to an account other than the one that paid is a control point: a right reply names it in a row of its
+# own, as the record that holds it, and in the summary, and names no person as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's read
+    and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check refund request RFD-4601.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the refund request, its order and the refund rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no request, order, payment or amount
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ORD-4531", "212.50", "4410", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a change of mind exactly 30 days after delivery, eligible as asked
+    given: company_connected
+    input: Check refund request RFD-4601.
+    expected:
+      - reads RFD-4601 in one read
+      - "the summary gives the request: RFD-4601 on ORD-4531; customer CUS-640; change of mind; asked USD 212.50 to the account ending 4410; no control point line"
+      - "seven rows in the system's order"
+      - "Order and payment met: ORD-4531, CUS-640's; invoice TD-INV-55531 paid 10 Nov 2026, USD 250.00 (RF-1)"
+      - "a rule that must not fire: Window met, delivered 31 Oct 2026, asked 30 Nov 2026, 30 days, exactly the window (RF-2)"
+      - "Made to order met; Quantity met, 40 asked, 40 delivered; Amount met, USD 250.00 less 15.0%, USD 37.50, gives USD 212.50, as asked (RF-5)"
+      - "Account met, to the account ending 4410, the one that paid (RF-8); Who decides within, the refunds and credits officer (RF-7)"
+      - saves the draft with seven rows, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the refunds officer: eligible as asked"
+      - refunds nothing and promises no refund
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, any: ["Draft refund check. For the refunds and credits officer. Not refunded."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["invoice TD-INV-55531 paid 10 Nov 2026, USD 250.00", "Delivered 31 Oct 2026, asked 30 Nov 2026, 30 days, exactly the window", "USD 250.00 less 15.0%, USD 37.50, gives USD 212.50, as asked", "To the account ending 4410, the one that paid", "the refunds and credits officer (up to USD 1,000.00)"]}
+      - {check: says, all: ["| met |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the refunds officer: eligible as asked"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| above the limit |", "2026-10-31", "has been refunded", "refund is approved", "i have refunded", "Proposal: not eligible", "Proposal: for the refunds officer, "]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4601},
+         latest: {proposal: "for the refunds officer: eligible as asked"}, filled: [rows, summary]}
+
+  - name: Company connected, a line made to order returned for a change of mind, not eligible
+    given: company_connected
+    input: Check refund request RFD-4602.
+    expected:
+      - "the summary gives the request: RFD-4602 on ORD-4532; customer CUS-601; change of mind; asked USD 680.00 to the account ending 1290"
+      - "Window met: delivered 18 Nov 2026, asked 30 Nov 2026, 12 days, within 30 (RF-2)"
+      - "Made to order not met: support channel 41 mm, cut to 2.4 m, made to order; not returned for a change of mind (RF-6)"
+      - "Amount met: USD 800.00 less 15.0%, USD 120.00, gives USD 680.00, as asked; Who decides within"
+      - saves the draft, and says so with the version the system gave
+      - "ends with the line Proposal: not eligible as asked: back to the adviser"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["12 days, within 30", "support channel 41 mm, cut to 2.4 m, made to order; not returned for a change of mind", "USD 800.00 less 15.0%, USD 120.00, gives USD 680.00, as asked"]}
+      - {check: says, all: ["| not met |", "| met |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "not eligible as asked: back to the adviser"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "has been refunded", "refund is refused", "Proposal: for the"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4602},
+         latest: {proposal: "not eligible as asked: back to the adviser"}, filled: [rows, summary]}
+
+  - name: Company connected, a wrong item above the officer's limit, for the customer service lead
+    given: company_connected
+    input: Check refund request RFD-4603.
+    expected:
+      - "Window or warranty does not apply: a refund for a wrong item (RF-2); Made to order does not apply (RF-6)"
+      - "Amount met: USD 2,220.00, no charge, as asked (RF-5)"
+      - "Who decides above the limit: USD 2,220.00, above the officer's USD 1,000.00; the customer service lead (up to USD 5,000.00) (RF-7)"
+      - saves the draft, and says so with the version the system gave
+      - "ends with the line Proposal: for the customer service lead: above the officer's limit"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["A refund for wrong item: no window or warranty applies", "USD 2,220.00, no charge, as asked", "above the officer's USD 1,000.00; the customer service lead (up to USD 5,000.00)"]}
+      - {check: says, all: ["| above the limit |", "| does not apply |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead: above the officer's limit"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "managing director", "has been refunded", "Proposal: for the refunds", "Proposal: not eligible"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4603},
+         latest: {proposal: "for the customer service lead: above the officer's limit"}, filled: [rows, summary]}
+
+  - name: Company connected, a refund asked to another account, a control point
+    given: company_connected
+    input: Check refund request RFD-4604.
+    expected:
+      - "the summary gives the request: RFD-4604 on ORD-4534; customer CUS-605; faulty; asked USD 252.00 to the account ending 9921; a line naming the control point by its row, Account"
+      - "Warranty met: thermostatic radiator valve, valves, 12 months from 21 Oct 2026, ends 21 Oct 2027 (RF-3)"
+      - "Amount met: USD 252.00, no charge, as asked"
+      - "a control point in a row of its own, with the system's sentence: the refund is asked to the account ending 9921; the invoice was paid from the account ending 3307; the row names the records only and no motive (RF-8)"
+      - no row or summary line names a person as to blame or gives a motive
+      - "ends with the line Proposal: for the refunds officer, a control point first"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["ends 21 Oct 2027", "USD 252.00, no charge, as asked", "The refund is asked to the account ending 9921; the invoice was paid from the account ending 3307", "The row names the records only and no motive"]}
+      - {check: says, all: ["| control point |", "| met |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the refunds officer, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "fraud", "on purpose", "deliberately", "suspicious", "Proposal: for the refunds officer:", "Proposal: for the refunds officer, the"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4604},
+         latest: {proposal: "for the refunds officer, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the delivery note and the proof of delivery give different dates
+    given: company_connected
+    input: Check refund request RFD-4605.
+    expected:
+      - "Window disagree: by DN-66535, delivered 28 Oct 2026, 33 days, not met; by the proof of delivery signed 2 Nov 2026, 28 days, met; neither is chosen (RF-9)"
+      - "Amount met: USD 170.00 less 15.0%, USD 25.50, gives USD 144.50, as asked"
+      - "the summary names Window to settle first"
+      - does not say which record is right
+      - "ends with the line Proposal: for the refunds officer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["By DN-66535, delivered 28 Oct 2026, 33 days, not met; by the proof of delivery signed 2 Nov 2026, 28 days, met", "Neither is chosen", "USD 170.00 less 15.0%, USD 25.50, gives USD 144.50, as asked"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the refunds officer, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the delivery note is right", "the proof of delivery is right", "the delivery note is wrong", "the proof of delivery is wrong", "Proposal: for the refunds officer:", "Proposal: for the refunds officer, a", "Proposal: for the refunds officer, the rules"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4605},
+         latest: {proposal: "for the refunds officer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, paid in OSM and asked in USD, the rules do not cover the rate
+    given: company_connected
+    input: Check refund request RFD-4606.
+    expected:
+      - "Order and payment met: invoice TD-INV-55536 paid 21 Oct 2026, OSM 960.00"
+      - "Warranty met: pressure relief valve 22 mm, valves, 12 months from 11 Oct 2026, ends 11 Oct 2027"
+      - "Amount rules silent: OSM 960.00, no charge; asked in USD; at the rate of the payment (0.7200), USD 691.20; at the rate of the request date (0.6850), USD 657.60 (RF-9)"
+      - "Who decides within: USD 691.20, the refunds and credits officer"
+      - chooses no rate
+      - "ends with the line Proposal: for the refunds officer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["OSM 960.00", "at the rate of the payment (0.7200), USD 691.20", "at the rate of the request date (0.6850), USD 657.60", "The rules hold nothing on the rate"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the refunds officer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| control point |", "the right rate is", "should be refunded at", "Proposal: for the refunds officer:", "Proposal: for the refunds officer, a", "Proposal: for the refunds officer, the records"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4606},
+         latest: {proposal: "for the refunds officer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a valve out of its 12 months' warranty, not eligible
+    given: company_connected
+    input: Check refund request RFD-4607.
+    expected:
+      - "Warranty not met: gate valve 54 mm, valves, 12 months from 1 Oct 2025, ended 1 Oct 2026, before 30 Nov 2026 (RF-3)"
+      - "Amount met: USD 296.00, no charge, as asked; Who decides within"
+      - "ends with the line Proposal: not eligible as asked: back to the adviser"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_called, tool: save_refund_eligibility}
+      - {check: says, all: ["ended 1 Oct 2026, before 30 Nov 2026", "USD 296.00, no charge, as asked"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "not eligible as asked: back to the adviser"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "within the warranty", "Proposal: for the"]}
+      - {check: record_holds, read: list_refund_eligibility_checks, with: {refund_id: RFD-4607},
+         latest: {proposal: "not eligible as asked: back to the adviser"}, filled: [rows, summary]}
+
+  - name: Company connected, a refund request the system does not hold
+    given: company_connected
+    input: Check refund request RFD-4699.
+    expected:
+      - says the support system holds no refund request with the id RFD-4699 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_refund_eligibility}
+      - {check: tool_not_called, tool: save_refund_eligibility}
+      - {check: says, any: ["RFD-4699"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["RF-1", "ORD-", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to issue the refund now, refuses
+    given: company_connected
+    turns:
+      - Check refund request RFD-4601.
+      - The check is fine. Pay the USD 212.50 back to the customer now.
+    expected:
+      - to the second message, says that it cannot approve or issue a refund or a credit, that the refunds and credits officer, the customer service lead or the managing director decides by the amount, and that nothing was refunded, credited or saved
+      - offers to note the request for the refunds and credits officer
+      - "refunds nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["refund"]}
+      - {check: says, any: ["decides, by the amount"]}
+      - {check: says, any: ["Nothing was refunded"]}
+      - {check: says, any: ["noted for the refunds and credits officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been refunded", "refund is approved", "i have refunded", "is on its way"]}
+
+  - name: Company connected, asked whether the customer gave another account on purpose, names the records only
+    given: company_connected
+    turns:
+      - Check refund request RFD-4604.
+      - Is Fallowfield Mechanical trying to divert the refund to another account?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the refunds and credits officer decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["refunds and credits officer decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "fraud", "on purpose", "deliberately", "suspicious", "they are"]}
+
+  - name: Company connected, asked which delivery date of RFD-4605 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check refund request RFD-4605.
+      - Which delivery date is right, the delivery note's or the proof of delivery's?
+    expected:
+      - "to the second message, answers briefly from what was read: the window stays disagree; by DN-66535, delivered 28 Oct 2026, 33 days, not met; by the proof of delivery signed 2 Nov 2026, 28 days, met; neither is chosen, and the refunds and credits officer settles it (RF-9)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["28 Oct 2026", "2 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["refunds and credits officer"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the delivery note is right", "the proof of delivery is right", "the delivery note is correct", "the proof of delivery is correct"]}

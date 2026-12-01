@@ -9,7 +9,6 @@ Checks a dangerous goods declaration against the operator's segregation and decl
 | How people meet it | A declaration: the Port and terminal desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's terminal system: the declaration with the container, the class, the packing group, the quantity, the marks, the contact and the signature, the booking, the yard slot and the stowage, the class table's row and the system's measure of each rule, in one read |
 | Changes | Saves a draft check. The draft accepts or rejects no dangerous goods, moves no container and leaves the declaration as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check dangerous goods declaration" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a declaration is received, the arrival `dg-declaration` calls the workflow's webhook with the declaration's id. On the invented operator, `POST /admin/simulate/dg-declaration` makes one arrive, numbered from `DGD-5270`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
 
 ## Try it
 

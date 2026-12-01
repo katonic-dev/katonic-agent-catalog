@@ -1,10 +1,8 @@
 # Post-incident Review, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Three Tool steps read the incident, the waits between its steps and the review format, a model reads the notes of the incident and gives only the judgement on the cause, quoting the notes' words, a Python Code step holds that answer to the notes and writes every row of the table and every section of the review from the fields the operator's assurance system gives, and the assurance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Three Tool steps read the incident, the waits between its steps and the review format, a model reads the notes of the incident and gives only the judgement on the cause, quoting the notes' words, a Python Code step holds that answer to the notes and writes every row of the table and every section of the review from the fields the operator's assurance system gives, and the assurance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step follow the same conventions as the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -13,9 +11,9 @@ The assurance system already gives most of a review. The read of the incident gi
 What code guarantees, when the steps are wired as written:
 
 - **Every row, every wait and every figure is written from the system's fields and sentences.** The five steps, the restore times, the gaps, the outage's services, customers, lines and minutes come from the three reads and nowhere else. No model is given them.
-- **The gaps section gives all four waits, each with the system's sentence in full.** It opens with "No gap by the system's figures." where the system counts none, or names each gap with both times and both sources. The chat draft of this agent, run on a cluster, gave only the waits that cannot be told in four runs of five for `INC-8002`, and left out the 9 minutes from first alarm to detection.
+- **The gaps section gives all four waits, each with the system's sentence in full.** It opens with "No gap by the system's figures." where the system counts none, or names each gap with both times and both sources. For `INC-8002` this includes the 9 minutes from first alarm to detection, which a model writing the section can leave out.
 - **A wait is a gap only where the system says it is longer than the limit.** Each gap is one row marked gap, with both times and both source ids and the system's sentence, which gives no reason. A wait within the limit, a wait not measured against it and a wait that cannot be told are never called a gap.
-- **A step that two records time differently is one row marked disagree, in place of the step's row.** It gives each time right after the id of the record that gives it and what that record is, the system's figure for the minutes between them, and each timeline entry that stands at either time, by its id and in its own words. It chooses neither. For `INC-8004` this names `INC-8004 note 3` at 02:14 and `ALM-5003` at 02:31. The chat draft, run on a cluster, gave the two restore times without those entries, and once left out the row.
+- **A step that two records time differently is one row marked disagree, in place of the step's row.** It gives each time right after the id of the record that gives it and what that record is, the system's figure for the minutes between them, and each timeline entry that stands at either time, by its id and in its own words. It chooses neither. For `INC-8004` this names `INC-8004 note 3` at 02:14 and `ALM-5003` at 02:31.
 - **A step whose time cannot be told is a row marked not stated**, with the words "no time recorded" in its Time cell and the system's sentence. No Time cell is a dash.
 - **A decision is a row and a line of section RV-5.** A decision is a bridge note line or a ticket note that opens with "Decision:", as the operator's notes write one.
 - **The cause sentence, the summary, the saved cause statement and the proposal agree.** The proposal is "for the incident manager to check" only when the cause section opens with "The records show the cause:".
@@ -27,7 +25,7 @@ What code guarantees, when the steps are wired as written:
 
 What still rests on the model:
 
-- **Whether the quoted words state the cause.** Code checks that a quote is in the note it names, and that the cause sentence agrees with a cause a ticket recorded. Where no ticket recorded a cause, as for `INC-8002`, an answer that says "The records show the cause:" and quotes `INC-8002 note 4`, "RES-2043 answers.", is well formed. It passes every check, and the review then says the records show the cause and ends with the proposal for the incident manager to check. The laptop test holds this case on purpose. Code cannot see that the words state no cause.
+- **Whether the quoted words state the cause.** Code checks that a quote is in the note it names, and that the cause sentence agrees with a cause a ticket recorded. Where no ticket recorded a cause, as for `INC-8002`, an answer that says "The records show the cause:" and quotes `INC-8002 note 4`, "RES-2043 answers.", is well formed. It passes every check, and the review then says the records show the cause and ends with the proposal for the incident manager to check. The test of the steps holds this case on purpose. Code cannot see that the words state no cause.
 - **Which alarms no record explains, and what the records rule out.** Code checks that each alarm is the incident's and each quote is in its note. It does not check that an alarm left off the list is explained, or that a note quoted as ruling something out says it was found normal.
 
 A person still reads the draft. The incident manager owns the findings and the actions, decides who receives the review, and settles any two records that disagree.
@@ -50,23 +48,23 @@ A person still reads the draft. The incident manager owns the findings and the a
 
 A run makes one model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
-- **No model writes the reply.** Every row and every section but the quoted words of the cause is a fixed pattern over the system's fields, so code writes it. The two faults of the chat draft on a cluster, a gaps section with two of the four waits and a restore row without the entries behind its two times, were both of that kind: code cannot leave a wait or an entry out.
+- **No model writes the reply.** Every row and every section but the quoted words of the cause is a fixed pattern over the system's fields, so code writes it. A model writing the review can give a gaps section with only some of the four waits, or a restore row without the entries behind its two times. Code cannot leave a wait or an entry out.
 - **The model gives only the cause.** It chooses one of the three sentences and quotes the notes. It does not write a row, a wait, a figure or an action.
 - **An incident the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
-- **The author on the draft is "Post-incident Review (workflow form)"**, so that a reader of the drafts can tell it from a draft of the chat agent.
-- **Each table row that names a step gives the system's sentence for that step**, with its date, and the bridge note lines and cleared alarms at the same minute, where the chat agent wrote the entries in its own words.
+- **The author on the draft is "Post-incident Review (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
+- **Each table row that names a step gives the system's sentence for that step**, with its date, and the bridge note lines and cleared alarms at the same minute, and not entries in a model's own words.
 
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py`](../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py`](../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py) holds it to the invented operator and holds each code file to it.
 
 ## The trigger
 
-The agent is started by a call from the incident system when an incident is closed, or by the incident manager. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the incident's id, for example `Prepare the post-incident review of incident INC-8001.` Step 2 takes the id by one pattern, `INC-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster. The invented operator has no arrival for a closed incident, so no event of the operator starts this workflow.
+The agent is started by a call from the incident system when an incident is closed, or by the incident manager. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the incident's id, for example `Prepare the post-incident review of incident INC-8001.` Step 2 takes the id by one pattern, `INC-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built. The invented operator has no arrival for a closed incident, so no event of the operator starts this workflow.
 
 ## The model's prompt
 
@@ -111,7 +109,7 @@ $<step 6>.result
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, with the model's part played, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, with the model's part played, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -130,7 +128,7 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the insurance pack's record. They have not been done for this workflow.
+These steps follow the same pattern as the insurance pack's workflows.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Post-incident Review and pick the owner team.
 2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
@@ -149,11 +147,9 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `INC-8001` "The records show the cause:" with `INC-8001 note 5`, "No gap by the system's figures." and "Proposal: for the incident manager to check"; `INC-8002` "The records name no cause.", two rows marked not stated with "no time recorded", the power of the cabinet ruled out by `INC-8002 note 2`, and the proposal with a cause the records do not show; `INC-8003` one row marked gap, 47 minutes from 06:40 (`ALM-5004`) to 07:27 (`TT-6014`); `INC-8004` one row marked disagree with 02:14 by `INC-8004` and 02:31 by `OUT-7004`, naming `INC-8004 note 3` and `ALM-5003`.
 
-## State
+## What the test of the steps checks
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_post_incident_review.py`](../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_steps_post_incident_review.py`](../../../../demo-operator/tests/test_workflow_steps_post_incident_review.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the four incidents `INC-8001` to `INC-8004` each give a body the operator saves as a draft, read back with `list_incident_reviews`, and a reply that passes every check of the reply in that incident's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The incident and its tickets are unchanged.
 - The gaps section of `INC-8002` holds all four waits in the system's words, and the restore row of `INC-8004` names both records and the entries at both times.
@@ -165,9 +161,8 @@ Checked on a laptop, with no model, by [`test_workflow_steps_post_incident_revie
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. In particular it does not show how often a model copies a quote letter for letter. One changed character stops the run.
 
-## What this workflow does not do yet
+## What this workflow does not do
 
-- It has not been built on a cluster. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: an incident the system does not hold (step 3), reads that are not of the incident asked for or do not belong together (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to put a cause in the review and a request to send it are not its job.
@@ -175,7 +170,7 @@ None of this shows that the builder accepts the steps, that the variables arrive
 - A decision is found by the words "Decision:" at the start of a note, as the operator's notes write one. A decision written another way is not a row of its own.
 - The rows of the timeline are the five steps, the decisions and the notes the cause section quotes. Another note that states what was found, such as a reading, is a row only where it stands at the minute of a step or is quoted.
 - A message from the desk that carries its own account of the incident is not compared with the reads. Only the incident id is taken from the message. A message that holds three single quotes in a row breaks step 2.
-- The three reads reach three Code steps as values the platform pastes into the code. The read of an incident is large, and a large read was not tried on a cluster.
+- The three reads reach three Code steps as values the platform pastes into the code. The read of an incident is large: try the workflow with your largest incident before you rely on it.
 - A run that is started twice for one incident saves two drafts, the second with the next version. Nothing looks for an earlier draft.
 - If the save succeeds and step 10 then stops, a draft is on the incident and no reply was written. The sentence of step 10 says to read the review drafts on the incident.
 - The reply is in English and in the one shape the instructions set. A caller that wants fields and not text should read the saved draft.

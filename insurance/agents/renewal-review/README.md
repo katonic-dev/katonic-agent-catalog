@@ -9,8 +9,7 @@ Before a policy's period ends, sets the expiring terms beside the claims of the 
 | How people meet it | An application: the Underwriting desk |
 | Reads from | The insurer's underwriting system: one renewal with its expiring terms, the claims of the period, the totals and both loss ratios, any disagreement between records, the changes reported, and each renewal rule with whether it applies |
 | Changes | Saves the review as a draft. The draft offers no terms, renews nothing and contacts nobody, and changes neither the policy nor a claim |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of eight met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does
@@ -45,7 +44,7 @@ Before a policy's period ends, sets the expiring terms beside the claims of the 
 
 ## Build it
 
-Written, not yet built on a cluster. The steps will be written here once they have been run on one. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.

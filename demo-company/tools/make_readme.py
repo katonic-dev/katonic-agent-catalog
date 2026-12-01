@@ -17,12 +17,10 @@ from company_demo.seed import event_makers  # noqa: E402
 # (note file, title of its block of things to know), in the order of the systems. A note that is not there yet is
 # passed over, so each group's parts appear once their builder writes the note.
 PARTS = [("registry", "Registry"), ("payables", "Payables"), ("ledger", "Ledger"), ("receivables", "Receivables"), ("people", "People"), ("people-time", "People, leave and time"), ("payroll", "Payroll"),
-         ("procurement", "Procurement"), ("legal", "Legal")]
+         ("procurement", "Procurement"), ("sales", "Sales"), ("support", "Support"), ("legal", "Legal")]
 EXTRA: list[str] = []
 
-STATUS = ("The systems are built group by group, with the department packs ([finance](../finance/README.md), "
-          "[HR](../hr/README.md), [procurement](../procurement/README.md) and [legal](../legal/README.md)): each system's "
-          "row below appears once its group is built. The design is [finance/spec](../finance/spec/00-company-and-rules.md).")
+STATUS = ("The agents of the six department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md), [sales](../sales/README.md), [customer service](../customer-service/README.md) and [legal](../legal/README.md)) are built against these systems.")
 
 
 def note(name: str) -> tuple[list[str], list[str]]:

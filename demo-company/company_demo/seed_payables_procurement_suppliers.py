@@ -1,4 +1,4 @@
-"""Payables records the supplier desk needs (procurement group 2, procurement/spec/02-suppliers.md), in group 2's ranges:
+"""Payables records the supplier desk needs (procurement group 2), in group 2's ranges:
 the purchase orders PO-7140 to PO-7151, the goods receipts GR-7240 to GR-7253 and the vendor invoices INV-7346 to INV-7359.
 seed_payables_procurement merges them into the payables seed. Every order is approved the day after it is raised; every
 invoice is at the order's prices with 12% tax worked out by the payables rules, and approved for payment by EMP-3004 three

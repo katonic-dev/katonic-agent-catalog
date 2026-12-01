@@ -24,8 +24,7 @@ PARTS = [("registry", "Registry"), ("licensing", "Licensing: licence application
          ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers")]
 EXTRA: list[str] = []
 
-STATUS = ("The systems are built group by group, with the [government pack](../government/README.md): each system's "
-          "row below appears once its group is built. The design is [government/spec](../government/spec/00-authority-and-rules.md).")
+STATUS = ("The agents of [the government pack](../government/README.md) are built against these systems.")
 
 
 def note(name: str) -> tuple[list[str], list[str]]:

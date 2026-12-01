@@ -9,8 +9,7 @@ For a request to legal from a member of staff, sets out everything the legal ope
 | How people meet it | Requests to legal: the Legal front door desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the request as received, with its attachments, and the system's measure of the kind, the information needed, the owner, the response target and the open matters, in one read |
 | Changes | Saves a draft triage on the request. The draft assigns no owner and answers no one |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 Nothing this agent writes is legal advice. The company, its staff, its parties and its matters are invented.
 
@@ -59,8 +58,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Triage legal request" with the request's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `legal-request`, which adds a request from LRQ-9570 upward, a complete NDA and a contract review with no value in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

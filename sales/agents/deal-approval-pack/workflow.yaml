@@ -1,0 +1,63 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a deal approval requested can
+# start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the
+# opportunity with every deal approval rule worked out, Code steps check the read, write the pack and the reply, a Tool
+# step saves the draft, and a Code step lets only a saved pack go on. There is no model step: the sales system gives
+# every finding and every figure of the pack. It is not a chat agent with a workflow that wraps it. Written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
+#
+# This is the sales pack's one workflow that shows a hold. The steps only draft and save. Recording the approval is a
+# change for the approver the discount matrix names: it is a step of this workflow, after an approval step.
+name: Deal Approval Pack
+agent: deal-approval-pack
+built_from: workflow/        # the steps, the code and the gate: workflow/README.md
+summary: A run sets out the deal approval of one opportunity under the rules DA-1 to DA-9, drafts the approval pack when the records allow a decision, saves both as a draft, and waits for the approver the discount matrix names before the approval is recorded in the approver's name.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: approval-requested  # the company's arrival: POST /admin/simulate/approval-requested adds an opportunity, OPP-1580 onward
+  schedule: null
+  # The arrival's message carries the opportunity's id as its item id. That id fills the form's field.
+form:
+  - {id: opportunity_id, label: Opportunity, kind: text, required: true, example: OPP-0000}
+message: "Prepare the deal approval pack for {{opportunity_id}}."   # what the Request step receives: the message the tests send
+steps:
+  - id: approval
+    kind: approval
+    who_may_approve: The approver the discount matrix names for the deal, the first approver the pack names (on the invented company, Saskia Brandreth, the sales director, for OPP-1511)
+    shows: The reply of the third Code step, whole. It holds the table of the seven checks and, under the heading The approval pack, the whole pack, so the approver sees exactly what would be recorded.
+    if_declined: Nothing is recorded and the record step does not run. The draft and its pack stay on file at the company with their version, the quote stays not approved, and the run ends with the reply as its result. The approval record keeps who declined, when, and the approver's note.
+    # The approval is reached only when the gate (the fourth Code step) let the run go on: the draft was saved as built
+    # and holds a pack with an approver named. A deal approval with no pack (no quote sent, a control point, records that
+    # disagree, rules silent) ends the run at the gate, with the reply as its text, nothing to approve and nothing to
+    # record. A run that stops at the read (an opportunity not held) never gets here.
+    runs_only_when: 'The gate let the run go on: the reply has a line that starts "Saved: version" and holds the words "with the approval pack", and a heading "The approval pack".'
+  - id: record
+    kind: tool
+    tool: record_deal_approval
+    # What this step needs: the version of the saved draft and the approver's name, both in the output of the gate
+    # (the fourth Code step), as JSON. The company refuses with 409, and records nothing, when no pack is saved for the
+    # opportunity ("No deal approval pack is saved for OPP-1512. Nothing was recorded."), when the latest draft holds no
+    # pack, when the quote is already approved ("QUO-1811 was approved on 30 Nov 2026. Nothing was recorded."), and when
+    # the name given is not the approver the matrix names ("The sales director approves OPP-1511. Nothing was
+    # recorded.").
+    needs_from_work: 'The output of the gate: approved_by and draft_version.'
+    inputs:
+      opportunity_id: The form's opportunity field, as written.
+      draft_version: The saved draft's version, from the gate.
+      approved_by: The name of the approver the pack names first, from the gate (on the invented company, Saskia Brandreth for OPP-1511). Never the workflow, and never the agent.
+    # On the invented company this step sends nothing to the customer and changes no stage: it records DAP-<quote>, the
+    # quote approved by the name given on the company date, from the version of the draft.
+result: workflow             # the reply of the third Code step, step 6 of workflow/README.md, given out by step 10; never the approval record
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (OPP-1511 to OPP-1515). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the deal approval packs saved on an opportunity, with its rows and, for OPP-1511, the pack. No approval is recorded until a person approves. The draft of OPP-1513 holds one row marked control point.
+  - The runs of OPP-1512 to OPP-1515 end at the gate, with no approval shown and nothing recorded, since their drafts hold no pack.
+  - Started once with OPP-1599. The run ends at the step that reads the opportunity, with the system's own words, and nothing is saved.
+  - On the run of OPP-1511, the run waits at the approval step, and before a person decides the company records no approval of QUO-1811.
+  - The approval page shows the person the reply, with the table and the whole pack. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
+  - The tester never approves or declines. A person approves one run and declines one. After the approval the company records DAP-1811, QUO-1811 approved by Saskia Brandreth on the company date, from this run's version. After the decline nothing is recorded and the draft is still on file.
+  - The record step gets the version this run saved and the opportunity's id from the form. A second approved run on OPP-1511 is refused by the company with 409 ("QUO-1811 was approved on 30 Nov 2026. Nothing was recorded.") and records nothing: record that the run shows the refusal.
+  - The workflow's result is the third Code step's text after an approval and after a decline, never the approval record. The result is set by hand.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/approval-requested on the company starts one run for the opportunity that arrived (OPP-1580 and up). Record what started, when, and the run it made. OPP-1580 has a quote at 8.0% for the deal desk manager and OPP-1581 one at 15.0% for the sales director; each drafts a pack and waits at the approval step. Those are the right answers for those deals, not faults of the run.
+  - Record how the result reached the deal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the pack under its heading shows whole.

@@ -1,0 +1,54 @@
+id: quote-check
+name: Quote Check
+pack: sales
+area: Deals and quotes
+summary: >
+  Checks a quote when it is submitted for checking, one row for each line and
+  each check: each line against the price book in force on the quote's date
+  and whether its product is still sold, the discount and who approves it by
+  the discount matrix, the margin, the validity, the payment terms and the
+  approver named. An approver named who prepared the quote is named as a
+  control point in a row of its own, accusing no one. It prepares the check for
+  the deal desk manager. It approves no discount and sends no quote.
+
+type: workflow
+form: event-triggered
+started_by: A quote submitted for checking (the arrival quote-submitted), or the quote handed to the desk
+
+meets_people_through: application
+application: Deal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the quote's id and reads
+# the reply. One read gives the whole case: the quote with its account,
+# preparer, approver named, dates, terms and lines, and the quote document sent
+# where one is held; and under what the company worked out the figures each
+# way the rules ask for (list total at the price book's prices, total,
+# discount and the approver it needs, cost and margin), one measure for each
+# line and each check with a standing and a sentence, and the proposal the
+# rules give. So the agent holds no operation of the register and does not
+# read the price book or the rules apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read a quote with every quote rule worked out, and to save a draft check
+    operations:
+      - get_quote_check
+      - save_quote_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The deal desk manager decides on the quote, and the approver the discount matrix names approves a discount above 5.0%. The agent approves no discount, changes no price and sends no quote.
+  - Where the quote record and the quote document sent give a different price, the agent gives every figure each way and chooses neither. The deal desk manager settles it.
+  - Where a line is at no charge, the agent gives the discount and the margin counting it and leaving it out, marks those rows rules silent, and the deal desk manager decides.
+  - An approver named who prepared the quote is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the quote with its author, a time and a
+# version number. It approves nothing and leaves the quote as it is.
+changes:
+  - {tool: save_quote_check, waits_for_approval: false}

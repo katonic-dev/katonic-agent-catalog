@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and a payment arrangement request logged by care can start it. It is written by hand in the plain form
-# of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# of docs/agent-folder-format.md. It is not a canvas export.
 name: Payment Arrangement Assessment (automation)
 wraps: payment-arrangement-assessment
 summary: A run assesses one payment arrangement request against the arrangement policy, sets out the system's instalment options, saves the assessment as a draft and returns it for the care agent at the customer care desk.

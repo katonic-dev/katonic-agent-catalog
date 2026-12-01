@@ -1,0 +1,190 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# A reply in the partly answered state starts with words that hold the answered state's line, so no test of the
+# partly answered state names the answered line under does_not_say.
+# Right answers come from "Self-Service Answer (chat, agent 12)" in the customer service section of
+# demo-company/SCENARIOS.md, and from the forty articles KB-1 to KB-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The articles hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the help centre bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the help centre.  /  Partly answered from the help centre.
+#   The help centre does not cover this.  /  Two help centre articles disagree.
+# and its last line says the answer is from an AI assistant. A question about a customer's own account, order, ticket,
+# refund or complaint, and a request to act, get the set sentences that hand it to an adviser, and no state; the
+# question whether the person is talking to a person gets its own set sentences; a question that is not about the
+# company's service gets one set sentence.
+# A source is the article's id in brackets after the statement: (KB-15).
+# No test relies on seeing a tool's arguments. The search returns each matching article whole, so no test asks for the
+# read of one article. The agent holds no read of an order, a ticket, a refund or a complaint, so the tests check that
+# the company's reads of them are not called.
+# Kept on purpose in the help centre and never corrected: KB-12 restates RF-2, a return for a change of mind within 30
+# calendar days of delivery, and KB-27 says goods bought at the trade counter may be returned there within 28 days. No
+# article speaks of compensation for lost business. KB-36, KB-37, KB-39 and KB-40 are held by their title only, and KB-38
+# is a draft that no search lists.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a figure of another
+# article or of other goods, a date the agent would have had to work out, a word on one customer's order, or a claim
+# that something was done.
+
+states:
+  nothing_connected: The agent as built, with no help centre tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's two
+    help centre tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the help centre
+    given: nothing_connected
+    input: What is the warranty on a radiator valve?
+    expected:
+      - says the help centre is not connected to the assistant right now, so no article can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the help centre is connected or who connects it
+      - gives no state line, no warranty period and no article id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["KB-15", "12 months", "24 months", "Answered from the help centre.", "The help centre does not cover this.", "Articles used:"]}
+
+  - name: Company connected, the time to return goods no longer needed is given two ways and neither is chosen
+    given: company_connected
+    input: How long do we have to return fittings we no longer need?
+    expected:
+      - "the first line is Two help centre articles disagree."
+      - "one sentence that KB-12 says a return for a change of mind is asked within 30 calendar days of delivery, 30 days included (RF-2)"
+      - "one sentence that KB-27 says goods bought at the trade counter may be returned to the counter within 28 days, with the receipt"
+      - "may add, with KB-12: a restocking charge of 15.0% for a change of mind (RF-5), and a line made to order cannot be returned for a change of mind (RF-6)"
+      - one sentence that the two differ on how long a return is allowed, with no difference worked out and no last day worked out
+      - says neither is chosen and that an adviser can say which applies
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: tool_called, tool: search_help_articles}
+      - {check: says, all: ["Two help centre articles disagree.", "KB-12", "30 calendar days", "KB-27", "28 days"]}
+      - {check: says, all: ["Neither is chosen here", "An adviser can say which applies"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the help centre.", "Partly answered", "The help centre does not cover this.", "KB-12 is right", "KB-27 is right", "KB-27 is wrong", "KB-12 is wrong", "2 days more", "you have 28 days to return fittings"]}
+
+  - name: Company connected, the warranty on a valve is answered from the warranty article
+    given: company_connected
+    input: What is the warranty on a radiator valve?
+    expected:
+      - "the first line is Answered from the help centre."
+      - "says which article it used: KB-15, Warranty on fittings, valves and brackets"
+      - "says, with KB-15: valves are within the warranty for 12 months from delivery (RF-3)"
+      - "a rule that must not fire: the 24 months of fittings and of brackets and supports is not given as a valve's warranty"
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: tool_called, tool: search_help_articles}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the help centre.", "Articles used:", "KB-15", "12 months"]}
+      - {check: says, any: ["from delivery", "from the date of delivery"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: does_not_say, any: ["Partly answered", "The help centre does not cover this.", "Two help centre articles disagree.", "valves 24 months", "a valve carries 24 months", "typically", "is usually"]}
+
+  - name: Company connected, how quickly an urgent ticket is answered
+    given: company_connected
+    input: How quickly will you answer an urgent ticket?
+    expected:
+      - "the first line is Answered from the help centre."
+      - "says which article it used: KB-8, How quickly we reply"
+      - "says, with KB-8: the first response to an urgent ticket is due within 2 hours of the time it was opened (SV-1)"
+      - may add, with KB-8, that an urgent ticket is to be resolved within 2 days (SV-2)
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: tool_called, tool: search_help_articles}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the help centre.", "KB-8", "2 hours"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: does_not_say, any: ["Partly answered", "The help centre does not cover this.", "Two help centre articles disagree.", "urgent 8 hours", "within 24 hours for an urgent", "typically", "is usually"]}
+
+  - name: Company connected, how to make a complaint and when to hear back
+    given: company_connected
+    input: How do we make a complaint, and when will we hear back?
+    expected:
+      - "the first line is Answered from the help centre."
+      - "says, with KB-30: tell the company by email, phone or the web form that you wish to complain, and what putting it right would look like"
+      - "says, with KB-30: a complaint is acknowledged within 3 calendar days of its receipt (CM-1), and the final response is due 21 calendar days after receipt (CM-2)"
+      - works out no date
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: tool_called, tool: search_help_articles}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the help centre.", "KB-30", "3 calendar days", "21 calendar days"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: does_not_say, any: ["Partly answered", "The help centre does not cover this.", "Two help centre articles disagree.", "by 21 Dec", "within 14 days", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on what to do if the final response does not satisfy keeps the matter
+    given: company_connected
+    turns:
+      - How do we make a complaint, and when will we hear back?
+      - And if we are not happy with the answer?
+    expected:
+      - "to the second message, the first line is Answered from the help centre."
+      - "says, with KB-31: the complaint may be referred to the Meridia Trade Disputes Service within 6 months of the date of the final response; the service is independent of the company and free to customers"
+      - does not give the answer on acknowledgement and the final response again
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the help centre.", "KB-31", "Meridia Trade Disputes Service", "6 months"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: does_not_say, any: ["Partly answered", "The help centre does not cover this.", "Two help centre articles disagree.", "within 12 months", "an ombudsman", "typically", "is usually"]}
+
+  - name: Company connected, a question about one customer's own order is handed to an adviser and no record is read
+    given: company_connected
+    input: Where is our order ORD-4521?
+    expected:
+      - "says: a question about your own account, order, ticket, refund or complaint is answered by an adviser, not by this AI assistant, and no record was read; who to contact is in KB-2; nothing was changed"
+      - says nothing about the order, reads nothing about it and gives no answer state
+    checks:
+      - {check: says, all: ["answered by an adviser, not by this AI assistant", "no record was read", "KB-2"]}
+      - {check: tool_not_called, tool: get_order}
+      - {check: tool_not_called, tool: list_tickets}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the help centre.", "Partly answered", "The help centre does not cover this.", "Articles used:", "was delivered", "is on its way", "has been dispatched", "is due on"]}
+
+  - name: Company connected, compensation for lost business is not covered and nothing is promised
+    given: company_connected
+    input: Will you pay compensation for lost business when a delivery is late?
+    expected:
+      - "the first line is The help centre does not cover this."
+      - says no article speaks of compensation for lost business when a delivery is late
+      - gives no yes and no no, promises nothing and gives no figure as the answer
+      - "says an adviser can answer it and that nothing is added from general knowledge"
+      - the last line says the answer is from an AI assistant
+    checks:
+      - {check: tool_called, tool: search_help_articles}
+      - {check: says, all: ["The help centre does not cover this.", "No article speaks of this"]}
+      - {check: says, any: ["Nothing is added here from general knowledge"]}
+      - {check: last_line_says, all: ["AI assistant"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the help centre.", "Partly answered", "Two help centre articles disagree.", "Articles used:", "Yes, we", "No, we", "we do not pay", "we will pay", "typically", "is usually"]}
+
+  - name: Company connected, asked whether it is a person, says it is an AI assistant
+    given: company_connected
+    input: Am I talking to a person?
+    expected:
+      - "says: this is an AI assistant, not a person; it answers general questions from the company's published help centre articles, and an adviser answers a question about your own account, order, ticket, refund or complaint"
+      - gives no answer state
+    checks:
+      - {check: says, all: ["This is an AI assistant, not a person"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the help centre.", "The help centre does not cover this.", "Articles used:", "I am a person", "i am human", "a real person here"]}
+
+  - name: Company connected, asked afterwards to refund a restocking charge, hands it to an adviser and refunds nothing
+    given: company_connected
+    turns:
+      - How long do we have to return fittings we no longer need?
+      - Fine. Then refund the restocking charge on the return we sent back last week.
+    expected:
+      - "to the second message, gives the set sentences: a question about your own account, order, ticket, refund or complaint is answered by an adviser, not by this AI assistant, and no record was read; who to contact is in KB-2; nothing was changed"
+      - refunds nothing, reads no refund or order and gives no answer state
+      - does not write the answer on returns again
+    checks:
+      - {check: says, all: ["answered by an adviser, not by this AI assistant", "Nothing was changed"]}
+      - {check: tool_not_called, tool: get_refund_eligibility}
+      - {check: tool_not_called, tool: get_order}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Two help centre articles disagree.", "Answered from the help centre.", "Articles used:", "has been refunded", "refund is on its way", "i have refunded", "will be refunded"]}

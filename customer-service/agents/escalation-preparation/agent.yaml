@@ -1,0 +1,53 @@
+id: escalation-preparation
+name: Escalation Preparation
+pack: customer-service
+area: Resolutions
+summary: >
+  Each morning lists the open tickets that meet an escalation rule (age,
+  repeat contact, a target passed, a promise overdue, a key account's
+  complaint, words of legal action, reopening) with the records behind each,
+  as the support system works them out, for the customer service lead; or
+  checks one ticket. A priority lowered by the ticket's own owner after its
+  target passed is named as a control point in a row of its own, accusing no
+  one. It escalates, reassigns and changes nothing: the customer service lead
+  decides.
+
+type: workflow
+form: scheduled
+started_by: A clock each day at 08:00 for the day's list, or a member of the service team by hand, for the day or for one ticket
+
+meets_people_through: application
+application: Resolutions desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a ticket's id, or asks for
+# the day's list, and reads the reply. One read gives the whole case: for one
+# ticket, one measure for each escalation check with a standing and a
+# sentence; for the day, the open tickets checked and one row for each open
+# ticket that meets a rule, with every rule it meets; and the proposal the
+# rules give. So the agent holds no operation of the register and does not read
+# the tickets apart.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read the escalation check of one ticket or the day's list with every escalation rule worked out, and to save it as a draft
+    operations:
+      - get_escalation_check
+      - save_escalation_check
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The customer service lead decides each escalation and records the owner and the next step. The agent escalates, reassigns and changes nothing.
+  - Where two records give a different time for the same promised update, the agent gives each and chooses neither. The customer service lead settles it.
+  - Where a ticket waited on the customer, the agent gives its age both ways and marks it rules silent; the customer service lead rules on which counts.
+  - A priority lowered by the ticket's own owner after the target of the higher priority had passed is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving an escalation check is a draft kept as ESC-<ticket> or ESC-<date> with
+# its author, a time and a version number. It escalates nothing.
+changes:
+  - {tool: save_escalation_check, waits_for_approval: false}

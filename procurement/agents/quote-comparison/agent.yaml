@@ -62,10 +62,3 @@ stops_for_a_person:
 # category manager: it is a step of the workflow, after an approval step.
 changes:
   - {tool: save_quote_comparison, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on a development cluster on 30 November 2026 in the workflow form of its workflow/ folder: fixed steps (a Request with one required message field, Code, Tool read, Code check, Tool save, Code reply), no model step, the code files pasted as written, the procurement system connected as an MCP server, owned by the demo team, and its draft save set to Auto-approve. Two things the cluster needed are now in the folder: a Tool step's output arrives as the MCP envelope, which the code unwraps, and the save takes the body's fields one by one. Published to the Work Room, Automations. Test run RFQ-7701: the award to QTE-7803 drafted, saved version 1; the builder's test run passed the Approve step by itself and recorded the award. A Work Room run of RFQ-7701 stopped at the Approve step and waits for a person other than the one who started it; approving one award and declining another is not yet done. No test has yet passed five runs in a row.

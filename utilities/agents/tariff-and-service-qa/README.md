@@ -9,7 +9,6 @@ Answers a question from a customer or a member of staff about the tariffs, the c
 | How people meet it | Chat |
 | Reads from | The utility's tariffs and service terms: fourteen numbered sections, TS-1 to TS-14 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -51,7 +50,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the eleven tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`utilities/library/tariffs/`](../../library/tariffs/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section and one PDF of all fourteen, written from the utility's data by `demo-utility/tools/make_tariff_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Four things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`utilities/library/tariffs/`](../../library/tariffs/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section and one PDF of all fourteen, written from the utility's data by `demo-utility/tools/make_tariff_documents.py`. The tester must be in the source's access group. Four things to look at in that run:
 
 - whether the late payment fee is still given two ways, TS-9 and TS-13, and not settled by whichever passage the search returned first;
 - whether the battery question stays not in the documents, now that the solar export passage is the one a search finds;

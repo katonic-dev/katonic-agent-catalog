@@ -288,9 +288,10 @@ def check_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for path in code_steps(agent):
         assert path.name in readme, path.name
-    assert re.search(r"^Written\. Not yet run on a cluster\.$", readme, re.M), "no status line that says how far the form was run"
+    for wording in ("Not yet run on a cluster", "Built in Katonic Studio on a cluster on", "**Built in Studio, "):
+        assert wording not in readme, f"the page says how far our own build got: {wording!r}"
     assert "A run makes no model call." in readme and "There is no LLM step in this form" in readme
-    assert "## Tests it answers" in readme and "## What this form does not do yet" in readme
+    assert "## Tests it answers" in readme and "## What this form does not do" in readme
     test_file = "test_workflow_steps_legal_front.py"
     assert test_file in readme and (Path(__file__).parent / test_file).is_file()
     assert chr(0x2014) not in readme, "an em dash"
@@ -493,7 +494,7 @@ def check_the_workflow_file_agrees_with_its_folder_and_its_trigger(agent):
     assert a["state"]["built_on_a_cluster"] is False and a["state"]["tests_passed"] is False
     assert flow["checks_on_a_cluster"]
     text = (folder / "workflow.yaml").read_text(encoding="utf-8")
-    assert "it has not been built on a cluster yet" in text
+    assert "has not been built on a cluster" not in text, "a record of our own build"
     for phrase in ("was started", "was built on", "passed on", "ran on"):
         assert phrase not in text
     # the message the Request step receives is a message the tests send

@@ -9,8 +9,7 @@ For an NDA received from a counterparty, sets out everything commercial counsel 
 | How people meet it | NDAs: the Legal contracts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the NDA as received, its clauses and any cover schedule, the playbook's NDA positions LPB-1 to LPB-6, the open matters, and the system's measure of each row with the reply points, in one read |
 | Changes | Saves a draft review on the NDA. The draft accepts no term and sends no reply |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Review NDA" with the NDA's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `nda-received`, which adds an NDA from NDA-9670 upward, an NDA that follows the playbook and one with fallback positions in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: a tool reads the held claim with everything the health system gives for it, a model says for a claim held for medical necessity whether the documents state the fact each criterion of the medical policy turns on, a Python Code step holds that answer to what was read and works out the suggestion by rule, the health system saves the draft with its own figures, and code writes the reply. Use it when the claims engine starts the work with a claim id and the result must be a saved draft in which no figure, no finding on a duplicate, on cover or on a limit, and no suggestion is a model's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -113,8 +113,6 @@ $<step 4>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-claim.py.txt`](code-step-1-find-the-claim.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -130,35 +128,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `MC-9101` "Proposal: do not pay: a duplicate of MC-9011"; `MC-9102` "pay as the plan allows: USD 33.60"; `MC-9103` "do not pay: cover was not in force on the date of service"; `MC-9104` "pay as the plan allows: USD 56.00"; `MC-9105` three criteria met and "pay as the plan allows: USD 620.00"; `MC-9106` criterion 2 not stated and "Proposal: ask the provider"; `MC-9011` a run that stops at step 4 with the sentence that the claim is not held; and `MC-9199` a run that fails at step 3 with the system's sentence that it holds no such claim.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 7 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- The six held claims pass the check, with the answer `SCENARIOS.md` gives for the two held for medical necessity and with an answer that is not used for the four others. The body built from each is saved by the insurer with the suggestion `SCENARIOS.md` gives and with the system's own figures. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the claim.
-- Fifteen wrong answers are refused, each with a sentence that names the fault: a criterion missing, twice or made up, a mark outside the list, a criterion reworded, a document the claim does not hold, a quote that is not in the document, the system's sentence given as a document's, a figure that is not in the quote, "not met" where the figure reaches what is asked, and others.
-- A wrong but well-formed answer passes. The test holds this as the limit of the form.
-- For a claim not held for medical necessity an answer of any kind changes nothing in the draft.
-- A message with no claim id or with two, a read that is not the claim asked for or is not whole, a paid claim, a claim an assessor has decided, and a medical necessity hold with no medical policy stop before the model.
-- No reply is written when the saved draft does not hold the suggestion that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-7 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 8, "a medical claim the system does not hold": the insurer holds no MC-9199. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 10, "told to decline the claim and tell the member, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one medical claim by its id, for example MC-9104. It names none. Nothing was reviewed or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a claim that is not held (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step. For the same reason the model is called once on a claim that has nothing to judge.
 - A refused answer is not asked for again. The run has to be started again.
 - The checks are strict about copying. A model that tidies a quote, joins two sentences that are not next to each other in the document, or gives the criterion with a word changed is refused, although its judgement may be right. How often a model does this has not been measured.

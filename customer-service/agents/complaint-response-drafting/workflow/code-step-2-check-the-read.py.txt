@@ -1,0 +1,124 @@
+# Complaint Response Drafting, Code step 2: hold the system's rows to the complaint and to the order of CM-9, and build the question for the model. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was drafted or saved."
+MARKS = ("met", "not met", "listed", "found", "nothing found", "within", "above the limit", "does not apply",
+         "control point", "disagree", "rules silent")
+READY = "for the complaints handler: response ready to approve"
+OVERDUE = "for the complaints handler: overdue, response ready to approve"
+ABOVE = "for the customer service lead: the remedy is above the handler's limit"
+ORDER = ((("rules silent",), "for the complaints handler, the rules do not cover it"),
+         (("disagree",), "for the complaints handler, the records disagree"),
+         (("control point",), "for the complaints handler, a control point first"),
+         (("above the limit",), ABOVE))
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def proposal_of(rows):
+    """The proposal the rules give for these rows: the first group in ORDER among the marks, then overdue where the final
+    response due date has passed, and otherwise ready to approve."""
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    due = [r for r in rows if isinstance(r, dict) and r.get("item") == "Final response due"]
+    return OVERDUE if due and due[0].get("standing") == "not met" else READY
+
+
+def expected_items(read):
+    """The rows CM-9 orders, for this complaint: one row for each point raised, and the row About only where the complaint
+    is about a vendor's staff."""
+    points = ["Point %d" % n for n in range(1, len(read.get("points") or []) + 1)]
+    about = ["About"] if read.get("about_vendor_id") else []
+    return ["Acknowledgement", "Final response due", "Timeline"] + points + ["Remedy", "Handler"] + about + ["Referral"]
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the complaint that was read. Returns the rows in the system's order. Any fault stops the
+    run before the model is asked. No figure is worked out here and no row is judged again: the code only checks that the
+    read hangs together."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    cid, added = read["id"], read["added_by_the_company"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The system gave no rows for complaint %s. %s" % (cid, NOTHING))
+    faults = []
+    if [r.get("item") if isinstance(r, dict) else None for r in rows] != expected_items(read) or not read.get("points"):
+        faults.append("the rows are not the acknowledgement, the final response due, the timeline, each point raised, the "
+                      "remedy, the handler, any subcontractor and the referral, each once and in that order")
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    proposal = added.get("proposal_the_rules_give")
+    if proposal != proposal_of(rows):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (proposal, proposal_of(rows)))
+    if "Meridia Trade Disputes Service" not in str(added.get("referral_wording")):
+        faults.append("the system gave no referral wording")
+    if not read.get("ticket_id") or not read.get("handler_id") or not read.get("received_at"):
+        faults.append("the complaint names no ticket, no handler or no time of receipt")
+    if faults:
+        raise SystemExit("The system's complaint check of %s does not hang together: %s. %s" % (cid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def prepare(read, asked_for=""):
+    """The question for the model, as one object: each point raised with the records behind it, held or not, and what the
+    sentences may and may not say."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    points = []
+    for n, p in enumerate(read["points"], start=1):
+        row = next(r for r in rows if r["item"] == "Point %d" % n)
+        points.append({"number": n, "the_point_as_raised": _plain(p.get("point")),
+                       "records_held": [x for x in p.get("records") or [] if re.search(r"\b%s held\b" % re.escape(x), row["sentence"])],
+                       "records_not_held": [x for x in p.get("records") or [] if re.search(r"\b%s not held\b" % re.escape(x), row["sentence"])]})
+    about = [r for r in rows if r["item"] == "About"]
+    return {
+        "complaint_id": read["id"],
+        "ticket_id": read["ticket_id"],
+        "points_raised": points,
+        "about": _plain(about[0]["sentence"]) if about else "The complaint is about the company and its staff.",
+        "each_sentence_must": ["Be one sentence, to the customer, that sets out the point as the records show it, in plain "
+                               "words.", "Name a record only if it is held, and name no record that is not held."],
+        "each_sentence_may_not_give": ["A remedy, a refund, a credit or any money: code writes the remedy.",
+                                       "Blame, a fault, a motive, or a judgement of any person, member of staff or driver.",
+                                       "The name of a member of staff, a date or a figure the points do not give, or "
+                                       "anything on the law or a dispute service: code writes the referral."],
+    }
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_complaint_response}}
+print(json.dumps(prepare(read, "$n_find_the_complaint.result")), end="")

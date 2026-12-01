@@ -126,23 +126,13 @@ Each agent folder's `instructions.md` and the matching `routing` instruction in 
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one reply for each demo case, keyed by the case title. Each is the right answer of the invented insurer's scenario list in the agent's own reply shape, and every id, date, amount, count and sentence in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one reply for each demo case, keyed by the case title. Each is the right answer of the invented insurer's scenario list in the agent's own reply shape, and every id, date, amount, count and sentence in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/investigations/desk.config.json node demo/fake-platform.js
 ```
 
 Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in and any value for the key and the three agent ids. The stand-in shows the screens and the marks. It is not an agent, and it reads nothing from the insurer.
-
-## How it was tested
-
-On 27 November 2026 the desk was run against the stand-in agent only, through fourteen scenarios in a headless browser. No cluster was used and no real agent answered.
-
-What was checked: the shape of the stand-in replies and of the two instructions, set against the agents' own instructions and the invented insurer's own sentences and figures; every string of the settings, the cases and the replies against the wording rule above; the fifteen demo cases with their rows, marks and proposals; which agent and which instruction each kind used; a question to the agent; a draft sent back with a note and an edit of the text; every decision on a case it fits (an investigation opened, no further action, waiting and then what came in, a decision that differs from the proposal); decisions the desk does not have, refused by the server; the register and its export; filters and search; a case entered by hand and one of a kind the desk does not know; the three themes, with contrast measured in light and in dark; a phone-width window at 390 and 360; and a reload.
-
-All 14 scenarios passed (889 checks), with no console error, page error or failed request. The desk was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform. The two agents are written and are not yet built on a cluster.
 
 ## Files
 
