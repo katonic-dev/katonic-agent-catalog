@@ -17,6 +17,13 @@ from conftest import H, TODAY
 TODAY_D = date.fromisoformat(TODAY)
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "inventory-network.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "05-orders-and-activation.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 NOT_ON_NETWORK = "in the inventory, not on the network"
 NOT_IN_INVENTORY = "on the network, not in the inventory"
 FIELD_DIFFERS = "both, with a field that differs"
@@ -921,7 +928,7 @@ def test_another_operator_date_moves_every_date_of_the_part():
 def test_the_order_ids_the_rows_name_are_those_of_the_design_s_table():
     log = build_all(TODAY_D)["inv_net_order_log"]
     assert sorted(e["order_id"] for e in log.values()) == [f"ORD-442{n}" for n in range(1, 8)]
-    section = AREA_FILE.read_text(encoding="utf-8").split("## Added to the system inventory")[1].split("## The agents")[0]
+    section = area_text().split("## Added to the system inventory")[1].split("## The agents")[0]
     assert sorted(set(re.findall(r"ORD-44\d\d", section))) == [f"ORD-442{n}" for n in range(1, 8)]
 
 
@@ -954,7 +961,7 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("### What the network reports")
     assert "\n## " not in text and not text.startswith("## ")
-    section = AREA_FILE.read_text(encoding="utf-8").split("## Added to the system inventory")[1].split("## The agents")[0]
+    section = area_text().split("## Added to the system inventory")[1].split("## The agents")[0]
     wanted = set(re.findall(r"REC-5\d\d|ORD-44\d\d|SVC-35\d\d|RES-25\d\d", section))
     assert {f"REC-50{n}" for n in range(1, 9)} <= wanted
     for needle in sorted(wanted) + ["Marlow Reach", "Tallowby", "Port Ilvane", "Eastmere", "REC-521", "REC-522", "RES-2012", "SVC-3534",

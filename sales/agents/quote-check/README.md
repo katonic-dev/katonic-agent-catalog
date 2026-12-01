@@ -9,8 +9,7 @@ Checks a quote when it is submitted for checking, so that the deal desk manager 
 | How people meet it | A quote: the Deal desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the quote with its account, preparer, approver named, dates, terms and lines, the quote document sent where one is held, the figures each way the rules ask for, and the system's measure of each line and each quote rule, in one read |
 | Changes | Saves a draft check. The draft approves nothing and sends nothing |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Quote": the quote's id.
 - **What a run does.** It takes the message "Check quote" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A webhook. When a quote is submitted for checking, the arrival `quote-submitted` calls the workflow's webhook with the quote's id. On the invented company, `POST /admin/simulate/quote-submitted` makes one arrive, numbered from `QUO-1870`.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

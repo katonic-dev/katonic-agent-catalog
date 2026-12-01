@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** The systems are built group by group, with the [healthcare pack](../healthcare/README.md): each system's row below appears once its group is built. The design is [healthcare/spec](../healthcare/spec/00-organisation-and-rules.md).
+The agents of [the healthcare pack](../healthcare/README.md) are built against these systems.
 
 ## The systems
 
@@ -131,4 +131,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-health/main.py` and the settings `HEALTH_API_KEY` and `HEALTH_TODAY`. [The build plan](../healthcare/BUILD-PLAN.md) says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-health/main.py` and the settings `HEALTH_API_KEY` and `HEALTH_TODAY`. [The build guide](../healthcare/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

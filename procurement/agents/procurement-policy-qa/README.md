@@ -9,7 +9,6 @@ Answers a question from a member of staff about the company's buying rules from 
 | How people meet it | Chat |
 | Reads from | The company's procurement policy: forty numbered sections, PP-1 to PP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -55,7 +54,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the eleven tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`procurement/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_procurement_policy_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`procurement/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_procurement_policy_documents.py`. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on the most for one purchase on a purchasing card is still given two ways, PP-16 and PP-17, and not settled by whichever passage the search returned first;
 - whether the follow-up of exactly USD 25,000 still stays in the band of three quotes;

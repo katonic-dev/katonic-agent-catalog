@@ -3,7 +3,6 @@
 # starting data, retailer date 2026-11-24) and from procedure SP-15 of retail/policy-library/store-procedures-manual.md
 # (version 3.1).
 # Reset the retailer before each run: a test that fills in a form saves a draft, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no tools and no knowledge source attached.

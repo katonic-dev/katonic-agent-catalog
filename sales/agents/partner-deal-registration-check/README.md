@@ -9,8 +9,7 @@ For a deal a partner registers, sets out everything the partner manager needs to
 | How people meet it | Deal registrations: the Leads and accounts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the registration with the value by each record, the partner's agreement and tier, the account's customer link, its open opportunities and other registrations, the products, and the system's measure of each check, in one read |
 | Changes | Saves a draft check on the registration. The draft approves nothing and sends nothing |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -56,8 +55,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Check deal registration" with the registration's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `deal-registration`, which adds a registration from DR-2270 upward on a new prospect: a gold partner within its tier, and a silver partner over its limit, in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

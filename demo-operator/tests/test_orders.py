@@ -16,6 +16,13 @@ from conftest import H, TODAY, make_env
 TODAY_D = date.fromisoformat(TODAY)
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "orders.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "05-orders-and-activation.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 STOPPED = ["ORD-4401", "ORD-4402", "ORD-4403", "ORD-4404", "ORD-4406", "ORD-4407", "ORD-4408"]
 REQUESTS = [f"PRT-450{n}" for n in range(1, 9)]
 RULES = [f"PR-{n}" for n in range(1, 9)]
@@ -795,7 +802,7 @@ def test_the_system_has_twelve_operations_with_the_right_kinds(client):
     assert {name: method for name, (method, _) in ops.items()} == OPERATIONS
     assert all(ops[name][1].endswith("(draft)") for name in ("save_fallout_list", "save_porting_check"))
     assert all(ops[name][1].endswith("(change)") for name in ("retry_order_step", "cancel_order", "decide_porting_request"))
-    section = AREA_FILE.read_text(encoding="utf-8").split("## System: orders")[1].split("**Orders, `ORD-44xx`.**")[0]
+    section = area_text().split("## System: orders")[1].split("**Orders, `ORD-44xx`.**")[0]
     assert set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", section)) == set(OPERATIONS)
     path = next(p for p, item in doc["paths"].items() if item.get("get", {}).get("operationId") == "get_order")
     assert "{order_id}" in path
@@ -950,7 +957,7 @@ def test_reset_puts_the_orders_system_back_and_leaves_another_system_s_draft_alo
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Orders (system: orders)")
-    section = AREA_FILE.read_text(encoding="utf-8").split("## System: orders")[1].split("## Added to the system inventory")[0]
+    section = area_text().split("## System: orders")[1].split("## Added to the system inventory")[0]
     wanted = set(re.findall(r"ORD-44\d\d", section)) | set(re.findall(r"PRT-45\d\d", section)) | set(re.findall(r"\bPR-\d\b", section))
     assert {f"ORD-440{n}" for n in range(1, 9)} | {"ORD-4499", "PRT-4599"} | set(REQUESTS) | set(RULES) <= wanted
     for needle in sorted(wanted) + sorted(OPERATIONS) + ["CUS-1053", "CUS-1068", "ACC-1179", "LIN-1268", "counted_to",

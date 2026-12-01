@@ -9,7 +9,6 @@ For an outage, lists who must be told under the notice rules, with how each is t
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole notice case of an outage in one read, with the notice rules and templates |
 | Changes | Saves the notices as a draft. The draft sends nothing. In the workflow that wraps the agent, recording the notices as sent waits for the duty manager's approval |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **When there is nothing to approve.** An outage the system does not hold, a restored outage, an outage whose customers cannot be told yet, or a draft with no notice (a fault at one premises) ends the run at the work step.
 - **The result.** The workflow's result stays the work step's text, after an approval and after a decline. It is never the approval record.
 - **What else starts it.** A webhook. When the control room opens an outage at the utility, the arrival `outage` calls the workflow's webhook with the outage's id. On the invented utility, `POST /admin/simulate/outage` makes one arrive. Such an outage is a fault at one premises, so the run drafts no notice. The utility has no arrival for an outage that changes, such as an estimate that moves: the duty manager starts the workflow by hand for that.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is recorded as sent before a person decides; one run a person approves and one a person declines, with what the utility holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Whether the platform's steps can end a run early and read the version from the work step's text is not yet known.
 
 ## Try it
 

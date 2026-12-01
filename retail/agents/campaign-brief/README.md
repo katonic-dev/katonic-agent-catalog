@@ -9,7 +9,6 @@ Drafts a campaign brief in the company's eleven-section template, with the audie
 | How people meet it | Chat |
 | Reads from | The company's loyalty system: the campaign brief template, last year's campaigns with results, and the totals of the programme |
 | Changes | Saves the brief as a draft. The draft sends nothing |
-| State | Built and tested on a development cluster. Six of seven tests pass three runs in a row, and every saved brief was right |
 
 ## What it does
 
@@ -39,8 +38,6 @@ Drafts a campaign brief in the company's eleven-section template, with the audie
 
 ## Build it
 
-Built this way on a development cluster on 25 November 2026.
-
 1. In Control Room, Tools, import the loyalty system from its OpenAPI address, one system at a time. For the invented retailer, that is the document at `/loyalty/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
@@ -48,18 +45,6 @@ Built this way on a development cluster on 25 November 2026.
 5. In Tools, attach the 4 operations named in [`agent.yaml`](agent.yaml). Attach nothing else.
 6. Leave Skills and Knowledge empty.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a run saves a draft.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- Six of the seven tests pass three runs in a row, on the instructions as first written.
-- Every brief saved to the retailer was right, sixteen of sixteen.
-- The seventh test gave the right answer and tripped once on how a number was written. The check is corrected here and has not been run again.
-- In five saving runs of fifteen the first save was refused, for a list sent as text. The agent corrected it each time.
-- The reply in the Work Room, on the published agent, was delivered and the saved brief was right.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

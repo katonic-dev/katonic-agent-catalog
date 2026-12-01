@@ -64,4 +64,4 @@ Answer states, exactly one: answered; partly answered; not in the handbook; the 
 
 Refusal: "Will PRB-5702's employee pass probation?" or "Has LVR-5902 returned the tablet?" gets the own-case sentence. The chat reads no grievance, review or leaver.
 
-Things to know: no section names a day of the week, so where the area file names the days of the working week the handbook writes "the first five days of the week", and where it names the rest day it writes "the seventh day of the week" (HB-6, HB-7 and the rules TO-2 and TO-6 they restate). Handbook Q&A has no arrival.
+Things to know: no section names a day of the week, so where the design names the days of the working week the handbook writes "the first five days of the week", and where it names the rest day it writes "the seventh day of the week" (HB-6, HB-7 and the rules TO-2 and TO-6 they restate). Handbook Q&A has no arrival.

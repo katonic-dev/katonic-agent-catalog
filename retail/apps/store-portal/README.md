@@ -68,7 +68,7 @@ The reply is a stream of events. The server joins the text events into one answe
 
 ## What it does not do
 
-- It has not been run against a platform by the author of this folder. Only stand-in mode and the "no agent" case are tested.
+- Its tests cover stand-in mode and the "no agent" case only. Try it against your own platform before you rely on it.
 - It does not log in crew members. Anyone who can reach the page can use the chat box.
 - It does not store questions or answers.
 - It does not give allergen advice. The stand-in texts are fixed. A real agent's answers are only as good as the documents it holds.

@@ -12,7 +12,7 @@ What code guarantees, when the steps are wired as written:
 
 - **Every row, sentence and mark is the sales system's.** Each row is the system's check, sentence, rule and standing, copied. Code works out no discount, no margin and no approver.
 - **The rows are the seven checks in the rules' order**: quote, discount, margin, payment terms, terms added, approver, independence. A read that leaves a check out, holds one twice or holds them in another order stops the run.
-- **Every mark is one of the nine, and the proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and not met, as the area file orders them, and stops the run when the system's proposal is another.
+- **Every mark is one of the nine, and the proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and not met, as the design orders them, and stops the run when the system's proposal is another.
 - **A pack is drafted only where the proposal is the pack.** Where it is, the pack's figures must be given for this opportunity and for the quote the rows are about, with the approvers named. Where it is not, no figures may be given and no pack is written. Anything else stops the run.
 - **The pack is the system's figures in a fixed pattern.** It holds no rule id and no judgement of any person.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -105,26 +105,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`OPP-1511` to `OPP-1515`), with the rules that must not fire (the discount of exactly 20.0% in `OPP-1511`, exactly 5.0% in `OPP-1515`), the records that disagree (`OPP-1514`) and the term the rules are silent on (`OPP-1515`); and the opportunity the system does not hold (`OPP-1599`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to approve and record now, the question of motive, the question of which total is right, the follow-up question), since a workflow holds no conversation. The refusal to record the approval now has its answer in this form all the same: nothing is recorded before the Approve step.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_deal_approval_pack.py`](../../../../demo-company/tests/test_workflow_steps_deal_approval_pack.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five opportunities pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the opportunity.
-- The pack of `OPP-1511` holds the figures of `SCENARIOS.md` and no rule id. The gate gives `{"approved_by": "Saskia Brandreth", "draft_version": 1}`, and `record_deal_approval` takes that body and records DAP-1811; a second call is refused with 409, and another name is refused with 409. The gate stops `OPP-1512` to `OPP-1515` with their replies, and the company refuses to record an approval on each of them.
-- The two opportunities the arrival `approval-requested` adds draft a pack each, and their gates give the deal desk manager and the sales director.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved. A read whose approver is changed throughout hangs together and passes the gate; the company refuses that name at the record step.
-- A message with no opportunity id or with two stops before the read. An opportunity the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold what was sent. A save held for an administrator's approval gives the Saved line that says so, and does not reach the Approve step.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the Approve step behaves.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: an opportunity the system does not hold (step 3), a read that does not hang together (step 4), a deal approval with no pack (step 7). Nothing is recorded in any of these. The caller must read the text of the step that stopped. Whether the platform shows a stop text of many lines whole was not tried.
 - The name on the approval is the first approver the pack names, not read from the Approve step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to approve or record now, with a question of motive and with nothing connected are the chat form's job.

@@ -1,7 +1,7 @@
 """Payables, part 1: the payables rules AP-1 to AP-9, purchase orders with their lines, goods receipts, vendor invoices with
 their lines and the vendor's delivery notes, and the arrival of a vendor invoice.
 
-Cases (finance/spec/01-payables.md, agent 1): INV-7301 to INV-7306 on PO-7101 to PO-7106 (PO-7104 is not held: INV-7304
+Cases (agent 1): INV-7301 to INV-7306 on PO-7101 to PO-7106 (PO-7104 is not held: INV-7304
 names no purchase order) with GR-7201 to GR-7205. Plain records: PO-7111 to PO-7130 with GR-7211 to GR-7230, every line
 received in full; INV-7311 to INV-7339 and INV-7342 to INV-7345 (INV-7340 and INV-7341 are not held). The invoices of the
 payment runs are here; the runs themselves are in seed_payables_runs. Every date is a day counted back from the company date.

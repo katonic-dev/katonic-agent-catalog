@@ -3,7 +3,7 @@
 # opportunity with every deal approval rule worked out, Code steps check the read, write the pack and the reply, a Tool
 # step saves the draft, and a Code step lets only a saved pack go on. There is no model step: the sales system gives
 # every finding and every figure of the pack. It is not a chat agent with a workflow that wraps it. Written by hand in
-# the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
 # This is the sales pack's one workflow that shows a hold. The steps only draft and save. Recording the approval is a
 # change for the approver the discount matrix names: it is a step of this workflow, after an approval step.

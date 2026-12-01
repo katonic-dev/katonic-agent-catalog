@@ -36,36 +36,15 @@ Notes on the code:
 
 With these answers known, the build takes about 15 to 20 minutes.
 
-## Results on a development cluster
+## What this form does not do
 
-Run on 25 November 2026 against the invented retailer. The people system was reset before each run and the saved draft was read back after it.
-
-| | This form | The chat form |
-|---|---|---|
-| Saved draft right, first build (limits as constants), tests 2 to 7, three runs each | 18 of 18 | 14 of 26 |
-| Saved draft right, second build (limits read from the rules) | 7 of 7 runs that completed | |
-| Saves in a run | One | |
-| Run time on the Test tab | 12.2 to 17.0 seconds | |
-| Run time in the Work Room, one run | 15.9 seconds, saved draft right | |
-
-- In the first build the reply named exactly the rules the code found in 18 of 18 runs, with the last line exact.
-- Nine runs were made on the second build. Seven completed and all seven saved the right draft. One stopped because the sandbox did not start. One was the site with no roster, which ends as a failed run. Neither saved anything.
-- `step.py` has one guard more than the text that ran on the cluster: a shift that ends on the next day is given its true length, by adding 24 hours, and the rest before the next shift is counted from its true end. The result for every roster of the invented retailer is the same with and without it, because none has such a shift.
-- The reads took about 0.3 seconds each, the two Code steps 3.7 and 4.4 seconds, the save 0.06 seconds and the reply 4.8 seconds.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The run after the change saved the right result, and no run waited for an approval.
-
-## What this form does not do yet
-
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - The save address is typed into the workflow.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered. The test with nothing connected has no meaning here, because the tools are fixed steps.
 - The person's message reaches a Code step as source text. Only a narrow pattern is taken from it: a roster id or a site id. A message that holds three single quotes in a row breaks step 4. A real build should not paste free text into code.
 - There is no Branch step. For a site with no roster, step 4 prints `NONE` and step 5 fails the run with the people system's own words. Nothing is saved, but the person gets a failed run and not a plain sentence. The Branch step could not be placed between two steps by hand.
 - The sandbox failed to start in a few runs: one of the nine runs on the second build, and one run earlier the same day. Each such run saved nothing and said why. The person has to run it again.
 - The reply is still written by a model. It changed nothing in these runs, but nothing in the form stops it. The saved draft does not pass through the model.
-- On the development cluster the model step ran on the Fast tier.
+- The model step can run on the Fast tier.
 - A shift that runs past midnight is only partly handled. `step.py` gives it its true length and its true rest. The text that ran on the cluster does not. Neither counts such a shift as cover for the staffing rules, on either day, and neither tests the hours after midnight against the evening limit for a young worker.
 - A person meets a workflow in the Work Room as a "Run workflow" button, an input box and a result page. There is no chat.

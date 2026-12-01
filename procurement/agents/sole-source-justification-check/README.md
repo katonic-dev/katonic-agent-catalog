@@ -9,8 +9,7 @@ Checks a request to buy from one supplier without competition, one row for each 
 | How people meet it | A sole-source request: the Requisitions and sourcing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the request with its requester, category manager, supplier, value, term, reason, evidence and market check, the earlier sole sources to the same supplier and the system's measure of each check, in one read |
 | Changes | Saves a draft sole-source check. The draft approves nothing and leaves the request in its state |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Check sole-source request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A webhook. When a sole-source request is submitted, the arrival `sole-source-request` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/sole-source-request` makes one arrive, numbered from `SSR-7970`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

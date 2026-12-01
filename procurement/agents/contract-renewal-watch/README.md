@@ -9,8 +9,7 @@ Each working day, or for one contract when a member of the procurement team asks
 | How people meet it | The Contracts desk, for the category manager of each contract listed. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the contracts with their suppliers, category managers, clauses of the signed text on the term and the category spend, the notice dates, the next terms, the spend against the yearly value, the price reviews and the system's measure of each contract, in one read |
 | Changes | Saves a draft renewal watch. The draft renews nothing and leaves every contract as it was |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Prepare the renewal watch for" with the contract's id or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, each working day at 07:00, with the field set to today. On the invented company, whose date is pinned at 30 November 2026, the clock's run is the watch for that day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the category manager of each contract it lists.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

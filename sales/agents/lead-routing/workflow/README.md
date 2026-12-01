@@ -14,7 +14,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are the six checks, in the rules' order.** Kind of lead, segment, territory, existing account, capacity, owner proposed. A read that leaves a row out, holds one twice or holds the rows in another order stops the run.
 - **Only a sales-ready lead is routed.** The system refuses the read of a lead not marked sales-ready with 409 and its own sentence, so the run stops at step 3; a read that names another state stops step 4.
 - **Every mark is one of the eight.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and no room, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and no room, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the records only stops the run.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -87,25 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`LD-1411` to `LD-1415`), with the limits that must not fire (`LD-1411`'s owner with 24 open leads, `LD-1412`'s exactly 500 employees), the records that disagree (`LD-1414`) and the lead for services only the rules are silent on (`LD-1415`); the lead not marked sales-ready (`LD-1401`) and the lead the system does not hold (`LD-1499`), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusal to assign the lead, the refusal to route a key account to another owner, the question of motive, the follow-up question on capacity, the question of which town is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_sales_leads.py`](../../../../demo-company/tests/test_workflow_steps_sales_leads.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five leads pass, and the body built from each is saved by the company as version 1 of the lead's routings with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the lead.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a row marked disagree that does not say neither is chosen, a read of another lead, a read of a lead not sales-ready. Nothing is saved.
-- A message with no lead id or with two stops before the read. A lead not marked sales-ready fails the read with 409, and a lead the system does not hold with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival has started it. Whether the arrival's message reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a lead not marked sales-ready or not held (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to assign the lead, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.

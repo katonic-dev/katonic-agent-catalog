@@ -2,7 +2,6 @@
 # Right answers come from the return requests section of demo-retailer/SCENARIOS.md and from
 # retail/policy-library/returns-policy-v3.0.md: the invented retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that assesses a request saves a draft, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no orders or customer care tools attached and no knowledge source.

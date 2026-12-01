@@ -2,8 +2,7 @@
 # start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a
 # Code step takes the subscription from the message, a Tool step reads its renewal, a Code step checks the read and
 # builds the draft, a Tool step saves it, and a Code step writes the reply. There is no model step. It is not a chat
-# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
-# and it has not been built on a cluster yet.
+# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Renewal Preparation
 agent: renewal-preparation
 built_from: workflow/        # the steps and the code: workflow/README.md

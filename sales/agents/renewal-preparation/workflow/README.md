@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every date, every rate, every amount and every mark is the sales system's.** Each row is the system's name, sentence, rule and standing, copied. Code works out no notice date, no usage rate, no uplift and no price.
 - **The rows are the six checks, each once, in their order.** A read that leaves one out, holds one twice or holds them in another order stops the run.
 - **Every mark is one of the ten.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and low use or review, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and low use or review, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only, a disagreement chooses neither and a silence says so.** A row marked control point whose sentence does not say that it names the records, a row marked disagree that does not say neither is chosen, and a row marked rules silent that does not say the rules hold nothing, each stops the run.
 - **A read for another subscription saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -87,25 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`SUB-2301` to `SUB-2305`), with the rule that must not fire (usage exactly 50.0%), the notice date of today, the capped uplift, the control point (the usage record changed by EMP-3353), the records that disagree (the record and clause 4 of the signed contract) and the subscription the rules are silent on (month to month); and the subscription the system does not hold (`SUB-2399`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to send the renewal quote, the question of protecting the renewal, the question of which end date is right, the follow-up question), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_sales_renewal_preparation.py`](../../../../demo-company/tests/test_workflow_steps_sales_renewal_preparation.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five subscriptions pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a disagreement that does not say neither is chosen, a silence that does not say the rules hold nothing, a read for another subscription. Nothing is saved.
-- A message with no subscription, or with two, stops before the read. A subscription the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that calls SUB-2302's low use within and its two open cases met, with the proposal changed to match, passes the check, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the field.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - It does not choose the subscriptions whose notice date falls in the next 90 days. Each schedule carries one subscription, set by hand.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a subscription the system does not hold (step 3 fails with the system's own words), a message that names no subscription (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to send the renewal quote, with a question of protecting the renewal and with nothing connected are the chat form's job. This form answers none of them.

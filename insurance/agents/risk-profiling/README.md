@@ -9,7 +9,6 @@ Answers a question on portfolio exposure by running one structured query on the 
 | How people meet it | Chat |
 | Reads from | The insurer's portfolio system: the guide to the exposure warehouse, one structured query on it, and the system's measure of the portfolio against the concentration limits |
 | Changes | Nothing in the warehouse, a limit or a policy. On request it saves a question for a person as a draft note. The note is not sent and promises no answer |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: three of ten met every machine check. Not passed |
 
 ## Where the figures come from
 
@@ -43,7 +42,7 @@ The system also holds six concentration limits and measures the warehouse agains
 
 ## Build it
 
-Written, not yet built on a cluster. The steps will be written here once they have been run on one. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.

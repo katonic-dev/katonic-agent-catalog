@@ -9,7 +9,6 @@ When an offer is drafted, checks it against the offer rules OF-1 to OF-8, one ro
 | How people meet it | An offer check: the Hiring and onboarding desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the offer with the candidate's name for the letter, its requisition, the grade table's row, the approver's limit, the candidate's notice by each record, the panel's outcome, the system's measure of each rule and the figures of the covering note, in one read |
 | Changes | Saves a draft offer check with its covering note. The draft sends nothing and leaves the offer ready to send. The letter is recorded as sent only by the workflow, after the HR business partner approves |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **The form.** One field, "Offer": the offer's id.
 - **What a run does.** The work step hands the agent the message "Check offer" with that id. It is the same message the tests send, so what was tested is what runs. Where the agent saved a draft, the run stops at an approval step for the HR business partner, who sees the table and the whole covering note. Only on approval does the send step record the letter as sent, in the HR business partner's name, with the version the agent saved. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
 - **What else starts it.** A webhook. When an offer is drafted, the arrival `offer-drafted` calls the workflow's webhook with the offer's id. On the invented company, `POST /admin/simulate/offer-drafted` makes one arrive, numbered from `OFR-5370`.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, one approval and one decline by a person, and one real start by the arrival.
 
 ## Try it
 

@@ -9,7 +9,6 @@ For a restored outage, sets out the timeline from the utility's records, lists t
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole timeline of an outage with the review format, in one read |
 | Changes | Saves a draft review. The draft leaves the outage as it was and records no cause |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Prepare the post-outage review of outage" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A call from the outage system when an outage is restored. The invented utility makes no such call and has no arrival for a restored outage, so the call is checked by making it by hand once.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one start by a call made by hand.
 
 ## Try it
 

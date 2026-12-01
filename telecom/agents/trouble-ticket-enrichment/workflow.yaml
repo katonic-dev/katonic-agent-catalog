@@ -1,8 +1,7 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new trouble ticket can start
-# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the ticket, one
+# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the ticket, one
 # model step reads its notes, Code steps check that answer, write every row from the system's fields and save the
-# draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Trouble Ticket Enrichment
 agent: trouble-ticket-enrichment
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

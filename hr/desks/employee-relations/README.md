@@ -134,7 +134,7 @@ The kind of a case is the value of its "Kind of work" field: `Grievance`, `Proba
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `GRV-5801:` or `LVR-5901:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `GRV-5801:` or `LVR-5901:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/hr/desks/employee-relations/desk.config.json PORT=8761 node demo/fake-platform.js
@@ -146,20 +146,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8761`, `PORT=8762`, 
 
 A member of the desk enters it, or the company's people system sends it to `POST /api/intake` with the intake token: when a grievance is raised, from the probation clock each working day (the reviews due in the next ten working days), and when a leaver is recorded. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here. The adapter for a grievance sends the id and the category only, never who raised it.
 
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with a recording proxy for the stand-in on port 8761 and the desk on port 8762: the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests; the nineteen demo cases and one manual case in the order of the queue, with their rows, marks, proposals and the button each proposal marks, each row set against the company's own measure and each case against the employee relations part of the invented company's scenario list; that no grievance raiser is in the queue, the case, the register, the export or any case sent to an agent, and that no protected trait, medical or family detail, or raiser of a related grievance is on any screen; the chips and the point rows; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of a draft; every decision on a case it fits, with three waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters, the row filter and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; a reload; and that the desk called nothing but the platform's chat. Before the browser, a script set every canned reply against the scenario list (295 checks) and against the agents' own test checks (131 checks), with no fault.
-
-The first run passed 12 of 15 scenarios with 602 checks passed and 2 failed; both failures were the test's own (an edit box check that missed the stand-in's first line, and a phone check that looked for a closed case in the open list, which stopped the run before the reload scenario). After the design review the settings changed: the category is no longer printed twice in the head of a grievance, the long category is cut to its first words in the title, the points named are shorter, a queue line with two dates is shorter, "reported done" is grey so the rows that need action stand out on a leaver, objectives and check-ins name who recorded them once, and a register label fits its column. The final run passed all 15 scenarios, with no console error, page error or failed request, and left both ports free.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The nineteen demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

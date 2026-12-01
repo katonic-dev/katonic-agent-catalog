@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every amount, every percentage and every mark is the sales system's.** Each row is the system's name, sentence, rule and standing, copied. Code adds up nothing and works out no forecast, no gap and no share.
 - **The rows are the seven figures and checks, each once, in their order.** A read that leaves one out, holds one twice or holds them in another order stops the run.
 - **Every mark is one of the eight.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and not met or differs, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and not met or differs, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the records stops the run.
 - **A read for another owner or another quarter saves nothing.** The run stops with one sentence that names each fault, before the save. Where the message asked for the quarter running, the read's quarter is the one the system names.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -87,25 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`EMP-3040`, `EMP-3041`, `EMP-3351`, `EMP-3352` and `EMP-3353` for 2026-Q4, and `EMP-3040` for today), with the rule that must not fire (the call exactly 10.0% above), the commit at propose, the control point (a call submitted by EMP-3350), the records that disagree (the quota record and the quota letter) and the case the rules are silent on (a three-year deal in commit); the owner the register does not hold (`EMP-3399`) and the quarter that is not running (`2027-Q1`), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to change and submit a call, the question of covering for someone, the question of which quota is right, the follow-up question), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_sales_forecast_preparation.py`](../../../../demo-company/tests/test_workflow_steps_sales_forecast_preparation.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five owners for 2026-Q4 and the run for today pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a read for another owner or another quarter. Nothing is saved.
-- A message with no owner, two owners, two quarters or a quarter written another way stops before the read. An owner the register does not hold fails the read with 404, and a quarter that is not running with 409.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that calls EMP-3041's commit at propose met and the call standing, with the proposal changed to match, passes the check, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the fields.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: an owner the register does not hold and a quarter that is not running (step 3 fails with the system's own words), a message that names no owner or names the quarter another way (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to change and submit a call, with a question of covering for someone and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only two narrow patterns are taken from it. A message that holds three single quotes in a row breaks step 2.

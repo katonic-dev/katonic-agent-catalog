@@ -9,7 +9,6 @@ Answers a question from a member of staff about the company's selling rules and 
 | How people meet it | Chat. It has no desk |
 | Reads from | The company's sales policy: forty numbered sections, SLP-1 to SLP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -61,7 +60,7 @@ It is chat only: there is no workflow, no wrapper and no desk for it.
 
 ## Also tried with documents
 
-Not yet run. Once the ten tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`sales/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_sales_policy_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`sales/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_sales_policy_documents.py`. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on how long a quote is valid is still given two ways, SLP-12 and SLP-18, and not settled by whichever passage the search returned first. On the numbered sections a search for "quote valid" ranks SLP-12 first and SLP-18 far down; a search that adds "days" ranks SLP-18 second. That is why the instructions search once more with the unit of the answer;
 - whether the follow-up of exactly 20% still stays with the sales director;

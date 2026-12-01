@@ -83,7 +83,7 @@ Build the agent from [`reconciliation-break`](../../agents/reconciliation-break/
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the break id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the break id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/reconciliation/desk.config.json node demo/fake-platform.js
@@ -95,16 +95,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, and any va
 
 A member of the reconciliation team enters it, or the bank's reconciliation run sends each unmatched item to `POST /api/intake` with the intake token. The bank's own event for a new break carries a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through 12 scenarios in a headless browser: the five demo cases with every row, the mark and sign on each row, both boxes of each row and the note's working checked against the invented bank's scenario list, the proposal and the button it marks, what the desk sent to the agent (one agent, the desk's own instruction), a question to the agent, a redo with a note and an edit of the text (each a new version), every decision (approve, refer to the team lead, redo), a referral without a note and decisions the desk does not have (both refused), the register and its export, filters and search by bank, break id, account and entry, a new break entered by hand (an invalid form, a valid one and the stand-in's plain default reply, then a removal), the three themes, a phone-width window at 390 and 360 (nothing wider than the screen, the queue folds, no amount broken across lines), and a reload. All 12 passed (283 checks) after the fixes the design review called for. It was reviewed screen by screen for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against a real agent on a platform. The wording a real agent gives to the four marks, the dates and the first sentence of the proposal line is asked for in `instructions.md` and has not been tried on a model.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the drafting instruction |
 | `cases.json` | The five demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default |

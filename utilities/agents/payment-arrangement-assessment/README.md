@@ -9,7 +9,6 @@ For a customer's request to pay a debt in instalments, checks the account agains
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's customer system: one request with the account measured against the policy, in one read |
 | Changes | Saves a draft assessment with the options. The request stays being considered: nothing is agreed, no fee is waived and no one is disconnected |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Assess payment arrangement request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When care logs a request, the arrival `arrangement-request` calls the workflow's webhook with the new request's id. On the invented utility, `POST /admin/simulate/arrangement-request` adds one, numbered from `PAR-7151`: in turn a balance of exactly USD 50.00, a request with no first payment date, and a request for monthly instalments, on which the policy is silent.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The care agent agrees an arrangement outside the workflow.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

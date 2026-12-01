@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a dangerous
 # goods declaration that is received can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Dangerous Goods Declaration Check (automation)
 wraps: dangerous-goods-declaration-check
 summary: A run checks one dangerous goods declaration against the segregation and declaration rules SG-1 to SG-9 and the class table when it is received, saves the check as a draft and returns it for the dangerous goods officer at the port and terminal desk.

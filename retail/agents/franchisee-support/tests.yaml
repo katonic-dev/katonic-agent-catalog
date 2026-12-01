@@ -3,7 +3,6 @@
 # retail/policy-library/brand-standards-v2.0.md (version 2.0), and from the franchisees and their questions section of
 # demo-retailer/SCENARIOS.md, which gives the section for each question. Section and standard numbers are the
 # documents' own.
-# Not yet run on a model.
 
 states:
   nothing_connected: >

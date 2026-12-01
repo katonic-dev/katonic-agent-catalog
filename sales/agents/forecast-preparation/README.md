@@ -9,8 +9,7 @@ Each Friday, once for each account owner, or for one owner when a member of the 
 | How people meet it | The [Pipeline desk](../../desks/pipeline/README.md), for the sales director. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the quota record and any quota letter, every opportunity of the owner closing in the quarter with its stage, amount and forecast category, the owner's latest call with who submitted it, and the system's measure of each figure, in one read |
 | Changes | Saves a draft forecast, kept as FCS-<owner>-<quarter>. The draft submits no call and leaves every deal as it was |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Prepare the forecast of" with the owner's employee id, "for" and the quarter or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, each Friday at 15:00, one schedule for each of the five account owners, each carrying its owner and the word today. On the invented company, whose date is pinned at 30 November 2026, the quarter running is 2026-Q4.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the sales director.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

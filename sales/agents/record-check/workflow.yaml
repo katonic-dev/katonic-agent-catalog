@@ -2,8 +2,7 @@
 # start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the
 # opportunity with every record rule worked out, Code steps check the read and write the reply, and a Tool step saves
 # the draft. There is no model step: the sales system gives every finding. It is not a chat agent with a workflow that
-# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not
-# been built on a cluster yet.
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Record Check
 agent: record-check
 built_from: workflow/        # the steps and the code: workflow/README.md

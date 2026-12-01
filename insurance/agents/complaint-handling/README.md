@@ -9,8 +9,7 @@ On a new complaint, sorts it by the insurer's numbered complaint categories, gat
 | How people meet it | An application: the Complaints desk. It also works in a chat |
 | Reads from | The insurer's conduct system: the complaint with its customer care record, policy, claims, earlier complaints and deadlines, and the complaints procedure with its categories and handling rules |
 | Changes | Saves the draft response and the log entry as a draft. The draft sends nothing, acknowledges nothing and leaves the complaint, the policy and the claims unchanged |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: five of nine met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does

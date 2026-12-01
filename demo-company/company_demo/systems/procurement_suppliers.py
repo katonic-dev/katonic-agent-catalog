@@ -1,4 +1,4 @@
-"""Procurement, part 2: the supplier desk (procurement/spec/02-suppliers.md).
+"""Procurement, part 2: the supplier desk.
 
 Four agents read here. Supplier Onboarding Check (the onboarding rules OB-1 to OB-9), Supplier Performance Scorecard (SP-1
 to SP-9, read from the payables purchase orders, goods receipts and invoices with the promised dates, the quantities
