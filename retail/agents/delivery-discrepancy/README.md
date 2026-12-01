@@ -9,7 +9,6 @@ Sets a delivery note against the purchase order, the goods received and the supp
 | How people meet it | An application: the accounts payable desk. It also works in a chat |
 | Reads from | The company's purchasing system: delivery notes, purchase orders, goods received and supplier invoices |
 | Changes | Saves its claim as a draft. The draft sends nothing and changes no status |
-| State | Built and tested on a development cluster. All seven tests pass three runs in a row, and the saved claims were right |
 
 ## What it does
 
@@ -34,13 +33,10 @@ Sets a delivery note against the purchase order, the goods received and the supp
 
 - A model for the Reasoning tier.
 - The company's purchasing system, connected as an imported API, with the six operations listed in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operation that sends a claim.
-- For the desk route, the accounts payable desk. It is planned and not yet written.
 
 A company that receives delivery notes as scanned files can give the note to the agent as an uploaded file instead. That form is not written here.
 
 ## Build it
-
-Built this way on a development cluster on 24 November 2026.
 
 1. In Control Room, Tools, import the purchasing system from its OpenAPI address. For the invented retailer, that is the document at `/purchasing/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -50,17 +46,6 @@ Built this way on a development cluster on 24 November 2026.
 6. Leave Skills and Knowledge empty.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a check saves a draft.
 8. To start it when a delivery note arrives, subscribe the platform to the retailer's `delivery-note` event. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- All seven tests pass three runs in a row.
-- Every claim saved to the retailer was right, at the first call.
-- The first text put no amount on a wrong item. The instructions now say how to claim it, and that test passes.
-- The reply in the Work Room, on the published agent, was delivered.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

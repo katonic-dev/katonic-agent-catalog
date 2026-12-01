@@ -56,9 +56,3 @@ stops_for_a_person:
 # a version number. It approves nothing and leaves the requisition in its state.
 changes:
   - {tool: save_purchase_requisition_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

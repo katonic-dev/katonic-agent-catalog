@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each Monday for the week before and the
 # line manager or payroll can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Timesheet and Overtime Exceptions (automation)
 wraps: timesheet-and-overtime-exceptions
 summary: A run sets out the exceptions of one week's closed time sheets against the time rules TO-1 to TO-7, saves the review as a draft and returns it for the line managers and payroll at the pay and time desk.

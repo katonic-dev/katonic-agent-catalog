@@ -139,26 +139,7 @@ Build the three agents from their folders. Each agent's own instructions tell it
 
 The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agents with canned text. Start it with the same `DESK_CONFIG` and point the desk's `KATONIC_BASE_URL` at it, with any value for the key and for each of the four agent ids. It answers from [`demo-replies.json`](demo-replies.json): one reply for each of the fourteen demo cases, following the right answers above. Every stand-in reply says on its first line that it is canned. A case you enter by hand gets one row saying the stand-in read none of the records.
 
-The stand-in shows how the desk works. It does not test the agents.
-
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through twenty-three scenarios in a headless browser. All twenty-three pass.
-
-- The queue shows the fourteen cases, each with its kind.
-- The right answers were worked out again from the text of each case, by the till rules and the tolerance: the rows outside a rule with their rules, the stores and lines beyond tolerance, the averages of the earlier orders. They are the ones the retailer's scenario list gives.
-- Each kind's draft comes from the agent its setting names, with its own instruction. Every message to an agent is under 9,500 characters.
-- What is shown for all fourteen cases matches the scenario list: which orders to hold and which to release and why, each row outside a rule with its rule, each store and line with its figures. The agent's proposal sits on the right button.
-- Every decision: release with one click, release with a reason while a point is not in line, hold, open a review as drafted and after editing the note, close the rows as reviewed, ask for a recount, note the loss as explained, and ask the agent again.
-- The note to the store manager lists rows and rules and carries no cashier id. No screen, note, document or export holds a word that accuses a person.
-- A decision of another kind is refused. A kind whose agent setting is empty says which setting to fill. A kind the desk does not know offers only asking again.
-- The register and its export, a question to the agent, the form for a new case, search by kind, by site and by number, the filters, and a reload.
-- Four eyes: the person who entered a case cannot decide it, on the page or by calling the desk directly, for each of the three kinds. A second loss prevention lead can.
-- At phone width no screen scrolls sideways.
-
-It was reviewed for visual design at desktop and phone width, in light and dark, and the settings and the cases script were changed after each of two rounds. The retailer's test that keeps `cases.json` equal to the service passes.
-
-Not yet done: a run against the three real agents on a platform, the desk section added to the three agent folders, the platform's sign-in in front of the desk, and the desk deployed as an app. The queue has no filter by kind: a search for the kind's name lists its cases.
+The demo platform shows how the desk works. It does not test the agents.
 
 ## Files
 
@@ -167,5 +148,5 @@ Not yet done: a run against the three real agents on a platform, the desk sectio
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three drafting instructions |
 | `cases.json` | The fourteen demo cases, written by `make_cases.py` |
 | `make_cases.py` | Builds `cases.json` from the invented retailer's records |
-| `demo-replies.json` | The canned replies for the stand-in platform |
+| `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the three agents needs before the desk is pointed at it |

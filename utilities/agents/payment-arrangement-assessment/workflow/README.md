@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), the first of this pack.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The customer system already does the whole of this job but the writing. One read of the request gives the request as logged, the account and the customer with the customer's name, the balance with each bill owed and the days past its due date, the payments, the missed payments and the broken arrangements of the last 12 months, the hardship register entry and any note on the account that speaks of hardship, the usage points registered for life support, each policy rule PA-1 to PA-6 with its title, its text, a standing in the words of the marks and a sentence, the instalment options with the system's sentence on them, and the rules that take the request outside the policy. That is why this workflow has no model step.
@@ -37,7 +35,7 @@ What still rests on a person: everything the assessment leads to. The care agent
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so code writes it, and a rule cannot be left out, a standing judged again or an instalment changed.
 - **A request the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -82,24 +80,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `PAR-7101` six rows marked met, UP-4105 under PA-5, the three options with no fee and "Proposal: for the care agent to offer"; `PAR-7102` PA-3 not met, the options with the fee added to the first instalment, the line that they wait on the team leader, and "Proposal: for the team leader, outside the policy"; `PAR-7103` PA-1 not met, "No options" and "Proposal: for the care agent, no arrangement needed"; `PAR-7104` PA-4 disagree, the options without the fee and "Proposal: for the team leader, outside the policy".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: PAR-7101 to PAR-7104 each passed five runs in a row through all seven steps, each saving its draft; PAR-7199 stopped five times at the read and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_payment_arrangement_assessment.py`](../../../../demo-utility/tests/test_workflow_steps_payment_arrangement_assessment.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `PAR-7101`, `PAR-7102`, `PAR-7103` and `PAR-7104` each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows, options and summary filled in, and the reply passes every check of the reply in that request's test in [`../tests.yaml`](../tests.yaml). The request is unchanged and still being considered.
-- The three requests that arrive by the event are assessed too: PAR-7151 to offer, PAR-7152 with PA-6 not stated and to offer, PAR-7153 with PA-2 rules silent and for the team leader. Two usage points registered for life support give two rows under PA-5.
-- A message with no request id or with two, a read of another request than the one asked for, and a read with a standing outside the marks stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the assessment that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
 ## What this workflow does not do yet
 
-- It is written and not yet built on a cluster, published or started by the event. The chat agent of this name was never built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a request the system does not hold (step 3), a read that is not the request asked for or gives a standing outside the marks (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to agree an arrangement, waive a fee or disconnect a supply, and a question whether a disconnection may go ahead are not its job.
 - A message from the desk that carries its own account of the customer or the debt is not compared with the read. Only the request id is taken from the message. A message that holds three single quotes in a row breaks step 2.

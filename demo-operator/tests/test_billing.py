@@ -16,6 +16,13 @@ from conftest import H, TODAY, make_env
 TODAY_D = date.fromisoformat(TODAY)
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "billing.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "04-billing-and-revenue.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 BILLS = [f"BIL-41{n:02d}" for n in range(1, 13)] + ["BIL-4121", "BIL-4171", "BIL-3910"] + [f"BIL-415{n}" for n in (1, 2, 3, 5, 6)]
 DISPUTES = [f"DSP-420{n}" for n in range(1, 7)]
 RUNS = ["RA-4301", "RA-4302", "RA-4303"]
@@ -297,7 +304,7 @@ def test_the_eight_adjustment_rules_in_order(client):
     text = {r["id"]: r["text"] for r in rules["items"]}
     assert "exactly USD 50.00 is within the limit" in text["ADJ-4"] and "Exactly 90 days is in time" in text["ADJ-5"]
     assert "within 48 hours after the usage began" in text["ADJ-6"] and "third party" not in json.dumps(rules).lower()
-    area = AREA_FILE.read_text(encoding="utf-8")
+    area = area_text()
     for r in rules["items"]:
         assert f"| {r['id']} | {r['text']} |" in area, r["id"]
 
@@ -781,7 +788,7 @@ def test_the_system_has_its_sixteen_operations_by_the_names_of_the_area_file(cli
     assert all(ops[name][1].endswith("(draft)") for name in ("save_revenue_assurance_findings", "save_dispute_investigation"))
     assert all(ops[name][1].endswith("(change)") for name in ("record_billing_correction", "record_dispute_outcome"))
     assert ops["sum_revenue_assurance_rows"][1].endswith("(reads only)")
-    area = AREA_FILE.read_text(encoding="utf-8")
+    area = area_text()
     assert all(f"`{name}`" in area for name in OPERATIONS)
     for item in doc["paths"].values():
         for op in item.values():
@@ -943,7 +950,7 @@ def test_the_counts_on_the_landing_page(store):
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Billing (system: billing)")
-    area = AREA_FILE.read_text(encoding="utf-8")
+    area = area_text()
     wanted = set(re.findall(r"\b(?:BIL-4[01]\d\d|DSP-42\d\d|RA-43\d\d|ADJ-\d|RR-0\d|TF-\d\d)\b", area))
     assert {"BIL-4199", "DSP-4299", "RA-4399", "BIL-4151", "BIL-4156"} <= wanted and len(wanted) > 40
     for needle in sorted(wanted) + sorted(OPERATIONS) + ["BIL-4121", "BIL-4171", "CMP-1501", "USD -29.27", "18,402", "CON-1381", "bill-cycle-closed",

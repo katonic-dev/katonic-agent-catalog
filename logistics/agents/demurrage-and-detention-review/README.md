@@ -9,7 +9,6 @@ For a customer's dispute of a demurrage or detention charge, sets out under the 
 | How people meet it | A dispute: the Port and terminal desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's terminal system: the case with the customer, the containers, the invoice and the claim, the contract's free time and public holidays, the holds and closures, the gate records, each reading of the records and the system's measure of each item, in one read |
 | Changes | Saves a draft review with its reply. The draft sends nothing and changes no charge. The reply is recorded as sent only by the workflow, after the commercial manager approves |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** Three steps. The work step hands the agent the message "Review demurrage and detention case" with that id, the same message the tests send, and the agent saves its draft. The approval step stops for the commercial manager and shows the whole table and reply. Only on approval does the send step call `send_dispute_reply` with the draft's version and the commercial manager's name as `sent_by`. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
 - **What else starts it.** A webhook. When a customer disputes a charge, the arrival `dd-dispute` calls the workflow's webhook with the case's id. On the invented operator, `POST /admin/simulate/dd-dispute` makes one arrive, numbered from `DND-5370`.
 - **The hold.** The agent itself never sends. The send is a change for the commercial manager, and it runs only after the approval step.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, one run approved and one declined by a person, and one real start by the arrival.
 
 ## Try it
 

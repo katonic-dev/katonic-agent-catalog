@@ -67,14 +67,9 @@ stops_for_a_person:
 # What it can change, and which of those wait for approval. A draft it saves
 # is listed too, with waits_for_approval false. A search sent as a POST is not.
 changes: []                     # for example: [{tool: block_card, waits_for_approval: true}]
-
-# Where it stands. Only what has been run counts.
-state:
-  built_on_a_cluster: false
-  tests_passed: false           # every test, five runs in a row
-  on_the_catalog_shelf: false
-  notes: ""
 ```
+
+The file describes the agent. It does not record how far anyone's build of it has got.
 
 ### The kinds of need
 
@@ -101,7 +96,7 @@ The agent's instructions, exactly as they go into the builder. Rules that hold f
 
 Only for a workflow agent. The steps in order, what each step reads from the one before, where the approval step sits, and the trigger: by hand, on a clock, by a webhook, or by a call from another system.
 
-The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent, as every workflow agent of the telecom pack and of the insurance pack does, is written by hand in this plain form:
+The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent is written by hand in this plain form:
 
 ```yaml
 name: Change Request Review (automation)   # the agent's name and the words (automation)
@@ -130,7 +125,7 @@ checks_on_a_cluster:
 
 A field's `kind` is text, choice, date or number; a choice lists its `choices`. A workflow whose start carries nothing has an empty form and a fixed message. Beside a plain file there may be `workflow.canvas.yaml`: the same workflow as a canvas for the builder's YAML editor, with a placeholder for the agent's id. A trigger of the kind `call` says who calls (`called_by`). A clock's `schedule` gives the time in words and as cron. A step may say when it runs (`runs_only_when`) and what it needs from the work step, and a workflow whose result goes to a team and not to a desk names the team (`result_goes_to`). The message the work step builds is the same plain message the agent's tests send, so what was tested is what runs. A step of the kind `tool` is a change that waits for a person: it comes after an approval step, and the agent itself never holds that tool.
 
-A workflow agent whose `workflow/` folder is written is built once, as those fixed steps, and is not a chat agent with a workflow that wraps it. That is the telecom pack's plan from 30 November 2026. Its `workflow.yaml` keeps the trigger, the form and `checks_on_a_cluster`, and in place of `wraps` and the work step it names the agent, the folder and the message the workflow's Request step receives:
+A workflow agent whose `workflow/` folder is written is built once, as those fixed steps, and is not a chat agent with a workflow that wraps it. Its `workflow.yaml` keeps the trigger, the form and `checks_on_a_cluster`, and in place of `wraps` and the work step it names the agent, the folder and the message the workflow's Request step receives:
 
 ```yaml
 name: Trouble Ticket Enrichment          # the agent's name, with no words added
@@ -149,17 +144,17 @@ checks_on_a_cluster:
 
 ## workflow/
 
-The form a workflow agent is built in since 30 November 2026, in every pack: [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md), in the section "A workflow agent is built once", says why. Before that date it was a second way to give a workflow agent its steps, used where code can do or check part of the job, and the folders written earlier still hold the plain form alone. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents.
+The form a workflow agent is built in. A model that writes the whole reply can misstate a figure or claim a save it did not make; fixed steps let code read, check and save, and leave the model only the judgement. Some folders still hold the plain form alone. `workflow.yaml` in its plain form hands the whole job to the tested chat agent in one step. A `workflow/` folder breaks the job up: Tool steps read, a model step gives only the judgement (or there is no model step, where the system already gives every finding), Code steps check the model's answer against what was read and write the reply, and a change that waits for a person sits behind an Approve step. The retail pack has six and the insurance pack has one for each of its 21 workflow agents.
 
 ```
 workflow/
   README.md               what the form guarantees and what it does not, the steps as a table, the trigger,
-                          the full prompt of each model step, how to build it by hand, its state, its limits
+                          the full prompt of each model step, how to build it by hand, its limits
   code-step-N-<what>.py.txt   the text of each Code step, to paste into the builder
   step.py                 the same logic as plain Python, standard library only, so that it can be tested
 ```
 
-A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. The README's State says whether the form has been run on a cluster. A laptop test does not show that.
+A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. That test proves the logic of the code steps. It does not prove that the workflow runs on your cluster: build it and run its tests there.
 
 ## tests.yaml
 
@@ -207,4 +202,4 @@ Invented documents, labelled as invented on the first line. Nothing from a real 
 
 ## README.md
 
-The build guide, in this order: what it does, what it does not do, what you set up, the build steps, how to try it, where it stops for a person. Every step is one that was run on a cluster. Where an agent is not built yet, or its steps are not written up yet, the guide says so. Anything that does not work yet is said plainly.
+The build guide, in this order: what it does, what it does not do, what you set up, the build steps, how to try it, where it stops for a person. Every step is one a reader can follow on their own cluster. A known limit of the agent is said plainly, as a fact about the agent.

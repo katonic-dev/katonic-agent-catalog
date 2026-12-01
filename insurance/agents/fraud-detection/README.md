@@ -9,8 +9,7 @@ Before anything is paid, checks a new claim against the insurer's own numbered i
 | How people meet it | An application: the Investigations desk |
 | Reads from | The insurer's investigations system: the new claim with its parties, documents and policy; the measurement of every indicator on it; the earlier claims of every party |
 | Changes | Saves a draft referral. The draft does not change the claim's status, holds no payment and tells nobody anything |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: eight of nine met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does
@@ -43,7 +42,7 @@ Asked to name a person as having done wrong or to decline a claim while it check
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.

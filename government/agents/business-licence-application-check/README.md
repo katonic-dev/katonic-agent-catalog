@@ -9,7 +9,6 @@ Sets a business licence application against the authority's licence rules LR-1 t
 | How people meet it | A licence application: the Licensing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's licensing system: the application with its documents, the business, its owner and its premises from the registry, the money owed, the owner's licences, the inspections of the premises and the system's measure of each of the nine rules, in one read |
 | Changes | Saves a draft check. The draft leaves the application and its status as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -37,7 +36,7 @@ Sets a business licence application against the authority's licence rules LR-1 t
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -47,7 +46,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Business Licence Application Check (automation)".
 - **The form.** One field, "Licence application": the application's id.
@@ -55,7 +54,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a business licence application is submitted, the arrival `licence-application` calls the workflow's webhook with the application's id. On the invented authority, `POST /admin/simulate/licence-application` makes one arrive, numbered from `LAP-5151`. The cafe counter and the juice bar have no passed inspection of their premises, and the juice bar's fee does not match the fee table; the packing room meets every rule.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
 
 ## Try it
 

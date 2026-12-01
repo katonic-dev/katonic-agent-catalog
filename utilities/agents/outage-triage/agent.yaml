@@ -50,10 +50,3 @@ stops_for_a_person:
 # It leaves the outage's status, device and counts as they were.
 changes:
   - {tool: save_outage_triage, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026, and published to Work Room for the team. From the builder's Test tab, OUT-7001, OUT-7002 and OUT-7003 each passed five runs in a row through all seven steps, each run saving the next version of its draft, and OUT-7099 ended five times at the read with the system's own words and saved nothing. Started once from Work Room, Automations with the form (OUT-7001): done, draft saved. Not yet started by its event. The four tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says. A chat agent of this name, built under the first plan and not recorded, still stands on the cluster and is not tested further.

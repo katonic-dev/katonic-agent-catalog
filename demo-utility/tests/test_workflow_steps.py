@@ -223,16 +223,12 @@ def test_a_code_step_takes_a_tool_steps_output_whole(agent):
 
 
 @pytest.mark.parametrize("agent", FORMS)
-def test_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
+def test_the_readme_names_every_code_step_and_keeps_no_record_of_our_own_runs(agent):
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for path in code_steps(agent):
         assert path.name in readme, path.name
-    status = re.search(r"^(Written\. Not yet run on a cluster\.|Built in Katonic Studio on a cluster on .*\. "
-                       r"Not yet (?:published or )?started by a trigger\..*|Built in Katonic Studio on a cluster on .*\. "
-                       r"Started by a trigger on .*\..*|Built in Katonic Studio on a cluster on .*\. Published.*)$", readme, re.M)
-    assert status, "no status line that says how far the workflow was run"
-    if status.group(1).startswith("Built"):
-        assert "**Built in Studio, " in readme, "a build claimed and not recorded"
+    for wording in ("Not yet run on a cluster", "Built in Katonic Studio on a cluster on", "**Built in Studio, "):
+        assert wording not in readme, f"the page says how far our own build got: {wording!r}"
     assert "—" not in readme, "an em dash"
 
 

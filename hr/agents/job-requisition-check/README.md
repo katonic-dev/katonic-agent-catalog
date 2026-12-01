@@ -9,7 +9,6 @@ Checks a job requisition when it is raised against the requisition rules RQ-1 to
 | How people meet it | A job requisition: the Hiring and onboarding desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the requisition with its criteria, the position from the register with its holder, the grade table's band, the approver's limit, the cost centre's headcount budget and the system's measure of each rule, in one read |
 | Changes | Saves a draft requisition check. The draft approves nothing and leaves the requisition in its state |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check job requisition" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a requisition is raised, the arrival `requisition-raised` calls the workflow's webhook with the requisition's id. On the invented company, `POST /admin/simulate/requisition-raised` makes one arrive, numbered from `REQ-5170`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

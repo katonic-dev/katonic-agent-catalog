@@ -9,7 +9,6 @@ For an open incident, it gathers the dashboards and metrics, the recent changes 
 | How people meet it | Through the bank's own system: the assessment is a draft note on the incident |
 | Reads from | The bank's IT operations system: incidents, metrics, dashboards, changes and runbooks |
 | Changes | Nothing in the bank. One specialist saves the assessment as a draft note |
-| State | Built on a development cluster on 25 November 2026 as a manager with three specialists. The eight tests that can be run on a team pass five runs in a row; the nothing-connected test cannot be run on a team. Not on the Catalog shelf |
 | Website page | [katonic.ai/use-cases/banking-incident-response-agent](https://www.katonic.ai/use-cases/banking-incident-response-agent) |
 
 ## The manager and its three specialists
@@ -61,8 +60,6 @@ There is no specialist for severity: the bank holds no rule that sets it. Severi
 - If you want it to start by itself, a subscription to the incident event that calls the manager with the incident id. Without it, a person names the incident.
 
 ## Build it
-
-These steps follow the way the connection was built on 24 November 2026 and the manager form was built on 25 November 2026.
 
 1. In Tools, import the IT operations system from its OpenAPI file (`<bank>/itops/openapi.json`), with no authentication, for the owner team.
 2. Build the three specialists first. For each, create a new chat agent on the Reasoning tier, give it the name in the table above (the slug the same as its id: `incident-evidence`, `change-history`, `draft-keeper`), paste its instructions word for word, and attach only the tools in its row. Attach no skill and no knowledge source. Publish each.

@@ -51,11 +51,3 @@ stops_for_a_person:
 # number. It rejects no bordereau, changes no premium and contacts nobody.
 changes:
   - {tool: save_bordereau_differences, waits_for_approval: false}
-
-# Written, not yet built on a cluster.
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand as a draft on a second cluster on 28 November 2026, not published, with the invented insurer deployed there with no key. Instructions the same as instructions.md byte for byte, Reasoning tier, the operations under needs and no others. Each test was run once on the draft's test endpoint, in a new conversation, with the systems it uses put back before it; the test with nothing connected was run with no tools, and a test with two turns was sent with the first turn as history. Judged on the machine checks of tests.yaml only, not on the expected lines. Six of the nine tests with a result met every check. The save of the differences was refused (HTTP 422 and 409) in the tests that fail, and some row ids were left out of the reply. Not passed: no test was run five times, and the agent is not built on the development cluster that the agents that pass are built on.

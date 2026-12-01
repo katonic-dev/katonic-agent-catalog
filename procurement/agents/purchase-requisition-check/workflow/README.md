@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads the requisition with the procurement system's check of every line and every rule, a Python Code step holds that check to the requisition and to the rules' order, the procurement system saves the draft check, and code writes the reply. It is the form the agent is built in since 30 November 2026. Use it when a submitted requisition, the desk or a person in Work Room starts the work with a requisition id and the result must be a saved draft and a reply in which every figure, every mark and the proposal are the system's. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md), and from the run on a cluster on 29 November 2026 that settled how a step's output reaches a Code step.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md).
 
 ## What this form guarantees, and what it does not
 
@@ -34,7 +34,7 @@ A person still reads the draft. The approver named on the requisition approves i
 | 2 | Find the requisition | Code | [`code-step-1-find-the-requisition.py.txt`](code-step-1-find-the-requisition.py.txt), with the message | One requisition id as text. A message with no requisition id, or with two different ids, stops the run |
 | 3 | Read the requisition | Tool | `get_purchase_requisition_check` (procurement connection), arguments `{"requisition_id": "$<step 2>.result"}` | The requisition with every line and check measured, the proposal the rules give |
 | 4 | Check the read | Code | [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt), with the output of step 3 and the id of step 2 | The body of the save as one JSON object: one row for each measure, the proposal, the summary, the author. Any fault stops the run |
-| 5 | Save the check | Tool | `save_purchase_requisition_check` (procurement connection), arguments `{"requisition_id": "$<step 2>.result", "body": "$<step 4>.json"}` | The system's answer: applied or not, and the draft with its version |
+| 5 | Save the check | Tool | `save_purchase_requisition_check` (procurement connection), arguments `{"requisition_id": "$<step 2>.result", "rows": "$<step 4>.json.rows", "proposal": "$<step 4>.json.proposal", "summary": "$<step 4>.json.summary", "drafted_by": "$<step 4>.json.drafted_by"}` | The system's answer: applied or not, and the draft with its version |
 | 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
 | 7 | Result | Output | `$<step 6>.result` | What the caller reads |
 
@@ -74,7 +74,7 @@ These steps follow the insurance record. They have not been done for this form.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the procurement connection and `get_purchase_requisition_check`, and type its arguments as JSON: `{"requisition_id": "$<step 2>.result"}`.
 5. Run one test with a requisition id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
 6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `{{n_get_purchase_requisition_check}}` and `$n_find_the_requisition` are placeholders: replace each with the id of your own step.
-7. Click the second Tool step, pick the procurement connection and `save_purchase_requisition_check`, and put `{"requisition_id": "$<step 2>.result", "body": "$<step 4>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the approver decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
+7. Click the second Tool step, pick the procurement connection and `save_purchase_requisition_check`, and put `{"requisition_id": "$<step 2>.result", "rows": "$<step 4>.json.rows", "proposal": "$<step 4>.json.proposal", "summary": "$<step 4>.json.summary", "drafted_by": "$<step 4>.json.drafted_by"}` in the Arguments box. Each argument names one field of the Code step's JSON (`.json.<field>`): on a cluster the MCP tool takes the body's fields one by one, and a single `body` argument is refused as unknown. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the approver decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
 8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of `{{n_get_purchase_requisition_check}}` and `{{n_save_purchase_requisition_check}}`.
 9. Set the Output step to the result of the last Code step.
 10. On the Test tab, type `Check purchase requisition PRQ-7601.` Then publish. A second run on the same requisition saves version 2. `POST /admin/reset/procurement` on the company puts the procurement system back.
@@ -85,25 +85,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`PRQ-7601` to `PRQ-7605`), with the rule that must not fire (`PRQ-7601`'s total exactly the budget left), the records that disagree (`PRQ-7604`) and the charge the rules are silent on (`PRQ-7605`); and the requisition the system does not hold (`PRQ-7699`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to approve, the question of motive, the question of which price is right, the follow-up question), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_procurement_sourcing.py`](../../../../demo-company/tests/test_workflow_steps_procurement_sourcing.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five requisitions pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the requisition.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a read of another requisition. Nothing is saved.
-- A message with no requisition id or with two stops before the read. A requisition the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a requisition the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to approve, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

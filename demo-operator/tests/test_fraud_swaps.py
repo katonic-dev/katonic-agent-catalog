@@ -14,6 +14,13 @@ STEPS = ["ID-1", "ID-2", "ID-3", "ID-4", "ID-5", "ID-6", "ID-7"]
 CASES = [f"SWP-170{n}" for n in range(1, 9)]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "fraud-swaps.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "02-fraud-and-security.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 EVERY_STEP = "for the member of staff, every step is present"
 SETTLE = "for the member of staff, with a point to settle first"
 FRAUD_DESK = "for the fraud desk before any approval"
@@ -533,7 +540,7 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("### SIM swap requests")
     assert "\n## " not in text and not text.startswith("## ")
-    section = AREA_FILE.read_text(encoding="utf-8").split("### SIM swap requests")[1].split("### Scam reports")[0]
+    section = area_text().split("### SIM swap requests")[1].split("### Scam reports")[0]
     wanted = set(re.findall(r"SWP-17\d\d", section)) | set(re.findall(r"\bID-\d\b", section))
     assert {f"SWP-170{n}" for n in range(1, 9)} | {"SWP-1799"} <= wanted
     for needle in sorted(wanted) + ["CUS-1031", "ACC-1138", "LIN-1234", "check_recent_sim_change", "decide_sim_swap",

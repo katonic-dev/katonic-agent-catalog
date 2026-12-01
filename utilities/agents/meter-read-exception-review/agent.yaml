@@ -53,10 +53,3 @@ stops_for_a_person:
 # they were.
 changes:
   - {tool: save_read_exception_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: RXB-611, RXB-613, RXB-612 and RXB-619 each passed five runs in a row, each saving its draft where its test says. The test of the clock's message, which names no batch, fails: with the form's field left empty the platform gives the run no $trigger.batch_id at all, and the step that chooses the batch, which names that variable, fails before it runs ("references $trigger.batch_id, which could not be resolved"). Not published. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

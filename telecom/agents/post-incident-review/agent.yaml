@@ -21,7 +21,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow, sends one message with the
 # incident's id and reads the reply. The read of an incident gives the record,
 # the bridge notes line by line, the outage, the tickets, the alarms and the
 # ordered timeline. It does not give the waits between the steps or the review
@@ -49,22 +49,3 @@ stops_for_a_person:
 # It leaves the incident and its tickets as they were.
 changes:
   - {tool: save_incident_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft from a blank chat agent (Reasoning tier,
-    served by gpt-4.1) with the assurance system's four tools imported from its OpenAPI file. Run in Studio's
-    Test tab: test 1 (nothing connected, run with the tools taken off) and tests 2, 4 and 6 passed five runs in
-    a row. Test 3 passed one of five: in four runs the gaps section gave only the two waits that cannot be told
-    and left out the two that can, among them the 9 minutes from first alarm to detection, though the
-    instructions say to give each of the four waits; the instructions, the test and the operator's data agree,
-    so nothing was changed. Test 5 passed four of five (and two of three in an earlier batch cut short when the
-    sign-in expired): the failed runs gave the two restore times by the records' ids but did not name the
-    entries behind them (INC-8004 note 3, ALM-5003), and once left out the disagree row. Every saved draft read
-    back from the operator held the marks the reply gave. Tests 7, 8 and 9 have two messages and the Test tab
-    sends no history: not run. Not published; the workflow is not built. Under the build plan of 30 Nov 2026
-    this agent is built as the fixed steps of its workflow/ folder, which is written and passes on a laptop
-    (demo-operator/tests/test_workflow_steps_post_incident_review.py) and is not yet built on a cluster.

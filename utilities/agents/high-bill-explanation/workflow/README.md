@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), the first of this pack, and [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md) where it stands, for a model step.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The customer system already does nearly all of this job. One read of the bill's comparison gives the bill as issued with its enquiries; the comparison with the bill before and with the bill of the same period a year before, each with the change of the total and a sentence for each charge; the use the estimated bills missed where there is a catch-up; the rates with any change inside the period, the system's split of the period and what the change adds; the meter's flags from the meter system, with its continuous flow and any read that differs from the bill's; one point for each of days in the period, the reads, the use, the rates, the meter and the same period a year before, each with a standing and a sentence; and the bill's overall standing with a sentence on the points. That is why this workflow gives the model so little to do.
@@ -47,7 +45,7 @@ A person still reads the draft. The care agent decides what to tell the customer
 
 A run makes one model call. It is made for every bill, also where the meter recorded no continuous flow and the letter does not use it: there is no Branch step, and the answer is checked all the same.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model writes the reply or the letter.** Every row is a fixed pattern over the system's fields, and every paragraph of the letter is a fixed sentence with the system's figures in it, so a figure cannot be changed, a catch-up cannot be named where both reads are actual and a leak cannot be named as found.
 - **The model is given the tariff section and nothing else.** It reads no bill, no figure and no sentence of the comparison.
@@ -122,25 +120,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `BIL-5101` seven rows marked explained, a letter with the longer period and the 242 kWh (USD 70.66) the estimated bills missed, and "Proposal: for the care agent, the bill is explained"; `BIL-5102` the use, the meter and the same period a year before marked worth a look, a letter that asks the customer to check the pipes with TS-5's sentence, and "Proposal: for the care agent, a point to check first"; `BIL-5103` the change of rate of TS-4 with the system's split and "Proposal: for the care agent, the bill is explained"; `BIL-5104` the use, the meter and the same period a year before marked disagree and "Proposal: for billing staff, the records disagree".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: BIL-5101 to BIL-5104 each passed five runs in a row through every step, the model step on the Reasoning tier at temperature 0 with the README's prompt, each saving its draft; BIL-5199 stopped five times at the read, before the model, and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_high_bill_explanation.py`](../../../../demo-utility/tests/test_workflow_steps_high_bill_explanation.py) against the invented utility at `UTILITY_TODAY=2026-11-30`. The test plays the model's part.
-
-- With the right answer, `BIL-5101`, `BIL-5102`, `BIL-5103` and `BIL-5104` each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows, letter and summary filled in, and the reply passes every check of the reply in that bill's test in [`../tests.yaml`](../tests.yaml). The bill is unchanged. The three bills of the arrival are explained too, each with the year before as cannot be told.
-- Eight wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, another bill, another section, a mark outside the list, words the section does not hold, words that say nothing of a pipe, a section marked silent that still quotes words, and a section marked as saying who keeps the pipes that quotes nothing.
-- TS-5 marked as saying nothing on the pipes passes, as "What still rests on the model" says, and the letter then lacks the section's words.
-- A message with no bill id or with two, a read of another bill than the one asked for, and a section that is not the bill's stop before the model. No reply is written when the system does not say the draft was applied, or when the saved draft is not the explanation that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the five were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, with the model's answer pasted as its bare text, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It is written and not yet built on a cluster, published or started by the event. The chat agent of this name was never built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a bill the system does not hold (step 3), a read that is not the bill asked for (step 4), a section that is not the bill's (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - The model step runs for every bill, also where the letter does not use its answer; a refused answer stops such a run too.

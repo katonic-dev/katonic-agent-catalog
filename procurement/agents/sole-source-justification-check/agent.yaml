@@ -55,9 +55,3 @@ stops_for_a_person:
 # version number. It approves nothing and leaves the request in its state.
 changes:
   - {tool: save_sole_source_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

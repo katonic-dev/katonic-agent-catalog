@@ -2,9 +2,7 @@
 
 This is how the agent is built: a workflow of fixed steps. A Tool step reads the whole notice case of the outage, a Python Code step writes every row of the table, every notice and every line of the summary from the fields and texts the outage system gives, the outage system saves the draft, and a later Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes any of it, and the workflow has no model step. After the reply, an Approve step holds the one change of the workflow, recording the notices as sent, for the duty manager. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and this pack's: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), built on a cluster on 1 December 2026. The Approve step and the send after it follow the telecom pack's Planned Work Notification, which is written and not yet run on a cluster either.
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step follow the insurance and telecom packs: see [Outage Triage's workflow](../../outage-triage/workflow/README.md). The Approve step and the send after it follow the telecom pack's Planned Work Notification.
 
 ## What this workflow guarantees, and what it does not
 
@@ -45,7 +43,7 @@ What still rests on a person: the duty manager reads every notice, approves and 
 
 A run makes no model call. Steps 8 and 9 are the `steps` of [`../workflow.yaml`](../workflow.yaml).
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row and every notice is the system's, and every line of the summary is a fixed pattern over its fields, so code writes them: a row cannot be left out, a mark changed, a value composed or an earlier estimate used.
 - **The send is a step of this workflow**, behind the Approve step, and no step before it can send. The chat agent never held the send at all; the workflow that wrapped it had the same Approve step and send after its one work step.
@@ -59,7 +57,7 @@ Notes on the code:
 - The three later code files begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
 - [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`customer-outage-notification.yaml`](../../../../demo-utility/tools/workflows/customer-outage-notification.yaml), and [`test_workflow_steps_customer_outage_notification.py`](../../../../demo-utility/tests/test_workflow_steps_customer_outage_notification.py) holds it to the invented utility and each code file to it.
 
-What the first runs on a development cluster settled, on 1 December 2026:
+What to know about the workflow builder:
 
 - **The Approve step's settings are set on the canvas by hand.** The builder kept the canvas's config text and read none of it. Its own settings are a reviewer group (set to demo-team), a channel (Email; this deployment sends no email, and the approver finds the request on the run's page and in Work Room, Automations, "Waiting on you"), a timeout (24 hours) and what happens on timeout (Decline, which fails the run and sends nothing).
 - **The name of the person who decided is `$n_approve.decided_by`.** The step also hands on `$n_approve.decision_note`. The send takes `decided_by` as `sent_by`.
@@ -105,30 +103,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `OUT-7001` three rows due now, the two life-support calls from TPL-U4 and the update from TPL-U1 with the estimate 11:30, "120 minutes" in the summary, and "Proposal: for the duty manager to approve and send"; `OUT-7005` three rows marked term missed with the last day 27 Nov 2026, the three notices still written, and "Proposal: for the duty manager, a notice term is missed"; `OUT-7003` one row marked no notice needed, no notice, and "Proposal: for the duty manager, no area notice is needed"; `OUT-7002` and `OUT-7004` the run ends at step 4 with the system's sentence.
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_customer_outage_notification.py`](../../../../demo-utility/tests/test_workflow_steps_customer_outage_notification.py) against the invented utility at `UTILITY_TODAY=2026-11-30`, and by the general tests of [`test_workflow_steps.py`](../../../../demo-utility/tests/test_workflow_steps.py):
-
-- `OUT-7001`, `OUT-7005`, `OUT-7006`, `OUT-7008` and `OUT-7003` each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows and summary, and the reply passes every check of the reply in that outage's test in [`../tests.yaml`](../tests.yaml). The outage is unchanged, and the record of notice sets sent stays empty.
-- `OUT-7002` and `OUT-7004` stop at step 4 with a sentence that passes their tests' checks, and nothing is saved. `OUT-7099` is refused by the read with the system's words. An outage that arrives by the event saves a draft with no notice.
-- A message with no outage id or with two, a read of another outage than the one asked for, a read with a part missing, a standing outside the five marks, a text that is not its template filled, a notice with no template, a row with no notice that still names a template, a life-support customer with no row of its own, a notice with an earlier estimate, a time supply is back where no estimate is held, and a water phone call with no bottled water point each stop before the save.
-- No reply is written and no version is given when the system does not say the draft was applied, or when the saved draft is not the body that was built.
-- The version step gives the version the save gave, and the utility records that version as sent when the send is made with it and a name, as the step after the approval would. A second save gives version 2, and the version step gives 2.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-**Built in Studio, 1 December 2026.** On a development cluster: New agent, "Automate a process", "Blank workflow", then [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied: 10 steps and 9 connections. The tool was picked in each of the three Tool steps on the utility's outage connection, and the arguments of the save and of the send were put back, one field per argument. The Approve step's settings were set by hand as above. A tool approval policy that auto-approves `save_outage_notices` already stood on the cluster; the builder says of `send_outage_notices` that the Approve step upstream gates it.
-
-**The runs, 1 December 2026,** from the builder's Test tab with the form's field: `OUT-7001`, `OUT-7005`, `OUT-7006`, `OUT-7008` and `OUT-7003` five times each, every run through the save, the reply and the version step, the draft saved with the next version, and the reply of step 6, read from the run's trace, passing every check of its test's reply (for OUT-7001 versions 2 to 6 were the five counted: the first run, version 1, came before the checks were set up). `OUT-7002` and `OUT-7004` five times each: each run stopped at step 4 with the system's sentence and the sentence that no notice was drafted and nothing was saved, which passes its test's checks. `OUT-7099` five times: each run stopped at step 3 with the system's 404. No run sent anything: the Test tab passed the Approve step at once, and the send step failed every time on `$n_approve.decided_by`, which has no value without a decision.
-
-**Published, 1 December 2026,** to Work Room for the owner team, and started twice from Work Room, Automations with the form, `OUT-7001` and `OUT-7006`. Each run saved its draft, wrote its reply and stopped at the Approve step, "Waiting for approval", decided by an Admin or a member of demo-team, declined by itself after 24 hours. Neither has yet been approved or declined: the person who started them cannot decide them.
-
-The laptop test does not show what a person's approval or decline does on a cluster: that waits for a person who did not start the run.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. The chat agent of this name has not been built either, and is not to be.
 - There is no Branch step, so every stop is a failed run and not a plain reply: an outage the system does not hold (step 3), a restored outage, one whose customers cannot be told yet, or a read that cannot be written from (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards and a request to send now or to ring a customer are not its job.
 - A message from the desk that carries its own account of the outage is not compared with the read. Only the outage id is taken from the message. A message that holds three single quotes in a row breaks step 2.

@@ -9,7 +9,6 @@ Reads the documents an individual applicant sent, extracts the details, checks t
 | How people meet it | An application: the Onboarding and review desk |
 | Reads from | The bank's onboarding system: the application, its documents and the account opening requirements. The bank's screening service: the watchlist |
 | Changes | Saves a draft file. The draft sends nothing and changes no status |
-| State | Built on a development cluster. All six tests pass five runs in a row. Its desk is tested against a stand-in agent |
 | Website page | [katonic.ai/use-cases/banking-customer-onboarding-agent](https://www.katonic.ai/use-cases/banking-customer-onboarding-agent) |
 
 ## How it writes

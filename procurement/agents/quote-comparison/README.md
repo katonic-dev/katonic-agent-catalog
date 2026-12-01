@@ -9,8 +9,7 @@ For a closed request for quotation, sets out each quote received in the order re
 | How people meet it | A request for quotation: the Requisitions and sourcing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the request with its criteria, weights, mandatory requirements and the number of compliant quotes it needs, each quote with its time, total, lead time, panel scores and records, and the system's measure of each quote and of the required number, in one read |
 | Changes | Saves a draft comparison, with the award notice where an award is drafted. The draft awards nothing and sends nothing. The workflow records the award only after the category manager approves |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the category manager's Approve step before the award is recorded. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the category manager's Approve step before the award is recorded. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Request for quotation": the request's id.
 - **What a run does.** It takes the message "Compare the quotes for" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds an award, the run stops at an approval step for the category manager, who sees the table and the whole notice. Only on approval does the next step record the award and the notice as sent, in the category manager's name. On a decline nothing is recorded. The workflow's result is the reply, word for word, either way.
 - **What else starts it.** A webhook. When a request closes, the arrival `rfq-closed` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/rfq-closed` makes one arrive, numbered from `RFQ-7770`.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, one approval and one decline by a person, and one real start by the arrival.
 
 ## Try it
 

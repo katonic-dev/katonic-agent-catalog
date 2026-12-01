@@ -19,8 +19,7 @@ from port_demo.seed import event_makers  # noqa: E402
 PARTS = [("registry", "Registry"), ("terminal", "Terminal"), ("customs", "Customs"), ("freight", "Freight")]
 EXTRA: list[str] = []
 
-STATUS = ("The systems are built group by group, with the [logistics pack](../logistics/README.md): each system's "
-          "row below appears once its group is built. The design is [logistics/spec](../logistics/spec/00-operator-and-rules.md).")
+STATUS = ("The agents of [the logistics pack](../logistics/README.md) are built against these systems.")
 
 
 def note(name: str) -> tuple[list[str], list[str]]:

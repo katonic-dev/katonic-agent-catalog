@@ -9,7 +9,6 @@ Reviews an expense claim when it is submitted, one row for each line and each ch
 | How people meet it | An expense claim: the Payables desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's payables system: the claim with its lines, receipts and any company card line, the claimant from the register, the meals of each day, the claim total, the approver's limit, the other claims of the same day and the system's measure of each line and check, in one read |
 | Changes | Saves a draft expense claim review. The draft approves nothing and leaves the claim as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review expense claim" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a claim is submitted, the arrival `expense-claim` calls the workflow's webhook with the claim's id. On the invented company, `POST /admin/simulate/expense-claim` makes one arrive, numbered from `EXP-7570`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

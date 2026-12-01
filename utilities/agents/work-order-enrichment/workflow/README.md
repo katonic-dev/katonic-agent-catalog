@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) was built with: see [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md) where it stands, or [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The assets system already does the whole of this job but the writing. One read of the work order gives the asset and where it is held, with its record, or the sentence that no register holds it; the earlier work orders on the same asset, each with its work, the date it was completed and the crew's note; the crew with its skills and the skills it lacks; each material with the stock at the crew's depot, the stock at each depot and the shortfall; the switching plan, or the sentence that the work needs one and the work order names none; the outage it came from, with a sentence; and the points worked out, one each for the asset, the crew's skills, the materials, the switching plan and, where there are any, the earlier work orders, each with a standing in the words of the summary's marks and a sentence. The telecom analogue, Trouble Ticket Enrichment, needs a model to read free text. Here every point and its standing is a field. That is why this workflow has no model step.
@@ -38,7 +36,7 @@ What still rests on a person: everything the summary leads to. The planner sched
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan wrote, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's points and fields, so code writes it, and a row cannot be left out, a standing judged again or a figure of stock changed.
 - **A work order the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -75,8 +73,6 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the record of Outage Triage's workflow, built on a cluster on 1 December 2026. They have not been done for this workflow.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. Open YAML, put the text of [`../workflow.canvas.yaml`](../workflow.canvas.yaml) in place of what is there, and press Apply: 7 steps and 6 connections.
 3. Click the step "Read the work order", choose "Browse & pick a tool", pick the utility's assets connection (imported from its OpenAPI file) and `get_work_order`, and press Attach. Picking a tool sets the step's arguments to the tool's own parameters: check that they read `{"work_order_id": "$n_find_the_work_order.result"}`.
@@ -85,26 +81,8 @@ These steps follow the record of Outage Triage's workflow, built on a cluster on
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `WO-9001` five rows, the switching plan marked not stated and the earlier work orders `WO-9011` and `WO-9012` marked worth a look, and "Proposal: for the planner, a point to settle first"; `WO-9002` crew skills marked not met, lacking transformer fitting; `WO-9003` materials marked not met, `MAT-14` short by 1 with 0 at every depot; `WO-9004` the asset marked disagree and "Proposal: back to the requester"; `WO-9005` four rows marked ready and "Proposal: for the planner, ready to schedule".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: WO-9001 to WO-9005 each passed five runs in a row through all seven steps, each saving its draft; WO-9099 stopped five times at the read and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_work_order_enrichment.py`](../../../../demo-utility/tests/test_workflow_steps_work_order_enrichment.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `WO-9001` to `WO-9005` each give a body the utility saves as a draft, read back with `list_work_order_summaries` with its rows and summary, and a reply that passes every check of the reply in that work order's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The work order is unchanged.
-- The rows are the system's points in its order with its standings, each with the system's sentence in full. The pole's row gives its register record, the earlier work orders their crew notes, the short material the stock at each depot, and the crew the skill it lacks. The cause recorded on `OUT-7004` is not in the reply of `WO-9001`.
-- A work order that arrives by the event (`WO-9051`) has every point ready and ends with the proposal ready to schedule. `WO-9099` answers 404 with the system's words, which pass the checks of its test.
-- A message with no work order id or with two, a read of another work order than the one asked for, a read that lacks a part or holds no point, and a standing outside the five marks stop before the save.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the summary that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. No chat agent of this name was built on a cluster either.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a work order the system does not hold (step 3), a read that is not the work order asked for, lacks a part or gives a standing outside the marks (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards and a request to schedule the work, assign a crew or move stock are not its job.
 - A point of a kind the system does not give today is written as a row with the system's sentence and the work order as its source, with nothing more.

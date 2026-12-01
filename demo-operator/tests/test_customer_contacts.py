@@ -16,6 +16,13 @@ TRANSCRIPTS = [f"TRN-140{n}" for n in range(1, 8)]
 CASES = [f"CAS-160{n}" for n in range(1, 8)]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "customer-contacts.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "03-customer-care.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 CONFIRM = "for the care agent to read and confirm"
 SETTLE = "for the care agent, with a point to settle before it is saved"
 WHY, AGREED, TO_DO, FURTHER = "why the customer made contact", "what was agreed", "still to do", "a further finding"
@@ -643,7 +650,7 @@ def test_every_case_of_the_design_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("### Contacts, transcripts and cases")
     assert "\n## " not in text and not text.startswith("## ")
-    section = AREA_FILE.read_text(encoding="utf-8").split("### Transcripts and cases")[1].split("### Subscribers with signs of leaving")[0]
+    section = area_text().split("### Transcripts and cases")[1].split("### Subscribers with signs of leaving")[0]
     wanted = set(re.findall(r"TRN-14\d\d", section)) | set(re.findall(r"CAS-16\d\d", section)) | set(re.findall(r"CUS-11\d\d", section))
     assert set(TRANSCRIPTS) | {"TRN-1499"} | set(CASES) <= wanted
     for needle in sorted(wanted) + ["LIN-1337", "+999 555 2277", "ACC-1336", "CON-1341", "CON-1352", "list_contact_history", "get_transcript",

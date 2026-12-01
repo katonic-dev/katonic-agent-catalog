@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a job
 # requisition that is raised can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It
-# is not a canvas export, and it has not been built on a cluster yet.
+# is not a canvas export.
 name: Job Requisition Check (automation)
 wraps: job-requisition-check
 summary: A run checks one job requisition against the requisition rules when it is raised, saves the check as a draft and returns it for the HR business partner at the hiring and onboarding desk.

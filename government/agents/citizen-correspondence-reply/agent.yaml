@@ -60,9 +60,3 @@ stops_for_a_person:
 # operation of the agent: see workflow.yaml.
 changes:
   - {tool: save_case_reply, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

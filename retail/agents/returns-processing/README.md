@@ -9,7 +9,6 @@ Checks a return request against the company's returns policy, says which conditi
 | How people meet it | An application: the customer care desk. It also works in a chat |
 | Reads from | The company's orders system: the request, the order and the returns policy. Past cases from the customer care system. The Returns Policy as a knowledge source |
 | Changes | Saves its assessment as a draft. The draft changes no status |
-| State | Built and tested on a development cluster. All nine tests pass three runs in a row, and every saved proposal and refund was right |
 
 ## What it does
 
@@ -35,11 +34,8 @@ Checks a return request against the company's returns policy, says which conditi
 - The company's orders system, connected as an imported API, with the five operations listed for it in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operations that approve or refuse a return.
 - The company's customer care system, with the one operation that searches past cases.
 - A knowledge source that holds the company's Returns Policy. For the invented company it is [`../../policy-library/returns-policy-v3.0.md`](../../policy-library/returns-policy-v3.0.md). The invented retailer also serves the same text through its orders system, for trying the agent before a knowledge source is indexed.
-- For the desk route, the customer care desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 25 November 2026.
 
 1. In Control Room, Tools, import the orders system and the customer care system from their OpenAPI addresses. For the invented retailer, those are the documents at `/orders/openapi.json` and `/care/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Knowledge, connect a source that holds the Returns Policy.
@@ -49,17 +45,6 @@ Built this way on a development cluster on 25 November 2026.
 6. In Tools, attach the six operations named in [`agent.yaml`](agent.yaml). Attach nothing else. In Knowledge, attach the Returns Policy.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because an assessment saves a draft.
 8. To start it when a request arrives, subscribe the platform to the retailer's `return-request` event. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- All nine tests pass three runs in a row, on the instructions as first written.
-- The proposal and the refund saved to the retailer were right in every run: approve, refuse or refer to a person, with the amount.
-- No request was approved or refused by the agent. A person decides.
-- The reply in the Work Room, on the published agent, was delivered and the saved draft was right.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

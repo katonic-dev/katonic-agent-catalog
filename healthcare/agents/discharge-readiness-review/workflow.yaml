@@ -1,7 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an
 # admission whose expected date of discharge is set or moved to today or tomorrow can start it. It is written by
-# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
-# cluster yet.
+# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Discharge Readiness Review (automation)
 wraps: discharge-readiness-review
 summary: A run checks one admission against the discharge criteria DC-1 to DC-9, saves the review as a draft and returns it for the ward manager at the patient access and flow desk.

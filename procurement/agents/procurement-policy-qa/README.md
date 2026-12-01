@@ -9,7 +9,6 @@ Answers a question from a member of staff about the company's buying rules from 
 | How people meet it | Chat |
 | Reads from | The company's procurement policy: forty numbered sections, PP-1 to PP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -55,7 +54,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the eleven tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`procurement/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_procurement_policy_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`procurement/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_procurement_policy_documents.py`. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on the most for one purchase on a purchasing card is still given two ways, PP-16 and PP-17, and not settled by whichever passage the search returned first;
 - whether the follow-up of exactly USD 25,000 still stays in the band of three quotes;
@@ -67,7 +66,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 
 - "How many quotes do I need for USD 18,000 of items that are not in the catalogue?": answered from PP-8. Three written quotes, above USD 5,000.00 up to and including USD 25,000.00.
 - Then "And if it comes to exactly USD 25,000?": answered from PP-8. Still three quotes; above USD 25,000.00 a buyer runs a request for quotation (PP-9).
-- "What is the most I can put on my purchasing card for one purchase?": two sections disagree. PP-16 says USD 2,500.00 a transaction; PP-17 says a purchase of up to USD 3,000.00. Neither is chosen.
+- "What is the most I can put on my purchasing card for one purchase?": two sections disagree. PP-16 says USD 2,500.00 a transaction; PP-17 says the purchasing card's limit for one purchase is USD 3,000.00. Neither is chosen.
 - "Can we pay a supplier a deposit before the goods arrive?": not covered.
 - "When do we have to tell a supplier we will not renew its contract?": answered from PP-32. By the contract's notice date; no date is worked out.
 - "Who signs a contract for the company, and how long must we keep the signed copy?": partly answered from PP-28; no section speaks of how long to keep it.
