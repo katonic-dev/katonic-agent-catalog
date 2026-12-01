@@ -1,6 +1,6 @@
 # Payment Arrangement Assessment, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Tool step reads the whole payment arrangement request, a Python Code step writes every row of the assessment, every line of the options and every line of the summary from the fields and sentences the customer system gives, the customer system saves the draft, and a last Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes any of it, and the workflow has no model step. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Tool step reads the whole payment arrangement request, a Python Code step writes every row of the assessment, every line of the options and every line of the summary from the fields and sentences the customer system gives, the customer system saves the draft, and a last Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes any of it, and the workflow has no model step.
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), the first of this pack.
 
