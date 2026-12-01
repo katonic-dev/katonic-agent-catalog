@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a markup that arrives can start it.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the markup, a Tool step
+# reads it with every playbook rule measured, a Code step holds that read to the rules' order and builds the draft, a
+# Tool step saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
+# and it has not been built on a cluster yet.
+name: Contract Markup
+agent: contract-markup
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one customer's markup of the company's standard terms against the legal playbook and the markup rules MK-1 to MK-9, saves the review as a draft and returns it for commercial counsel at the legal contracts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: markup-received     # the company's arrival: POST /admin/simulate/markup-received adds an agreement from AGR-9770 and its markup, MKP-9720 onward
+  schedule: null
+  # The arrival's message ("A markup of AGR-9770 arrived for review as MKP-9720.") carries the agreement's id and the new
+  # markup's id. The first Code step takes only the markup's id, or the id fills the form's field.
+form:
+  - {id: markup_id, label: Markup, kind: text, required: true, example: MKP-0000}
+message: "Review the markup {{markup_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is agreed or sent
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (MKP-9701 to MKP-9706). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on a markup, with its rows and the proposal of the result, and the agreement is still in negotiation. The draft of MKP-9704 holds one row marked control point, after the row of clause 9.
+  - Started once with MKP-9749. The run ends at the step that reads the markup, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word, with the draft reply under the table where the system gives reply points.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/markup-received on the company starts one run for the markup that arrived (MKP-9720 and up). Record what started, when, and the run it made. The first markup to arrive changes wording only and the second asks for payment within 45 days; those are the right answers for those markups, not faults of the run.
+  - Record how the result reached the legal contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the draft reply under the table is shown.
