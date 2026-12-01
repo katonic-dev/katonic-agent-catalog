@@ -43,6 +43,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Runbook Q&A](agents/runbook-qa/) | Answers an engineer's question from the operator's own runbooks and equipment manuals, with the section cited, and says when they are silent or disagree | Conversational, answering | Chat |
 | **Security** | | | |
 | [Network Security](agents/network-security/) | Takes a security alert, gathers the readings and logs around it and past incidents like it, and writes up what it found | Autonomous | Network operations desk |
+| [SIM Swap Check](agents/sim-swap-check/) | Sets a SIM swap request against the identity procedure, one row for each step, with the system's comparisons and the network's record of the last SIM change, for the member of staff who decides the swap | Workflow, event-triggered | Fraud desk |
 | **Customer care** | | | |
 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
 | [Contact Summary](agents/contact-summary/) | Reads the transcript of a call or a chat when it ends and drafts the case note: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on; a promise is recorded as said and a gap in the speech is never filled | Workflow, API | Customer care desk; staff can also start it from Work Room, Automations |
