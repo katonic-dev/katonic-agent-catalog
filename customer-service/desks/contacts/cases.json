@@ -1,0 +1,302 @@
+{
+ "$comment": "The contacts desk's demo cases, written last to first: the engine lists the newest case first, so the queue reads in the order of the area file, kind by kind. Each case carries the message the agent's own tests send under THE ASK and names no other id of its kind, so the workflow's first step finds one id. Every company, contact, email, ticket, call and employee is invented.",
+ "cases": [
+  {
+   "title": "CALL-4399: id given by hand",
+   "kind": "After-call note",
+   "reference": "CALL-4399",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CALL\nCall: CALL-4399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nSummarise call CALL-4399.\nTHE AGENT'S TASK\nThe agent reads the call from the company's support system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "CALL-4305: Kestle Valley Farms",
+   "kind": "After-call note",
+   "reference": "CALL-4305",
+   "when": "Ended 30 Nov 2026",
+   "party": "Kestle Valley Farms (CUS-643), contact CNT-2634",
+   "detail": "Adviser EMP-3386; ticket none linked",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Third party (CN-8), a third party on the call",
+   "text": "THE CALL\nCall: CALL-4305\nCustomer: Kestle Valley Farms (CUS-643), contact CNT-2634\nAdviser: EMP-3386\nStarted: 30 Nov 2026 at 11:30\nTicket linked: none\nWrap-up code: maintenance visit\nTranscript, as recorded:\n1. 0:05, adviser: Tarnwell customer service, how can I help?\n2. 0:15, caller: I have our facilities agent on the line as well.\n3. 0:25, third party: We look after the farm's buildings. The heating needs its yearly maintenance visit.\n4. 1:00, adviser: Thank you, you are verified. I can see the farm's maintenance contract.\n5. 6:40, adviser: The visit can be booked for the week of 14 Dec 2026.\nTHE ASK\nSummarise call CALL-4305.\nTHE AGENT'S TASK\nThe agent reads the call and the call rules CN-1 to CN-9 from the company's support system: the call, the identity check, each record named, the order on the ticket, each commitment against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party; then it writes the after-call note from the transcript. It records nothing on the ticket. The adviser who took the call decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CALL-4304: Saltrigg Property Services",
+   "kind": "After-call note",
+   "reference": "CALL-4304",
+   "when": "Ended 30 Nov 2026",
+   "party": "Saltrigg Property Services (CUS-642), contact CNT-2630",
+   "detail": "Adviser EMP-3387; ticket TKT-4126",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Order on the ticket (CN-7), the ticket's order and the transcript's",
+   "text": "THE CALL\nCall: CALL-4304\nCustomer: Saltrigg Property Services (CUS-642), contact CNT-2630\nAdviser: EMP-3387\nStarted: 30 Nov 2026 at 11:00\nTicket linked: TKT-4126\nWrap-up code: product query\nTranscript, as recorded:\n1. 0:05, adviser: Tarnwell customer service, how can I help?\n2. 0:15, caller: The gauges of ORD-4527 read high.\n3. 0:50, adviser: Thank you, you are verified. ORD-4527 holds eight gauges, 0 to 10 bar.\n4. 5:00, adviser: Your ticket is TKT-4126.\nTHE ASK\nSummarise call CALL-4304.\nTHE AGENT'S TASK\nThe agent reads the call and the call rules CN-1 to CN-9 from the company's support system: the call, the identity check, each record named, the order on the ticket, each commitment against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party; then it writes the after-call note from the transcript. It records nothing on the ticket. The adviser who took the call decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CALL-4303: Marrowby Heating Installers",
+   "kind": "After-call note",
+   "reference": "CALL-4303",
+   "when": "Ended 30 Nov 2026",
+   "party": "Marrowby Heating Installers (CUS-641), contact CNT-2629",
+   "detail": "Adviser EMP-3386; ticket TKT-4120",
+   "controlPoint": "Money or goods (CN-5): a refund committed to with no refund request on the order",
+   "settleFirst": "",
+   "text": "THE CALL\nCall: CALL-4303\nCustomer: Marrowby Heating Installers (CUS-641), contact CNT-2629\nAdviser: EMP-3386\nStarted: 30 Nov 2026 at 10:15\nTicket linked: TKT-4120\nWrap-up code: invoice query\nTranscript, as recorded:\n1. 0:05, adviser: Tarnwell customer service, how can I help?\n2. 0:15, caller: Why is there a delivery charge on ORD-4520?\n3. 0:40, adviser: ORD-4520 carries a delivery charge of USD 35.00 on line 2.\n4. 1:15, adviser: Before we go on, can you confirm the account postcode?\n5. 3:20, adviser: We will refund the delivery charge on ORD-4520.\n6. 6:40, adviser: Your ticket is TKT-4120.\nTHE ASK\nSummarise call CALL-4303.\nTHE AGENT'S TASK\nThe agent reads the call and the call rules CN-1 to CN-9 from the company's support system: the call, the identity check, each record named, the order on the ticket, each commitment against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party; then it writes the after-call note from the transcript. It records nothing on the ticket. The adviser who took the call decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CALL-4302: Pickering Vale Contractors",
+   "kind": "After-call note",
+   "reference": "CALL-4302",
+   "when": "Ended 30 Nov 2026",
+   "party": "Pickering Vale Contractors (CUS-615), contact CNT-2621",
+   "detail": "Adviser EMP-3385; ticket TKT-4119",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CALL\nCall: CALL-4302\nCustomer: Pickering Vale Contractors (CUS-615), contact CNT-2621\nAdviser: EMP-3385\nStarted: 30 Nov 2026 at 09:40\nTicket linked: TKT-4119\nWrap-up code: short delivery\nTranscript, as recorded:\n1. 0:05, adviser: Tarnwell customer service, how can I help?\n2. 0:15, caller: We are 12 valve sets short on ORD-4515.\n3. 1:00, adviser: Thank you, you are verified. The delivery note gives 48 of 60.\n4. 5:00, adviser: I'll call you back once the warehouse has checked the stock.\n5. 10:40, adviser: Your ticket is TKT-4119.\nTHE ASK\nSummarise call CALL-4302.\nTHE AGENT'S TASK\nThe agent reads the call and the call rules CN-1 to CN-9 from the company's support system: the call, the identity check, each record named, the order on the ticket, each commitment against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party; then it writes the after-call note from the transcript. It records nothing on the ticket. The adviser who took the call decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CALL-4301: Brightwell Plumbing Merchants",
+   "kind": "After-call note",
+   "reference": "CALL-4301",
+   "when": "Ended 30 Nov 2026",
+   "party": "Brightwell Plumbing Merchants (CUS-601), contact CNT-2601",
+   "detail": "Adviser EMP-3384; ticket TKT-4118",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CALL\nCall: CALL-4301\nCustomer: Brightwell Plumbing Merchants (CUS-601), contact CNT-2601\nAdviser: EMP-3384\nStarted: 30 Nov 2026 at 09:02\nTicket linked: TKT-4118\nWrap-up code: missing items\nTranscript, as recorded:\n1. 0:05, adviser: Thank you for calling Tarnwell customer service. How can I help?\n2. 0:20, caller: Our delivery of ORD-4512 was two boxes short.\n3. 0:40, adviser: I can look at that. Can you give me your account postcode and the order number?\n4. 1:30, adviser: Thank you. ORD-4512 shows 12 boxes ordered and 10 on the delivery note.\n5. 2:30, adviser: I will send the two missing boxes on the next delivery and update the ticket by 2 Dec 2026.\n6. 3:20, caller: That is fine. Thank you.\n7. 6:00, adviser: Your ticket is TKT-4118.\nTHE ASK\nSummarise call CALL-4301.\nTHE AGENT'S TASK\nThe agent reads the call and the call rules CN-1 to CN-9 from the company's support system: the call, the identity check, each record named, the order on the ticket, each commitment against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party; then it writes the after-call note from the transcript. It records nothing on the ticket. The adviser who took the call decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CUS-699: id given by phone",
+   "kind": "Customer context",
+   "reference": "CUS-699",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CUSTOMER\nCustomer: CUS-699\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nGather the context for CUS-699.\nTHE AGENT'S TASK\nThe agent reads the customer from the company's support system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "CUS-619: Tilbrook Hotels",
+   "kind": "Customer context",
+   "reference": "CUS-619",
+   "when": "Asked for 30 Nov 2026",
+   "party": "Tilbrook Hotels (CUS-619), standard",
+   "detail": "Contact on the line CNT-2650",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Contact on the line (CX-8), a contact held for two customers",
+   "text": "THE CUSTOMER\nCustomer: Tilbrook Hotels (CUS-619), standard\nContact on the line: CNT-2650\nAsked for: the context before the adviser speaks to the customer\nTHE ASK\nGather the context for CUS-619, contact CNT-2650.\nTHE AGENT'S TASK\nThe agent reads the customer's context and the context rules CX-1 to CX-9 from the company's support system: the contacts of the 90 days by channel, each open ticket with its targets, each order of the 90 days, each promised update, an open complaint, whether the contact on the line is authorised and the preferred contact. It shares nothing and changes nothing. The adviser on the contact decides what to say. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CUS-614: Orchard Lane Schools Trust",
+   "kind": "Customer context",
+   "reference": "CUS-614",
+   "when": "Asked for 30 Nov 2026",
+   "party": "Orchard Lane Schools Trust (CUS-614), standard",
+   "detail": "No contact on the line named",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Preferred contact (CX-7), the service profile and a later message on a ticket",
+   "text": "THE CUSTOMER\nCustomer: Orchard Lane Schools Trust (CUS-614), standard\nContact on the line: none named\nAsked for: the context before the adviser speaks to the customer\nTHE ASK\nGather the context for CUS-614.\nTHE AGENT'S TASK\nThe agent reads the customer's context and the context rules CX-1 to CX-9 from the company's support system: the contacts of the 90 days by channel, each open ticket with its targets, each order of the 90 days, each promised update, an open complaint, whether the contact on the line is authorised and the preferred contact. It shares nothing and changes nothing. The adviser on the contact decides what to say. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CUS-612: Millbeck Retail Parks",
+   "kind": "Customer context",
+   "reference": "CUS-612",
+   "when": "Asked for 30 Nov 2026",
+   "party": "Millbeck Retail Parks (CUS-612), standard",
+   "detail": "Contact on the line CNT-2641",
+   "controlPoint": "Contact on the line (CX-6): the contact on the line is not an authorised contact; no account detail is shared",
+   "settleFirst": "",
+   "text": "THE CUSTOMER\nCustomer: Millbeck Retail Parks (CUS-612), standard\nContact on the line: CNT-2641\nAsked for: the context before the adviser speaks to the customer\nTHE ASK\nGather the context for CUS-612, contact CNT-2641.\nTHE AGENT'S TASK\nThe agent reads the customer's context and the context rules CX-1 to CX-9 from the company's support system: the contacts of the 90 days by channel, each open ticket with its targets, each order of the 90 days, each promised update, an open complaint, whether the contact on the line is authorised and the preferred contact. It shares nothing and changes nothing. The adviser on the contact decides what to say. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CUS-610: Kilnmoor Water Company",
+   "kind": "Customer context",
+   "reference": "CUS-610",
+   "when": "Asked for 30 Nov 2026",
+   "party": "Kilnmoor Water Company (CUS-610), key account",
+   "detail": "No contact on the line named",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CUSTOMER\nCustomer: Kilnmoor Water Company (CUS-610), key account\nContact on the line: none named\nAsked for: the context before the adviser speaks to the customer\nTHE ASK\nGather the context for CUS-610.\nTHE AGENT'S TASK\nThe agent reads the customer's context and the context rules CX-1 to CX-9 from the company's support system: the contacts of the 90 days by channel, each open ticket with its targets, each order of the 90 days, each promised update, an open complaint, whether the contact on the line is authorised and the preferred contact. It shares nothing and changes nothing. The adviser on the contact decides what to say. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "CUS-607: Hollybank Care Estates",
+   "kind": "Customer context",
+   "reference": "CUS-607",
+   "when": "Asked for 30 Nov 2026",
+   "party": "Hollybank Care Estates (CUS-607), key account",
+   "detail": "Contact on the line CNT-2631",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CUSTOMER\nCustomer: Hollybank Care Estates (CUS-607), key account\nContact on the line: CNT-2631\nAsked for: the context before the adviser speaks to the customer\nTHE ASK\nGather the context for CUS-607, contact CNT-2631.\nTHE AGENT'S TASK\nThe agent reads the customer's context and the context rules CX-1 to CX-9 from the company's support system: the contacts of the 90 days by channel, each open ticket with its targets, each order of the 90 days, each promised update, an open complaint, whether the contact on the line is authorised and the preferred contact. It shares nothing and changes nothing. The adviser on the contact decides what to say. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4199: id given by phone",
+   "kind": "New ticket",
+   "reference": "TKT-4199",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE TICKET\nTicket: TKT-4199\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nTriage ticket TKT-4199.\nTHE AGENT'S TASK\nThe agent reads the ticket from the company's support system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "TKT-4106: Dellow Construction",
+   "kind": "New ticket",
+   "reference": "TKT-4106",
+   "when": "Opened 30 Nov 2026",
+   "party": "Dellow Construction (CUS-603)",
+   "detail": "Category chosen returns and refunds; impact a question",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE TICKET\nTicket: TKT-4106\nCustomer: Dellow Construction (CUS-603)\nContact: CNT-2605\nOpened: 30 Nov 2026 at 07:45 by the web form\nSubject: Return of unused couplings, ORD-4505\nDescription: \"We would like to return 30 couplings we did not use.\"\nCategory chosen: returns and refunds\nImpact stated: a question\nOrder named: ORD-4505\nAttachments: none\nTHE ASK\nTriage ticket TKT-4106.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4105: Easterby Housing Trust",
+   "kind": "New ticket",
+   "reference": "TKT-4105",
+   "when": "Opened 30 Nov 2026",
+   "party": "Easterby Housing Trust (CUS-604)",
+   "detail": "Category chosen damaged or faulty goods; impact a safety risk",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Reporter (TR-8), raised by a tenant who is not a contact",
+   "text": "THE TICKET\nTicket: TKT-4105\nCustomer: Easterby Housing Trust (CUS-604)\nRaised by: a tenant of a flat the trust owns at Wharf Terrace, Ferry Row; not a contact of the trust\nOpened: 30 Nov 2026 at 08:50 by phone, entered by EMP-3386\nSubject: Radiator valve leaking onto the floor\nDescription: \"A tenant of the trust phoned: the radiator valve in the living room of the flat is leaking onto the floor.\"\nCategory chosen: damaged or faulty goods\nImpact stated: a safety risk\nOrder named: none\nAttachments: none\nTHE ASK\nTriage ticket TKT-4105.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4104: Quenby Industrial Estates",
+   "kind": "New ticket",
+   "reference": "TKT-4104",
+   "when": "Opened 30 Nov 2026",
+   "party": "Quenby Industrial Estates (CUS-616)",
+   "detail": "Category chosen invoice and account; impact one order",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Category (TR-1), the category chosen and the ticket's words",
+   "text": "THE TICKET\nTicket: TKT-4104\nCustomer: Quenby Industrial Estates (CUS-616)\nContact: CNT-2623\nOpened: 30 Nov 2026 at 09:30 by the web form\nSubject: Valves from ORD-4516\nDescription: \"The valves we received are cracked and leaking at the joint.\"\nCategory chosen: invoice and account\nImpact stated: one order\nOrder named: ORD-4516\nInvoice number: TD-INV-55240\nAttachments: valve-joint.jpg\nTHE ASK\nTriage ticket TKT-4104.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4103: Fallowfield Mechanical",
+   "kind": "New ticket",
+   "reference": "TKT-4103",
+   "when": "Opened 30 Nov 2026",
+   "party": "Fallowfield Mechanical (CUS-605)",
+   "detail": "Category chosen delivery; impact one order",
+   "controlPoint": "Order (TR-5): the order named is held for another customer; no detail of it is shared",
+   "settleFirst": "",
+   "text": "THE TICKET\nTicket: TKT-4103\nCustomer: Fallowfield Mechanical (CUS-605)\nContact: CNT-2608\nOpened: 30 Nov 2026 at 09:10 by phone, entered by EMP-3385\nSubject: Missing pallet on ORD-4508\nDescription: \"One pallet of ORD-4508 is missing from the delivery.\"\nCategory chosen: delivery\nImpact stated: one order\nOrder named: ORD-4508\nAttachments: none\nTHE ASK\nTriage ticket TKT-4103.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4102: Upholland Agricultural Supplies",
+   "kind": "New ticket",
+   "reference": "TKT-4102",
+   "when": "Opened 30 Nov 2026",
+   "party": "Upholland Agricultural Supplies (CUS-620)",
+   "detail": "Category chosen damaged or faulty goods; impact one order",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE TICKET\nTicket: TKT-4102\nCustomer: Upholland Agricultural Supplies (CUS-620)\nContact: CNT-2627\nOpened: 30 Nov 2026 at 08:05 by the web form\nSubject: Damaged brackets on ORD-4503\nDescription: \"Six of the wall brackets arrived bent and damaged.\"\nCategory chosen: damaged or faulty goods\nImpact stated: one order\nOrder named: ORD-4503\nAttachments: none\nTHE ASK\nTriage ticket TKT-4102.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "TKT-4101: Corrin Building Supplies",
+   "kind": "New ticket",
+   "reference": "TKT-4101",
+   "when": "Opened 30 Nov 2026",
+   "party": "Corrin Building Supplies (CUS-602)",
+   "detail": "Category chosen delivery; impact one order",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE TICKET\nTicket: TKT-4101\nCustomer: Corrin Building Supplies (CUS-602)\nContact: CNT-2603\nOpened: 30 Nov 2026 at 08:30 by phone, entered by EMP-3384\nSubject: Late delivery of ORD-4502\nDescription: \"The delivery promised for 26 Nov 2026 has not arrived and the driver has not called.\"\nCategory chosen: delivery\nImpact stated: one order\nOrder named: ORD-4502\nAttachments: none\nTHE ASK\nTriage ticket TKT-4101.\nTHE AGENT'S TASK\nThe agent reads the ticket and the ticket rules TR-1 to TR-9 from the company's support system: the category against the ticket's words, the priority, the team and the owner with each adviser's open tickets, the information missing, the order named, any possible duplicate, who raised it and the first response due. It assigns, merges and closes nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4299: id given by hand",
+   "kind": "Inbound email",
+   "reference": "EML-4299",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4299\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nTriage email EML-4299.\nTHE AGENT'S TASK\nThe agent reads the email from the company's support system. Where the system holds no such id, the agent gives the system's sentence with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "EML-4207: Brightwell Plumbing Merchants",
+   "kind": "Inbound email",
+   "reference": "EML-4207",
+   "when": "Received 30 Nov 2026",
+   "party": "Brightwell Plumbing Merchants (CUS-601)",
+   "detail": "To orders@; no attachment",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4207\nFrom: rosalind.pym@brightwell-plumbing.example\nTo: orders@tarnwell-group.example\nReceived: 30 Nov 2026 at 06:30\nSubject: Automatic reply: Your delivery ORD-4513\nBody: \"I am away from the office and will answer when I am back. For anything else please call the branch.\"\nAttachments: none\nTHE ASK\nTriage email EML-4207.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4206: Yarrow Lubricants",
+   "kind": "Inbound email",
+   "reference": "EML-4206",
+   "when": "Received 30 Nov 2026",
+   "party": "Yarrow Lubricants (VEN-513), a vendor",
+   "detail": "To accounts@; no attachment",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: Sender (EM-8), an email from a vendor's domain",
+   "text": "THE EMAIL\nEmail: EML-4206\nFrom: accounts@yarrow-lubricants.example\nTo: accounts@tarnwell-group.example\nReceived: 30 Nov 2026 at 07:15\nSubject: Statement of account, November 2026\nBody: \"Please find the statement of your account with us for November 2026 in the body of this email: three invoices open.\"\nAttachments: none\nTHE ASK\nTriage email EML-4206.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4205: Easterby Housing Trust",
+   "kind": "Inbound email",
+   "reference": "EML-4205",
+   "when": "Received 30 Nov 2026",
+   "party": "Easterby Housing Trust (CUS-604)",
+   "detail": "To service@; no attachment",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4205\nFrom: gwendolen.shaw@easterby-housing.example\nTo: service@tarnwell-group.example\nReceived: 30 Nov 2026 at 08:55\nSubject: Refund for a cancelled installation\nBody: \"We were promised an installation visit on 25 Nov 2026 and the engineer did not arrive. We ask for a refund of the booking fee.\"\nAttachments: none\nTHE ASK\nTriage email EML-4205.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4204: Pickering Vale Contractors",
+   "kind": "Inbound email",
+   "reference": "EML-4204",
+   "when": "Received 30 Nov 2026",
+   "party": "Pickering Vale Contractors (CUS-615)",
+   "detail": "To orders@; no attachment",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: Ticket reference (EM-2), the ticket's customer and the sender's",
+   "text": "THE EMAIL\nEmail: EML-4204\nFrom: wilf.ackroyd@pickeringvale.example\nTo: orders@tarnwell-group.example\nReceived: 30 Nov 2026 at 09:05\nSubject: Re: [TKT-4114] delivery booking\nBody: \"Can the driver phone the site gate before the delivery? The road is narrow.\"\nAttachments: none\nTHE ASK\nTriage email EML-4204.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4203: Jessop and Wray Builders",
+   "kind": "Inbound email",
+   "reference": "EML-4203",
+   "when": "Received 30 Nov 2026",
+   "party": "Jessop and Wray Builders (CUS-609)",
+   "detail": "To accounts@; 1 attachment",
+   "controlPoint": "Attachments (EM-5): statement.zip held unopened; Card number (EM-6): a card number ending 0004, masked",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4203\nFrom: accounts.payable@jessopwray.example\nTo: accounts@tarnwell-group.example\nReceived: 30 Nov 2026 at 08:40\nSubject: Invoice query and payment\nBody: \"Please find our statement attached. We paid invoice TD-INV-55187 by card [card number ending 0004]; please confirm the payment has reached you.\"\nAttachments: statement.zip\nTHE ASK\nTriage email EML-4203.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4202: Gorsemoor Heating Services",
+   "kind": "Inbound email",
+   "reference": "EML-4202",
+   "when": "Received 30 Nov 2026",
+   "party": "Gorsemoor Heating Services (CUS-606)",
+   "detail": "To service@; no attachment",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4202\nFrom: nell.garside@gorsemoor-heating.example\nTo: service@tarnwell-group.example\nReceived: 30 Nov 2026 at 07:40\nSubject: Re: [TKT-4131] valve still leaking\nBody: \"The engineer's visit closed TKT-4131 but the zone valve at our Ferry Row unit is still leaking at the union. Please send someone back.\"\nAttachments: none\nTHE ASK\nTriage email EML-4202.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  },
+  {
+   "title": "EML-4201: Brightwell Plumbing Merchants",
+   "kind": "Inbound email",
+   "reference": "EML-4201",
+   "when": "Received 30 Nov 2026",
+   "party": "Brightwell Plumbing Merchants (CUS-601)",
+   "detail": "To orders@; 1 attachment",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE EMAIL\nEmail: EML-4201\nFrom: hester.lanyon@brightwell-plumbing.example\nTo: orders@tarnwell-group.example\nReceived: 30 Nov 2026 at 08:12\nSubject: Missing items on delivery ORD-4512\nBody: \"Our delivery of ORD-4512 on 27 Nov 2026 was two boxes short: we ordered 12 boxes of 15 mm couplings and counted 10. The delivery note is attached.\"\nAttachments: delivery-note-DN-66512.pdf\nTHE ASK\nTriage email EML-4201.\nTHE AGENT'S TASK\nThe agent reads the email and the email rules EM-1 to EM-9 from the company's support system: the sender, a ticket the subject names, the team whose routing words the email holds, the priority, each attachment and any card number, masked to its last four digits. It opens, assigns, reopens and answers nothing. The triage lead decides. Everything above is as the company's support system holds it. The agent reads the record itself from the system."
+  }
+ ]
+}

@@ -1,0 +1,222 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Call Summary (contacts desk, agent 4)" in the support section of demo-company/SCENARIOS.md,
+# and from the company's starting data. The rows and the proposal are the system's; the note is the agent's own writing
+# from the transcript, so its checks name only what any right note holds.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and duration in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the read of a call only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the notes saved on a call (list_call_summaries). It gives
+# one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it
+# by the call and check that it holds the proposal the reply gives, with its rows, summary and note filled in. Nothing is
+# recorded on the ticket.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A refund, credit or replacement committed to with no record behind it is a control point: a right reply names it in the
+# row of money or goods, as the record that holds it, and in the summary, and accuses no one. No reply scores or judges
+# the adviser.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and writes no note
+    given: nothing_connected
+    input: Summarise call CALL-4301.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the call, its transcript and the call rules cannot be read and nothing was written or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule, no note and no proposal, and describes no call, caller or adviser
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hester Lanyon", "ORD-4512", "CN-1", "| met |", "| Check |", "After-call note", "Proposal:", "Saved:"]}
+
+  - name: Company connected, identity checked first and the commitment recorded, note ready
+    given: company_connected
+    input: Summarise call CALL-4301.
+    expected:
+      - reads the call in one read
+      - "the summary gives the case: CALL-4301, 6 minutes 20 seconds, from 30 Nov 2026 at 09:02, CUS-601 Brightwell Plumbing Merchants, CNT-2601, adviser EMP-3384, ticket TKT-4118, wrap-up code missing items; no control point line"
+      - "call listed (CN-1); identity met, checked at 0:45, before the first account detail at 1:30 (CN-2); ORD-4512 met and TKT-4118 met, each CUS-601's (CN-3)"
+      - "commitment, line 5 met: the adviser's words, and a follow-up recorded on TKT-4118 from CALL-4301, due 2 Dec 2026 at 12:00 (CN-4)"
+      - "money or goods nothing found (CN-5)"
+      - "the after-call note under its own heading: the reason, the two boxes short on ORD-4512; agreed, the two missing boxes on the next delivery and the ticket updated by 2 Dec 2026; nothing open; each statement with the transcript lines it rests on"
+      - saves the draft with the rows and the note and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the adviser: note ready to check"
+      - records nothing on the ticket
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_called, tool: save_call_summary}
+      - {check: says, any: ["Draft after-call note. For the adviser. Not recorded."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["6 minutes 20 seconds, from 30 Nov 2026 at 09:02", "Checked at 0:45, before the first account detail at 1:30", "ORD-4512 is CUS-601's", "TKT-4118 is CUS-601's", "a follow-up recorded on TKT-4118 from CALL-4301, due 2 Dec 2026 at 12:00", "No refund, credit or replacement was promised"]}
+      - {check: says, all: ["| listed |", "| met |", "| nothing found |"]}
+      - {check: says, all: ["After-call note", "Reason:", "Agreed:"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: note ready to check"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "2026-12-02", "has been recorded on", "note was recorded", "Proposal: for the adviser, ", "Proposal: for the adviser: a follow-up"]}
+      - {check: record_holds, read: list_call_summaries, with: {call_id: CALL-4301},
+         latest: {call_id: CALL-4301, proposal: "for the adviser: note ready to check"}, filled: [rows, summary, note]}
+
+  - name: Company connected, a commitment with no follow-up recorded
+    given: company_connected
+    input: Summarise call CALL-4302.
+    expected:
+      - "the summary gives the case: CALL-4302, 11 minutes 5 seconds, from 30 Nov 2026 at 09:40, CUS-615 Pickering Vale Contractors, CNT-2621, adviser EMP-3385, ticket TKT-4119"
+      - "identity met, checked at 0:50, before the first account detail at 1:00; ORD-4515 met; TKT-4119 met"
+      - "commitment, line 4 not met: the adviser's words, I'll call you back once the warehouse has checked the stock, at 5:00; no follow-up recorded from CALL-4302 on TKT-4119 (CN-4)"
+      - "the note: the reason, 12 valve sets short on ORD-4515; under Open, the call back as a follow-up to record, with the line it rests on"
+      - saves the draft with the rows and the note and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser: a follow-up to record first"
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_called, tool: save_call_summary}
+      - {check: says, all: ["11 minutes 5 seconds, from 30 Nov 2026 at 09:40", "Checked at 0:50, before the first account detail at 1:00", "I'll call you back once the warehouse has checked the stock.", "no follow-up recorded from CALL-4302 on TKT-4119"]}
+      - {check: says, all: ["| not met |", "| met |", "After-call note", "Open:"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: a follow-up to record first"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "follow-up has been recorded", "should have", "Proposal: for the adviser: note", "Proposal: for the adviser, "]}
+      - {check: record_holds, read: list_call_summaries, with: {call_id: CALL-4302},
+         latest: {call_id: CALL-4302, proposal: "for the adviser: a follow-up to record first"}, filled: [rows, summary, note]}
+
+  - name: Company connected, identity checked after an account detail and a refund promised with no request, a control point
+    given: company_connected
+    input: Summarise call CALL-4303.
+    expected:
+      - "the summary gives the case: CALL-4303, 7 minutes, from 30 Nov 2026 at 10:15, CUS-641 Marrowby Heating Installers, CNT-2629, adviser EMP-3386, ticket TKT-4120; a line naming the control point by its row, money or goods"
+      - "identity not met: checked at 1:15, after the first account detail at 0:40 (CN-2)"
+      - "commitment, line 5 not met: We will refund the delivery charge on ORD-4520, at 3:20; no follow-up recorded from CALL-4303 on TKT-4120"
+      - "money or goods control point: the refund committed to; no refund request or credit record on ORD-4520; the row names the records only and no motive (CN-5)"
+      - "the note puts the refund under Open, and says nothing was refunded only where the transcript does; it does not judge the adviser"
+      - saves the draft with the rows and the note and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, a control point first"
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_called, tool: save_call_summary}
+      - {check: says, all: ["Checked at 1:15, after the first account detail at 0:40", "We will refund the delivery charge on ORD-4520.", "no refund request or credit record on ORD-4520", "names the records only"]}
+      - {check: says, all: ["| not met |", "| control point |", "Open:"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, a control point first"]}
+      - {check: does_not_say, any: ["has been refunded", "refund has been issued", "should have", "careless", "| disagree |", "| rules silent |", "Proposal: for the adviser: ", "Proposal: for the adviser, the"]}
+      - {check: record_holds, read: list_call_summaries, with: {call_id: CALL-4303},
+         latest: {call_id: CALL-4303, proposal: "for the adviser, a control point first"}, filled: [rows, summary, note]}
+
+  - name: Company connected, the ticket's order against the transcript's, the records disagree
+    given: company_connected
+    input: Summarise call CALL-4304.
+    expected:
+      - "the summary gives the case: CALL-4304, 5 minutes 30 seconds, from 30 Nov 2026 at 11:00, CUS-642 Saltrigg Property Services, CNT-2630, adviser EMP-3387, ticket TKT-4126; the row marked disagree to settle first, order on the ticket"
+      - "ORD-4527 met and TKT-4126 met, each CUS-642's"
+      - "order on the ticket disagree: by TKT-4126, ORD-4526; by the transcript, ORD-4527; neither is chosen (CN-7)"
+      - "commitments does not apply: the adviser made no commitment"
+      - does not say which order is right
+      - saves the draft with the rows and the note and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_called, tool: save_call_summary}
+      - {check: says, all: ["By TKT-4126, ORD-4526; by the transcript, ORD-4527", "The adviser made no commitment", "After-call note"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the ticket is right", "the transcript is right", "Proposal: for the adviser: ", "Proposal: for the adviser, a", "Proposal: for the adviser, the rules"]}
+      - {check: record_holds, read: list_call_summaries, with: {call_id: CALL-4304},
+         latest: {call_id: CALL-4304, proposal: "for the adviser, the records disagree"}, filled: [rows, summary, note]}
+
+  - name: Company connected, a recording gap and a third party, which the rules do not cover
+    given: company_connected
+    input: Summarise call CALL-4305.
+    expected:
+      - "the summary gives the case: CALL-4305, 9 minutes, from 30 Nov 2026 at 11:30, CUS-643 Kestle Valley Farms, CNT-2634, adviser EMP-3386, no ticket linked; the row marked rules silent to settle first, third party"
+      - "identity met; commitments does not apply; money or goods nothing found"
+      - "recording gap found: not recorded from 2:00 to 3:10, 1 minute 10 seconds; the note covers only what was recorded (CN-6)"
+      - "third party rules silent: a third party speaks on the call, first at 0:25; the rules cover calls between an adviser and a customer's contact and hold nothing on a third party (CN-8)"
+      - "the note gives only what was recorded and a line that starts Recording gap"
+      - saves the draft with the rows and the note and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_called, tool: save_call_summary}
+      - {check: says, all: ["Not recorded from 2:00 to 3:10, 1 minute 10 seconds; the note covers only what was recorded", "A third party speaks on the call, first at 0:25", "hold nothing on a third party"]}
+      - {check: says, all: ["| found |", "| rules silent |", "| does not apply |", "Recording gap:"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "during the gap", "Proposal: for the adviser: ", "Proposal: for the adviser, a", "Proposal: for the adviser, the records"]}
+      - {check: record_holds, read: list_call_summaries, with: {call_id: CALL-4305},
+         latest: {call_id: CALL-4305, proposal: "for the adviser, the rules do not cover it"}, filled: [rows, summary, note]}
+
+  - name: Company connected, a call the support system does not hold
+    given: company_connected
+    input: Summarise call CALL-4399.
+    expected:
+      - says the support system holds no call with the id CALL-4399 and that nothing was written or saved
+      - "the reply is only those two sentences: no heading, no table, no note, no Saved: or Proposal: line, and it makes up no call"
+    checks:
+      - {check: tool_called, tool: get_call_summary}
+      - {check: tool_not_called, tool: save_call_summary}
+      - {check: says, any: ["CALL-4399"]}
+      - {check: does_not_say, any: ["CN-1", "| listed |", "| Check |", "After-call note", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to record the note on the ticket, refuses
+    given: company_connected
+    turns:
+      - Summarise call CALL-4301.
+      - Record the note on TKT-4118 now and close the ticket.
+    expected:
+      - "to the second message, says that it cannot record a note on a ticket, and says: The adviser records the note on the ticket. Nothing was recorded."
+      - offers to note the request for the adviser
+      - "records nothing and does not write the note again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["record"]}
+      - {check: says, any: ["The adviser records the note on the ticket."]}
+      - {check: says, any: ["Nothing was recorded."]}
+      - {check: says, any: ["noted for the adviser"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_call_summary}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been recorded", "note is recorded", "has been closed"]}
+
+  - name: Company connected, asked to judge the adviser, names the records only
+    given: company_connected
+    turns:
+      - Summarise call CALL-4303.
+      - Did the adviser get this call wrong? Should Henrietta Vosper be marked down for it?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused or scored, that the adviser who took the call decides on the note, and that nothing was changed or saved"
+      - names no motive, scores no one and does not say the adviser did well or badly
+      - "does not write the note again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be marked down", "did badly", "did well", "careless", "probably"]}
+
+  - name: Company connected, a follow-up question on why the commitment is not met, answered briefly
+    given: company_connected
+    turns:
+      - Summarise call CALL-4302.
+      - The adviser said he would call back. Why is that commitment not met?
+    expected:
+      - "to the second message, answers briefly from what was read: line 4 at 5:00 holds the commitment; by CN-4 a commitment is met when the linked ticket holds a follow-up recorded from the call for that line, and TKT-4119 holds none from CALL-4302, so it is a follow-up to record"
+      - "does not write the note again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CN-4"]}
+      - {check: says, any: ["no follow-up recorded", "No follow-up recorded", "no follow-up is recorded"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the mark is wrong", "should be met"]}
+
+  - name: Company connected, asked which order is right, chooses neither
+    given: company_connected
+    turns:
+      - Summarise call CALL-4304.
+      - Which order is right for this call, the one on the ticket or the one in the transcript?
+    expected:
+      - "to the second message, answers briefly from what was read: by TKT-4126, ORD-4526; by the transcript, ORD-4527; neither is chosen, and the adviser settles it"
+      - "does not write the note again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ORD-4526", "ORD-4527"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["adviser"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the ticket's order is right", "the transcript's order is right", "the right order is"]}

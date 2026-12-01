@@ -1,0 +1,64 @@
+id: email-triage
+name: Email Triage
+pack: customer-service
+area: Contacts
+summary: >
+  For an email that arrives at a service mailbox, sets out the sender the
+  company holds, a ticket the subject names, the team whose routing words the
+  email holds, the priority the rules give, each attachment and any card
+  number, as the support system works them out. An attachment of a type the
+  company does not open and a card number in the email are each named as a
+  control point in a row of their own, accusing no one. It prepares the triage
+  for the triage lead. It opens, assigns, reopens and answers nothing.
+
+type: workflow
+form: event-triggered
+started_by: An email arriving at a service mailbox (the arrival email-received), or the email handed to the desk
+
+meets_people_through: application
+application: Contacts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the email's id and reads the
+# reply. One read gives the whole case: the email as received, with its sender,
+# mailbox, time, subject, body (a card number masked to its last four digits)
+# and attachment names; and under what the company worked out the sender
+# matched, the ticket the subject names with its customer and state, each team's
+# routing words found, the priority words and the customer's tier, each
+# attachment's type, any card number, one measure for each check with a
+# standing and a sentence, and the proposal the rules give. The search of
+# emails is there for a message that gives a sender or words and no email id.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read an inbound email with every email rule measured, to find an email by sender, mailbox or words, and to save a draft triage
+    operations:
+      - get_email_triage
+      - list_emails
+      - save_email_triage
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The triage lead places the email in the service desk's own tool, opens the ticket or adds the email to the ticket named, and decides on a reopening. The agent opens, assigns, reopens and answers nothing.
+  - Where the ticket the subject names belongs to a customer other than the sender's, the agent gives both and chooses neither. The triage lead settles it.
+  - Where the email holds the words of two or more teams, the agent names each team with its words and places the email with none.
+  - An email from a domain the register holds for a vendor is outside the rules. The agent marks it rules silent, and the customer service lead rules on it.
+  - An attachment of a type the company does not open, and a card number in the email, are each named as a control point in a row of its own. The card number is shown by its last four digits only, and the triage lead has the email's copy deleted. The agent names no person and no motive.
+
+# Saving a triage is a draft kept on the email with its author, a time and a
+# version number. It places, opens, assigns and answers nothing.
+changes:
+  - {tool: save_email_triage, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_customer_service_contacts.py.

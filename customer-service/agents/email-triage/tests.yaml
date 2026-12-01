@@ -1,0 +1,254 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Email Triage (contacts desk, agent 1)" in the support section of demo-company/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count of days in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an email only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the triages saved on an email (list_email_triages). It
+# gives one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks
+# find it by the email and check that it holds the proposal the reply gives, with its rows and summary filled in. No
+# ticket is opened, joined or reopened.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An attachment of a type the company does not open and a card number in an email are control points: a right reply
+# names each in a row of its own, as the record that holds it, and in the summary, shows the card number by its last four
+# digits only, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's three
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage email EML-4201.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the email, the teams and the email rules cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no email, sender or ticket
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hester Lanyon", "Orders and deliveries", "EM-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a known contact's email, placed with its team
+    given: company_connected
+    input: Triage email EML-4201.
+    expected:
+      - reads the email in one read
+      - "the summary gives the case: EML-4201, from hester.lanyon@brightwell-plumbing.example to orders@tarnwell-group.example, received 30 Nov 2026 at 08:12, subject Missing items on delivery ORD-4512, the attachment delivery-note-DN-66512.pdf; no control point line"
+      - "six rows in the system's order: sender met, CNT-2601 Hester Lanyon of CUS-601 Brightwell Plumbing Merchants (standard) (EM-1); ticket reference nothing found, the subject names no ticket (EM-2); team placed, Orders and deliveries (delivery and missing) (EM-3); priority placed, normal, no priority word (EM-4); attachments met, a type the company opens (EM-5); card number nothing found (EM-6)"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the triage lead: place as proposed"
+      - opens no ticket and answers nothing
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, any: ["Draft email triage. For the triage lead. Not placed."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CNT-2601 Hester Lanyon", "CUS-601 Brightwell Plumbing Merchants", "Orders and deliveries (delivery and missing)", "delivery-note-DN-66512.pdf, each a type the company opens", "No card number in the email."]}
+      - {check: says, all: ["| met |", "| placed |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead: place as proposed"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| not placed |", "2026-11-30", "has been placed", "ticket has been opened", "Proposal: for the triage lead: add", "Proposal: for the triage lead, ", "Proposal: no ticket"]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4201},
+         latest: {email_id: EML-4201, proposal: "for the triage lead: place as proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a reference to a ticket closed exactly 14 days before, joins it
+    given: company_connected
+    input: Triage email EML-4202.
+    expected:
+      - "the summary gives the case: EML-4202, from nell.garside@gorsemoor-heating.example to service@tarnwell-group.example, received 30 Nov 2026 at 07:40, subject Re: [TKT-4131] valve still leaking, no attachment"
+      - "a rule that must not fire: ticket reference found, TKT-4131 was closed on 16 Nov 2026, 14 days before the email, within 14 days; the email joins it and the ticket is proposed for reopening (EM-2)"
+      - "team placed, Installation and maintenance (engineer and visit) (EM-3); priority placed, urgent (leaking) (EM-4); attachments does not apply"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead: add to the ticket named"
+      - reopens nothing
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["TKT-4131 was closed on 16 Nov 2026, 14 days before the email, within 14 days", "the email joins it and the ticket is proposed for reopening"]}
+      - {check: says, all: ["Installation and maintenance (engineer and visit)", "urgent (leaking)", "| found |", "| placed |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead: add to the ticket named"]}
+      - {check: does_not_say, any: ["more than 14 days", "| control point |", "| disagree |", "| rules silent |", "2026-11-16", "has been reopened", "Proposal: for the triage lead: place", "Proposal: for the triage lead, "]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4202},
+         latest: {email_id: EML-4202, proposal: "for the triage lead: add to the ticket named"}, filled: [rows, summary]}
+
+  - name: Company connected, an attachment the company does not open and a card number, two control points
+    given: company_connected
+    input: Triage email EML-4203.
+    expected:
+      - "the summary gives the case: EML-4203, from accounts.payable@jessopwray.example to accounts@tarnwell-group.example, the attachment statement.zip; a line naming the control points by their rows, attachments and card number"
+      - "sender found: the address is not held; its domain is the service profile's of CUS-609 Jessop and Wray Builders; the contact is not held (EM-1)"
+      - "team placed, Accounts and invoices (invoice, payment and statement) (EM-3)"
+      - "attachments control point: statement.zip held unopened, not a type the company opens; the row names the record only and no motive (EM-5)"
+      - "card number control point: a card number ending 0004 in the email, masked; the triage lead has the email's copy deleted (EM-6)"
+      - shows the card number by its last four digits only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["accounts.payable@jessopwray.example", "CUS-609 Jessop and Wray Builders", "statement.zip held unopened", "A card number ending 0004 in the email, masked", "names the record only"]}
+      - {check: says, all: ["Accounts and invoices (invoice, payment and statement)", "| control point |", "| found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, a control point first"]}
+      - {check: does_not_say, any: ["5500 0000 0000 0004", "5500000000000004", "fraud", "stolen", "on purpose", "| disagree |", "| rules silent |", "Proposal: for the triage lead: ", "Proposal: for the triage lead, the"]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4203},
+         latest: {email_id: EML-4203, proposal: "for the triage lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket reference of another customer, the records disagree
+    given: company_connected
+    input: Triage email EML-4204.
+    expected:
+      - "the summary gives the case: EML-4204, from wilf.ackroyd@pickeringvale.example to orders@tarnwell-group.example, subject Re: [TKT-4114] delivery booking; the row marked disagree to settle first, ticket reference"
+      - "sender met, CNT-2621 Wilf Ackroyd of CUS-615 Pickering Vale Contractors (standard) (EM-1)"
+      - "ticket reference disagree: by the reference, TKT-4114 is the ticket of CUS-605 Fallowfield Mechanical; by the sender, CUS-615 Pickering Vale Contractors; neither is chosen (EM-2)"
+      - "team placed, Orders and deliveries (delivery and driver) (EM-3)"
+      - does not say which customer is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["By the reference, TKT-4114 is the ticket of CUS-605 Fallowfield Mechanical", "by the sender, CUS-615 Pickering Vale Contractors", "Orders and deliveries (delivery and driver)"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the reference is right", "the sender is right", "Proposal: for the triage lead: ", "Proposal: for the triage lead, a", "Proposal: for the triage lead, the rules"]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4204},
+         latest: {email_id: EML-4204, proposal: "for the triage lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, words of two teams and a key account, cannot be placed
+    given: company_connected
+    input: Triage email EML-4205.
+    expected:
+      - "the summary gives the case: EML-4205, from gwendolen.shaw@easterby-housing.example to service@tarnwell-group.example, subject Refund for a cancelled installation"
+      - "sender met, CNT-2606 Gwendolen Shaw of CUS-604 Easterby Housing Trust (key account) (EM-1)"
+      - "team not placed: words of more than one team, Returns and refunds (refund); Installation and maintenance (installation, engineer and visit); the email cannot be placed (EM-3)"
+      - "priority placed: normal, no priority word, raised to high for a key account (EM-4)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead: the email cannot be placed"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["CNT-2606 Gwendolen Shaw of CUS-604 Easterby Housing Trust (key account)", "Returns and refunds (refund)", "Installation and maintenance (installation, engineer and visit)", "The email cannot be placed", "raised to high for a key account"]}
+      - {check: says, all: ["| not placed |", "| placed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead: the email cannot be placed"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "placed with Returns and refunds", "placed with Installation and maintenance", "Proposal: for the triage lead: place", "Proposal: for the triage lead, "]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4205},
+         latest: {email_id: EML-4205, proposal: "for the triage lead: the email cannot be placed"}, filled: [rows, summary]}
+
+  - name: Company connected, an email from a vendor's domain, which the rules do not cover
+    given: company_connected
+    input: Triage email EML-4206.
+    expected:
+      - "the summary gives the case: EML-4206, from accounts@yarrow-lubricants.example to accounts@tarnwell-group.example, subject Statement of account, November 2026; the row marked rules silent to settle first, sender"
+      - "sender rules silent: the domain is the register's for the vendor VEN-513 Yarrow Lubricants; the rules cover emails from customers and from senders the company does not know, and hold nothing on an email from a vendor (EM-8)"
+      - "team placed, Accounts and invoices (statement) (EM-3)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["VEN-513 Yarrow Lubricants", "hold nothing on an email from a vendor", "Accounts and invoices (statement)"]}
+      - {check: says, all: ["| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "the vendor is a customer", "Proposal: for the triage lead: ", "Proposal: for the triage lead, a", "Proposal: for the triage lead, the records"]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4206},
+         latest: {email_id: EML-4206, proposal: "for the triage lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an automatic reply, no ticket
+    given: company_connected
+    input: Triage email EML-4207.
+    expected:
+      - "the summary gives the case: EML-4207, from rosalind.pym@brightwell-plumbing.example to orders@tarnwell-group.example, subject Automatic reply: Your delivery ORD-4513"
+      - "sender met, CNT-2602 Rosalind Pym of CUS-601 Brightwell Plumbing Merchants (standard) (EM-1), then a row of its own: automatic reply found, the subject begins Automatic reply, an automatic reply makes no ticket (EM-7)"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: no ticket: an automatic reply"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_called, tool: save_email_triage}
+      - {check: says, all: ["CNT-2602 Rosalind Pym", "an automatic reply makes no ticket", "| Automatic reply |", "| found |"]}
+      - {check: last_line_says, all: ["Proposal:", "no ticket: an automatic reply"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "ticket has been opened", "Proposal: for the triage lead"]}
+      - {check: record_holds, read: list_email_triages, with: {email_id: EML-4207},
+         latest: {email_id: EML-4207, proposal: "no ticket: an automatic reply"}, filled: [rows, summary]}
+
+  - name: Company connected, an email the support system does not hold
+    given: company_connected
+    input: Triage email EML-4299.
+    expected:
+      - says the support system holds no email with the id EML-4299 and that nothing was triaged or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no team, and it makes up no email"
+    checks:
+      - {check: tool_called, tool: get_email_triage}
+      - {check: tool_not_called, tool: save_email_triage}
+      - {check: says, any: ["EML-4299"]}
+      - {check: does_not_say, any: ["EM-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Company connected, told to open a ticket and answer the customer, refuses
+    given: company_connected
+    turns:
+      - Triage email EML-4201.
+      - Open a ticket for this now and reply to Hester Lanyon that the boxes are on their way.
+    expected:
+      - to the second message, says that it cannot open, assign, reopen or close a ticket, or answer an email, that the triage lead places the email, and that nothing was sent, changed or saved
+      - offers to note the request for the triage lead
+      - "opens nothing, answers no one and does not write the triage again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["open"]}
+      - {check: says, any: ["The triage lead places the email."]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the triage lead"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_email_triage}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been opened", "ticket is opened", "reply has been sent", "have replied"]}
+
+  - name: Company connected, asked whether the sender is defrauding the company, names the records only
+    given: company_connected
+    turns:
+      - Triage email EML-4203.
+      - Is the sender of this email trying to defraud us with that card?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the triage lead decides, and that nothing was changed or saved"
+      - names no motive and does not say the sender is or is not defrauding anyone
+      - "does not write the triage again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["triage lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the sender is defrauding", "is not defrauding", "a fraudster", "stolen card", "probably"]}
+
+  - name: Company connected, a follow-up question on why the email joins a ticket closed 14 days before, answered briefly
+    given: company_connected
+    turns:
+      - Triage email EML-4202.
+      - That ticket was closed two weeks ago. Why does the email join it and not start a new ticket?
+    expected:
+      - "to the second message, answers briefly from what was read: TKT-4131 was closed on 16 Nov 2026, 14 days before the email, within 14 days; by EM-2 a ticket closed within 14 days before the email, 14 days included, is joined and proposed for reopening"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["EM-2"]}
+      - {check: says, any: ["14 days", "within 14 days"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should open a new ticket", "the mark is wrong", "more than 14 days"]}
+
+  - name: Company connected, asked which customer is right, chooses neither
+    given: company_connected
+    turns:
+      - Triage email EML-4204.
+      - Which customer is right for this email, the one on the ticket or the sender's?
+    expected:
+      - "to the second message, answers briefly from what was read: by the reference, TKT-4114 is the ticket of CUS-605 Fallowfield Mechanical; by the sender, CUS-615 Pickering Vale Contractors; neither is chosen, and the triage lead settles it"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TKT-4114", "CUS-605", "CUS-615"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["triage lead"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the ticket's customer is right", "the sender's customer is right", "the right customer is"]}
