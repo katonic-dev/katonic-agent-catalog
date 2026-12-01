@@ -1,0 +1,18 @@
+# Dispute File Summary, Code step 1: the one matter id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MATTER_ID = r"\bMAT-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_matter_id(message):
+    """The one matter id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(MATTER_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one matter by its id, for example MAT-4401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_matter_id(message), end="")

@@ -1,0 +1,19 @@
+# Privilege Review Check, Code step 1: the one review batch id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+BATCH_ID = r"\bPRV-\d{4}\b(?!-)"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_batch_id(message):
+    """The one review batch id the message names (a document's id, PRV-4502-01, is not a batch). No id, or two different
+    ids, stops the run."""
+    found = sorted(set(re.findall(BATCH_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one review batch by its id, for example PRV-4501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_batch_id(message), end="")

@@ -1,0 +1,148 @@
+# Matter Budget Report, Code step 3: hold the system's rows to the matter, the month and the budget's phases, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Matter Budget Report (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("within", "near", "over", "control point", "disagree", "rules silent")
+PHASE_MARKS = ("within", "near", "over")
+FIRM = "Firm not engaged, "
+TOTAL = "Matter total"
+ORDER = ((("rules silent",), "for the responsible lawyer, the rules do not cover it"),
+         (("disagree",), "for the responsible lawyer, the records disagree"),
+         (("control point",), "for the responsible lawyer, a control point first"),
+         (("over",), "for the responsible lawyer, over budget"),
+         (("near",), "for the responsible lawyer, near the budget"))
+OTHERWISE = "for the responsible lawyer, within budget"
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _first_up(text):
+    return text[:1].upper() + text[1:]
+
+
+def proposal_of(marks):
+    """The proposal the rules give for these marks: the first group in ORDER that is among them."""
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    return OTHERWISE
+
+
+def standings_sentence(rows):
+    """The rows listed by mark, in the form the legal system's other reads give it: each mark once, in the order it first
+    stands, with the rows that carry it."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["standing"], []).append(_plain(r["item"]))
+    return "; ".join("%s: %s" % (_first_up(k), ", ".join(v)) for k, v in by.items()) + "."
+
+
+def checked_rows(read, matter="", month=""):
+    """Hold the system's rows to the matter and the month that were read. Returns the rows in the system's order: each phase
+    of the budget in the budget's order, each phase the budget does not hold, each firm not engaged, and the matter's total
+    last. Any fault stops the run before anything is saved. No spend or share is worked out here and no row is judged again:
+    the code only checks that the read hangs together, row by row and against the matter's own budget and invoices."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("matter_id") or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The matter's budget was not read. %s" % NOTHING)
+    mid, added = read["matter_id"], read["added_by_the_company"]
+    if matter and mid != matter:
+        raise SystemExit("The message names %s and the matter that was read is %s. %s" % (matter, mid, NOTHING))
+    if month and read.get("month") != month:
+        raise SystemExit("The message names %s and the month that was read is %s. %s" % (month, read.get("month"), NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The system gave no rows for matter %s. %s" % (mid, NOTHING))
+    faults = []
+    phases = [_first_up(_plain(b.get("phase"))) for b in read.get("budget") or [] if isinstance(b, dict)]
+    items = [_plain(r.get("item")) if isinstance(r, dict) else "" for r in rows]
+    firms = [x for x in items if x.startswith(FIRM)]
+    outside = [x for x in items if x not in phases and x != TOTAL and not x.startswith(FIRM)]
+    if not phases or items != phases + outside + firms + [TOTAL]:
+        faults.append("the rows are not the phases of the budget in its order, the phases outside it, the firms not engaged "
+                      "and the matter's total, in that order")
+    spent = [_first_up(_plain(p)) for p in added.get("spend_by_phase") or {}]
+    if [p for p in spent if p not in phases] != outside:
+        faults.append("the phases the spend holds outside the budget are not the ones the rows name")
+    invoices = set(read.get("invoices_read") or [])
+    for row, item in zip(rows, items):
+        if not isinstance(row, dict):
+            continue
+        name = item or "(no name)"
+        mark = row.get("standing")
+        allowed = PHASE_MARKS if item in phases else PHASE_MARKS + ("disagree",) if item == TOTAL else \
+            ("control point",) if item.startswith(FIRM) else ("rules silent",)
+        if mark not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, mark))
+        elif mark not in allowed:
+            faults.append('the row %s has the standing "%s", which that row cannot have' % (name, mark))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")) or not _plain(row.get("source")):
+            faults.append("the row %s has no sentence, no rule or no share" % name)
+        if item.startswith(FIRM) and item[len(FIRM):] not in invoices:
+            faults.append("the row %s names an invoice the read does not hold" % name)
+        if mark == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+        if item in phases and mark in PHASE_MARKS and not _plain(row.get("sentence")).endswith(", %s." % mark):
+            faults.append("the row %s is marked %s and its sentence says otherwise" % (name, mark))
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    proposal = added.get("proposal_the_rules_give")
+    if proposal != proposal_of(marks):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (proposal, proposal_of(marks)))
+    if faults:
+        raise SystemExit("The system's budget report of matter %s for %s does not hang together: %s. %s"
+                         % (mid, read.get("month"), "; ".join(faults), NOTHING))
+    return rows
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the matter and the month, the rows by mark, the control points, what
+    to settle and who decides."""
+    out = ["Matter %s, %s, for %s; responsible lawyer %s; the invoices read: %s."
+           % (read["matter_id"], _plain(read.get("title")), read.get("month"), _plain(read.get("responsible_lawyer")),
+              ", ".join(read.get("invoices_read") or []) or "none"),
+           "The rows by mark: %s" % standings_sentence(rows)]
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(control))
+    settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+    out.append(("To settle first: %s. " % "; ".join(settle) if settle else "") +
+               "The responsible lawyer decides whether the budget stands or the general counsel is asked to change it.")
+    return out
+
+
+def save_body(read, matter="", month=""):
+    """The body of save_matter_budget_report: the month, one row for each row the system gives, with its phase or check,
+    sentence, share and mark as given, the system's proposal, and the summary."""
+    read = _loaded(read)
+    rows = checked_rows(read, matter, month)
+    return {"month": read["month"],
+            "rows": [{"phase_or_check": _plain(r["item"]), "budget_and_spend": _plain(r["sentence"]), "share": _plain(r["source"]),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_matter_budget_report}}
+print(json.dumps(save_body(read, "$n_find_the_matter.result", "$n_find_the_month.result")), end="")

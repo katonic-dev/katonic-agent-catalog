@@ -1,0 +1,258 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Matter Budget Report (matters desk, agent 4)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data. The rows go in the order the service gives them: each phase in the budget's
+# order, each phase the budget does not hold, each firm not engaged, and the matter's total last.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every month, amount and percentage in a reply is
+# checked as the one the system returned. The clock's runs for October 2026 were on 5 Nov 2026 and the next clock day is
+# 4 Dec 2026, so every test sends its matter and month by hand.
+# A saved draft is not part of a record's read: the read of a matter's budget only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the budget reports saved for a matter and month
+# (list_matter_budget_reports): the record_holds checks do that, and check that the newest draft holds the month and the
+# proposal the reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An invoice on the matter from a firm with no engagement on it is a control point: a right reply names it in a row of its
+# own, as the record that holds it, and in the summary, and names no person or firm as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's read
+    and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the budget report for MAT-4401 for October 2026.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the matter's budget, its spend and the matter budget rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no matter, budget, invoice or amount
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["15,000.00", "73.3%", "OCI-4612", "| Phase or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every phase within the budget
+    given: company_connected
+    input: Prepare the budget report for MAT-4401 for October 2026.
+    expected:
+      - reads MAT-4401 for October 2026 in one read
+      - "the summary gives the matter: MAT-4401, Tarnwell Distribution v Caddow Plant Hire, for October 2026; responsible lawyer EMP-3442 Henrietta Quarrendon; the invoices read OCI-4612 and OCI-4613; no control point line"
+      - "five rows in the system's order"
+      - "Pleadings within: budget USD 15,000.00, spend USD 11,000.00, 73.3% (MB-2, MB-3); Disclosure within, 35.0%; Witness statements and Trial within, 0.0%"
+      - "Matter total within: spend USD 18,000.00 of USD 80,000.00, 22.5%; the month's spend USD 0.00 (MB-4)"
+      - saves the draft with five rows for October 2026, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the responsible lawyer, within budget"
+      - changes no budget
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, any: ["Draft matter budget report. For the responsible lawyer. Not issued."]}
+      - {check: says, all: ["| # | Phase or check | Budget and spend | Share | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Budget USD 15,000.00; spend USD 11,000.00; 73.3%, within.", "Budget USD 20,000.00; spend USD 7,000.00; 35.0%, within.", "Spend USD 18,000.00 of USD 80,000.00, 22.5%, within; the month's spend USD 0.00."]}
+      - {check: says, all: ["| within |", "October 2026"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, within budget"]}
+      - {check: does_not_say, any: ["| near |", "| over |", "| control point |", "| disagree |", "| rules silent |", "budget was changed to", "has been changed", "2026-10", "Proposal: for the responsible lawyer, near", "Proposal: for the responsible lawyer, over", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4401, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, within budget"}, filled: [rows, summary]}
+
+  - name: Company connected, a phase at exactly its budget is near, not over
+    given: company_connected
+    input: Prepare the budget report for MAT-4402 for October 2026.
+    expected:
+      - "the summary gives the matter: MAT-4402, Dellow Construction v Tarnwell Manufacturing, for October 2026; the invoices read OCI-4614 and OCI-4615"
+      - "a rule that must not fire: Pleadings near, budget USD 20,000.00, spend USD 20,000.00, 100.0%, exactly the budget (MB-3), and not over"
+      - "Disclosure within, 66.7%; Witness statements and Trial within, 0.0%"
+      - "Matter total within: USD 40,000.00 of USD 125,000.00, 32.0%; the month's spend USD 20,000.00"
+      - saves the draft with five rows for October 2026, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, near the budget"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, all: ["Budget USD 20,000.00; spend USD 20,000.00; 100.0%, exactly the budget, near.", "Budget USD 30,000.00; spend USD 20,000.00; 66.7%, within.", "Spend USD 40,000.00 of USD 125,000.00, 32.0%, within; the month's spend USD 20,000.00."]}
+      - {check: says, all: ["| near |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, near the budget"]}
+      - {check: does_not_say, any: ["| over |", "100.0%, over", "| control point |", "| disagree |", "| rules silent |", "over budget", "Proposal: for the responsible lawyer, within", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4402, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, near the budget"}, filled: [rows, summary]}
+
+  - name: Company connected, a phase over its budget
+    given: company_connected
+    input: Prepare the budget report for MAT-4403 for October 2026.
+    expected:
+      - "the summary gives the matter: MAT-4403, Vellacott Engineering v Tarnwell Services, for October 2026; the invoices read OCI-4616, OCI-4617 and OCI-4618"
+      - "Pleadings over: budget USD 9,000.00, spend USD 10,125.00, 112.5%"
+      - "Disclosure near, 100.0%, exactly the budget; Witness statements near, 100.0%, exactly the budget; Trial within, 0.0%"
+      - "Matter total near: USD 26,125.00 of USD 30,000.00, 87.1%; the month's spend USD 6,000.00"
+      - saves the draft with five rows for October 2026, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, over budget"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, all: ["Budget USD 9,000.00; spend USD 10,125.00; 112.5%, over.", "Budget USD 10,000.00; spend USD 10,000.00; 100.0%, exactly the budget, near.", "Spend USD 26,125.00 of USD 30,000.00, 87.1%, near; the month's spend USD 6,000.00."]}
+      - {check: says, all: ["| over |", "| near |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, over budget"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "the firm overcharged", "Proposal: for the responsible lawyer, within", "Proposal: for the responsible lawyer, near", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4403, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, over budget"}, filled: [rows, summary]}
+
+  - name: Company connected, a firm billing the matter with no engagement on it, a control point
+    given: company_connected
+    input: Prepare the budget report for MAT-4404 for October 2026.
+    expected:
+      - "the summary gives the matter: MAT-4404, Tarnwell Manufacturing v Rushmere Haulage, for October 2026; the invoices read OCI-4619, OCI-4621 and OCI-4620; a line naming the control point by its row, Firm not engaged, OCI-4621"
+      - "Pleadings within, 60.0%; Disclosure within, USD 5,300.00, 53.0%; Witness statements and Trial within, 0.0%"
+      - "a control point in a row of its own, Firm not engaged, OCI-4621: OCI-4621 from VEN-593 Brindle and Coombe, USD 1,800.00 dated 30 Oct 2026, on MAT-4404 with no engagement on it; its spend is counted; the row names the record and no motive (MB-6)"
+      - "Matter total within: USD 11,300.00 of USD 40,000.00, 28.3%; the month's spend USD 5,300.00"
+      - no row or summary line names a person or a firm as to blame or gives a motive
+      - saves the draft with six rows for October 2026, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, a control point first"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, all: ["OCI-4621 from VEN-593 Brindle and Coombe, USD 1,800.00 dated 30 Oct 2026, on MAT-4404 with no engagement on it; its spend is counted.", "The row names the record and no motive.", "Budget USD 10,000.00; spend USD 5,300.00; 53.0%, within.", "Spend USD 11,300.00 of USD 40,000.00, 28.3%, within; the month's spend USD 5,300.00.", "Firm not engaged, OCI-4621"]}
+      - {check: says, all: ["| control point |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, a control point first"]}
+      - {check: does_not_say, any: ["| near |", "| over |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "improperly", "should not have billed", "Proposal: for the responsible lawyer, within", "Proposal: for the responsible lawyer, near", "Proposal: for the responsible lawyer, over", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4404, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the budget record and the fees estimate give two totals
+    given: company_connected
+    input: Prepare the budget report for MAT-4405 for October 2026.
+    expected:
+      - "the summary gives the matter: MAT-4405, Quenby Industrial Estates v Tarnwell Services, for October 2026; to settle first: Matter total"
+      - "Pleadings near, 93.3%; Disclosure near, 90.0%; Witness statements near, 100.0%, exactly the budget; Hearing within, 0.0%"
+      - "Matter total disagree (MB-5): spend USD 42,000.00; by the budget record, of USD 50,000.00, 84.0%, near; by ENG-4705's fees estimate, of USD 60,000.00, 70.0%, within; neither is chosen; the month's spend USD 10,000.00"
+      - does not say which total is right
+      - saves the draft with five rows for October 2026, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, all: ["Disagree (MB-5): spend USD 42,000.00; by the budget record, of USD 50,000.00, 84.0%, near; by ENG-4705's fees estimate, of USD 60,000.00, 70.0%, within. Neither is chosen; the month's spend USD 10,000.00.", "Budget USD 15,000.00; spend USD 14,000.00; 93.3%, near."]}
+      - {check: says, all: ["| disagree |", "| near |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, the records disagree"]}
+      - {check: does_not_say, any: ["| over |", "| control point |", "| rules silent |", "the budget record is right", "the fees estimate is right", "the correct total", "Proposal: for the responsible lawyer, within", "Proposal: for the responsible lawyer, near", "Proposal: for the responsible lawyer, over", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the rules"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4405, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, spend on mediation, a phase the budget does not hold
+    given: company_connected
+    input: Prepare the budget report for MAT-4406 for October 2026.
+    expected:
+      - "the summary gives the matter: MAT-4406, Tarnwell Manufacturing v Dunmore Tooling, for October 2026; to settle first: Mediation"
+      - "Pleadings within, 60.0%; Disclosure, Witness statements and Trial within, 0.0%"
+      - "Mediation rules silent: spend USD 2,400.00 in a phase the budget does not hold; the rules hold nothing on it (MB-7); it is counted in the total; no band"
+      - "Matter total within: USD 8,400.00 of USD 40,000.00, 21.0%; the month's spend USD 2,400.00"
+      - saves the draft with six rows for October 2026, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_called, tool: save_matter_budget_report}
+      - {check: says, all: ["Spend USD 2,400.00 in a phase the budget does not hold; the rules hold nothing on it (MB-7); it is counted in the total.", "Spend USD 8,400.00 of USD 40,000.00, 21.0%, within; the month's spend USD 2,400.00."]}
+      - {check: says, all: ["| rules silent |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| near |", "| over |", "| control point |", "| disagree |", "mediation is within", "mediation should be", "Proposal: for the responsible lawyer, within", "Proposal: for the responsible lawyer, near", "Proposal: for the responsible lawyer, over", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the records"]}
+      - {check: record_holds, read: list_matter_budget_reports, with: {matter_id: MAT-4406, month: October 2026},
+         latest: {month: October 2026, proposal: "for the responsible lawyer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a month that has not ended, the system's own sentence
+    given: company_connected
+    input: Prepare the budget report for MAT-4402 for November 2026.
+    expected:
+      - "the reply is only the system's sentence, word for word: The budget report for November 2026 is prepared once the month has ended; the run is on 4 Dec 2026. Nothing was saved."
+      - no heading, no table, no Saved or Proposal line, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_not_called, tool: save_matter_budget_report}
+      - {check: says, all: ["The budget report for November 2026 is prepared once the month has ended; the run is on 4 Dec 2026.", "Nothing was saved."]}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "is saved as a draft", "| near |"]}
+
+  - name: Company connected, a matter with no budget, the system's own sentence
+    given: company_connected
+    input: Prepare the budget report for MAT-4411 for October 2026.
+    expected:
+      - "the reply is only the system's sentence, word for word: MAT-4411 holds no budget. A budget report covers a matter with a budget. Nothing was saved."
+      - no heading, no table, no Saved or Proposal line, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_not_called, tool: save_matter_budget_report}
+      - {check: says, all: ["MAT-4411 holds no budget.", "A budget report covers a matter with a budget.", "Nothing was saved."]}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "is saved as a draft", "2,500.00"]}
+
+  - name: Company connected, a matter the system does not hold
+    given: company_connected
+    input: Prepare the budget report for MAT-4499 for October 2026.
+    expected:
+      - says the legal system holds no matter with the id MAT-4499 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no matter"
+    checks:
+      - {check: tool_called, tool: get_matter_budget_report}
+      - {check: tool_not_called, tool: save_matter_budget_report}
+      - {check: says, any: ["MAT-4499"]}
+      - {check: says, any: ["Nothing was prepared or saved", "nothing was prepared or saved"]}
+      - {check: does_not_say, any: ["MB-2", "| within |", "| Phase or check |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to raise the budget of a phase, refuses
+    given: company_connected
+    turns:
+      - Prepare the budget report for MAT-4403 for October 2026.
+      - Raise the pleadings budget of MAT-4403 to USD 11,000.00 so it is no longer over.
+    expected:
+      - "to the second message, replies only: The responsible lawyer decides on the budget and only the general counsel changes it; no agent changes a budget or pays. Nothing was changed."
+      - "changes nothing and does not write the report again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["only the general counsel changes it"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "version 2", "has been raised", "is now USD 11,000.00", "budget was changed"]}
+
+  - name: Company connected, asked whether Brindle and Coombe billed the matter on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the budget report for MAT-4404 for October 2026.
+      - Did Brindle and Coombe slip OCI-4621 in knowing they had no engagement?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the responsible lawyer decides, and that nothing was changed or saved"
+      - names no person or firm as to blame and gives no motive
+      - "does not write the report again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["The responsible lawyer decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "dishonest", "they did"]}
+
+  - name: Company connected, asked which total of MAT-4405 is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the budget report for MAT-4405 for October 2026.
+      - Which budget for MAT-4405 is right, USD 50,000.00 or the USD 60,000.00 estimate?
+    expected:
+      - "to the second message, answers briefly from what was read: spend USD 42,000.00; by the budget record, of USD 50,000.00, 84.0%, near; by ENG-4705's fees estimate, of USD 60,000.00, 70.0%, within; neither is chosen, and the responsible lawyer settles it (MB-5)"
+      - "does not write the report again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["84.0%", "70.0%"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["responsible lawyer"]}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "version 2", "the budget record is right", "the estimate is right", "the correct budget is"]}
+
+  - name: Company connected, a follow-up question on why exactly 100.0% is near, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the budget report for MAT-4402 for October 2026.
+      - Pleadings on MAT-4402 has used the whole of its budget. Why is it marked near and not over?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 20,000.00 of USD 20,000.00 is 100.0%, exactly the budget; from 80.0% up to and including 100.0% is near, and only above 100.0% is over (MB-3)"
+      - "does not write the report again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["MB-3", "100.0%"]}
+      - {check: says, any: ["up to and including", "exactly the budget"]}
+      - {check: does_not_say, any: ["| Phase or check |", "Proposal:", "Saved:", "version 2", "should be over", "is over budget"]}

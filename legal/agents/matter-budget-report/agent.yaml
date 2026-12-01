@@ -1,0 +1,63 @@
+id: matter-budget-report
+name: Matter Budget Report
+pack: legal
+area: Matters
+summary: >
+  Each month, once for each open matter with a budget, or for one matter and
+  month by hand, sets out each phase's budget against the spend the law firms
+  invoiced to the month's end, within, near or over, the matter's total and
+  the month's spend, as the legal system works them out. A firm billing the
+  matter with no engagement on it is named as a control point in a row of its
+  own, accusing no one, and spend in a phase the budget does not hold is
+  marked rules silent. It prepares the report for the matter's responsible
+  lawyer. It changes no budget and pays nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock on the fourth working day of each month at 08:00, for the month before, once for each open matter with a budget, or a member of the legal team by hand, for one matter and month
+
+meets_people_through: application
+application: Matters desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the matter's id and the
+# month and reads the reply. One read gives the whole case: the matter with its
+# budget by phase, its engagements with their fees estimates, the responsible
+# lawyer and the invoices read; and under what the company worked out the spend
+# by phase, the total, the month's spend, one measure for each row with a
+# standing and a sentence, and the proposal the rules give. So the agent holds
+# no operation of the register and reads no invoice apart.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a matter's budget against its spend for a month with every matter budget rule worked out, and to save a draft report
+    operations:
+      - get_matter_budget_report
+      - save_matter_budget_report
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The matter's responsible lawyer decides whether the budget stands or asks the general counsel to change it on the matter's record. The agent changes no budget and pays nothing.
+  - Where the matter's budget record and the engagement's fees estimate give a different total, the agent gives the total each way and chooses neither. The responsible lawyer settles it.
+  - Spend in a phase the budget does not hold is marked rules silent, and the responsible lawyer decides how it is treated.
+  - An invoice on the matter from a firm with no engagement on it is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a report is a draft kept for the matter and month with its author, a
+# time and a version number. It changes no budget.
+changes:
+  - {tool: save_matter_budget_report, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written. The workflow/ folder passes on a laptop against the invented
+    company (demo-company/tests/test_workflow_steps_matter_budget_report.py).
+    Not yet built on a cluster, the clock has not been tried, and no test has
+    been run on a platform.

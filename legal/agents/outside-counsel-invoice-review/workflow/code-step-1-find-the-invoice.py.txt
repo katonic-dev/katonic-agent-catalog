@@ -1,0 +1,18 @@
+# Outside Counsel Invoice Review, Code step 1: the one law firm invoice id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+INVOICE_ID = r"\bOCI-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_invoice_id(message):
+    """The one invoice id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(INVOICE_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one law firm invoice by its id, for example OCI-4601. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_invoice_id(message), end="")
