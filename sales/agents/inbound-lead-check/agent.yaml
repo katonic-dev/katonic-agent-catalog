@@ -1,0 +1,64 @@
+id: inbound-lead-check
+name: Inbound Lead Check
+pack: sales
+area: Leads and accounts
+summary: >
+  For a lead that arrives from the web form, a trade show list or a call,
+  sets out the kind of enquiry, the country, the company's size, the
+  industry, the contact's consent, the email domain, the competitor list, any
+  account or open lead already held for the company, and the fit score with
+  its band, as the sales system works them out. A lead whose web domain is on
+  the competitor list is named as a control point in a row of its own,
+  accusing no one. It prepares the check for the sales development lead. It
+  contacts no one and assigns the lead to no one.
+
+type: workflow
+form: event-triggered
+started_by: A lead arriving (the arrival inbound-lead), or the lead handed to the desk
+
+meets_people_through: application
+application: Leads and accounts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the lead's id and reads the
+# reply. One read gives the whole case: the lead as received, with its company,
+# web domain, country, town, employees, industry, the enquiry's words, the
+# contact, the consent, the budget and timing as stated, the channel and any
+# company register extract attached; and under what the company worked out one
+# measure for each of the nine checks with a standing and a sentence, the score
+# each way where the form and an extract differ, and the proposal the rules
+# give. So the agent holds no other read: the competitor list, the accounts and
+# the open leads are already measured in that read.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an inbound lead with every inbound lead rule measured, and to save a draft check
+    operations:
+      - get_inbound_lead_check
+      - save_inbound_lead_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales development lead decides on the lead, ready for an account executive, to nurture or back to marketing, in the sales system. The agent contacts no one and assigns the lead to no one.
+  - Where the lead's form and a company register extract give a different size, the agent gives the check and the score each way and chooses neither. The sales development lead settles it.
+  - Where the enquiry is a request to resell, the rules hold nothing on it. The agent marks it rules silent, and the sales development lead decides; the partner manager is the one who would look at it.
+  - A lead whose web domain is on the competitor list is named as a control point in a row of its own, with the record that holds it. The agent names no person and no motive, and the lead is not contacted until the sales development lead has looked at it.
+
+# Saving a check is a draft kept on the lead with its author, a time and a
+# version number. It contacts no one, assigns no owner and changes the lead in
+# no other way.
+changes:
+  - {tool: save_inbound_lead_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_sales_leads.py.

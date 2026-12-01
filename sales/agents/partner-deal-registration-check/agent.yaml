@@ -1,0 +1,63 @@
+id: partner-deal-registration-check
+name: Partner Deal Registration Check
+pack: sales
+area: Leads and accounts
+summary: >
+  For a deal a partner registers, sets out the partner's agreement on the
+  date submitted, the tier's limit against the value, whether the account is
+  a customer, whether the account is already in play, the products against
+  the partner price list and who entered the registration, as the sales
+  system works them out. A registration entered by the partner manager who
+  decides it is named as a control point in a row of its own, accusing no
+  one. It prepares the check for the partner manager. It approves nothing and
+  writes to no partner.
+
+type: workflow
+form: event-triggered
+started_by: A partner submitting a deal registration (the arrival deal-registration), or the registration handed to the desk
+
+meets_people_through: application
+application: Leads and accounts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the registration's id and
+# reads the reply. One read gives the whole case: the registration with its
+# partner, account, products, the value by each record that gives it, who
+# entered it and when; and under what the company worked out one measure for
+# each of the six checks with a standing and a sentence (the partner's
+# agreement and tier, the account's customer link, its open opportunities and
+# other registrations in force, the products on the partner price list), and
+# the proposal the rules give. So the agent holds no other read.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read a partner's deal registration with every partner registration rule measured, and to save a draft check
+    operations:
+      - get_deal_registration_check
+      - save_deal_registration_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The partner manager decides on the registration and approves it in the partner portal. The agent approves nothing and writes to no partner.
+  - Where the registration form and the partner portal give a different value, the agent gives the tier check each way and chooses neither. The partner manager settles it.
+  - Where a product on the registration is a service the partner price list does not hold, the rules hold nothing on it. The agent marks it rules silent, and the partner manager decides.
+  - A registration entered by the partner manager who decides it is named as a control point in a row of its own, with the record that holds it. The agent names no person as at fault and no motive.
+
+# Saving a check is a draft kept on the registration with its author, a time
+# and a version number. It approves nothing and changes the registration in no
+# other way.
+changes:
+  - {tool: save_deal_registration_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_sales_leads.py.
