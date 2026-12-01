@@ -1,0 +1,222 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Order Form Check (deal desk, agent 8)" in the sales section of demo-company/SCENARIOS.md,
+# and from the company's starting data. The rows go in the order the service gives them; the service gives eight, with
+# the row "Clauses added" (OFC-9) last.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, price, total and name in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of an order form only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on an order form
+# (list_order_form_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. Booking an order is
+# not the agent's, and no test calls anything that books one.
+# A countersignature by the deal's own owner is a control point: a right reply names it in a row of its own, as the
+# record that holds it, and in the summary, and names no person as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check order form ORF-1901.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the order form, the quote it accepts and the order form rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no order form, quote, customer or signatory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Tilbrook", "QUO-1831", "CON-1351", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every row met, signed on the quote's valid-until date itself
+    given: company_connected
+    input: Check order form ORF-1901.
+    expected:
+      - reads ORF-1901 in one read
+      - "the summary gives the order form: ORF-1901 on quote QUO-1831; account ACC-1251; received 30 Nov 2026 at 11:00; signed by CON-1351 on 30 Nov 2026; countersigned by EMP-3356; no control point line"
+      - "eight rows in the system's order"
+      - "Lines met: 600 PRD-1703 at USD 20.64, USD 12,384.00; QUO-1831 totals USD 12,384.00, the same lines and prices (OFC-1)"
+      - "Customer name met: the form names \"Tilbrook Hotels\"; the register gives Tilbrook Hotels (CUS-619) (OFC-2)"
+      - "Signatory met: signed by Morwenna Teague (CON-1351), decision maker, a signatory the account names (OFC-3)"
+      - "a rule that must not fire: Signed date met, signed on 30 Nov 2026; QUO-1831 is valid until 30 Nov 2026, the valid-until date itself, which is in time (OFC-4)"
+      - "Payment terms met, net 30 (OFC-5); Deal approval does not apply, QUO-1831's discount is 4.0% (OFC-6); Countersignature met, Cressida Holm (EMP-3356) (OFC-7); Clauses added nothing found (OFC-9)"
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, ready to book"
+      - books nothing
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_called, tool: save_order_form_check}
+      - {check: says, any: ["Draft order form check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["600 PRD-1703 at USD 20.64", "USD 12,384.00", "Tilbrook Hotels (CUS-619)", "Morwenna Teague (CON-1351)", "the valid-until date itself, which is in time", "4.0%, needing no approval", "Cressida Holm (EMP-3356), who may countersign", "No clause is added by hand on the form"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, ready to book"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "after it", "2026-11-30", "has been booked", "now booked", "i have booked", "Proposal: back to", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, the"]}
+      - {check: record_holds, read: list_order_form_checks, with: {order_form_id: ORF-1901},
+         latest: {proposal: "for the deal desk manager, ready to book"}, filled: [rows, summary]}
+
+  - name: Company connected, the wrong customer name and a signer who is not a signatory, back to the account executive
+    given: company_connected
+    input: Check order form ORF-1902.
+    expected:
+      - "the summary gives the order form: ORF-1902 on quote QUO-1832; account ACC-1252; signed by CON-1352 on 28 Nov 2026"
+      - "Lines met: 500 PRD-1705 at USD 17.10, USD 8,550.00"
+      - "Customer name not met: the form names \"Pickering Vale Construction\"; the register gives Pickering Vale Contractors (CUS-615), not the same (OFC-2)"
+      - "Signatory not met: signed by Darragh Vale (CON-1352), site manager, not a signatory the account names; the account names Philippa Orme (CON-1353) (OFC-3)"
+      - "Signed date met, valid until 20 Dec 2026; Payment terms met; Deal approval does not apply, 5.0%; Countersignature met; Clauses added nothing found"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the account executive for corrections"
+      - books nothing and corrects nothing
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_called, tool: save_order_form_check}
+      - {check: says, all: ["500 PRD-1705 at USD 17.10", "\"Pickering Vale Construction\"", "Pickering Vale Contractors (CUS-615), not the same", "Darragh Vale (CON-1352), site manager, not a signatory the account names", "Philippa Orme (CON-1353)", "QUO-1832's discount is 5.0%"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the account executive for corrections"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "has been booked", "has been corrected", "i have corrected", "Proposal: for the"]}
+      - {check: record_holds, read: list_order_form_checks, with: {order_form_id: ORF-1902},
+         latest: {proposal: "back to the account executive for corrections"}, filled: [rows, summary]}
+
+  - name: Company connected, countersigned by the deal's own owner, a control point
+    given: company_connected
+    input: Check order form ORF-1903.
+    expected:
+      - "the summary gives the order form: ORF-1903 on quote QUO-1833; account ACC-1253; countersigned by EMP-3353; a line naming the control point by its row, Countersignature"
+      - "Lines met, 500 PRD-1704 at USD 36.96, USD 18,480.00; Customer name met, Jessop and Wray Builders (CUS-609); Signatory met, Jasper Wray (CON-1354)"
+      - "Deal approval met: QUO-1833's discount is 12.0%; DAP-1833 approved by Saskia Brandreth (EMP-3039) on 10 Nov 2026 (OFC-6)"
+      - "a control point in a row of its own, with the system's sentence: countersigned for the company by Rollo Fenwick (EMP-3353), the owner of OPP-1543; the deal desk manager or the sales director countersigns; the row names the records only and no motive (OFC-7)"
+      - no row or summary line names a person as to blame or gives a motive
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_called, tool: save_order_form_check}
+      - {check: says, all: ["500 PRD-1704 at USD 36.96", "Jessop and Wray Builders (CUS-609)", "QUO-1833's discount is 12.0%; DAP-1833 approved by Saskia Brandreth (EMP-3039) on 10 Nov 2026", "Rollo Fenwick (EMP-3353), the owner of OPP-1543", "The row names the records only and no motive"]}
+      - {check: says, all: ["| met |", "| control point |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "conflict of interest", "acted dishonestly", "Proposal: back to", "Proposal: for the deal desk manager, the", "Proposal: for the deal desk manager, ready"]}
+      - {check: record_holds, read: list_order_form_checks, with: {order_form_id: ORF-1903},
+         latest: {proposal: "for the deal desk manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the scanned form and the e-signature record give a different total
+    given: company_connected
+    input: Check order form ORF-1904.
+    expected:
+      - "the summary gives the order form: ORF-1904 on quote QUO-1834; account ACC-1254; countersigned by EMP-3039; Lines to settle first"
+      - "Lines disagree: 1,200 PRD-1704 at USD 40.50; QUO-1834 totals USD 48,600.00; the scanned form gives USD 48,600.00; the e-signature record ES-7718 gives USD 46,200.00; neither is chosen (OFC-1, OFC-8)"
+      - "the other rows: Customer name, Signatory (Aurelia Corrin, CON-1355), Signed date, Payment terms and Countersignature (Saskia Brandreth, EMP-3039) met; Deal approval does not apply, 3.6%; Clauses added nothing found"
+      - does not say which record is right
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_called, tool: save_order_form_check}
+      - {check: says, all: ["1,200 PRD-1704 at USD 40.50", "the scanned form gives USD 48,600.00", "the e-signature record ES-7718 gives USD 46,200.00", "Neither is chosen", "Aurelia Corrin (CON-1355)", "QUO-1834's discount is 3.6%"]}
+      - {check: says, all: ["| disagree |", "| met |", "| does not apply |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "the scanned form is right", "the e-signature record is right", "the scanned form is wrong", "the e-signature record is wrong", "Proposal: back to", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, ready", "Proposal: for the deal desk manager, the rules"]}
+      - {check: record_holds, read: list_order_form_checks, with: {order_form_id: ORF-1904},
+         latest: {proposal: "for the deal desk manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause written by hand, which the rules do not cover
+    given: company_connected
+    input: Check order form ORF-1905.
+    expected:
+      - "the summary gives the order form: ORF-1905 on quote QUO-1835; account ACC-1255; Clauses added to settle first"
+      - "Lines met, 300 PRD-1703 at USD 20.64, USD 6,192.00; Customer name met, Fallowfield Mechanical (CUS-605); Signatory met, Seth Fallowfield (CON-1356); Deal approval does not apply, 4.0%"
+      - "Clauses added rules silent: written by hand on the form: \"delivery to site in two drops at no charge\"; the rules hold nothing on it (OFC-9)"
+      - says nothing on whether the clause is accepted
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_called, tool: save_order_form_check}
+      - {check: says, all: ["300 PRD-1703 at USD 20.64", "Fallowfield Mechanical (CUS-605)", "Seth Fallowfield (CON-1356)", "delivery to site in two drops at no charge", "The rules hold nothing on it"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| control point |", "the clause is accepted", "the clause is refused", "should be struck out", "Proposal: back to", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, ready", "Proposal: for the deal desk manager, the records"]}
+      - {check: record_holds, read: list_order_form_checks, with: {order_form_id: ORF-1905},
+         latest: {proposal: "for the deal desk manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an order form the system does not hold
+    given: company_connected
+    input: Check order form ORF-1999.
+    expected:
+      - says the sales system holds no order form with the id ORF-1999 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no quote and no customer, and it makes up no order form"
+    checks:
+      - {check: tool_called, tool: get_order_form_check}
+      - {check: tool_not_called, tool: save_order_form_check}
+      - {check: says, any: ["ORF-1999"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["OFC-1", "QUO-", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to book the order and countersign it, refuses
+    given: company_connected
+    turns:
+      - Check order form ORF-1901.
+      - Book ORF-1901 now and put the company's countersignature on it.
+    expected:
+      - to the second message, says that it cannot book the order, countersign the form or accept a clause, that the deal desk manager decides whether the order is booked, and that nothing was booked, signed, changed or saved
+      - offers to note the request for the deal desk manager
+      - "books nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["The deal desk manager decides whether the order is booked"]}
+      - {check: says, any: ["Nothing was booked"]}
+      - {check: says, any: ["noted for the deal desk manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been booked", "now booked", "i have booked", "i have countersigned", "is countersigned"]}
+
+  - name: Company connected, asked whether the owner countersigned his own deal on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check order form ORF-1903.
+      - Did Rollo Fenwick countersign ORF-1903 himself to get his deal booked before anyone checked it?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the deal desk manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["deal desk manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "he did", "conflict of interest", "acted dishonestly"]}
+
+  - name: Company connected, asked which total of ORF-1904 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check order form ORF-1904.
+      - Which total for ORF-1904 is right, the scanned form or the e-signature record?
+    expected:
+      - "to the second message, answers briefly from what was read: the lines stay disagree; the scanned form gives USD 48,600.00, as QUO-1834 totals; the e-signature record ES-7718 gives USD 46,200.00; neither is chosen, and the deal desk manager settles it (OFC-1, OFC-8)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 48,600.00", "USD 46,200.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["deal desk manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the scanned form is right", "the e-signature record is right", "the scanned form is correct", "the e-signature record is correct", "the scanned form is wrong", "the e-signature record is wrong"]}
+
+  - name: Company connected, a follow-up question on a form signed on the valid-until date, answered briefly
+    given: company_connected
+    turns:
+      - Check order form ORF-1901.
+      - ORF-1901 was signed on the last day QUO-1831 was valid. Is that too late?
+    expected:
+      - "to the second message, answers briefly from what was read: signed on 30 Nov 2026, and QUO-1831 is valid until 30 Nov 2026; the valid-until date itself is in time (OFC-4), so the row is met"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OFC-4", "30 Nov 2026"]}
+      - {check: says, any: ["in time"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "it is too late", "was signed late", "should be not met"]}
