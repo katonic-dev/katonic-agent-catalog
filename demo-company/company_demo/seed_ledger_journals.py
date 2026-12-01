@@ -1,7 +1,7 @@
 """Ledger, part 1: the chart of accounts, the three lock dates, the currency rates, the manual journals with the ledger rules
 GL-1 to GL-9, and the arrival of a manual journal.
 
-Cases (finance/spec/02-close-and-controls.md, agent 1): JE-8101 to JE-8106. Plain records: JE-8111 to JE-8120 (JE-8112 and
+Cases (agent 1): JE-8101 to JE-8106. Plain records: JE-8111 to JE-8120 (JE-8112 and
 JE-8113 are the journals two cases name), the transfer JE-8121 of the bank part. The intercompany journals JE-8131 to
 JE-8145 are in seed_ledger_intercompany. Arrivals take JE-8170 upward.
 """
@@ -63,7 +63,7 @@ ACCOUNTS = [
     ("2900", "Suspense", "balance sheet", None, None, None),
     ("4000", "Sales", "income", None, None, None),
     ("5000", "Cost of sales", "expense", None, None, None),
-    # the five expense accounts of finance group 3 (finance/spec/03-receivables-and-planning.md), for the budget lines
+    # the five expense accounts of finance group 3, for the budget lines
     ("6100", "Wages and salaries", "expense", None, None, None),
     ("6150", "Temporary staff", "expense", None, None, None),
     ("6200", "Rent", "expense", None, None, None),
@@ -81,7 +81,7 @@ AUTOMATIC_ONLY = tuple(a for a, _, kind, _, _, _ in ACCOUNTS if kind == "automat
 TAX_ACCOUNTS = ("2150",)
 BANK_CODE = {"Marrowgate Bank": "4011", "Kesterby Bank": "5203"}
 
-# The days of the fixed rates of one Ostrenia mark in USD (finance/spec/02, currency rates).
+# The days of the fixed rates of one Ostrenia mark in USD (currency rates).
 FIXED_RATES = {83: 0.2480, 70: 0.2450, 55: 0.2450, 39: 0.2410}
 
 
@@ -191,7 +191,7 @@ def build_journals(today: date) -> dict:
                                                                       cc=None if other == "2100" else cc, text=text)],
                          [doc(f"WP-{jid[3:]}", "working paper", amount, "the preparer's working paper")], state="posted",
                          today=today)
-    # the transfer between own accounts of the bank part (finance/spec/02, agent 2)
+    # the transfer between own accounts of the bank part (agent 2)
     j["JE-8121"] = journal(
         "JE-8121", "ENT-2", "transfer", f"fund the {mon} payroll account", 4, ("EMP-3150", 4, "09:10"),
         ("EMP-3011", 4, "09:40"),

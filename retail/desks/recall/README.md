@@ -118,25 +118,7 @@ Build the agent from its folder. The agent's own instructions tell it to read th
 
 The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agent with canned text. Start it with the same `DESK_CONFIG` and point the desk's `KATONIC_BASE_URL` at it, with any value for the key and for the two agent ids. It answers from [`demo-replies.json`](demo-replies.json): one reply for each of the three demo recalls, following the right answers above. Every stand-in reply says on its first line that it is canned. A recall you enter by hand gets one row saying the stand-in read none of the records. When a pack is sent back, the stand-in gives the same pack again and says which note it was sent: it does not add the store the note names.
 
-The stand-in shows how the desk works. It does not test the agent.
-
-## How it was tested
-
-On 24 and 25 November 2026 the desk was run against the stand-in through twenty scenarios in a headless browser. All twenty pass.
-
-- The queue shows the three recalls, each with its reach, the day it was raised and the clock.
-- The records were read again from the text of each case and set against the retailer's scenario list: the stores with their units, the orders with their customers, what is not on the batch record, the supplier's words.
-- Each pack comes from the agent the setting names. Every message to the agent is under 10,000 characters.
-- What is shown for all three recalls matches the scenario list: every store and every order on the batch record and no other, the two customers with two orders, the later batch and the unpacked orders left out. The store instruction names only the stores of the recall. The customer notice gives the supplier's words, names no customer and carries no customer's address. Neither text speaks of cause, harm or medicine beyond one sentence about a doctor. Each text is within 130 words.
-- Every decision: issue with one click, edit the notice and then issue, add a store with a note, ask the agent again, and issue with a reason while a row is not on the batch record.
-- A decision the desk does not have is refused, and a decided recall cannot be drafted or decided again. With the agent setting empty the page says which setting to fill. A kind the desk does not know offers only asking again.
-- The register and its export, which hold no customer; a question to the agent; the form for a new recall; search by batch, product, supplier, store, order and customer; the filters; and a reload.
-- Four eyes: the person who entered a recall cannot issue it, on the page or by calling the desk directly. A second quality lead can.
-- At phone width no screen scrolls sideways.
-
-It was reviewed for visual design at desktop and phone width, in light and dark, and the settings and the cases script were changed after each of two rounds. The retailer's test that keeps `cases.json` equal to the service passes.
-
-Not yet done: a run against the real agent on a platform, the desk section added to the agent's folder, the platform's sign-in in front of the desk, and the desk deployed as an app. The clock counts days, not hours.
+The demo platform shows how the desk works. It does not test the agent.
 
 ## Files
 
@@ -145,5 +127,5 @@ Not yet done: a run against the real agent on a platform, the desk section added
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, the clock, and the `routing` setting with the drafting instruction |
 | `cases.json` | The three demo recalls, written by `make_cases.py` |
 | `make_cases.py` | Builds `cases.json` from the invented retailer's records |
-| `demo-replies.json` | The canned replies for the stand-in platform |
+| `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section the agent needs before the desk is pointed at it |

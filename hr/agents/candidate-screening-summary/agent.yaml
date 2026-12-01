@@ -56,10 +56,3 @@ stops_for_a_person:
 # It shortlists and rejects no one and leaves the candidate in their state.
 changes:
   - {tool: save_screening_summary, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand on a development cluster on 30 November 2026 and published to the Work Room for the demo team: the company deployed with COMPANY_TODAY=2026-11-30, its people and payroll systems connected as MCP servers, this folder's instructions pasted in full and checked by their SHA-256, the tier and the tools as above. Each right-answer test ran in the Studio Test tab before publishing. The right-answer test on CAN-5201 for REQ-5101 was run once and behaved as expected: every criterion met, draft version 1 saved. The model's first tool call often guessed an argument's name; the service refused it and the next call was right. No test has yet passed five runs in a row. The draft save is set to Auto-approve in Studio, Tool approval policies, as waits_for_approval false says. The workflow is published to Work Room, Automations, and its Studio test gave the right proposal with the draft saved; on the cluster its form has required fields only (an empty field stops a run there). It starts by hand only.

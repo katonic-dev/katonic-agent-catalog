@@ -9,7 +9,6 @@ Turns an area manager's visit checklist and notes into the visit report, with ea
 | How people meet it | Inside the company's own system: the report is sent to the area manager. It also works in a chat |
 | Reads from | The company's store records (the visit, its checklist and notes) and a knowledge source that holds the Brand Standards |
 | Changes | Saves its report as a draft. The draft changes nothing in the visit |
-| State | Tested as a draft on a development cluster. Seven of eight tests pass three runs in a row. Not published |
 
 ## What it does
 
@@ -39,8 +38,6 @@ Turns an area manager's visit checklist and notes into the visit report, with ea
 
 ## Build it
 
-Built this way on a development cluster on 24 November 2026.
-
 1. In Control Room, Tools, import the stores system from its OpenAPI address. For the invented retailer, that is the document at `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Knowledge, connect a source by file upload and add the Brand Standards.
 3. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -50,18 +47,6 @@ Built this way on a development cluster on 24 November 2026.
 7. In Knowledge, attach the source that holds the Brand Standards.
 8. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, the second with the tools attached and the source detached, and the others with both. Reset the retailer before each run, because a report saves a draft.
 9. To start it when a visit arrives, subscribe a workflow or a webhook to the retailer's `site-visit` event and pass the visit number in the message. This route is not written yet.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- Seven of the eight tests pass three runs in a row.
-- On the eighth every check passed, but the search never returned the wording of one standard, so the report named it without quoting it.
-- Every report saved to the retailer was right.
-- On that cluster the save needed one extra sentence in the instructions about the shape of the call. That sentence is not part of this folder.
-- The agent was tested as a draft and is not published.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

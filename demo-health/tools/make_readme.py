@@ -19,8 +19,7 @@ from health_demo.seed import event_makers  # noqa: E402
 PARTS = [("registry", "Registry"), ("access", "Access"), ("inpatient", "Inpatient"), ("revenue", "Revenue"), ("quality", "Quality")]
 EXTRA: list[str] = []
 
-STATUS = ("The systems are built group by group, with the [healthcare pack](../healthcare/README.md): each system's "
-          "row below appears once its group is built. The design is [healthcare/spec](../healthcare/spec/00-organisation-and-rules.md).")
+STATUS = ("The agents of [the healthcare pack](../healthcare/README.md) are built against these systems.")
 
 
 def note(name: str) -> tuple[list[str], list[str]]:

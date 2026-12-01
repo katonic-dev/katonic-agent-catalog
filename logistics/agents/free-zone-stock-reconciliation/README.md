@@ -9,7 +9,6 @@ For one month of the Northgate Free Zone Bonded Warehouse, sets out each stock l
 | How people meet it | Free zone stock: the Customs and trade desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's customs system: the month from the count calendar with each line's counted balance, each stock line with its movements, declarations, proofs of export and losses, and the system's measure of each line, in one read; and one movement by its id when asked about it |
 | Changes | Saves a draft reconciliation. The draft adjusts no stock, approves no loss and decides no duty |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Reconcile free zone stock for" with that month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, on the first working day of each month, for the month before. The operator has no arrival for a month's count. Not yet known: whether the platform's schedule can put the month before in the field. The customs system's month read takes only a named month, and a change that lets it read the month before is asked for.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each month test, the draft the operator holds after each, what the clock can put in the field, and one real start by the clock.
 
 ## Try it
 

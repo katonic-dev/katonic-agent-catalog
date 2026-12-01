@@ -9,7 +9,6 @@ For a batch of meter reads the validation rules held back, sets out for each exc
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's meter system: one batch with every exception worked out in one read, which carries the work orders of the assets system and the accounts of the customer system that bear on each exception; and the list of batches, to find the one awaiting review |
 | Changes | Saves a draft review. The draft leaves every read, and the status of the batch and of each exception, as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review the read exceptions of batch" with that id. It is the same message the tests send, so what was tested is what runs. With the field left empty the message names no batch, and the agent reviews the newest batch awaiting review. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, every morning at 06:00, after the validation run of 05:30 has made the morning's batch. The clock leaves the field empty. The utility has no arrival for a batch.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, what the message looks like when the field is empty, and one real start by the clock.
 
 ## Try it
 

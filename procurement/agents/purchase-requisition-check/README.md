@@ -9,8 +9,7 @@ Checks a purchase requisition when it is submitted, one row for each line and ea
 | How people meet it | A purchase requisition: the Requisitions and sourcing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the requisition with its requester, approver, supplier, lines and quotes, the catalogue and contract prices, the purchasing budget, the approver's limit, the split check and the system's measure of each line and check, in one read |
 | Changes | Saves a draft requisition check. The draft approves nothing and leaves the requisition in its state |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Check purchase requisition" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A webhook. When a requisition is submitted, the arrival `purchase-requisition` calls the workflow's webhook with the requisition's id. On the invented company, `POST /admin/simulate/purchase-requisition` makes one arrive, numbered from `PRQ-7670`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

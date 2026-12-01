@@ -15,12 +15,19 @@ from port_demo.seed_terminal_dnd import CHARGE_RULES
 from conftest import H, TODAY
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC = ROOT.parent / "logistics" / "spec" / "02-customs-and-trade.md"
+AREA_FILE = ROOT.parent / "logistics" / "spec" / "02-customs-and-trade.md"
 ALL_OPS = {"get_customs_rules", "get_tariff_heading", "list_declarations", "get_import_declaration", "get_declaration_check",
            "list_declaration_checks", "save_declaration_check", "get_document_rules", "list_document_sets", "get_document_set",
            "get_document_set_review", "list_document_reviews", "save_document_review", "get_stock_rules",
            "list_stock_movements", "get_stock_movement", "get_stock_reconciliation", "list_stock_reconciliations",
            "save_stock_reconciliation", "search_customer_guide", "get_guide_section"}
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the port."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the port")
+    return AREA_FILE.read_text(encoding="utf-8")
 
 
 def get(client, path, status=200):
@@ -445,10 +452,11 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_files():
     text = "\n".join((ROOT / "scenarios" / f"{name}.md").read_text(encoding="utf-8")
                      for name in ("customs", "customs-documents", "customs-freezone", "customs-guide"))
     assert text.startswith("## Customs (system: customs)")
-    named = set(re.findall(r"\b(?:DEC-61\d{2}|DOC-62\d{2}|FZM-63\d{2}|CG-\d{1,2}|PTY-11[56]\d)\b",
-                           SPEC.read_text(encoding="utf-8")))
-    missing = sorted(x for x in named if not re.search(rf"\b{x}\b", text))
-    assert not missing, missing
+    if AREA_FILE.is_file():
+        named = set(re.findall(r"\b(?:DEC-61\d{2}|DOC-62\d{2}|FZM-63\d{2}|CG-\d{1,2}|PTY-11[56]\d)\b",
+                               area_text()))
+        missing = sorted(x for x in named if not re.search(rf"\b{x}\b", text))
+        assert not missing, missing
     for case in ("November 2026", "October 2026", "September 2026", "December 2026", "TH-G770", "ILVU 620178 0"):
         assert case in text, case
     assert "| customs | /customs |" in (ROOT / "scenarios" / "customs-readme.md").read_text(encoding="utf-8")

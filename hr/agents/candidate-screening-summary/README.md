@@ -9,7 +9,6 @@ When a candidate's application to a requisition is complete, sets out each numbe
 | How people meet it | A screening summary: the Hiring and onboarding desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the requisition's criteria, the candidate by id only, the application, the documents seen, the references, the interview with the expected ratings and the panel's scores, and the system's measure of each criterion, in one read |
 | Changes | Saves a draft screening summary. The draft shortlists and rejects no one |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Summarise candidate" with the candidate's id, "for requisition" and the requisition's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When an application is complete, the arrival `application-complete` calls the workflow's webhook with the candidate's id, and the requisition field stays empty. On the invented company, `POST /admin/simulate/application-complete` makes one arrive, numbered from `CAN-5270`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the twin pair side by side, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

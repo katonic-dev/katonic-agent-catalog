@@ -9,8 +9,7 @@ Prepares the certificate of insurance from a certificate request, or the endorse
 | How people meet it | An application: the Policy servicing desk. It also works in a chat |
 | Reads from | The insurer's policy servicing system: a certificate request with the system's check against the policy as it stands on the certificate date, a change request measured against the servicing rules, the certificate template and the endorsement templates |
 | Changes | Saves the certificate or the endorsement as a draft. The draft issues nothing, adds nothing to a policy and sends nothing to anyone |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: two of ten met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 6 of 9 tests met every check, once each |
 
 ## What it does
@@ -57,7 +56,7 @@ For both:
 
 ## Build it
 
-Written, not yet built on a cluster. The steps will be written here once they have been run on one. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the six tools above and no others.

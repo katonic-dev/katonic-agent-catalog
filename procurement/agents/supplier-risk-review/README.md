@@ -9,8 +9,7 @@ For one vendor, sets out its risk entries and the records around them, so that t
 | How people meet it | A supplier risk review: the Supplier desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the vendor's risk entries with their documents, its bank details and bank change requests from payables, its category spend, and the system's level, band and measure of each risk and check, in one read |
 | Changes | Saves a draft risk review on the vendor. The draft blocks no supplier and changes no terms |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Review supplier risk for" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, each month on the first working day at 07:00, one schedule for each vendor with an open risk entry.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

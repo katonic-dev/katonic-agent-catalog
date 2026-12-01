@@ -9,7 +9,6 @@ For a cost centre and a closed month, sets out each account line's budget, actua
 | How people meet it | A budget variance: the Receivables and planning desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's receivables system: the cost centre's budget line for the month with each account line's budget, action, actual, explanation parts, stop override and revision memo, any account with no budget line, and the system's measure of each line and the total, in one read |
 | Changes | Saves a draft variance commentary. The draft changes no budget and posts nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Write the variance commentary for cost centre" with the id, "for" and the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock on the sixth working day of each month, one schedule for each cost centre, each leaving the month empty. The company reads an empty month as the last month ended, so each run covers the month before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

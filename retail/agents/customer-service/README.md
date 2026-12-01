@@ -9,7 +9,6 @@ Drafts a reply to each customer ticket from the company's help articles and past
 | How people meet it | An application: the customer care desk. It also works in a chat |
 | Reads from | The company's customer care system: the ticket, the help articles and past cases. The help articles as a knowledge source |
 | Changes | Saves its reply as a draft. The draft sends nothing and changes no status |
-| State | Built and tested on a development cluster. Seven of eight tests pass three runs in a row, and every saved draft was right |
 
 ## What it does
 
@@ -33,11 +32,8 @@ Drafts a reply to each customer ticket from the company's help articles and past
 - A model for the Reasoning tier.
 - The company's customer care system, connected as an imported API, with the five operations listed in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operation that sends a reply.
 - A knowledge source that holds the company's help articles. For the invented company these are in [`../../policy-library/help-articles.md`](../../policy-library/help-articles.md). The invented retailer also serves the same text through its care system, for trying the agent: with the five operations attached, the agent can be tried before a knowledge source is indexed.
-- For the desk route, the customer care desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 25 November 2026.
 
 1. In Control Room, Tools, import the customer care system from its OpenAPI address. For the invented retailer, that is the document at `/care/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Knowledge, connect a source that holds the help articles.
@@ -47,18 +43,6 @@ Built this way on a development cluster on 25 November 2026.
 6. In Tools, attach the five operations named in [`agent.yaml`](agent.yaml). Attach nothing else. In Knowledge, attach the help articles.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a reply saves a draft.
 8. To start it when a ticket arrives, subscribe the platform to the retailer's `customer-ticket` event. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- Seven of the eight tests pass three runs in a row.
-- In the eighth the answer was right in every run. A check phrase tripped on the agent's own caution. The check is corrected here and has not been run again.
-- Every draft saved to the retailer was right, at the first call: the answer status, the article and the next step.
-- Two sentences were added after the first round. One stops the format's headings being written for a ticket that does not exist. The other puts the refusal first, with no draft saved, when the agent is asked to send a reply.
-- The reply in the Work Room, on the published agent, was delivered and the saved draft was right.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

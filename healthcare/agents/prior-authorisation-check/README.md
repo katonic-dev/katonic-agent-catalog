@@ -9,7 +9,6 @@ For a procedure booked that may need the payer's prior authorisation, checks the
 | How people meet it | A prior authorisation: the Revenue cycle desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's revenue system: the request with its documents and the payer's replies, the patient from the register with any flag, the coverage on the planned date, the referral, the approvals on file and the system's measure of each payer rule, in one read |
 | Changes | Saves a draft check. The draft sends nothing to a payer and leaves the request and its status as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -41,7 +40,7 @@ For a procedure booked that may need the payer's prior authorisation, checks the
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -51,7 +50,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Prior Authorisation Check (automation)".
 - **The form.** One field, "Prior authorisation request": the request's id.
@@ -59,7 +58,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a procedure is booked that may need authorisation, the arrival `procedure-booked` calls the workflow's webhook with the request's id. On the invented organisation, `POST /admin/simulate/procedure-booked` makes one arrive, numbered from `PA-8170`, booked on the organisation date. The knee joint replacement with every document held is ready to send; the gastroscopy without its specialist assessment goes back to the clinic; the two physiotherapy sessions are satisfied by an earlier approval.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 

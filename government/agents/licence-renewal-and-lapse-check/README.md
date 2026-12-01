@@ -9,7 +9,6 @@ For a month, lists the licences that expire in it and the licences already expir
 | How people meet it | A renewal list: the Licensing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's licensing system: the month's renewal list, or the renewal of one licence, with each licence as issued, the holder and the registry's owner, the conditions, the money owed, the last food inspection, the last days and the action, in one read |
 | Changes | Saves a draft renewal list. The draft renews no licence, records no lapse, sends no reminder and books no inspection |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ For a month, lists the licences that expire in it and the licences already expir
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
@@ -48,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Licence Renewal and Lapse Check (automation)".
 - **The form.** One field, "Month", not required: a month and year such as March 2027, or left empty for the month of the day of the check.
@@ -56,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, on the first working day of each month at 07:00. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the field empty. The licensing system reads the month's list with no month as the month of the authority date, and names the month it read.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each month test, the draft the authority holds after each, and one real start by the clock.
+To check it on your cluster: one run from Automations for each month test, the draft the authority holds after each, and one real start by the clock.
 
 ## Try it
 

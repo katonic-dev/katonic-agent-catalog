@@ -154,26 +154,7 @@ Build the four agents from their folders. Each agent's own instructions tell it 
 
 The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agents with canned text. Start it with the same `DESK_CONFIG` and point the desk's `KATONIC_BASE_URL` at it, with any value for the key and for each of the five agent ids. It answers from [`demo-replies.json`](demo-replies.json): one reply for each of the thirty demo cases, following the right answers above. Every stand-in reply says on its first line that it is canned text. A case you enter by hand gets one row saying the stand-in read none of the records.
 
-The stand-in shows how the desk works. It does not test the agents.
-
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through twenty-four scenarios in a headless browser. All twenty-four pass.
-
-- The queue shows the thirty cases, each with its kind.
-- The right answer for each case was worked out again from the text of the case, by the rules: the return's deciding condition, day and refund, the complaint's class, section and due date, and which reviews go to a person. They are the ones the retailer's scenario list gives.
-- Each kind's draft comes from the agent its setting names, with its own instruction. Every message to an agent is under 10,000 characters.
-- What is shown for all thirty cases matches the scenario list: the article cited, the condition and the refund, the class and the due date, the two reviews marked for a person with no reply drafted. The agent's proposal sits on the right button.
-- Every decision: send a reply as drafted and after editing its wording, pass a ticket to a colleague, approve a return with one click, approve with a reason while a condition is not met, refuse a return, pass a return to a colleague, send a complaint response with and without a goodwill payment in the person's note, pass a complaint to the Customer Relations Lead, publish a review reply, mark a review for a person, and ask the agent again.
-- A decision of another kind is refused. A kind whose agent setting is empty says which setting to fill. A kind the desk does not know offers only asking again.
-- The register and its export, a question to the agent, the form for a new case, search by kind, by customer, by order number and by case number, the filters, and a reload.
-- Four eyes: the person who entered a case cannot decide it, on the page or by calling the desk directly, for each of the four kinds. A second care lead can.
-- No screen, document or export shows a customer by more than a name, an order number and an address ending in `.invalid`.
-- At phone width no screen scrolls sideways.
-
-It was reviewed for visual design at desktop and phone width, in light and dark, and the settings and the cases script were changed after the first round. The retailer's test that keeps `cases.json` equal to the service passes.
-
-Not yet done: a run against the four real agents on a platform, the desk section added to the four agent folders, the platform's sign-in in front of the desk, and the desk deployed as an app. The desk offers "Send the response" on every complaint, also on a safety or legal one, where the agent proposes the Customer Relations Lead: the page says when a decision differs from the proposal, and does not stop it. The queue has no filter by kind: a search for the kind's name lists its cases.
+The demo platform shows how the desk works. It does not test the agents.
 
 ## Files
 
@@ -182,5 +163,5 @@ Not yet done: a run against the four real agents on a platform, the desk section
 | `desk.config.json` | Every wording, field, mark, chip, decision, status and register label, and the `routing` setting with the four drafting instructions |
 | `cases.json` | The thirty demo cases, written by `make_cases.py` |
 | `make_cases.py` | Builds `cases.json` from the invented retailer's records |
-| `demo-replies.json` | The canned replies for the stand-in platform |
+| `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the four agents needs before the desk is pointed at it |

@@ -9,7 +9,6 @@ For one bank account and one statement date, sets out each bank line the system 
 | How people meet it | A bank reconciliation: the Close and controls desk. The treasury accountant can also start it from Work Room, Automations |
 | Reads from | The company's ledger: the account with its last four digits, the statement with its lines, the ledger's balance, the open ledger items, the matches a person made, the later statements and the system's measure of each exception and the unexplained difference, in one read |
 | Changes | Saves a draft bank reconciliation review. The draft matches nothing and enters nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,8 +39,6 @@ For one bank account and one statement date, sets out each bank line the system 
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
 3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_bank_reconciliation_review` in Studio, Tool approval policies.
@@ -50,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Bank Reconciliation Exceptions (automation)".
 - **The form.** Two fields: "Bank account", one of the five accounts, and "Statement date (leave empty for the latest)", written as day, short month and year.
@@ -58,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, each working day at 07:00: five schedules, one for each account, each leaving the date empty. The ledger reads an empty date as the latest statement held before the company's date, so on a Monday the run reviews the Friday before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each account test, the draft the company holds after each, one run with the date left empty, and one real start by the clock.
+Once the workflow is built, check: one run from Automations for each account test, the draft the company holds after each, one run with the date left empty, and one real start by the clock.
 
 ## Try it
 

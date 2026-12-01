@@ -1,4 +1,4 @@
-"""Procurement, part 3: the contracts desk (procurement/spec/03-contracts.md, agents 1 to 3).
+"""Procurement, part 3: the contracts desk (agents 1 to 3).
 
 Three agents read here. Contract Renewal Watch (the contract rules CT-1 to CT-9, for one active contract or for today),
 Off-Contract Spend Review (OC-1 to OC-9, a cost centre's spend lines for a closed month against the contracts that cover

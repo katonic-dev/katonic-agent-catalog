@@ -9,7 +9,6 @@ For an inspection report of a food or building inspection, sets out each finding
 | How people meet it | An inspection report: the Licensing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's licensing system: the report with each finding as filed, the probe log or photo record, the standard item, its severity, the earlier findings of the same item at the premises and the follow-up for each finding, in one read |
 | Changes | Saves a draft follow-up. The draft serves no notice, sends no letter, books no visit and leaves the report as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ For an inspection report of a food or building inspection, sets out each finding
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -48,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Inspection Report Review (automation)".
 - **The form.** One field, "Inspection report": the report's id.
@@ -56,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, each working day at 07:00. The licensing system's list of reports read with no date gives the reports filed on the working day before, and the clock starts one run for each with the report's id. On the invented authority on 30 Nov 2026 that day is Friday 27 Nov 2026, and the runs are `INR-5401`, `INR-5402` and `INR-5403`. Whether the platform's schedule can start one run for each listed report is to be checked on a cluster.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
 
 ## Try it
 

@@ -1,4 +1,4 @@
-"""People, part 5 (HR group 2, hr/spec/02-pay-and-time.md): Leave Request Check (LR-1 to LR-8) and Timesheet and Overtime
+"""People, part 5 (HR group 2): Leave Request Check (LR-1 to LR-8) and Timesheet and Overtime
 Exceptions (TO-1 to TO-7), registered on the people app.
 
 For a leave request the system counts the days on the employee's work week with the public holidays named and left out,
