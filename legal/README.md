@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)). The legal system of the invented company ([`demo-company/`](../demo-company/README.md), every right answer proved by its tests) and the legal policy as documents ([`library/policy/`](library/policy/README.md)) are written; the agent folders and the desks are not yet written.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the legal system of the invented company, its documents, all twelve agent folders and the three desks ([legal contracts](desks/contracts/), [matters](desks/matters/), [front door](desks/front-door/)) are written. The desks are tested against the engine's stand-in agent; no person has looked at them yet. No agent is built on a cluster yet.**
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [legal's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -27,10 +27,10 @@ The names are those of the Legal page of the Katonic website, without the word "
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Contracts** ([spec](spec/01-contracts.md)) | | | | |
-| 1 | NDA Review | Sets out an NDA received against the playbook's positions, names a counterparty in an open matter, and drafts the reply's standard wording | Workflow, event-triggered | Legal contracts desk | Specified. Not yet written |
-| 2 | Contract Markup | Lists a counterparty's changes to the company's terms, each against its playbook position, an unmarked change as a control point, and the reply's standard wording | Workflow, event-triggered | Legal contracts desk | Specified. Not yet written |
-| 3 | Signature Packet Check | Compares the final version with the approved one and the signatory with the signing authority | Workflow, event-triggered | Legal contracts desk | Specified. Not yet written |
-| 4 | Obligation Register | What the company must do under each signed contract, with the due dates the system works out | Workflow, scheduled | Legal contracts desk | Specified. Not yet written |
+| 1 | [NDA Review](agents/nda-review/) | Sets out an NDA received against the playbook's positions, names a counterparty in an open matter, and drafts the reply's standard wording | Workflow, event-triggered | Legal contracts desk | Written. Not yet built on a cluster |
+| 2 | [Contract Markup](agents/contract-markup/) | Lists a counterparty's changes to the company's terms, each against its playbook position, an unmarked change as a control point, and the reply's standard wording | Workflow, event-triggered | Legal contracts desk | Written. Not yet built on a cluster |
+| 3 | [Signature Packet Check](agents/signature-packet-check/) | Compares the final version with the approved one and the signatory with the signing authority | Workflow, event-triggered | Legal contracts desk | Written. Not yet built on a cluster |
+| 4 | [Obligation Register](agents/obligation-register/) | What the company must do under each signed contract, with the due dates the system works out | Workflow, scheduled | Legal contracts desk | Written. Not yet built on a cluster |
 | | **Matters** ([spec](spec/02-matters.md)) | | | | |
 | 5 | [Dispute File Summary](agents/dispute-file-summary/) | Sets out a dispute's claim, issues, deadlines, next hearing and open points from its file | Workflow, event-triggered | Matters desk | Written. Not yet built on a cluster |
 | 6 | [Privilege Review Check](agents/privilege-review-check/) | Flags the documents of a review batch a lawyer should review for privilege, with reasons; decides nothing | Workflow, event-triggered | Matters desk | Written. Not yet built on a cluster |
