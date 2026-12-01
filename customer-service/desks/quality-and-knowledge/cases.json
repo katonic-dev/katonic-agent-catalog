@@ -1,0 +1,203 @@
+{
+ "$comment": "18 invented cases for the demo, from the invented company Tarnwell Group, read from its support system as it stands on its date of 30 Nov 2026. The customers, conversations, tickets, orders, articles and comments do not exist, and no case names an adviser. Conversation review: CHT-4401 no gap found; CHT-4402 process gaps to note; CHT-4403 a control point first, a refund promised with no request; CHT-4404 the wrap-up code and the ticket disagree; CHT-4405 asked not to be kept, the rules do not cover it; CALL-4311 no gap, a hold of exactly 180 seconds; CALL-4312 process gaps, a hold of 260 seconds; CHT-4499 not held. Weekly sample: the week of 23 Nov 2026, a control point first; the week of 30 Nov 2026, the set reply. Knowledge gaps: October 2026 gaps to write, a topic asked exactly 3 times; September 2026 the records disagree, 30 days against 28; August 2026 the rules do not cover it, contacts coded Other; November 2026 the set reply. Feedback themes: October 2026 themes ready, a theme of exactly 5 comments; September 2026 a comment for the complaints handler; August 2026 the rules do not cover it, a comment not in English; November 2026 the set reply. The queue is by kind of work in the order of the desk's table, the set order of the area file within a kind, the set reply and the case not held last. The desk lists the newest case first, so the file is written last to first.",
+ "cases": [
+  {
+   "title": "Feedback themes, November 2026: the month running",
+   "kind": "Feedback themes",
+   "reference": "FTH-2026-11",
+   "when": "Entered by hand",
+   "party": "November 2026",
+   "detail": "The month running",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE MONTH\nMonth: November 2026, asked for by a member of the desk\nTHE ASK\nGroup the feedback for November 2026.\nTHE AGENT'S TASK\nThe agent asks the company's support system for the month. A month is read once it has ended; where the system answers that it has not, the agent gives the system's sentence, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "Feedback themes, August 2026: FTH-2026-08",
+   "kind": "Feedback themes",
+   "reference": "FTH-2026-08",
+   "when": "The month's run, for August 2026",
+   "party": "August 2026",
+   "detail": "Survey comments of August 2026: 3, 2 of them in English",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: FBK-4835, a comment not in English (FB-6).",
+   "text": "THE MONTH\nList: FTH-2026-08\nMonth: August 2026, ended\nSurvey comments of August 2026: 3, 2 of them in English\nTHE ASK\nGroup the feedback for August 2026.\nTHE AGENT'S TASK\nThe agent reads the month's survey comments, with every name, email address and phone number removed, grouped into the themes FT-1 to FT-6 with the feedback rules FB-1 to FB-9 worked out, from the company's support system. It contacts no customer and logs no complaint. The customer service lead decides what is shared. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Feedback themes, September 2026: FTH-2026-09",
+   "kind": "Feedback themes",
+   "reference": "FTH-2026-09",
+   "when": "The month's run, for September 2026",
+   "party": "September 2026",
+   "detail": "Survey comments of September 2026: 9, 9 of them in English",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE MONTH\nList: FTH-2026-09\nMonth: September 2026, ended\nSurvey comments of September 2026: 9, 9 of them in English\nTHE ASK\nGroup the feedback for September 2026.\nTHE AGENT'S TASK\nThe agent reads the month's survey comments, with every name, email address and phone number removed, grouped into the themes FT-1 to FT-6 with the feedback rules FB-1 to FB-9 worked out, from the company's support system. It contacts no customer and logs no complaint. The customer service lead decides what is shared. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Feedback themes, October 2026: FTH-2026-10",
+   "kind": "Feedback themes",
+   "reference": "FTH-2026-10",
+   "when": "The month's run, for October 2026",
+   "party": "October 2026",
+   "detail": "Survey comments of October 2026: 24, 24 of them in English",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE MONTH\nList: FTH-2026-10\nMonth: October 2026, ended\nSurvey comments of October 2026: 24, 24 of them in English\nTHE ASK\nGroup the feedback for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month's survey comments, with every name, email address and phone number removed, grouped into the themes FT-1 to FT-6 with the feedback rules FB-1 to FB-9 worked out, from the company's support system. It contacts no customer and logs no complaint. The customer service lead decides what is shared. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Knowledge gaps, November 2026: the month running",
+   "kind": "Knowledge gaps",
+   "reference": "KGL-2026-11",
+   "when": "Entered by hand",
+   "party": "November 2026",
+   "detail": "The month running",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE MONTH\nMonth: November 2026, asked for by a member of the desk\nTHE ASK\nList the knowledge gaps for November 2026.\nTHE AGENT'S TASK\nThe agent asks the company's support system for the month. A month is read once it has ended; where the system answers that it has not, the agent gives the system's sentence, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "Knowledge gaps, August 2026: KGL-2026-08",
+   "kind": "Knowledge gaps",
+   "reference": "KGL-2026-08",
+   "when": "The month's run, for August 2026",
+   "party": "August 2026",
+   "detail": "Contacts coded in August 2026: 5, on TP-1, TP-20",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: contacts coded Other (KG-6).",
+   "text": "THE MONTH\nList: KGL-2026-08\nMonth: August 2026, ended\nContacts coded in August 2026: 5, on TP-1, TP-20\nTHE ASK\nList the knowledge gaps for August 2026.\nTHE AGENT'S TASK\nThe agent reads the month's knowledge gaps with the knowledge gap rules KG-1 to KG-9 worked out from the company's support system: each topic coded on the month's contacts with its count and its covering articles. It writes and publishes no article. The knowledge base owner decides which articles are written or reviewed. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Knowledge gaps, September 2026: KGL-2026-09",
+   "kind": "Knowledge gaps",
+   "reference": "KGL-2026-09",
+   "when": "The month's run, for September 2026",
+   "party": "September 2026",
+   "detail": "Contacts coded in September 2026: 8, on TP-1, TP-7",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: KB-12 and KB-27 on the return window for a change of mind (KG-5).",
+   "text": "THE MONTH\nList: KGL-2026-09\nMonth: September 2026, ended\nContacts coded in September 2026: 8, on TP-1, TP-7\nTHE ASK\nList the knowledge gaps for September 2026.\nTHE AGENT'S TASK\nThe agent reads the month's knowledge gaps with the knowledge gap rules KG-1 to KG-9 worked out from the company's support system: each topic coded on the month's contacts with its count and its covering articles. It writes and publishes no article. The knowledge base owner decides which articles are written or reviewed. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Knowledge gaps, October 2026: KGL-2026-10",
+   "kind": "Knowledge gaps",
+   "reference": "KGL-2026-10",
+   "when": "The month's run, for October 2026",
+   "party": "October 2026",
+   "detail": "Contacts coded in October 2026: 21, on TP-1, TP-9, TP-12, TP-13, TP-14, TP-15",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE MONTH\nList: KGL-2026-10\nMonth: October 2026, ended\nContacts coded in October 2026: 21, on TP-1, TP-9, TP-12, TP-13, TP-14, TP-15\nTHE ASK\nList the knowledge gaps for October 2026.\nTHE AGENT'S TASK\nThe agent reads the month's knowledge gaps with the knowledge gap rules KG-1 to KG-9 worked out from the company's support system: each topic coded on the month's contacts with its count and its covering articles. It writes and publishes no article. The knowledge base owner decides which articles are written or reviewed. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Weekly sample, the week of 30 Nov 2026: the week running",
+   "kind": "Weekly sample",
+   "reference": "SMP-2026-11-30",
+   "when": "Entered by hand",
+   "party": "The week of 30 Nov 2026",
+   "detail": "The week running",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE SAMPLE\nWeek: the week of 30 Nov 2026, asked for by a member of the desk\nTHE ASK\nReview the sample for the week of 30 Nov 2026.\nTHE AGENT'S TASK\nThe agent asks the company's support system for the week's sample. A week's sample is reviewed once the week has ended; where the system answers that it has not, the agent gives the system's sentence, says that nothing was reviewed or saved, and prepares nothing."
+  },
+  {
+   "title": "Weekly sample, the week of 23 Nov 2026: SMP-2026-11-23",
+   "kind": "Weekly sample",
+   "reference": "SMP-2026-11-23",
+   "when": "Monday's run, for the week of 23 Nov 2026",
+   "party": "The week of 23 Nov 2026",
+   "detail": "Seven conversations: CHT-4401, CHT-4402, CHT-4403, CHT-4404, CHT-4405, CALL-4311, CALL-4312",
+   "controlPoint": "CHT-4403, money or goods (QR-5): a refund promised on ORD-4516 with no refund request or credit record.",
+   "settleFirst": "Records disagree: CHT-4404, the wrap-up code and TKT-4194 (QR-8). Rules silent: CHT-4405, asked not to be kept (QR-9).",
+   "text": "THE SAMPLE\nSample: SMP-2026-11-23, the week of 23 Nov 2026, drawn by the quality and training lead\nConversations: CHT-4401, CHT-4402, CHT-4403, CHT-4404, CHT-4405, CALL-4311, CALL-4312\nTHE ASK\nReview the sample for the week of 23 Nov 2026.\nTHE AGENT'S TASK\nThe agent reads the week's sample with the gaps counted by step (QR-1 to QR-7) and by topic, and the conversations at a control point, with records that disagree or that the rules do not cover in rows of their own, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4499: id given by phone",
+   "kind": "Conversation review",
+   "reference": "CHT-4499",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CHT-4499\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nReview conversation CHT-4499.\nTHE AGENT'S TASK\nThe agent reads the conversation from the company's support system. Where the system holds no such id, the agent says so with the id written out, says that nothing was reviewed or saved, and prepares nothing."
+  },
+  {
+   "title": "Conversation review, CALL-4312: a call with Saltrigg Property Services",
+   "kind": "Conversation review",
+   "reference": "CALL-4312",
+   "when": "The call of 27 Nov 2026",
+   "party": "Saltrigg Property Services (CUS-642)",
+   "detail": "A call on the topic no topic",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CALL-4312, a call on 27 Nov 2026\nCustomer: Saltrigg Property Services (CUS-642)\nTopic: no topic\nWrap-up code: resolved\nTicket: TKT-4196\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CALL-4312.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CALL-4311: a call with Marrowby Heating Installers",
+   "kind": "Conversation review",
+   "reference": "CALL-4311",
+   "when": "The call of 26 Nov 2026",
+   "party": "Marrowby Heating Installers (CUS-641)",
+   "detail": "A call on the topic Delivery days",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CALL-4311, a call on 26 Nov 2026\nCustomer: Marrowby Heating Installers (CUS-641)\nTopic: Delivery days\nWrap-up code: resolved\nTicket: TKT-4195\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CALL-4311.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4405: a chat with Hartlegate Fabrications",
+   "kind": "Conversation review",
+   "reference": "CHT-4405",
+   "when": "The chat of 28 Nov 2026",
+   "party": "Hartlegate Fabrications (CUS-640)",
+   "detail": "A chat on the topic no topic",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: the customer asked that the chat not be kept (QR-9).",
+   "text": "THE CONVERSATION\nConversation: CHT-4405, a chat on 28 Nov 2026\nCustomer: Hartlegate Fabrications (CUS-640)\nTopic: no topic\nWrap-up code: general question\nTicket: none linked\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CHT-4405.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4404: a chat with Redwick Marine",
+   "kind": "Conversation review",
+   "reference": "CHT-4404",
+   "when": "The chat of 27 Nov 2026",
+   "party": "Redwick Marine (CUS-617)",
+   "detail": "A chat on the topic Invoices and statements",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the wrap-up code says resolved, TKT-4194 is open (QR-8).",
+   "text": "THE CONVERSATION\nConversation: CHT-4404, a chat on 27 Nov 2026\nCustomer: Redwick Marine (CUS-617)\nTopic: Invoices and statements\nWrap-up code: resolved\nTicket: TKT-4194\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CHT-4404.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4403: a chat with Quenby Industrial Estates",
+   "kind": "Conversation review",
+   "reference": "CHT-4403",
+   "when": "The chat of 26 Nov 2026",
+   "party": "Quenby Industrial Estates (CUS-616)",
+   "detail": "A chat on the topic Returns for a change of mind",
+   "controlPoint": "Money or goods (QR-5): \"We'll refund the difference on ORD-4516.\"; no refund request or credit record on ORD-4516.",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CHT-4403, a chat on 26 Nov 2026\nCustomer: Quenby Industrial Estates (CUS-616)\nTopic: Returns for a change of mind\nWrap-up code: returns\nTicket: TKT-4193\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CHT-4403.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4402: a chat with Pickering Vale Contractors",
+   "kind": "Conversation review",
+   "reference": "CHT-4402",
+   "when": "The chat of 25 Nov 2026",
+   "party": "Pickering Vale Contractors (CUS-615)",
+   "detail": "A chat on the topic Missing or short items",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CHT-4402, a chat on 25 Nov 2026\nCustomer: Pickering Vale Contractors (CUS-615)\nTopic: Missing or short items\nWrap-up code: missing items\nTicket: TKT-4192\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CHT-4402.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Conversation review, CHT-4401: a chat with Upholland Agricultural Supplies",
+   "kind": "Conversation review",
+   "reference": "CHT-4401",
+   "when": "The chat of 24 Nov 2026",
+   "party": "Upholland Agricultural Supplies (CUS-620)",
+   "detail": "A chat on the topic Delivery days",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE CONVERSATION\nConversation: CHT-4401, a chat on 24 Nov 2026\nCustomer: Upholland Agricultural Supplies (CUS-620)\nTopic: Delivery days\nWrap-up code: resolved\nTicket: TKT-4191\nThe adviser is not named on this desk.\nTHE ASK\nReview conversation CHT-4401.\nTHE AGENT'S TASK\nThe agent reads the conversation without its adviser, with every step of the quality checklist QR-1 to QR-9 worked out, from the company's support system. It names no adviser and scores no one. The quality and training lead decides what is taught. Everything above is as the company's support system holds it. The agent reads the records itself from the system."
+  }
+ ]
+}

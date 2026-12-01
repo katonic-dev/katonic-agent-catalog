@@ -1,0 +1,31 @@
+# Knowledge Gap, Code step 1: the one month in the message. The same text as step.py, cut to what this step needs.
+import re
+
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+MONTH = (r"\b(January|February|March|April|May|June|July|August|September|October|November|December|"
+         r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (\d{4})\b|\b(\d{4})-(\d{2})\b(?!-)")
+LAST_MONTH = r"\blast month\b"
+NOTHING = "Nothing was listed or saved."
+
+
+def find_month(message):
+    """The one month the message names, as 2026-10, or "-" for the words last month, which the system reads as the month
+    just ended. None, or two different months, stops the run."""
+    found = set()
+    for hit in re.finditer(MONTH, message or ""):
+        if hit.group(1):
+            number = [m[:3] for m in MONTH_NAMES].index(hit.group(1)[:3]) + 1
+            found.add("%s-%02d" % (hit.group(2), number))
+        else:
+            found.add("%s-%s" % (hit.group(3), hit.group(4)))
+    if re.search(LAST_MONTH, message or "", re.I):
+        found.add("-")
+    if len(found) == 1:
+        return found.pop()
+    raise SystemExit("The message must name one month, for example October 2026, or say last month. It names %s. %s"
+                     % (", ".join(sorted(found)) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_month(message), end="")

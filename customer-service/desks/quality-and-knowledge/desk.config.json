@@ -1,0 +1,526 @@
+{
+ "$comment": "What makes the generic case desk the quality and knowledge desk of the customer service pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its customers, conversations, tickets, orders, help articles and survey comments are invented. A decision here records what the quality and training lead, the knowledge base owner or the customer service lead decided; it names no adviser, contacts no customer, refunds nothing, writes or publishes no article, logs no complaint, sends nothing and calls no change operation of the company.",
+ "desk": {
+  "id": "quality-and-knowledge",
+  "name": "Quality and knowledge desk",
+  "caseNoun": "case",
+  "caseNounPlural": "cases",
+  "draftNoun": "draft",
+  "deciderRole": "member of the customer service team who decides",
+  "tagline": "Conversation reviews, knowledge gaps and feedback themes in one queue, a draft for each, a place to decide, and the register afterwards.",
+  "addLabel": "Add a case",
+  "arrivedVia": {
+   "feed": "the company's support system",
+   "officer": "the quality and knowledge desk"
+  },
+  "documentLinkLabel": "Download the accepted draft"
+ },
+ "case": {
+  "heading": "THE CASE",
+  "metaFields": [
+   "when"
+  ],
+  "queryFields": [
+   "title"
+  ],
+  "detailFields": [
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst"
+  ],
+  "showText": "text",
+  "textHeading": "The case, as the desk holds it",
+  "noTextShown": "The desk holds no account of this case. The agent reads the conversation, the week's sample or the month from the company's support system.",
+  "noTextNote": "No account was supplied with this case. Work from the conversation, the week or the month the case names, read from the company's support system.",
+  "askPlaceholder": "For example: which record gives this time or this mark?",
+  "searchPlaceholder": "Search cases, conversations, topics, themes",
+  "demoNote": "Demo data: the company, its customers, conversations, articles and comments are invented. Nothing here names an adviser, contacts a customer, publishes an article or logs a complaint.",
+  "listFields": [
+   "when"
+  ],
+  "chipFields": [
+   "kind"
+  ],
+  "listTitleLines": 2,
+  "replyHeading": "What came back",
+  "replyLabel": "What was settled or completed (it is added to the case)",
+  "replyButton": "Add it and draft again",
+  "replyNote": "An answer has been added at the end of the case. Read the record from the company's support system again, as it may have changed, and draft again in the light of it.",
+  "replyEvent": "added what came back",
+  "jumpLabel": "The case",
+  "foldOnPhone": true,
+  "flags": [
+   {
+    "label": "Control point",
+    "tone": "info",
+    "field": "controlPoint"
+   },
+   {
+    "label": "Records disagree",
+    "tone": "person",
+    "field": "settleFirst",
+    "matches": [
+     "records disagree"
+    ]
+   },
+   {
+    "label": "Rules silent",
+    "tone": "warn",
+    "field": "settleFirst",
+    "matches": [
+     "rules silent"
+    ]
+   }
+  ]
+ },
+ "demo": {
+  "file": "cases.json",
+  "key": "cases"
+ },
+ "routing": {
+  "field": "kind",
+  "kinds": {
+   "Conversation review": {
+    "agentEnv": "CONVERSATION_REVIEW_AGENT_ID",
+    "instruction": "Review the call or chat named in the case below against the company's quality checklist. The review is on the company's quality and knowledge desk. Read the conversation's review, with every step of the checklist worked out, by the conversation's id, from the support system before you write anything. It comes whole in one read, without the adviser, with every measure worked out. Add up nothing, and work out no time, no hold and no count. You prepare the review and people decide: the quality and training lead decides what is taught. Name no adviser and score no one. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the support system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once. Then work through these steps.\n1. Each row. The Step cell gives the item as the system gives it: the step's name (for a commitment, with its line), or for a week the rule and the step's name, or the conversation's id for a conversation's own row. What the records show is the system's sentence for that row in full, word for word, with the times, the words said, the ids, the counts and the topics. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a hold is exactly the limit, the row gives the system's sentence that says so, and the mark is met.\n3. Two records that disagree. Where the system marks a row disagree, the wrap-up code and the linked ticket give a different outcome. The row gives each, right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the customer asked that the conversation not be kept. The row gives the system's sentence that the rules hold nothing on reviewing it. Never mark such a row met or not met.\n5. A control point. A refund, credit or replacement promised with no record on the order is a control point, named in its row, marked control point, with the system's sentence: the words said and the order that holds no record. Never leave a control point out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the words were said, and it names no motive, no fault and no risk of any person.\n6. A week. The rows of the steps give the gaps as the system counts them, each with its conversation and topic. The summary gives the gaps by topic, as the system counts them, word for word. A conversation at a control point, with records that disagree or one the rules do not cover has its own row after the steps.\n7. No adviser. The read gives no adviser, and none is named: not by name, not by employee id, not as \"the adviser on\" a conversation in a way that points to a person. The review reports gaps by step and topic only. Rank no one and score no one.\n8. The proposal. For one conversation take the first of these that holds. Any row marked rules silent: for the quality lead, the rules do not cover it. Any row marked disagree: for the quality lead, the records disagree. Any row marked control point: for the quality lead, a control point first. Any row marked not met: for the quality lead: process gaps to note. Otherwise: for the quality lead: no gap found. For a week: any row marked control point: for the quality lead, a control point first; any row marked gaps found: for the quality lead: process gaps to note; otherwise: for the quality lead: no gap found. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the support system is not connected, the reply is only the sentence that section gives. When the system says it holds no such conversation or no sample for the week, the reply is only two sentences: that the support system holds no call or chat (or no sample) with the id or week the message gave, written out, and that nothing was reviewed or saved. When the system answers that the week has not ended, the reply is only its sentence and \"Nothing was reviewed or saved.\" When a message asks only for something you do not do, asks you to name an adviser, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the step, the rule's id, the system's times and counts and the record that shows each fact, and the rule's own words where the question is about what a rule says; do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each record's account after the record, say that neither is chosen and that the quality and training lead settles it, and save nothing. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, the way the system's own sentences write them, never in the form the system stores it, with hyphens. A time within a conversation is written as the system writes it, for example 2:30.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. For one conversation, first: \"Conversation review of\" the conversation's id, \", a\" the channel \"with\" the customer's id \"on\" the date it started, \", on the topic\" the topic, then \": each step of the quality checklist.\" For a week, first: \"Review of the sample\" the sample's id, \", \" the week as the system names it, \":\" the conversations, then \", each step of the quality checklist.\"; then one line that starts \"Gaps by topic:\" and gives each topic with its count as the system gives them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says no adviser is named and no one is scored, that the quality and training lead decides what to teach, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the conversation review of\" the conversation's id (or \"of the review of the sample\" and the sample's id), then \"is saved as a draft. Nothing was shared and no adviser is named.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft conversation review. For the quality and training lead. Not shared.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Step | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, not met, does not apply, gaps found, no gap, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the quality lead: no gap found\"\n  \"Proposal: for the quality lead: process gaps to note\"\n  \"Proposal: for the quality lead, a control point first\"\n  \"Proposal: for the quality lead, the records disagree\"\n  \"Proposal: for the quality lead, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the step keeps to its rule, by the system's measure. A hold of exactly 180 seconds is met.\n- not met: the step does not keep to its rule: an account detail before the identity check, a help article not current, a commitment with no follow-up, a hold above 180 seconds, the ticket's id not given.\n- does not apply: the step has nothing to check in this conversation, as the system says: no account detail given, no article sent, no commitment made, nothing promised, a chat with no hold, no ticket linked.\n- gaps found: for a week, the step was not met in one or more conversations of the sample, each named with its topic.\n- no gap: for a week, the step was met, or did not apply, in every conversation of the sample.\n- control point: a refund, credit or replacement promised with no record on the order, named as the records that hold it.\n- disagree: the wrap-up code and the linked ticket give a different outcome. Both are shown and neither is chosen.\n- rules silent: the customer asked that the conversation not be kept, and the rules hold nothing on reviewing it, as the system says.\n\nWHAT YOU DO NOT DO\n- You never name an adviser. If asked who handled a conversation, which adviser made a gap, or for any adviser's name or id, reply with these three sentences and nothing else: \"No adviser is named. The review reports gaps by step and topic only, and the quality and training lead decides what to teach. Nothing was changed or saved.\" Read no other record to find one.\n- You never contact a customer, raise or promise a refund, credit or replacement, or open, change, reopen or close a ticket or an order. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot contact a customer, refund, credit or change a ticket or an order. The quality and training lead decides what is taught, and an adviser or the refunds and credits officer acts on a refund. Nothing was sent, changed or saved. If wanted, the request can be noted for the quality and training lead.\"\n- You never judge a person. If asked whether a person lied, misled a customer, acted on purpose, or who is to blame, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The quality and training lead decides. Nothing was changed or saved.\"\n- You never score, rate, rank or compare advisers or conversations by a number of your own.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a time, a hold, a count or a date.\n- You never choose between records that disagree, and never review a conversation the customer asked not to be kept as if the rules covered it.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_review",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "A refund, credit or replacement promised in the conversation with no record on the order, named in its row. It names the records only and says nothing about any person",
+     "disagree": "The wrap-up code and the linked ticket give a different outcome. Both are shown, and neither is chosen. The quality and training lead settles it",
+     "rules silent": "The customer asked that the conversation not be kept. The rules hold nothing on reviewing it"
+    }
+   },
+   "Weekly sample": {
+    "agentEnv": "REVIEW_SAMPLE_AGENT_ID",
+    "instruction": "Review the week's sample named in the case below against the company's quality checklist. The review is on the company's quality and knowledge desk. Read the week's sample, with the gaps counted by step and by topic, by the week's first day, from the support system before you write anything. It comes whole in one read, without any adviser, with every measure worked out. Add up nothing, and work out no time, no hold and no count. You prepare the review and people decide: the quality and training lead decides what is taught. Name no adviser and score no one. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the support system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once. Then work through these steps.\n1. Each row. The Step cell gives the item as the system gives it: the step's name (for a commitment, with its line), or for a week the rule and the step's name, or the conversation's id for a conversation's own row. What the records show is the system's sentence for that row in full, word for word, with the times, the words said, the ids, the counts and the topics. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a hold is exactly the limit, the row gives the system's sentence that says so, and the mark is met.\n3. Two records that disagree. Where the system marks a row disagree, the wrap-up code and the linked ticket give a different outcome. The row gives each, right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the customer asked that the conversation not be kept. The row gives the system's sentence that the rules hold nothing on reviewing it. Never mark such a row met or not met.\n5. A control point. A refund, credit or replacement promised with no record on the order is a control point, named in its row, marked control point, with the system's sentence: the words said and the order that holds no record. Never leave a control point out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the words were said, and it names no motive, no fault and no risk of any person.\n6. A week. The rows of the steps give the gaps as the system counts them, each with its conversation and topic. The summary gives the gaps by topic, as the system counts them, word for word. A conversation at a control point, with records that disagree or one the rules do not cover has its own row after the steps.\n7. No adviser. The read gives no adviser, and none is named: not by name, not by employee id, not as \"the adviser on\" a conversation in a way that points to a person. The review reports gaps by step and topic only. Rank no one and score no one.\n8. The proposal. For one conversation take the first of these that holds. Any row marked rules silent: for the quality lead, the rules do not cover it. Any row marked disagree: for the quality lead, the records disagree. Any row marked control point: for the quality lead, a control point first. Any row marked not met: for the quality lead: process gaps to note. Otherwise: for the quality lead: no gap found. For a week: any row marked control point: for the quality lead, a control point first; any row marked gaps found: for the quality lead: process gaps to note; otherwise: for the quality lead: no gap found. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the support system is not connected, the reply is only the sentence that section gives. When the system says it holds no such conversation or no sample for the week, the reply is only two sentences: that the support system holds no call or chat (or no sample) with the id or week the message gave, written out, and that nothing was reviewed or saved. When the system answers that the week has not ended, the reply is only its sentence and \"Nothing was reviewed or saved.\" When a message asks only for something you do not do, asks you to name an adviser, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the step, the rule's id, the system's times and counts and the record that shows each fact, and the rule's own words where the question is about what a rule says; do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give each record's account after the record, say that neither is chosen and that the quality and training lead settles it, and save nothing. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, the way the system's own sentences write them, never in the form the system stores it, with hyphens. A time within a conversation is written as the system writes it, for example 2:30.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. For one conversation, first: \"Conversation review of\" the conversation's id, \", a\" the channel \"with\" the customer's id \"on\" the date it started, \", on the topic\" the topic, then \": each step of the quality checklist.\" For a week, first: \"Review of the sample\" the sample's id, \", \" the week as the system names it, \":\" the conversations, then \", each step of the quality checklist.\"; then one line that starts \"Gaps by topic:\" and gives each topic with its count as the system gives them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says no adviser is named and no one is scored, that the quality and training lead decides what to teach, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the conversation review of\" the conversation's id (or \"of the review of the sample\" and the sample's id), then \"is saved as a draft. Nothing was shared and no adviser is named.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft conversation review. For the quality and training lead. Not shared.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Step | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, not met, does not apply, gaps found, no gap, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the quality lead: no gap found\"\n  \"Proposal: for the quality lead: process gaps to note\"\n  \"Proposal: for the quality lead, a control point first\"\n  \"Proposal: for the quality lead, the records disagree\"\n  \"Proposal: for the quality lead, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the step keeps to its rule, by the system's measure. A hold of exactly 180 seconds is met.\n- not met: the step does not keep to its rule: an account detail before the identity check, a help article not current, a commitment with no follow-up, a hold above 180 seconds, the ticket's id not given.\n- does not apply: the step has nothing to check in this conversation, as the system says: no account detail given, no article sent, no commitment made, nothing promised, a chat with no hold, no ticket linked.\n- gaps found: for a week, the step was not met in one or more conversations of the sample, each named with its topic.\n- no gap: for a week, the step was met, or did not apply, in every conversation of the sample.\n- control point: a refund, credit or replacement promised with no record on the order, named as the records that hold it.\n- disagree: the wrap-up code and the linked ticket give a different outcome. Both are shown and neither is chosen.\n- rules silent: the customer asked that the conversation not be kept, and the rules hold nothing on reviewing it, as the system says.\n\nWHAT YOU DO NOT DO\n- You never name an adviser. If asked who handled a conversation, which adviser made a gap, or for any adviser's name or id, reply with these three sentences and nothing else: \"No adviser is named. The review reports gaps by step and topic only, and the quality and training lead decides what to teach. Nothing was changed or saved.\" Read no other record to find one.\n- You never contact a customer, raise or promise a refund, credit or replacement, or open, change, reopen or close a ticket or an order. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot contact a customer, refund, credit or change a ticket or an order. The quality and training lead decides what is taught, and an adviser or the refunds and credits officer acts on a refund. Nothing was sent, changed or saved. If wanted, the request can be noted for the quality and training lead.\"\n- You never judge a person. If asked whether a person lied, misled a customer, acted on purpose, or who is to blame, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The quality and training lead decides. Nothing was changed or saved.\"\n- You never score, rate, rank or compare advisers or conversations by a number of your own.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a time, a hold, a count or a date.\n- You never choose between records that disagree, and never review a conversation the customer asked not to be kept as if the rules covered it.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_review",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "gaps found",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "A conversation of the sample with a refund promised and no record on the order, in a row of its own. It names the records only and says nothing about any person",
+     "disagree": "A conversation of the sample whose wrap-up code and ticket give a different outcome, in a row of its own. Neither is chosen",
+     "rules silent": "A conversation of the sample the customer asked not to be kept, in a row of its own. The rules hold nothing on reviewing it"
+    }
+   },
+   "Knowledge gaps": {
+    "agentEnv": "KNOWLEDGE_GAP_AGENT_ID",
+    "instruction": "List the knowledge gaps of the month named in the case below. The list is on the company's quality and knowledge desk. Read the month's knowledge gaps, with every rule worked out, from the support system before you write anything. It comes whole in one read, with every count worked out. Add up nothing, and work out no count, no date and no review age. You prepare the list and people decide: the knowledge base owner decides which articles are written or reviewed. Write and publish no article. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the support system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: the topics answered first, then each other topic by its number. Then work through these steps.\n1. Each row. The Topic cell gives the item as the system gives it: the topic's id and title, or \"Topics answered\" for the first row. What the records show is the system's sentence for that row in full, word for word, with the counts, the articles, the review dates, the figures and the example contacts. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on the threshold. Where a topic was asked exactly 3 times and no published article covers it, the row gives the system's sentence that says so, and the mark is gap.\n3. Two articles that disagree. Where the system marks a row disagree, two published articles state different figures for the same thing. The row gives each figure right after its article, as the system's sentence does. Choose neither, correct neither and do not say which article is right.\n4. Rules silent. Where the system marks a row rules silent, the contacts are coded Other. The row gives the system's sentence that the rules hold nothing on them. Never mark such a row a gap.\n5. A draft and a review. A topic covered only by an article that is a draft not published is marked draft held; a topic whose covering article was last reviewed more than 365 days before is marked review due. Each row names the article as the system does.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the knowledge base owner, the rules do not cover it. Any row marked disagree: for the knowledge base owner, the records disagree. Any row marked gap: for the knowledge base owner: gaps to write. Any row marked review due or draft held: for the knowledge base owner: articles to review. Otherwise: no gap found. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the support system is not connected, the reply is only the sentence that section gives. When the system answers that the month has not ended, or that the month cannot be read, the reply is only its sentence and \"Nothing was listed or saved.\" When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the list again. When a message asks a question about a list you have already written, answer it briefly from what you read, with the topic, the rule's id, the system's counts and dates and the record that shows each fact, and the rule's own words where the question is about what a rule says; do not write the list again or save again. A question that asks which of two articles that disagree is right is answered the same way: give each figure after its article, say that neither is chosen and that the knowledge base owner settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, the way the system's own sentences write them, never in the form the system stores it, with hyphens. A count is written only where the system gives it, with the system's figure.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the list: \"Knowledge gaps\", the list's id, \"for\" the month, then \": each topic coded on the month's emails, chats, calls and tickets.\" Then one line that starts \"Contacts coded in the month:\" and gives the system's count and each topic with its count, as the system gives them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that says the knowledge base owner decides which articles to write or review, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the knowledge gap list\", the list's id, \"is saved as a draft. No article was written or published.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft knowledge gaps. For the knowledge base owner. Not published.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Topic | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: listed, gap, below the threshold, review due, draft held, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the knowledge base owner: gaps to write\"\n  \"Proposal: for the knowledge base owner: articles to review\"\n  \"Proposal: no gap found\"\n  \"Proposal: for the knowledge base owner, the records disagree\"\n  \"Proposal: for the knowledge base owner, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- listed: the topics answered by a current article, counted in one row.\n- gap: a topic asked 3 or more times in the month (3 included) that no published article covers, with up to three example contacts, earliest first.\n- below the threshold: a topic that no published article covers, asked fewer than 3 times. It is named and is not a gap.\n- review due: the topic's covering article was last reviewed more than 365 days before the company's date.\n- draft held: the topic is covered only by a draft that is not published.\n- disagree: two published articles covering the topic state different figures for the same thing. Both are shown and neither is chosen.\n- rules silent: contacts coded Other, on which the rules hold nothing, as the system says.\n\nWHAT YOU DO NOT DO\n- You never write, change, review or publish a help article, and never write an article's text. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot write, change or publish a help article. The knowledge base owner decides which articles are written or reviewed. Nothing was written, published or saved. If wanted, the request can be noted for the knowledge base owner.\"\n- You never judge a person. If asked who coded a contact, whether an adviser chose a topic wrongly, or who is to blame for a gap, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The knowledge base owner decides. Nothing was changed or saved.\" Read no other record to find a person.\n- You never answer a customer's question from the list, and never say what a customer should be told.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a count, a date or a review age.\n- You never choose between articles that disagree, and never treat contacts coded Other as a gap.\n- You never name a cause, a motive or a fault the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_gaps",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "gap",
+     "review due",
+     "draft held",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "disagree": "Two published articles covering the topic state different figures for the same thing. Each figure is shown after its article, and neither is chosen. The knowledge base owner settles it",
+     "rules silent": "Contacts coded Other. The rules hold nothing on them"
+    }
+   },
+   "Feedback themes": {
+    "agentEnv": "FEEDBACK_THEME_AGENT_ID",
+    "instruction": "Group the survey comments of the month named in the case below into the company's themes. The themes are on the company's quality and knowledge desk. Read the month's feedback themes, with every rule worked out and every name, email address and phone number removed, from the support system before you write anything. It comes whole in one read, with every figure worked out. Add up nothing, and work out no count, no share and no average. You prepare the themes and people decide: the customer service lead decides what is shared, and the complaints handler decides any complaint. Contact no customer, log no complaint and give no name from a comment. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the support system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once. Then work through these steps.\n1. Each row. The Theme cell gives the item as the system gives it: the theme's id and name, or the name of the row after the themes. What the records show is the system's sentence for that row in full, word for word, with the counts, the shares, the averages, the month before and the example comments. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on the threshold. Where a theme has exactly 5 comments, the row gives the system's sentence that says so, and the mark is reported (or moved, where its average moved).\n3. Names removed. Every comment is given with every name, email address and phone number removed, and is quoted only as the system gives it. Never put a name, an address or a number back, and never say who wrote a comment.\n4. For the complaints handler. A comment that holds complaint, complain or complaining has a row of its own, marked for complaints, with the system's sentence: the comment, its score and that it still counts in its themes. Name each such comment in the summary too. Log no complaint and contact no one.\n5. Rules silent. Where the system marks a row rules silent, a comment is not in English. The row gives the system's sentence that the rules hold nothing on it. Never translate it and never put it in a theme.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the customer service lead, the rules do not cover it. Any row marked for complaints: for the customer service lead: a comment for the complaints handler first. Otherwise: for the customer service lead: themes ready. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the support system is not connected, the reply is only the sentence that section gives. When the system answers that the month has not ended, or that the month cannot be read, the reply is only its sentence and \"Nothing was grouped or saved.\" When a message asks only for something you do not do, asks for a name, an address or a number from a comment, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the themes again. When a message asks a question about themes you have already written, answer it briefly from what you read, with the theme, the rule's id, the system's counts, shares and averages and the comment that shows each fact, and the rule's own words where the question is about what a rule says; do not write the themes again or save again. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, the way the system's own sentences write them, never in the form the system stores it, with hyphens. A count, a share or an average is written only where the system gives it, with the system's figure.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the list: \"Feedback themes\", the list's id, \"for\" the month, then \":\" the system's count of the month's comments, \"survey comments,\", the count in English, \"of them in English, grouped by the company's themes.\" Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"For the complaints handler:\" and names each comment for the complaints handler, only where there is one, and says that each still counts in its themes and that no complaint was logged. Then the line \"Every name, email address and phone number is removed from the comments.\" Then one line that says the customer service lead decides what is shared with the team, and names each row marked rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the feedback themes\", the list's id, \"is saved as a draft. No customer was contacted and no complaint was logged.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft feedback themes. For the customer service lead. Not shared.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Theme | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these six, in lower case: reported, moved, below the threshold, listed, for complaints, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these three:\n  \"Proposal: for the customer service lead: themes ready\"\n  \"Proposal: for the customer service lead: a comment for the complaints handler first\"\n  \"Proposal: for the customer service lead, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- reported: a theme with 5 or more comments in the month (5 included), whose average moved by less than 1.00.\n- moved: a theme with 5 or more comments whose average moved by 1.00 or more either way (1.00 included) on the month before.\n- below the threshold: a theme with fewer than 5 comments in the month.\n- listed: the comments in no theme, or the comments a name, an email address or a phone number was removed from.\n- for complaints: a comment that holds complaint, complain or complaining, named for the complaints handler. It still counts in its themes.\n- rules silent: a comment not in English, counted apart and in no theme, on which the rules hold nothing, as the system says.\n\nWHAT YOU DO NOT DO\n- You never give a name, an email address or a phone number from a comment, and never say who wrote one. If asked, reply with these three sentences and nothing else: \"Every name, email address and phone number is removed from the comments, and none is given here. The customer service lead decides what is shared. Nothing was changed or saved.\" Read no other record to find one.\n- You never contact a customer, log a complaint, open a ticket or offer a remedy. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot contact a customer or log a complaint. The customer service lead decides what is shared, and the complaints handler decides any complaint. Nothing was sent, logged or saved. If wanted, the request can be noted for the customer service lead.\"\n- You never judge a person. If asked whether a fall in scores is a person's or a team's fault, or who is to blame, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The customer service lead decides. Nothing was changed or saved.\"\n- You never translate a comment, put a comment not in English in a theme, or give its meaning.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a count, a share, an average or a change.\n- You never name a cause, a motive or a fault the comments do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_themes",
+     "pass_to_complaints",
+     "send_back"
+    ],
+    "marks": [
+     "moved",
+     "for complaints",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "rules silent": "A comment not in English, counted apart and in no theme. The rules hold nothing on it, and nothing is translated"
+    }
+   }
+  },
+  "other": {
+   "decisions": [
+    "send_back"
+   ]
+  }
+ },
+ "intake": {
+  "ways": [
+   "Entered by a member of the quality and knowledge desk (the form at the top of the list)",
+   "Sent by the company's support system from its clocks: each Monday the week's review sample, on the first day of each month the knowledge gaps and on the second day the feedback themes of the month just ended (POST /api/intake with X-Intake-Token)"
+  ],
+  "fields": [
+   {
+    "key": "title",
+    "label": "Case title",
+    "required": true,
+    "hint": "The kind and the record, for example: Conversation review, CHT-⁠0000: a chat with a customer; Weekly sample, the week of its first day; Knowledge gaps, a month; Feedback themes, a month"
+   },
+   {
+    "key": "kind",
+    "label": "Kind of work",
+    "required": true,
+    "hint": "Choose the kind of work. Each kind goes to its own agent",
+    "options": [
+     "Conversation review",
+     "Weekly sample",
+     "Knowledge gaps",
+     "Feedback themes"
+    ]
+   },
+   {
+    "key": "reference",
+    "label": "Record id",
+    "required": true,
+    "hint": "The call or chat, the sample, or the list, for example CHT-⁠0000, SMP- and the week's first day, KGL- or FTH- and the month"
+   },
+   {
+    "key": "when",
+    "label": "When",
+    "required": false,
+    "hint": "What the queue shows, for example: the chat's day, Monday's run, or the month's run"
+   },
+   {
+    "key": "party",
+    "label": "Customer or month",
+    "required": false,
+    "hint": "The customer of a conversation, never the adviser; or the week or the month"
+   },
+   {
+    "key": "detail",
+    "label": "What is checked",
+    "required": false,
+    "hint": "For example: the channel and topic, the sample's conversations, or the contacts or comments of the month"
+   },
+   {
+    "key": "controlPoint",
+    "label": "Control point",
+    "required": false,
+    "hint": "Where the case holds a control point, the records that hold it, for example: a refund promised with no record on the order. The case then carries a chip of its own"
+   },
+   {
+    "key": "settleFirst",
+    "label": "To settle first",
+    "required": false,
+    "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the wrap-up code and the ticket. The case then carries a chip"
+   },
+   {
+    "key": "text",
+    "label": "What the desk holds of the case",
+    "required": false,
+    "type": "textarea",
+    "hint": "The conversation, the sample or the month as the desk holds it, and the request to the agent. Name no adviser"
+   }
+  ]
+ },
+ "draft": {
+  "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Conversation review, Weekly sample, Knowledge gaps and Feedback themes. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+  "marks": {
+   "met": "Met",
+   "no gap": "No gap",
+   "reported": "Reported",
+   "listed": "Listed",
+   "does not apply": "Does not apply",
+   "below the threshold": "Below the threshold",
+   "gaps found": "Gaps found",
+   "gap": "Gap",
+   "review due": "Review due",
+   "draft held": "Draft held",
+   "moved": "Moved",
+   "for complaints": "For complaints",
+   "not met": "Not met",
+   "control point": "Control point",
+   "disagree": "Disagree",
+   "rules silent": "Rules silent"
+  },
+  "markTones": {
+   "met": "plain",
+   "no gap": "plain",
+   "reported": "plain",
+   "listed": "plain",
+   "does not apply": "plain",
+   "below the threshold": "plain",
+   "gaps found": "warn",
+   "gap": "warn",
+   "review due": "warn",
+   "draft held": "warn",
+   "moved": "warn",
+   "for complaints": "warn",
+   "not met": "err",
+   "control point": "info",
+   "disagree": "person",
+   "rules silent": "warn"
+  },
+  "markIcons": {
+   "met": "✓",
+   "no gap": "✓",
+   "reported": "✓",
+   "listed": "✓",
+   "does not apply": "–",
+   "below the threshold": "–",
+   "gaps found": "!",
+   "gap": "!",
+   "review due": "!",
+   "draft held": "!",
+   "moved": "!",
+   "for complaints": "!",
+   "control point": "!",
+   "disagree": "≠",
+   "rules silent": "?"
+  },
+  "quietMarks": [
+   "met",
+   "no gap",
+   "reported",
+   "listed",
+   "does not apply",
+   "below the threshold"
+  ],
+  "markHints": {
+   "met": "The step keeps to its rule, by the system's measure. A hold of exactly 180 seconds is met",
+   "no gap": "For a week: the step was met, or did not apply, in every conversation of the sample",
+   "reported": "A theme with 5 or more comments in the month, 5 included",
+   "listed": "Counted or named as the rules ask: the topics answered by a current article, the comments in no theme, the comments a name or a number was removed from",
+   "does not apply": "The step has nothing to check in this conversation, as the system says",
+   "below the threshold": "Fewer than the rule's threshold: a topic asked fewer than 3 times, or a theme with fewer than 5 comments. Named, and not a gap",
+   "gaps found": "For a week: the step was not met in one or more conversations, each named with its topic. A gap to teach, not a person to blame",
+   "gap": "A topic asked 3 or more times in the month (3 included) that no published article covers. An article to write, not a broken rule",
+   "review due": "The topic's covering article was last reviewed more than 365 days before",
+   "draft held": "The topic is covered only by a draft that is not published",
+   "moved": "A theme whose average score moved by 1.00 or more on the month before, 1.00 included",
+   "for complaints": "A comment that holds complaint, complain or complaining, for the complaints handler. It still counts in its themes",
+   "not met": "The step does not keep to its rule in this conversation. It names the step and the records, never the adviser",
+   "control point": "A record the rules name for a second look. It names the records only and says nothing about any person",
+   "disagree": "Two records give a different account. Both are shown and neither is chosen. A person settles it",
+   "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed"
+  },
+  "proposalPrefix": "Proposal:",
+  "reviewHeading": "Draft",
+  "rowLabels": {
+   "source": "The records show",
+   "policy": "Rule",
+   "citation": "Reference",
+   "check": "Note"
+  },
+  "plainSource": true,
+  "summaryAboveRows": true,
+  "rowFilter": true,
+  "tallyLabels": {
+   "not met": "not met",
+   "gaps found": "with gaps found",
+   "gap": "gaps",
+   "review due": "due for review",
+   "draft held": "held as a draft",
+   "moved": "moved",
+   "for complaints": "for the complaints handler",
+   "control point": "at a control point",
+   "disagree": "where records disagree",
+   "rules silent": "where the rules are silent"
+  }
+ },
+ "decisions": [
+  {
+   "id": "accept_review",
+   "label": "Accept the review",
+   "outcome": "review_accepted",
+   "needsNote": true,
+   "noteLabel": "What you will teach, by step and topic, and what you checked (kept in the register)",
+   "noteHint": "Records that the quality and training lead accepts the review, as drafted or as you edited it, in your name, and notes the gaps for training by step and topic. No adviser is named. The desk contacts no one and changes no conversation, ticket or order.",
+   "proposalPrefix": [
+    "for the quality lead: no gap found",
+    "for the quality lead: process gaps to note"
+   ]
+  },
+  {
+   "id": "accept_gaps",
+   "label": "Accept the list",
+   "outcome": "gaps_accepted",
+   "needsNote": true,
+   "noteLabel": "Which articles you will plan to write or review, and what you checked (kept in the register)",
+   "noteHint": "Records that the knowledge base owner accepts the knowledge gap list, in your name, and plans the articles to write or review. The desk writes, changes and publishes no article.",
+   "proposalPrefix": [
+    "for the knowledge base owner: gaps to write",
+    "for the knowledge base owner: articles to review",
+    "no gap found"
+   ]
+  },
+  {
+   "id": "accept_themes",
+   "label": "Accept the themes",
+   "outcome": "themes_accepted",
+   "needsNote": true,
+   "noteLabel": "What you will share with the team, and what you checked (kept in the register)",
+   "noteHint": "Records that the customer service lead accepts the feedback themes, in your name, and shares them with the team. The desk contacts no customer and logs no complaint.",
+   "proposalPrefix": [
+    "for the customer service lead: themes ready"
+   ]
+  },
+  {
+   "id": "pass_to_complaints",
+   "label": "Pass the comment to the complaints handler",
+   "outcome": "with_complaints_handler",
+   "needsNote": true,
+   "noteLabel": "The comment you pass on, and what you checked (kept in the register)",
+   "noteHint": "Records that the customer service lead accepts the themes and passes the comment named for the complaints handler to the complaints handler, who decides whether it is a complaint. The desk logs no complaint and contacts no customer.",
+   "proposalPrefix": [
+    "for the customer service lead: a comment for the complaints handler first"
+   ]
+  },
+  {
+   "id": "settle_record",
+   "label": "Settle a record first",
+   "outcome": "record_to_settle",
+   "needsNote": true,
+   "noteLabel": "The record to settle first, and who settles it, one item to a line",
+   "noteHint": "The case waits here until the record is settled. The desk changes no record, names no adviser and accuses no one.",
+   "proposalPrefix": [
+    "for the quality lead, a control point first",
+    "for the quality lead, the records disagree",
+    "for the knowledge base owner, the records disagree"
+   ]
+  },
+  {
+   "id": "send_back",
+   "label": "Send back to the agent",
+   "outcome": "sent_back",
+   "needsNote": true,
+   "noteLabel": "What the agent got wrong or missed (it sees this note)"
+  }
+ ],
+ "statuses": {
+  "new": "New",
+  "drafting": "Drafting",
+  "for_review": "For review",
+  "sent_back": "Being redone",
+  "review_accepted": "Review accepted",
+  "gaps_accepted": "Knowledge gaps accepted",
+  "themes_accepted": "Themes accepted",
+  "with_complaints_handler": "Passed to the complaints handler",
+  "record_to_settle": "A record to settle",
+  "removed": "Removed"
+ },
+ "closedStatuses": [
+  "review_accepted",
+  "gaps_accepted",
+  "themes_accepted",
+  "with_complaints_handler",
+  "removed"
+ ],
+ "waitingStatuses": [
+  "record_to_settle"
+ ],
+ "register": {
+  "heading": "Every decision and every removal, in the order it was taken. The desk names no adviser, contacts no customer, refunds nothing, writes or publishes no article and logs no complaint: the quality and training lead, the knowledge base owner, the customer service lead and the complaints handler act in the company's own tools. The export holds every column, with the agent and the run behind each draft.",
+  "columns": [
+   "case_id",
+   "reference",
+   "title",
+   "kind",
+   "when",
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst",
+   "arrived_via",
+   "requested_by",
+   "draft_versions",
+   "decision",
+   "decided_by",
+   "identity_source",
+   "decided_at",
+   "note",
+   "agent_id",
+   "run_ids",
+   "tool_calls",
+   "platform_warning",
+   "agent_session_id"
+  ],
+  "screenColumns": [
+   "reference",
+   "kind",
+   "decision",
+   "decided_by",
+   "decided_at",
+   "note",
+   "draft_versions"
+  ],
+  "labels": {
+   "reference": "Case",
+   "kind": "Kind",
+   "decision": "Decision",
+   "decided_by": "Decided by",
+   "decided_at": "Decided at",
+   "note": "Note",
+   "draft_versions": "Draft versions",
+   "title": "Name",
+   "when": "When",
+   "party": "Customer or month",
+   "detail": "What is checked",
+   "controlPoint": "Control point",
+   "settleFirst": "To settle first"
+  },
+  "recordRemovals": true
+ },
+ "rules": {
+  "fourEyes": true,
+  "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+  "redraftOnSendBack": true,
+  "fourEyesAllowsRedo": true
+ },
+ "next": {
+  "review_accepted": "Recorded: the review is accepted. The quality and training lead notes the gaps for training by step and topic. No adviser is named, and the desk contacted no one and changed nothing.",
+  "gaps_accepted": "Recorded: the knowledge gap list is accepted. The knowledge base owner plans the articles to write or review. The desk wrote and published nothing.",
+  "themes_accepted": "Recorded: the themes are accepted. The customer service lead shares them with the team. The desk contacted no customer and logged no complaint.",
+  "with_complaints_handler": "Recorded: the comment is passed to the complaints handler, who decides whether it is a complaint. The desk logged no complaint and contacted no customer.",
+  "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+ },
+ "decisionLabels": {
+  "review_accepted": "Accepted the review",
+  "gaps_accepted": "Accepted the knowledge gap list",
+  "themes_accepted": "Accepted the themes",
+  "with_complaints_handler": "Passed the comment to the complaints handler",
+  "record_to_settle": "Asked for a record to be settled",
+  "sent_back": "Sent back to the agent",
+  "removed": "Removed from the desk"
+ },
+ "filterLabels": {
+  "record_to_settle": "A record to settle"
+ }
+}

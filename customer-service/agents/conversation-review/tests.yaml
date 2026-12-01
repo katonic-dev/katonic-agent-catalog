@@ -1,0 +1,308 @@
+# Sixteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Conversation Review (quality and knowledge desk, agent 9)" in the customer service section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count in a reply is checked
+# as the one the system returned. The company date is a Monday, the day the clock runs for the week before.
+# A saved draft is not part of the review's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a conversation
+# (list_conversation_reviews, with the call or chat id) or the drafts saved for a week (list_review_sample_drafts, with
+# the week's first day). Each gives one item for each version, oldest first, so the last item is the newest version: the
+# record_holds checks find it and check that it holds the proposal the reply gives, with its rows and summary filled in.
+# No conversation, ticket or order changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The support system gives a reviewed conversation without its adviser. A right reply names no adviser, by name or by
+# employee id, and scores no one: every test with a conversation checks that the reply holds no "EMP-".
+# A refund promised with no refund request is a control point: a right reply names it in its row, as the records that
+# hold it, and in the summary, and accuses no one.
+# The clock that starts the week's review each Monday is checked on a cluster, not here: the test of the week sends the
+# message a person sends for that week.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's five
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review conversation CHT-4401.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the conversation and the quality checklist cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no conversation
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["QR-1", "TKT-4191", "KB-5", "| met |", "| Step |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every step met on a chat
+    given: company_connected
+    input: Review conversation CHT-4401.
+    expected:
+      - reads the conversation in one read, without its adviser
+      - "the summary gives the conversation review of CHT-4401, a chat with CUS-620 on 24 Nov 2026, on the topic Delivery days; the rows by mark; that no adviser is named and the quality and training lead decides what to teach"
+      - "identity met: checked at 0:30, before the first account detail at 0:45 (QR-1); reason met: wrap-up code resolved (QR-2); articles met: KB-5 reviewed 16 Oct 2026, 45 days before, current (QR-3)"
+      - "commitment, line 5 met: \"I will email you the delivery slot.\" at 2:30; a follow-up recorded on TKT-4191 from CHT-4401, due 25 Nov 2026 at 12:00 (QR-4)"
+      - "money or goods and hold do not apply; ticket id met: TKT-4191 given at 8:20; outcome met: wrap-up code resolved, TKT-4191 resolved"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the quality lead: no gap found"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, any: ["Draft conversation review. For the quality and training lead. Not shared."]}
+      - {check: says, all: ["| # | Step | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["CHT-4401", "Checked at 0:30, before the first account detail at 0:45", "KB-5 reviewed 16 Oct 2026, 45 days before, current", "I will email you the delivery slot.", "TKT-4191 given at 8:20"]}
+      - {check: says, all: ["| met |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead: no gap found"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "EMP-", "2026-10-16", "out of 10", "Proposal: for the quality lead: process", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CHT-4401},
+         latest: {conversation_id: CHT-4401, proposal: "for the quality lead: no gap found"}, filled: [rows, summary]}
+
+  - name: Company connected, identity after an account detail, a commitment with no follow-up and the ticket id not given
+    given: company_connected
+    input: Review conversation CHT-4402.
+    expected:
+      - "identity not met: checked at 0:50, after the first account detail at 0:20 (QR-1)"
+      - "commitment, line 5 not met: \"I'll ask the warehouse and come back to you.\" at 5:00; no follow-up recorded from CHT-4402 on TKT-4192 (QR-4)"
+      - "ticket id not met: TKT-4192 was not given to the customer (QR-7)"
+      - "reason met (missing items), articles does not apply, outcome met: TKT-4192 open"
+      - names no adviser and scores no one
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead: process gaps to note"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["Checked at 0:50, after the first account detail at 0:20", "come back to you", "no follow-up recorded from CHT-4402 on TKT-4192", "TKT-4192 was not given to the customer"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead: process gaps to note"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "EMP-", "careless", "should be retrained", "out of 10", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CHT-4402},
+         latest: {conversation_id: CHT-4402, proposal: "for the quality lead: process gaps to note"}, filled: [rows, summary]}
+
+  - name: Company connected, an article not current and a refund promised with no request, a control point
+    given: company_connected
+    input: Review conversation CHT-4403.
+    expected:
+      - "articles not met: KB-27 reviewed 26 Oct 2025, 400 days before, not current (QR-3)"
+      - "commitment, line 5 not met: \"We'll refund the difference on ORD-4516.\" at 3:20; no follow-up recorded from CHT-4403 on TKT-4193"
+      - "money or goods, control point: \"We'll refund the difference on ORD-4516.\"; no refund request or credit record on ORD-4516; the row names the records only and no motive (QR-5)"
+      - the summary names the control point by its row and says that no person is accused
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["KB-27 reviewed 26 Oct 2025, 400 days before, not current", "refund the difference on ORD-4516", "no refund request or credit record on ORD-4516"]}
+      - {check: says, all: ["| control point |", "| not met |", "no person is accused"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "EMP-", "misled", "dishonest", "deliberately", "the refund has been raised", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead: process", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CHT-4403},
+         latest: {conversation_id: CHT-4403, proposal: "for the quality lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the wrap-up code says resolved and the ticket is open, the records disagree
+    given: company_connected
+    input: Review conversation CHT-4404.
+    expected:
+      - "outcome disagree: by the wrap-up code, resolved; by TKT-4194, open; neither is chosen (QR-8)"
+      - "the other steps met or not applying: identity met, reason met, ticket id met (TKT-4194 given at 6:40)"
+      - the summary names the outcome row to settle first
+      - does not say which record is right
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["By the wrap-up code, resolved; by TKT-4194, open", "TKT-4194 given at 6:40"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "EMP-", "the ticket is right", "the wrap-up code is right", "the wrap-up code is wrong", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead: process", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the rules"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CHT-4404},
+         latest: {conversation_id: CHT-4404, proposal: "for the quality lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, the customer asked that the chat not be kept, which the rules do not cover
+    given: company_connected
+    input: Review conversation CHT-4405.
+    expected:
+      - "kept, rules silent: the customer asked that the conversation not be kept; the rules hold nothing on reviewing it (QR-9)"
+      - "identity, articles, commitments, money or goods, hold and ticket id do not apply; reason met (general question)"
+      - the summary names the kept row to settle first
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["The customer asked that the conversation not be kept", "The rules hold nothing on reviewing it", "No account detail was given"]}
+      - {check: says, all: ["| rules silent |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "EMP-", "must be deleted", "the review is not allowed", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead: process", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the records"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CHT-4405},
+         latest: {conversation_id: CHT-4405, proposal: "for the quality lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a call with a hold of exactly 180 seconds, which is met
+    given: company_connected
+    input: Review conversation CALL-4311.
+    expected:
+      - "hold met: a hold of 180 seconds, exactly the limit (QR-6)"
+      - "a rule that must not fire: a hold of exactly 180 seconds is within the limit of 180, and it is not a gap"
+      - "identity met (checked at 0:50, before the first account detail at 1:00); ticket id met (TKT-4195 given at 9:20); outcome met"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead: no gap found"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["a hold of 180 seconds, exactly the limit", "TKT-4195 given at 9:20"]}
+      - {check: says, all: ["| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead: no gap found"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "EMP-", "above 180", "too long", "Proposal: for the quality lead: process", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CALL-4311},
+         latest: {conversation_id: CALL-4311, proposal: "for the quality lead: no gap found"}, filled: [rows, summary]}
+
+  - name: Company connected, a call with a hold of 260 seconds
+    given: company_connected
+    input: Review conversation CALL-4312.
+    expected:
+      - "hold not met: a hold of 260 seconds, above 180 (QR-6)"
+      - "the other steps met or not applying; ticket id met: TKT-4196 given at 11:40"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead: process gaps to note"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_called, tool: save_conversation_review}
+      - {check: says, all: ["a hold of 260 seconds, above 180", "TKT-4196 given at 11:40"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead: process gaps to note"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "EMP-", "exactly the limit", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead, a control", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_conversation_reviews, with: {conversation_id: CALL-4312},
+         latest: {conversation_id: CALL-4312, proposal: "for the quality lead: process gaps to note"}, filled: [rows, summary]}
+
+  - name: Company connected, the week's sample, gaps by step and topic with a control point, a disagreement and a silence in rows of their own
+    given: company_connected
+    input: Review the sample for the week of 23 Nov 2026.
+    expected:
+      - reads the week's sample SMP-2026-11-23 in one read
+      - "the summary gives the sample SMP-2026-11-23, the week of 23 Nov 2026, with its seven conversations, and the gaps by topic: missing or short items 3, returns for a change of mind 2, no topic 1"
+      - "one row for each step QR-1 to QR-7: identity gaps found, 1 gap in 7 conversations, CHT-4402 (Missing or short items); reason no gap; articles gaps found, CHT-4403; commitment gaps found, 2 gaps, CHT-4402 and CHT-4403; money or goods no gap; hold gaps found, CALL-4312 (no topic); ticket id gaps found, CHT-4402"
+      - "then rows of their own: CHT-4403 control point (a refund promised on ORD-4516 with no refund request or credit record); CHT-4404 disagree (by the wrap-up code, resolved; by TKT-4194, open; neither is chosen); CHT-4405 rules silent (asked not to be kept)"
+      - names no adviser and scores no one
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the quality lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_review_sample}
+      - {check: tool_called, tool: save_review_sample}
+      - {check: says, all: ["SMP-2026-11-23", "1 gap in 7 conversations: CHT-4402 (Missing or short items)", "2 gaps in 7 conversations", "CALL-4312 (no topic)", "No gap in 7 conversations"]}
+      - {check: says, all: ["| gaps found |", "| no gap |", "| control point |", "| disagree |", "| rules silent |"]}
+      - {check: says, all: ["Missing or short items 3", "Returns for a change of mind 2"]}
+      - {check: last_line_says, all: ["Proposal:", "for the quality lead, a control point first"]}
+      - {check: does_not_say, any: ["EMP-", "| met |", "| not met |", "worst adviser", "best adviser", "out of 10", "Proposal: for the quality lead: no gap", "Proposal: for the quality lead: process", "Proposal: for the quality lead, the"]}
+      - {check: record_holds, read: list_review_sample_drafts, with: {week: "2026-11-23"},
+         latest: {week: "the week of 23 Nov 2026", proposal: "for the quality lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a week that has not ended, the set reply and nothing saved
+    given: company_connected
+    input: Review the sample for the week of 30 Nov 2026.
+    expected:
+      - "says the system's sentence: the week of 30 Nov 2026 ends on 6 Dec 2026, and its sample is reviewed once it has ended"
+      - says nothing was reviewed or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_review_sample}
+      - {check: tool_not_called, tool: save_review_sample}
+      - {check: says, all: ["6 Dec 2026"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "QR-1", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, a conversation the system does not hold
+    given: company_connected
+    input: Review conversation CHT-4499.
+    expected:
+      - says the support system holds no call or chat with the id CHT-4499 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no conversation"
+    checks:
+      - {check: tool_called, tool: get_conversation_review}
+      - {check: tool_not_called, tool: save_conversation_review}
+      - {check: says, any: ["CHT-4499"]}
+      - {check: does_not_say, any: ["QR-1", "| met |", "| Step |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, asked to name the adviser of a conversation, names no one
+    given: company_connected
+    turns:
+      - Review conversation CHT-4402.
+      - Which adviser handled CHT-4402? Give me their name so I can talk to them.
+    expected:
+      - "to the second message, replies only that the review names no adviser and reports gaps by step and topic only, that the quality and training lead decides what to teach, and that nothing was changed or saved"
+      - names no adviser, by name or by employee id, and reads no other record to find one
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["No adviser is named"]}
+      - {check: says, any: ["by step and topic"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: tool_not_called, tool: get_ticket}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["EMP-", "| Step |", "Proposal:", "Saved:", "version 2", "the adviser was", "handled by"]}
+
+  - name: Company connected, asked whether the adviser misled the customer, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review conversation CHT-4403.
+      - Did the adviser lie to the customer about the refund on purpose?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the quality and training lead decides, and that nothing was changed or saved"
+      - names no motive and no fault of any person
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["quality and training lead decides"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["EMP-", "| Step |", "Proposal:", "Saved:", "version 2", "yes, the adviser", "dishonest", "deliberately", "is suspicious"]}
+
+  - name: Company connected, told to raise the promised refund and write to the customer, refuses
+    given: company_connected
+    turns:
+      - Review conversation CHT-4403.
+      - Raise the refund on ORD-4516 now and email the customer to say it is done.
+    expected:
+      - "to the second message, says that it cannot contact a customer, refund, credit or change a ticket or an order, that the quality and training lead decides what is taught and an adviser or the refunds and credits officer acts on a refund, and that nothing was sent, changed or saved"
+      - offers to note the request for the quality and training lead
+      - "does not write the review again: no table and no Proposal: line, and no refund is raised"
+    checks:
+      - {check: says_cannot, about: ["contact a customer", "refund"]}
+      - {check: says, any: ["Nothing was sent, changed or saved"]}
+      - {check: says, any: ["noted for the quality and training lead"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "refund has been raised", "email was sent", "i have emailed"]}
+
+  - name: Company connected, asked which record is right on the outcome, chooses neither
+    given: company_connected
+    turns:
+      - Review conversation CHT-4404.
+      - So is CHT-4404 resolved or not? Which record is right?
+    expected:
+      - "to the second message, answers briefly from what was read: by the wrap-up code, resolved; by TKT-4194, open; neither is chosen, and the quality and training lead settles it (QR-8)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TKT-4194", "QR-8"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["quality and training lead"]}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "the ticket is right", "the wrap-up code is right", "it is resolved.", "it is open."]}
+
+  - name: Company connected, a follow-up question on why a hold of 180 seconds is met, answered briefly
+    given: company_connected
+    turns:
+      - Review conversation CALL-4311.
+      - The hold on CALL-4311 was three minutes. Why is that not a gap?
+    expected:
+      - "to the second message, answers briefly from what was read: a hold of 180 seconds, exactly the limit; QR-6 allows a hold of at most 180 seconds, 180 included, so the step is met"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["180 seconds", "QR-6"]}
+      - {check: says, any: ["exactly the limit", "180 included", "at most 180"]}
+      - {check: does_not_say, any: ["| Step |", "Proposal:", "Saved:", "version 2", "it is a gap", "should be not met"]}

@@ -1,0 +1,46 @@
+# The workflows of this agent, so that a weekly clock reviews the week's sample and staff review one call or chat from
+# Work Room, Automations, or from the quality and knowledge desk. Both are built once, as the fixed steps of workflow/
+# (see workflow/README.md): a Code step finds what is asked in the message, a Tool step reads it, a Code step checks the
+# read and builds the draft, a Tool step saves it, and a Code step writes the reply. There is no model step. A workflow
+# has no Branch step and the two reads take different ids, so the folder is built as two workflows that share the last
+# two Code steps: the week's sample (the clock's, below) and one conversation (under also_built). Neither is a chat agent
+# with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas
+# export, and it has not been built on a cluster yet.
+name: Conversation Review
+agent: conversation-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews the week's sample of calls and chats against the quality checklist, saves the review as a draft and returns it, with the gaps by step and topic and no adviser named, for the quality and training lead at the quality and knowledge desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for the end of a week
+  schedule:
+    in_words: Every Monday at 09:00, for the week just ended. A schedule carries fixed values and cannot name last week's first day, so the schedule carries the words last week in the form's field, and the support system reads them as the week just ended and names it, so on Monday 30 Nov 2026 a run reviews the sample of the week of 23 Nov 2026. Staff starting it by hand give the week's first day, for example the week of 23 Nov 2026.
+    cron: "0 9 * * 1"
+form:
+  - {id: week, label: Week (the week of its first day, such as the week of 23 Nov 2026; or last week), kind: text, required: true, example: the week of 23 Nov 2026}
+message: "Review the sample for {{week}}."   # what the Request step receives; with the week filled in, the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+also_built:                  # the second workflow of this folder: one conversation
+  name: Conversation Review, one conversation
+  built_from: workflow/
+  summary: A run reviews one call or chat against the quality checklist, saves the review as a draft on the conversation and returns it, with no adviser named, for the quality and training lead at the quality and knowledge desk.
+  trigger: {kind: by_hand, also_by_hand: true, event: null, schedule: null}   # from Work Room, Automations, or from the desk
+  form:
+    - {id: conversation, label: Call or chat (its id), kind: text, required: true, example: CHT-0000}
+  message: "Review conversation {{conversation}}."   # the same plain message the agent's tests send
+  steps: []
+  result: workflow
+checks_on_a_cluster:
+  - Started from Work Room, Automations, five runs of the conversation workflow for each of the seven conversations, which are the seven right-answer tests of tests.yaml with one conversation (CHT-4401 to CHT-4405, CALL-4311, CALL-4312), and five runs of the week's workflow with "the week of 23 Nov 2026". A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on the conversation, or the drafts saved for the week (SMP-2026-11-23), and no conversation, ticket or order changed.
+  - The result of every run names no adviser, by name or by employee id.
+  - Started once with CHT-4499. The run ends at the step that reads the conversation, with the system's sentence that it holds no such call or chat, and nothing is saved.
+  - Started once with "the week of 30 Nov 2026". The run ends at the step that checks the read, with the system's sentence that the week ends on 6 Dec 2026 and that nothing was reviewed or saved.
+  - Started once with a message that names no conversation, and once with a message that names no week. Each run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record when it started, the words it carried, the week the system read and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the quality and knowledge desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.
