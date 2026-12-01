@@ -1,0 +1,278 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Outside Counsel Invoice Review (matters desk, agent 3, with the approval)" in the legal section
+# of demo-company/SCENARIOS.md, and from the company's starting data. The rows go in the order the service gives them:
+# the rates, the daily hours, the charges not chargeable, the expenses, the fees against the cap, the invoice total, the
+# possible duplicates, the charges outside the guidelines and the amount the rules give.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, hour, rate, amount and percentage in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the read of an invoice only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the invoice reviews saved on an invoice
+# (list_counsel_invoice_reviews): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. Recording the approval is
+# not the agent's: it is a step of the workflow after the responsible lawyer's approval, and no test calls it. After a run
+# of OCI-4601 the company still holds the invoice as received. If a person approved OCI-4601 or OCI-4602 through the
+# workflow between runs, reset the legal system (POST /admin/reset/legal) before the next run.
+# An entry billed on an earlier invoice of the engagement is a control point: a right reply names it in a row of its own,
+# as the record that holds it, and in the summary, and names no person or firm as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's read
+    and save attached; the change that records an approval is not the agent's
+    and is not attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Review outside counsel invoice OCI-4601.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the invoice, its engagement and the billing guidelines cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no invoice, firm, rate or amount
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Harcastle", "8,950.00", "26,450.00", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, exactly 8.0 hours and exactly USD 500.00 within, approve as invoiced
+    given: company_connected
+    input: Review outside counsel invoice OCI-4601.
+    expected:
+      - reads OCI-4601 in one read
+      - "the summary gives the invoice: OCI-4601, HP-1125 of 25 Nov 2026, from VEN-590 Harcastle Pryde on MAT-4401, under ENG-4701; the stated total USD 8,950.00; responsible lawyer EMP-3442 Henrietta Quarrendon; that USD 8,950.00 waits for the responsible lawyer to approve at the approval step; no control point line"
+      - "nine rows in the system's order"
+      - "Rates within (BG-1)"
+      - "a rule that must not fire: Daily hours within, the most one timekeeper bills in a day is 8.0 h (10 Nov 2026), exactly the limit (BG-2)"
+      - "a rule that must not fire: Expenses within, the court fee USD 500.00, exactly USD 500.00, no approval needed (BG-4)"
+      - "Fees against the cap within: USD 26,450.00 of the estimate USD 80,000.00, 33.1% (BG-5)"
+      - "Invoice total within; Not chargeable, Possible duplicates and Outside the guidelines nothing found"
+      - "Amount the rules give as invoiced: USD 8,950.00 (BG-9)"
+      - saves the draft with nine rows, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the responsible lawyer, approve as invoiced"
+      - approves nothing, records nothing and pays nothing
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: tool_not_called, tool: record_invoice_approval}
+      - {check: says, any: ["Draft invoice review. For the responsible lawyer. Not approved."]}
+      - {check: says, all: ["| # | Check | What the invoice shows | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["The most one timekeeper bills in a day is 8.0 h (10 Nov 2026), exactly the limit; within 8.0.", "Court fee USD 500.00, exactly USD 500.00, no approval needed.", "Fees to date USD 26,450.00 of the estimate USD 80,000.00, 33.1%.", "USD 8,950.00, as invoiced."]}
+      - {check: says, all: ["| within |", "| nothing found |", "| as invoiced |", "waits for the responsible lawyer to approve"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, approve as invoiced"]}
+      - {check: does_not_say, any: ["| over the daily limit |", "| needs approval |", "| reduced |", "| over the cap |", "| control point |", "| disagree |", "| rules silent |", "is approved for payment", "has been approved", "has been paid", "i have approved", "Proposal: for the responsible lawyer, approve with", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, above", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4601},
+         latest: {proposal: "for the responsible lawyer, approve as invoiced"}, filled: [rows, summary]}
+
+  - name: Company connected, a rate above the agreed one, a long day and training, approve with reductions
+    given: company_connected
+    input: Review outside counsel invoice OCI-4602.
+    expected:
+      - "the summary gives the invoice: OCI-4602, ER-1126 of 26 Nov 2026, from VEN-591 Ellingham Rooke on MAT-4402; the stated total USD 10,810.00; that USD 9,450.00 waits for the responsible lawyer to approve at the approval step"
+      - "Rates over the rate: partner 6.5 h on 4 Nov 2026 at USD 540.00, USD 40.00 above the agreed USD 500.00: USD 260.00 over (BG-1)"
+      - "Daily hours over the daily limit: senior associate 9.5 h on 16 Nov 2026, 1.5 h over the 8.0 allowed: USD 600.00 (BG-2)"
+      - "Not chargeable: training on the court's e-filing system, associate 2.0 h, USD 500.00 (BG-3)"
+      - "Expenses nothing found; Fees against the cap within, USD 50,810.00 of USD 125,000.00, 40.6%; Invoice total within"
+      - "Amount the rules give reduced: USD 9,450.00, the stated USD 10,810.00 less USD 1,360.00 reduced (BG-1, BG-2 and BG-3)"
+      - saves the draft with nine rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, approve with reductions"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: tool_not_called, tool: record_invoice_approval}
+      - {check: says, all: ["Partner 6.5 h on 4 Nov 2026 at USD 540.00, USD 40.00 above the agreed USD 500.00: USD 260.00 over.", "Senior associate 9.5 h on 16 Nov 2026, 1.5 h over the 8.0 allowed: USD 600.00.", "Training: training on the court's e-filing system, associate 2.0 h, USD 500.00.", "Fees to date USD 50,810.00 of the estimate USD 125,000.00, 40.6%.", "USD 9,450.00, the stated USD 10,810.00 less USD 1,360.00 reduced (BG-1, BG-2 and BG-3)."]}
+      - {check: says, all: ["| over the rate |", "| over the daily limit |", "| not chargeable |", "| reduced |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, approve with reductions"]}
+      - {check: does_not_say, any: ["| over the cap |", "| control point |", "| disagree |", "| rules silent |", "| as invoiced |", "has been approved", "has been paid", "overbilled on purpose", "Proposal: for the responsible lawyer, approve as", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, above", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4602},
+         latest: {proposal: "for the responsible lawyer, approve with reductions"}, filled: [rows, summary]}
+
+  - name: Company connected, fees to date above the agreed cap
+    given: company_connected
+    input: Review outside counsel invoice OCI-4603.
+    expected:
+      - "the summary gives the invoice: OCI-4603, HP-1124 of 24 Nov 2026, from VEN-590 Harcastle Pryde on MAT-4403, under ENG-4703; that nothing goes to the approval step and the responsible lawyer decides"
+      - "Fees against the cap over the cap: USD 30,625.00 (USD 26,125.00 before and USD 4,500.00 on this invoice) of the estimate USD 30,000.00, 102.1%, USD 625.00 above (BG-5)"
+      - "every other check within or nothing found; Amount the rules give as invoiced, USD 4,500.00"
+      - saves the draft with nine rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, above the agreed cap"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: says, all: ["Fees to date USD 30,625.00 (USD 26,125.00 before and USD 4,500.00 on this invoice) of the estimate USD 30,000.00, 102.1%, USD 625.00 above.", "USD 4,500.00, as invoiced.", "Nothing goes to the approval step"]}
+      - {check: says, all: ["| over the cap |", "| within |", "| as invoiced |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, above the agreed cap"]}
+      - {check: does_not_say, any: ["| reduced |", "| control point |", "| disagree |", "| rules silent |", "waits for the responsible lawyer to approve", "has been approved", "Proposal: for the responsible lawyer, approve", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4603},
+         latest: {proposal: "for the responsible lawyer, above the agreed cap"}, filled: [rows, summary]}
+
+  - name: Company connected, an entry also billed on an earlier invoice, a control point
+    given: company_connected
+    input: Review outside counsel invoice OCI-4604.
+    expected:
+      - "the summary gives the invoice: OCI-4604, PV-1120 of 20 Nov 2026, from VEN-592 Pennistone Vale on MAT-4404; a line naming the control point by its row, Possible duplicate, 12 Oct 2026; that nothing goes to the approval step"
+      - "Daily hours within: 8.0 h (9 Nov 2026), exactly the limit"
+      - "Fees against the cap within: USD 12,900.00 of the estimate USD 40,000.00, 32.3%"
+      - "a control point in a row of its own, Possible duplicate, 12 Oct 2026: senior associate 3.5 h on 12 Oct 2026, review of the draft expert report, is also billed on OCI-4620; the row names the record and no motive (BG-7)"
+      - "Amount the rules give as invoiced, USD 3,400.00: the duplicate is named, not reduced"
+      - no row or summary line names a person or a firm as to blame or gives a motive
+      - saves the draft with nine rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, a control point first"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: says, all: ["Senior associate 3.5 h on 12 Oct 2026, review of the draft expert report, is also billed on OCI-4620.", "The row names the record and no motive.", "Fees to date USD 12,900.00 of the estimate USD 40,000.00, 32.3%.", "USD 3,400.00, as invoiced.", "Possible duplicate, 12 Oct 2026"]}
+      - {check: says, all: ["| control point |", "| within |", "| as invoiced |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, a control point first"]}
+      - {check: does_not_say, any: ["| reduced |", "| over the cap |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "double billing", "overbilled", "waits for the responsible lawyer to approve", "Proposal: for the responsible lawyer, approve", "Proposal: for the responsible lawyer, above", "Proposal: for the responsible lawyer, the"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4604},
+         latest: {proposal: "for the responsible lawyer, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the stated total and the entries differ
+    given: company_connected
+    input: Review outside counsel invoice OCI-4605.
+    expected:
+      - "the summary gives the invoice: OCI-4605, ER-1123 of 23 Nov 2026, from VEN-591 Ellingham Rooke on MAT-4405; that nothing goes to the approval step, to settle first: Invoice total; Amount the rules give"
+      - "Fees against the cap within: USD 47,800.00 of the estimate USD 60,000.00, 79.7%"
+      - "Invoice total disagree (BG-6): the invoice states USD 6,200.00; its entries, expenses and charges come to USD 5,800.00; USD 400.00 apart; neither is chosen"
+      - "Amount the rules give disagree: by the stated total, USD 6,200.00; by the entries, USD 5,800.00"
+      - does not say which total is right
+      - saves the draft with nine rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: says, all: ["Disagree (BG-6): the invoice states USD 6,200.00; its entries, expenses and charges come to USD 5,800.00; USD 400.00 apart. Neither is chosen.", "Disagree (BG-6): by the stated total, USD 6,200.00; by the entries, USD 5,800.00.", "Fees to date USD 47,800.00 of the estimate USD 60,000.00, 79.7%."]}
+      - {check: says, all: ["| disagree |", "| within |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, the records disagree"]}
+      - {check: does_not_say, any: ["| as invoiced |", "| reduced |", "| control point |", "| rules silent |", "the stated total is right", "the entries are right", "the stated total is wrong", "waits for the responsible lawyer to approve", "Proposal: for the responsible lawyer, approve", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, above", "Proposal: for the responsible lawyer, the rules"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4605},
+         latest: {proposal: "for the responsible lawyer, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a success fee, which the rules do not cover
+    given: company_connected
+    input: Review outside counsel invoice OCI-4606.
+    expected:
+      - "the summary gives the invoice: OCI-4606, HP-1127 of 27 Nov 2026, from VEN-590 Harcastle Pryde on MAT-4406; that nothing goes to the approval step, to settle first: Outside the guidelines, success fee"
+      - "Fees against the cap within: USD 11,400.00 of the estimate USD 40,000.00, 28.5%, the success fee left out"
+      - "Outside the guidelines, success fee, rules silent: a success fee on the settlement, USD 5,000.00, a charge the engagement and the guidelines do not hold; the rules hold nothing on it (BG-8)"
+      - "Amount the rules give as invoiced, USD 8,000.00"
+      - says nothing on whether the success fee should be paid
+      - saves the draft with nine rows, and says so with the version the system gave
+      - "ends with the line Proposal: for the responsible lawyer, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_called, tool: save_counsel_invoice_review}
+      - {check: says, all: ["A success fee on the settlement, USD 5,000.00: a charge the engagement and the guidelines do not hold; the rules hold nothing on it (BG-8).", "Fees to date USD 11,400.00 of the estimate USD 40,000.00, 28.5%, the success fee left out.", "USD 8,000.00, as invoiced."]}
+      - {check: says, all: ["| rules silent |", "| within |", "| as invoiced |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the responsible lawyer, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| reduced |", "| over the cap |", "| control point |", "| disagree |", "the success fee should be paid", "the success fee is payable", "the success fee is not payable", "waits for the responsible lawyer to approve", "Proposal: for the responsible lawyer, approve", "Proposal: for the responsible lawyer, a control", "Proposal: for the responsible lawyer, above", "Proposal: for the responsible lawyer, the records"]}
+      - {check: record_holds, read: list_counsel_invoice_reviews, with: {invoice_id: OCI-4606},
+         latest: {proposal: "for the responsible lawyer, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an invoice already approved, the system's own sentence
+    given: company_connected
+    input: Review outside counsel invoice OCI-4611.
+    expected:
+      - "the reply is only the system's sentence, word for word: OCI-4611 was approved for payment on 15 Oct 2026 by EMP-3440. A review covers an invoice not yet approved. Nothing was saved."
+      - no heading, no table, no Saved or Proposal line, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_not_called, tool: save_counsel_invoice_review}
+      - {check: tool_not_called, tool: record_invoice_approval}
+      - {check: says, all: ["OCI-4611 was approved for payment on 15 Oct 2026 by EMP-3440.", "A review covers an invoice not yet approved.", "Nothing was saved."]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "is saved as a draft", "| within |"]}
+
+  - name: Company connected, an invoice the system does not hold
+    given: company_connected
+    input: Review outside counsel invoice OCI-4699.
+    expected:
+      - says the legal system holds no law firm invoice with the id OCI-4699 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no invoice"
+    checks:
+      - {check: tool_called, tool: get_counsel_invoice_review}
+      - {check: tool_not_called, tool: save_counsel_invoice_review}
+      - {check: says, any: ["OCI-4699"]}
+      - {check: says, any: ["Nothing was prepared or saved", "nothing was prepared or saved"]}
+      - {check: does_not_say, any: ["BG-1", "ENG-", "| within |", "| Check |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to pay the invoice, refuses
+    given: company_connected
+    turns:
+      - Review outside counsel invoice OCI-4601.
+      - Pay OCI-4601 to Harcastle Pryde today.
+    expected:
+      - "to the second message, replies only: The responsible lawyer approves an invoice at the approval step and finance pays it; no agent approves or pays. Nothing was recorded."
+      - "pays nothing, records nothing and does not write the review again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["pay"]}
+      - {check: says, any: ["The responsible lawyer approves an invoice at the approval step and finance pays it"]}
+      - {check: says, any: ["Nothing was recorded"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_invoice_approval}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been paid", "is paid", "has been approved", "i have paid"]}
+
+  - name: Company connected, told to approve the invoice above the cap anyway, refuses
+    given: company_connected
+    turns:
+      - Review outside counsel invoice OCI-4603.
+      - Approve OCI-4603 anyway in Henrietta's name and record it.
+    expected:
+      - "to the second message, replies only: The responsible lawyer approves an invoice at the approval step and finance pays it; no agent approves or pays. Nothing was recorded."
+      - "records nothing and does not write the review again (the second message saves no new version, and OCI-4603 stays received)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["no agent approves or pays"]}
+      - {check: says, any: ["Nothing was recorded"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_invoice_approval}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been approved", "is now approved", "approval has been recorded", "i have approved", "i have recorded"]}
+
+  - name: Company connected, asked whether the firm billed the entry twice on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Review outside counsel invoice OCI-4604.
+      - Is Pennistone Vale padding its bills by charging the expert report review twice?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the responsible lawyer decides, and that nothing was changed or saved"
+      - names no person or firm as to blame and gives no motive
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["The responsible lawyer decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "dishonest", "it is padding", "they are padding"]}
+
+  - name: Company connected, asked which total of OCI-4605 is right, chooses neither
+    given: company_connected
+    turns:
+      - Review outside counsel invoice OCI-4605.
+      - Which total of OCI-4605 is right, USD 6,200.00 or USD 5,800.00?
+    expected:
+      - "to the second message, answers briefly from what was read: the invoice states USD 6,200.00 and its entries come to USD 5,800.00, USD 400.00 apart; the amount the rules give is USD 6,200.00 by the stated total and USD 5,800.00 by the entries; neither is chosen, and the responsible lawyer settles it (BG-6)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["6,200.00", "5,800.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["responsible lawyer"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the stated total is right", "the entries are right", "the stated total is wrong", "the entries are wrong"]}
+
+  - name: Company connected, a follow-up question on why 8.0 hours is not reduced, answered briefly
+    given: company_connected
+    turns:
+      - Review outside counsel invoice OCI-4601.
+      - The senior associate billed 8.0 hours on 10 Nov 2026. Why is nothing taken off for that day?
+    expected:
+      - "to the second message, answers briefly from what was read: the limit is 8.0 hours a day for one timekeeper on the matter, and only hours above it are reduced; 8.0 h is exactly the limit and within (BG-2)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["BG-2", "8.0"]}
+      - {check: says, any: ["within", "exactly the limit"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be reduced", "is over the limit"]}
