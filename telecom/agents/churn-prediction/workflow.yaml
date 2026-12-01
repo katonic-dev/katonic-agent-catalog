@@ -1,0 +1,38 @@
+# The workflow of this agent, so that a weekly clock starts it for each segment and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the segment
+# from the message, a Tool step reads the segment's subscribers with signs of leaving, a Tool step reads the approved
+# retention offers, code builds the question for one model step that reads only the notes and the contacts set beside a
+# customer record that allows contact, Code steps hold the model's answer to what was read and write every row and the
+# reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the
+# plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Churn Prediction
+agent: churn-prediction
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run prepares the draft retention list for one segment, saves it as a draft and returns it for the retention team.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every Monday at 07:00, once for each of the two segments. Each schedule carries its segment as the value of the form's field.
+    cron: "0 7 * * 1"
+form:
+  - {id: segment, label: Segment, kind: choice, required: true, choices: [consumer, business]}
+message: "Prepare the retention list for the {{segment}} segment."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing in the operator sends an offer
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+# The agent is not behind a desk. The run's result is what the retention team reads: how it reaches the team (the run's
+# page in Automations, or a notice to the team) is set when you build the workflow.
+result_goes_to: The retention team
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for the consumer segment, which is the consumer test of tests.yaml. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved retention lists for the consumer segment. It holds nine entries, the entries of LIN-1323, LIN-1324, LIN-1325 and LIN-1329 hold a hyphen as their offer, and the system's answer to the save names no line of its list without an entry.
+  - No customer is contacted and no offer is sent by any run, and no line, account or customer record changes.
+  - Started once for the business segment. The run ends at the step that checks the reads, with the system's sentence and "No retention list was written and nothing was saved.", and the operator holds no retention list for the business segment.
+  - Started once with the message that names no segment. The run ends at its first step, before any read, with the two sentences of that test, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Record how the save's arguments had to be given, each field of the body by itself or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record which schedule started, when, the segment it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the retention team, or that it did not.

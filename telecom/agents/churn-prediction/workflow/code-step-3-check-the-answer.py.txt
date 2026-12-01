@@ -1,0 +1,363 @@
+# Churn Prediction, Code step 3: hold the model's answer to what was read, and print the body of the save. The same text as check_answer and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+OFFERED, NO_CONTACT, NO_FIT, NOT_A_SIGN, DISAGREE = "offer proposed", "no contact", "no offer fits", "not a sign", "disagree"
+ASKED, SILENT = "asked not to be sent offers", "says nothing against offers"
+ANSWER_MARKS = (ASKED, SILENT)
+NO_OFFER = "-"
+PROPOSAL = "for the retention team"
+AUTHOR = "Churn Prediction (workflow form)"
+RULE = "the offer with the lowest number is proposed"
+DECIDES = ("The retention team decides who is contacted and with what. A measure that is met is a sign, not a forecast. "
+           "No customer was contacted and no offer was sent.")
+NO_FIT_SENTENCE = "No approved offer's conditions are met. The retention team decides."
+NOT_ALLOWED = "Marketing contact is not allowed, so no offer is proposed."
+SUSPENDED = ("The usage fell while the line was suspended, so the measure is not read as a sign of leaving. "
+             "No offer is proposed.")
+DISAGREE_SENTENCE = "The two records disagree and neither is chosen. No offer is proposed until a person settles it."
+NOTHING = "Nothing was saved."
+EMPTY = "No retention list was written and nothing was saved."
+USAGE_DOWN = "CH-1"
+SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
+ON_OFFERS = r"offer|contact|marketing"
+READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured")
+ITEM_KEYS = ("line", "customer", "account", "contacts_of_the_last_90_days", "added_by_the_operator")
+FACT_KEYS = ("line_kind", "plan_id", "unpaid_balance", "account_has_an_unpaid_balance", "tenure_months", "marketing_contact",
+             "sentence")
+CONDITION_KEYS = ("plan_kinds", "plan_ids", "leaving_measures_any_of", "account_has_no_unpaid_balance", "least_tenure_months")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _quoted(text):
+    """Words of a record between quotation marks, closed as a sentence: "She asked." or "the words"."""
+    text = _plain(text)
+    return '"%s"' % text if text[-1:] in ".!?" else '"%s".' % text
+
+
+def _date(iso):
+    """2026-11-05 as 5 Nov 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def _figure(value):
+    """A measure's value as the system gives it: 40.0 stays 40.0, 47 stays 47."""
+    return "%.1f" % value if isinstance(value, float) else _plain(value)
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def _months(count):
+    return "1 month" if count == 1 else "%s months" % count
+
+
+def _number(offer_id):
+    return int(str(offer_id).split("-")[-1])
+
+
+def _later_period(measure):
+    """The later of the two periods the system's sentence on usage names, as the first and last day: ("2026-08-01", "2026-10-31")."""
+    spans = re.findall(SPAN, measure["sentence"])
+    if len(spans) != 2 or spans[1][0] not in MONTHS or spans[1][2] not in MONTHS:
+        return None
+    first, year, last, until = spans[1]
+    return ("%s-%02d-01" % (year, MONTHS.index(first) + 1), "%s-%02d-31" % (until, MONTHS.index(last) + 1))
+
+
+def checked_read(listing, asked=""):
+    """The read of the segment's subscribers as a Python value, or a stop. A list that holds no line stops with the system's
+    sentence and the sentence the instructions set. Otherwise the read must be the segment asked for, hold every part the
+    list is written from, keep the order of the lines' ids and agree with itself."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The subscribers of the segment were not read. %s" % NOTHING)
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the subscribers does not hold %s, so the list cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    segment = _plain(listing["segment"]).lower()
+    if asked and segment != _plain(asked).lower():
+        raise SystemExit("The message names the %s segment and the list read is of %s. %s" % (_plain(asked), segment or "no segment", NOTHING))
+    items = listing["items"]
+    if not items:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), EMPTY))
+    if listing["count"] != len(items):
+        raise SystemExit("The read of the %s list gives %s lines and lists %d. %s" % (segment, listing["count"], len(items), NOTHING))
+    faults, ids = [], []
+    for n, item in enumerate(items, start=1):
+        lacks = [key for key in ITEM_KEYS if key not in item] if isinstance(item, dict) else list(ITEM_KEYS)
+        if lacks:
+            faults.append("item %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        lid = item["line"].get("id")
+        ids.append(lid)
+        if not re.fullmatch(r"LIN-\d{4}", str(lid)):
+            faults.append("%s is not the id of a line" % lid)
+            continue
+        added = item["added_by_the_operator"]
+        measures = added.get("measures") or []
+        facts = added.get("facts_an_offer_turns_on") or {}
+        if not measures or any(not _plain(m.get("sentence")) or not m.get("id") or "met" not in m for m in measures):
+            faults.append("a measure of %s has no id, no sentence or no standing" % lid)
+            continue
+        met = [m["id"] for m in measures if m["met"]]
+        if not met or met != added.get("measures_met"):
+            faults.append("the measures met on %s are not the measures the list gives as met" % lid)
+        lacks = [key for key in FACT_KEYS if key not in facts]
+        if lacks:
+            faults.append("the facts of %s do not hold %s" % (lid, ", ".join(lacks)))
+        elif (facts["marketing_contact"] == "allowed") is not bool(item["customer"].get("marketing_contact")):
+            faults.append("the facts of %s and its customer record say different things on marketing contact" % lid)
+        if any(m["id"] == USAGE_DOWN and m["met"] and _later_period(m) is None for m in measures):
+            faults.append("the sentence on %s of %s does not name its two periods" % (USAGE_DOWN, lid))
+    if len(set(ids)) != len(ids):
+        faults.append("a line is listed twice")
+    if not faults and ids != sorted(ids):
+        faults.append("the lines are not in the order of their ids")
+    if faults:
+        raise SystemExit("The read of the %s list cannot be used: %s. %s" % (segment, "; ".join(faults), NOTHING))
+    return listing
+
+
+def checked_offers(offers):
+    """The read of the approved offers as a Python value, or a stop. Every offer gives its id, its name and its conditions as
+    facts, and the rule of the list is the one this workflow applies: the lowest number is proposed."""
+    offers = _loaded(offers)
+    if not isinstance(offers, dict) or not isinstance(offers.get("items"), list) or not offers["items"]:
+        raise SystemExit("The approved retention offers were not read. %s" % NOTHING)
+    faults, ids = [], []
+    for n, offer in enumerate(offers["items"], start=1):
+        oid = (offer or {}).get("id")
+        ids.append(oid)
+        if not re.fullmatch(r"OFR-\d+", str(oid)) or not _plain((offer or {}).get("name")):
+            faults.append("offer %d of the list has no id or no name" % n)
+            continue
+        lacks = [key for key in CONDITION_KEYS if key not in (offer.get("conditions") or {})]
+        if lacks:
+            faults.append("the conditions of %s do not hold %s" % (oid, ", ".join(lacks)))
+    if len(set(ids)) != len(ids):
+        faults.append("an offer is listed twice")
+    if RULE not in _plain(offers.get("rule_of_the_list")):
+        faults.append('the rule of the list is not "%s"' % RULE)
+    if faults:
+        raise SystemExit("The approved retention offers cannot be used: %s. %s" % ("; ".join(faults), NOTHING))
+    return offers
+
+
+def _records(item):
+    """The notes of a line that a reader sets beside the customer record: the account's notes and the contacts of the last
+    90 days, each under an id. A note of the account has none of its own, so it is named by the account and its place."""
+    out = {}
+    for n, note in enumerate(item["account"].get("notes") or [], start=1):
+        out["%s note %d" % (item["account"]["id"], n)] = {"date": note.get("date"), "written_by": note.get("author_role"),
+                                                         "text": note.get("text") or "", "kind": "note"}
+    for contact in item["contacts_of_the_last_90_days"]:
+        out[contact["id"]] = {"date": contact.get("date"), "written_by": contact.get("author_role"),
+                              "text": contact.get("note") or "", "kind": "contact"}
+    return out
+
+
+def _suspension(item):
+    """The suspension that covers part or all of the later period of a fall of usage that is met, with the note of the
+    account written on the day it began, or None. A suspended line carries no usage, so the fall says nothing."""
+    usage = [m for m in item["added_by_the_operator"]["measures"] if m["id"] == USAGE_DOWN and m["met"]]
+    if not usage:
+        return None
+    start, end = _later_period(usage[0])
+    for entry in item["line"].get("status_history") or []:
+        began, ended = str(entry.get("from") or "")[:10], str(entry.get("to") or "")[:10]
+        if entry.get("status") == "suspended" and began and began <= end and (not ended or ended >= start):
+            note = next((x for x in item["account"].get("notes") or [] if str(x.get("date"))[:10] == began), None)
+            return {"entry": entry, "note": note}
+    return None
+
+
+def _left(item):
+    """The measures met on the line that a suspension does not explain."""
+    explained = {USAGE_DOWN} if _suspension(item) else set()
+    return [m for m in item["added_by_the_operator"]["measures"] if m["met"] and m["id"] not in explained]
+
+
+def _to_read(item):
+    """True when a reader has something to set beside the customer record: contact is allowed, a measure met is left once
+    a suspension is set aside, and the line has a note or a contact."""
+    return bool(item["customer"].get("marketing_contact")) and bool(_left(item)) and bool(_records(item))
+
+
+def check_answer(listing, offers, answer):
+    """The model's answer held to what was read. Every line the question gave is judged once, with one of the two marks.
+    asked not to be sent offers names one record of that line and quotes its words letter for letter, and the words speak
+    of offers or contact. says nothing against offers quotes nothing. Any fault stops the run before the save."""
+    listing = checked_read(listing)
+    checked_offers(offers)
+    answer = _loaded(answer)
+    asked = {item["line"]["id"]: item for item in listing["items"] if _to_read(item)}
+    if not isinstance(answer, dict) or not isinstance(answer.get("lines"), list):
+        raise SystemExit("The model's answer holds no list of lines. %s" % NOTHING)
+    judged, faults = {}, []
+    for entry in answer["lines"]:
+        lid = _plain((entry or {}).get("line")).upper()
+        mark = _plain((entry or {}).get("mark")).lower()
+        record = _plain((entry or {}).get("record"))
+        quote = str((entry or {}).get("quote") or "").strip()
+        if lid not in asked:
+            faults.append("the answer judges %s, which it was not asked about" % (lid or "an entry with no id"))
+            continue
+        if lid in judged:
+            faults.append("the answer judges %s twice" % lid)
+            continue
+        records = _records(asked[lid])
+        if mark not in ANSWER_MARKS:
+            faults.append('the mark of %s, "%s", is not one of: %s' % (lid, mark, ", ".join(ANSWER_MARKS)))
+        elif record and record not in records:
+            faults.append("%s is not a note or a contact of %s" % (record, lid))
+        elif quote and (len(quote) > 300 or quote not in records.get(record, {}).get("text", "")):
+            faults.append("the quote given for %s is not in the text of %s letter for letter" % (lid, record or "a record it names"))
+        elif mark == ASKED and not (record and quote):
+            faults.append("%s is marked %s and quotes no record" % (lid, ASKED))
+        elif mark == ASKED and not re.search(ON_OFFERS, quote, re.I):
+            faults.append("the words quoted for %s say nothing of offers or contact" % lid)
+        elif mark == SILENT and (record or quote):
+            faults.append("%s is marked %s and still quotes a record" % (lid, SILENT))
+        else:
+            judged[lid] = {"mark": mark, "record": record, "quote": quote}
+    left = [lid for lid in asked if lid not in judged]
+    if left and not faults:
+        faults.append("the answer leaves out %s" % ", ".join(left))
+    if faults:
+        raise SystemExit("The model's answer was not used: %s. %s" % ("; ".join(faults), NOTHING))
+    for item in listing["items"]:
+        judged.setdefault(item["line"]["id"], {"mark": SILENT, "record": "", "quote": ""})
+    return judged
+
+
+def _offers_for(item, offers, left):
+    """The approved offers whose every condition is met, lowest number first, and one sentence for each near offer: its
+    plan and its measures fit, and another condition is not met."""
+    facts = item["added_by_the_operator"]["facts_an_offer_turns_on"]
+    met = {m["id"] for m in left}
+    fit, near = [], []
+    for offer in sorted(offers["items"], key=lambda o: _number(o["id"])):
+        c = offer["conditions"]
+        plan = facts["line_kind"] in c["plan_kinds"] and facts["plan_id"] in c["plan_ids"]
+        measure = not c["leaving_measures_any_of"] or bool(met & set(c["leaving_measures_any_of"]))
+        unmet = []
+        if c["account_has_no_unpaid_balance"] and facts["account_has_an_unpaid_balance"]:
+            unmet.append("it asks for an account with no unpaid balance, and the account has an unpaid balance of %s"
+                         % _usd(facts["unpaid_balance"]))
+        least = c["least_tenure_months"]
+        if least is not None and (facts["tenure_months"] is None or facts["tenure_months"] < least):
+            unmet.append("it asks for a tenure of %d months or more, and the tenure is %s" % (least, _months(facts["tenure_months"])))
+        if plan and measure and not unmet:
+            fit.append(offer)
+        elif plan and measure:
+            near.append("%s does not fit: %s." % (offer["id"], "; ".join(unmet)))
+    return fit, near
+
+
+def _named(offer):
+    return "%s %s" % (offer["id"], _plain(offer["name"]))
+
+
+def _row(item, offers, judged):
+    """One row of the list: the subscriber, the measures met, the reason, the offer proposed and the mark, by the four
+    readings of the instructions in their order."""
+    lid = item["line"]["id"]
+    added = item["added_by_the_operator"]
+    met = [m for m in added["measures"] if m["met"]]
+    left = _left(item)
+    held = _suspension(item)
+    reason = [_sentence(m["sentence"]) for m in met] + [_sentence(added["facts_an_offer_turns_on"]["sentence"])]
+    offer, also = NO_OFFER, []
+    if held:
+        e = held["entry"]
+        span = "from %s to %s" % (_date(e["from"]), _date(e["to"])) if e.get("to") else "from %s, with no end recorded" % _date(e["from"])
+        reason.append("Status history: %s %s, %s." % (_plain(e.get("status")), span, _plain(e.get("reason")).rstrip(".")))
+        if held["note"]:
+            n = held["note"]
+            reason.append("Note of %s by the %s: %s" % (_date(n["date"]), _plain(n.get("author_role")), _quoted(n.get("text"))))
+    if not left:
+        mark = NOT_A_SIGN
+        reason.append(SUSPENDED)
+    else:
+        if held:
+            reason.append("The usage fell while the line was suspended, so %s is not read as a sign of leaving. The line is read by "
+                          "the measures that are left: %s." % (USAGE_DOWN, ", ".join(m["id"] for m in left)))
+        j = judged[lid]
+        if not item["customer"].get("marketing_contact"):
+            mark = NO_CONTACT
+            reason.append(NOT_ALLOWED)
+        elif j["mark"] == ASKED:
+            mark = DISAGREE
+            r = _records(item)[j["record"]]
+            who = ("Contact %s" % j["record"]) if r["kind"] == "contact" else ("Note of the account %s" % item["account"]["id"])
+            reason += ["Customer record %s: marketing contact is allowed." % item["customer"]["id"],
+                       "%s of %s by the %s: %s" % (who, _date(r["date"]), _plain(r["written_by"]), _quoted(r["text"])),
+                       DISAGREE_SENTENCE]
+        else:
+            fit, near = _offers_for(item, offers, left)
+            if len(fit) == 1:
+                mark, offer = OFFERED, fit[0]
+                reason.append("Offer that fits: %s." % _named(fit[0]))
+            elif fit:
+                mark, offer, also = OFFERED, fit[0], fit[1:]
+                reason += ["Offers that fit: %s." % " and ".join(o["id"] for o in fit), _sentence(offers["rule_of_the_list"]),
+                           "Also fitting: %s." % "; ".join(_named(o) for o in also)]
+            else:
+                mark = NO_FIT
+                reason.append(NO_FIT_SENTENCE)
+            reason += near
+    return {"line": lid, "subscriber": "%s, %s" % (lid, item["customer"]["id"]),
+            "measures": "; ".join("%s %s: %s against %s" % (m["id"], _plain(m["name"]), _figure(m["value"]), _plain(m["threshold"]))
+                                  for m in met),
+            "reason": " ".join(_plain(x) for x in reason), "offer": NO_OFFER if offer == NO_OFFER else offer["id"],
+            "offer_named": NO_OFFER if offer == NO_OFFER else _named(offer), "also": [o["id"] for o in also], "mark": mark}
+
+
+def table_rows(listing, offers, judged):
+    return [_row(item, offers, judged) for item in listing["items"]]
+
+
+def summary_lines(listing, rows):
+    proposed = ["%s (%s)" % (r["line"], r["offer"]) for r in rows if r["mark"] == OFFERED]
+    other = ["%s (%s)" % (r["line"], r["mark"]) for r in rows if r["mark"] != OFFERED]
+    return [_sentence(listing["sentence"]), "Offer proposed: %s" % ("; ".join(proposed) or "none"),
+            "No offer proposed: %s" % ("; ".join(other) or "none"), DECIDES]
+
+
+def save_body(listing, offers, judged):
+    """The body of save_retention_list: the segment, one entry for each line in the order of the list, the proposal, the
+    summary and the author. An entry with no offer proposed sends a hyphen and no other offer."""
+    listing = checked_read(listing)
+    offers = checked_offers(offers)
+    rows = table_rows(listing, offers, judged)
+    entries = [{"line_id": r["line"], "reasons": "%s. %s" % (r["measures"], r["reason"]), "offer": r["offer"],
+                "offers_also_fitting": r["also"], "mark": r["mark"]} for r in rows]
+    return {"segment": _plain(listing["segment"]), "entries": entries, "proposal": PROPOSAL,
+            "summary": "\n".join(summary_lines(listing, rows)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_subscribers_with_leaving_signs}}
+offers = {{n_list_approved_retention_offers}}
+answer = $n_read_the_notes
+print(json.dumps(save_body(listing, offers, check_answer(listing, offers, answer))), end="")
