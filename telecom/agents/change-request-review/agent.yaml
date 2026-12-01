@@ -19,7 +19,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow, sends one message with the
 # change request's id and reads the reply. One read gives the whole request:
 # its documents as text, what depends on the equipment, the window, the freeze
 # and the system's measure of every rule that turns on a figure or a date.
@@ -45,22 +45,3 @@ stops_for_a_person:
 # It leaves the status of the request as it was.
 changes:
   - {tool: save_change_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 29 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
-    change system's three tools imported from its OpenAPI file; the same tools from the operator's MCP server
-    still reach the model without their arguments (KAT-11978). Run in Studio's Test tab, before the two
-    instruction changes of that day: test 1 (nothing connected) and tests 2, 4, 5, 6, 9 and 10 passed five runs
-    in a row; tests 3, 7 and 8 failed. After the changes: tests 3 and 8 passed five runs in a row; tests 4, 5, 6,
-    9 and 10 passed one control run each; test 2 failed one control run (the CR-6 row left out the line counts);
-    test 7 failed every run, gpt-4.1 reading step 3's RES-2041 as RES-2014. Test 1 was not run again. Test 11
-    has two messages and the Test tab sends no history: not run. Every saved review read back from the
-    operator held what the reply said, and no request's status changed. Not published; the workflow is not
-    built.
-    Under the build plan of 30 Nov 2026 this agent is built as the fixed steps of its workflow/ folder, which is
-    written and passes on a laptop (demo-operator/tests/test_workflow_steps_change_request_review.py) and is not
-    yet built on a cluster.

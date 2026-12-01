@@ -8,8 +8,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 | What starts it | A change being approved |
 | How people meet it | An application: the Change desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's change system: the planned work of a change with who is to be told, each notice term and the last day to send, and the notice templates |
-| Changes | Saves the notices as a draft. The draft sends nothing. In the workflow that wraps the agent, recording the notices as sent waits for the service manager's approval |
-| State | Built on a cluster as a draft, not passed: test 5 once claimed a save it did not make, and tests 8 and 9 are not run. See `state.notes` in agent.yaml |
+| Changes | Saves the notices as a draft. The draft sends nothing. In the workflow, recording the notices as sent waits for the service manager's approval |
 
 ## What it does
 
@@ -42,9 +41,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
-
-The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 
