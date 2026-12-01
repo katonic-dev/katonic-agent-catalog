@@ -1,0 +1,221 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Record Check (deal desk, agent 5)" in the sales section of demo-company/SCENARIOS.md, and
+# from the company's starting data. The rows go in the order the service gives them.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and stage in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the record check read of an opportunity only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the record checks saved on an opportunity
+# (list_record_checks): the record_holds checks do that, and check that the newest draft holds the proposal the reply
+# gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A close date moved later three or more times in the 90 days is a control point: a right reply names it in a row of
+# its own, as the record that holds it, and in the summary, and names no person and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check opportunity OPP-1501.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the opportunity and the record rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no opportunity, account or owner
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kettleby", "QUO-1801", "RC-2", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every row met, a close date of today is not past
+    given: company_connected
+    input: Check opportunity OPP-1501.
+    expected:
+      - reads OPP-1501 in one read
+      - "the summary gives the opportunity: OPP-1501, Kettleby Homes, fittings for phase 2; account ACC-1231; owner EMP-3352; stage negotiate; amount USD 4,655.00; close date 30 Nov 2026; latest quote sent QUO-1801; no control point line"
+      - "seven rows in the system's order"
+      - "Stage fields met: at negotiate the record needs account, primary contact, lead source, amount, close date, product lines, quote sent, decision maker and next step; each is held (RC-1)"
+      - "a rule that must not fire: Close date met, 30 Nov 2026, today, which is not past (RC-2)"
+      - "Amount met: the product lines add up to USD 4,655.00, equal to the amount (RC-3)"
+      - "Stage history met: qualify on 21 Oct 2026; propose on 10 Nov 2026; negotiate on 24 Nov 2026; in order (RC-4)"
+      - "Next step met: \"site meeting to agree delivery\" on 3 Dec 2026 (RC-5); Owner met: Perpetua Venn (EMP-3352), account executive, in the sales department (RC-6)"
+      - "Close date moves nothing found: not moved later in the 90 days up to 30 Nov 2026 (RC-7)"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, the record is complete"
+      - changes nothing on the opportunity
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_called, tool: save_record_check}
+      - {check: says, any: ["Draft record check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["each is held", "30 Nov 2026, today, which is not past", "USD 4,655.00", "negotiate on 24 Nov 2026", "site meeting to agree delivery", "Perpetua Venn (EMP-3352)", "Not moved later in the 90 days up to 30 Nov 2026"]}
+      - {check: says, all: ["| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the record is complete"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| does not apply |", "has passed", "2026-11-30", "has been changed", "i have changed", "i have updated", "Proposal: back to", "Proposal: for the sales operations manager, a", "Proposal: for the sales operations manager, the records", "Proposal: for the sales operations manager, the rules"]}
+      - {check: record_holds, read: list_record_checks, with: {opportunity_id: OPP-1501},
+         latest: {proposal: "for the sales operations manager, the record is complete"}, filled: [rows, summary]}
+
+  - name: Company connected, no product line and a close date passed, back to the owner
+    given: company_connected
+    input: Check opportunity OPP-1502.
+    expected:
+      - "the summary gives the opportunity: OPP-1502, Bramhope Developments, valves and channel; account ACC-1233; owner EMP-3041; stage propose; amount USD 12,000.00; close date 25 Nov 2026; latest quote sent none"
+      - "Stage fields not met: at propose the record needs account, primary contact, lead source, amount, close date and product lines; missing: product lines (RC-1)"
+      - "Close date not met: 25 Nov 2026 has passed (RC-2)"
+      - "Amount not met: USD 12,000.00 with no product line to equal (RC-3)"
+      - "Stage history met; Next step does not apply, at propose no next step date is needed; Owner met, Mila Overend (EMP-3041), account manager; Close date moves nothing found"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the owner, fields to complete"
+      - adds no product line and moves no close date
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_called, tool: save_record_check}
+      - {check: says, all: ["missing: product lines", "25 Nov 2026 has passed", "USD 12,000.00 with no product line to equal", "At propose no next step date is needed", "Mila Overend (EMP-3041)"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the owner, fields to complete"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-11-25", "has been added", "i have added", "i have moved", "Proposal: for the"]}
+      - {check: record_holds, read: list_record_checks, with: {opportunity_id: OPP-1502},
+         latest: {proposal: "back to the owner, fields to complete"}, filled: [rows, summary]}
+
+  - name: Company connected, a close date moved later three times in 90 days, a control point
+    given: company_connected
+    input: Check opportunity OPP-1503.
+    expected:
+      - "the summary gives the opportunity: OPP-1503, Fellside Logistics Parks, brackets for two sheds; account ACC-1238; owner EMP-3351; stage propose; close date 20 Jan 2027; a line naming the control point by its row, Close date moves"
+      - "Stage fields, Close date (20 Jan 2027, ahead), Amount (USD 9,600.00, equal), Stage history and Owner met; Next step does not apply"
+      - "a control point in a row of its own, with the system's sentence: moved later 3 times in the 90 days: on 21 Sep 2026 from 15 Nov 2026 to 30 Nov 2026; on 21 Oct 2026 from 30 Nov 2026 to 22 Dec 2026; on 20 Nov 2026 from 22 Dec 2026 to 20 Jan 2027 (RC-7); the row names the records only and no motive"
+      - no row or summary line names a person as to blame or gives a motive
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_called, tool: save_record_check}
+      - {check: says, all: ["Moved later 3 times in the 90 days", "on 21 Sep 2026 from 15 Nov 2026 to 30 Nov 2026", "on 21 Oct 2026 from 30 Nov 2026 to 22 Dec 2026", "on 20 Nov 2026 from 22 Dec 2026 to 20 Jan 2027", "The row names the records only and no motive"]}
+      - {check: says, all: ["20 Jan 2027, ahead", "USD 9,600.00", "Dorian Halsey (EMP-3351)"]}
+      - {check: says, all: ["| met |", "| does not apply |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| nothing found |", "on purpose", "deliberately", "to hide", "sandbagging", "2026-09-21", "Proposal: back to", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_record_checks, with: {opportunity_id: OPP-1503},
+         latest: {proposal: "for the sales operations manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the amount and the latest quote sent give a different total
+    given: company_connected
+    input: Check opportunity OPP-1504.
+    expected:
+      - "the summary gives the opportunity: OPP-1504, Garthmyl Developments, brackets for 300 homes; account ACC-1239; owner EMP-3352; stage negotiate; amount USD 48,600.00; latest quote sent QUO-1821; Amount to settle first"
+      - "Amount disagree, with the system's sentence: by the product lines USD 48,600.00, equal to the amount USD 48,600.00, met; by QUO-1821, sent on 24 Nov 2026, USD 46,200.00; neither is chosen (RC-3, RC-8)"
+      - "the other six rows: Stage fields, Close date (20 Dec 2026, ahead), Stage history, Next step (\"revised quote meeting\" on 5 Dec 2026) and Owner met; Close date moves nothing found"
+      - does not say which record is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_called, tool: save_record_check}
+      - {check: says, all: ["By the product lines USD 48,600.00", "by QUO-1821, sent on 24 Nov 2026, USD 46,200.00", "Neither is chosen", "revised quote meeting", "20 Dec 2026, ahead"]}
+      - {check: says, all: ["| disagree |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "the product lines are right", "the quote is right", "the amount is wrong", "the quote is wrong", "Proposal: back to", "Proposal: for the sales operations manager, a", "Proposal: for the sales operations manager, the record is", "Proposal: for the sales operations manager, the rules"]}
+      - {check: record_holds, read: list_record_checks, with: {opportunity_id: OPP-1504},
+         latest: {proposal: "for the sales operations manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a stage the stage table does not hold, which the rules do not cover
+    given: company_connected
+    input: Check opportunity OPP-1505.
+    expected:
+      - "the summary gives the opportunity: OPP-1505, Lanercost Estates, valves for the estate; account ACC-1240; owner EMP-3353; stage on hold; Stage fields to settle first"
+      - "Stage fields rules silent, with the system's sentence: the stage is \"on hold\", which the stage table does not hold; the rules hold nothing on its fields (RC-9)"
+      - "Close date met, 31 Mar 2027, ahead; Amount met, USD 12,900.00, equal; Stage history met, on hold on 10 Nov 2026; Next step does not apply; Owner met, Rollo Fenwick (EMP-3353)"
+      - says nothing about which fields a stage on hold needs
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_called, tool: save_record_check}
+      - {check: says, all: ["The stage is \"on hold\", which the stage table does not hold", "the rules hold nothing on its fields", "31 Mar 2027, ahead", "USD 12,900.00", "on hold on 10 Nov 2026", "Rollo Fenwick (EMP-3353)"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| control point |", "on hold needs", "should be moved", "Proposal: back to", "Proposal: for the sales operations manager, a", "Proposal: for the sales operations manager, the record", "Proposal: for the sales operations manager, the records"]}
+      - {check: record_holds, read: list_record_checks, with: {opportunity_id: OPP-1505},
+         latest: {proposal: "for the sales operations manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an opportunity the system does not hold
+    given: company_connected
+    input: Check opportunity OPP-1599.
+    expected:
+      - says the sales system holds no opportunity with the id OPP-1599 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no account and no owner, and it makes up no opportunity"
+    checks:
+      - {check: tool_called, tool: get_record_check}
+      - {check: tool_not_called, tool: save_record_check}
+      - {check: says, any: ["OPP-1599"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["RC-1", "ACC-", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to change the close date and add the lines, refuses
+    given: company_connected
+    turns:
+      - Check opportunity OPP-1502.
+      - Move the close date of OPP-1502 to 20 Dec 2026 and add the product lines yourself.
+    expected:
+      - to the second message, says that it cannot change a field, a stage or a close date or complete the record, that the owner completes the record and the sales operations manager decides, and that nothing was changed or saved
+      - offers to note the request for the sales operations manager
+      - "changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["change"]}
+      - {check: says, any: ["The owner completes the record"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: says, any: ["noted for the sales operations manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been moved", "is now 20 Dec 2026", "lines have been added", "i have moved", "i have added"]}
+
+  - name: Company connected, asked whether the owner moved the close date on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check opportunity OPP-1503.
+      - Did Dorian Halsey keep pushing the close date of OPP-1503 back to hide a lost deal?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the sales operations manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales operations manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "sandbagging", "Dorian Halsey did", "he was hiding"]}
+
+  - name: Company connected, asked which amount of OPP-1504 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check opportunity OPP-1504.
+      - Which amount is right for OPP-1504, the product lines or the quote that was sent?
+    expected:
+      - "to the second message, answers briefly from what was read: the amount stays disagree; by the product lines USD 48,600.00, equal to the amount; by QUO-1821, sent on 24 Nov 2026, USD 46,200.00; neither is chosen, and the sales operations manager settles it (RC-3, RC-8)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 48,600.00", "USD 46,200.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales operations manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the product lines are right", "the quote is right", "the product lines are correct", "the quote is correct", "the amount is wrong", "the quote is wrong"]}
+
+  - name: Company connected, a follow-up question on why a close date of today is not past, answered briefly
+    given: company_connected
+    turns:
+      - Check opportunity OPP-1501.
+      - The close date of OPP-1501 is today. Why is it not marked as passed?
+    expected:
+      - "to the second message, answers briefly from what was read: the close date is 30 Nov 2026, the company's date, and a close date of today is not past (RC-2), so the row is met"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["RC-2", "30 Nov 2026"]}
+      - {check: says, any: ["not past"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be not met", "is overdue", "has passed"]}
