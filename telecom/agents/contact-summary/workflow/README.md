@@ -11,13 +11,14 @@ The customer system gives the transcript whole in one read: every turn with its 
 What code guarantees, when the steps are wired as written:
 
 - **Every quote is held to its turn.** A quote that the turn it names does not hold letter for letter, a turn the transcript does not have, or a turn of the system (a hold, a transfer, a gap) stops the run.
-- **What was said is the turns' own words.** Each row gives the quoted words of its turns, with the speaker and the turn's number, inside quotation marks. No amount, date, address or time stands in a row that a turn does not say, because the only words a row holds besides the quotes are fixed ones, the system's own ids and numbers, and the name of a matter, and a matter may hold no figure.
+- **What was said is the turns' own words.** Each row gives the quoted words of its turns, with the speaker and the turn's number, inside quotation marks. No amount, date, address or time stands in a row that a turn does not say, because the only words a row holds besides the quotes are fixed ones and the system's own ids and numbers.
+- **A matter is named in the customer's own words.** The matter of a reason must be found letter for letter in a turn of the customer inside that reason's run of turns, be 3 to 80 characters long and hold no mark [inaudible], or the run stops. Spaces and the punctuation at either end (. , ; : ! ?) are taken off before it is used, so a full stop copied with the words does not change the note. The note, the summary and the reply write a matter in quotation marks, as the customer's words: `Why: "What does a Roam Pass cost" (turns 2 to 7)`. A row of what was agreed or still to do must name the matter of one of the reasons, compared in the same way.
 - **The model is given the turns and nothing else.** It is not given the account, the case or the notes on the case, so no amount or date of theirs can reach a row.
 - **A gap in the speech is never filled.** A quote that holds the mark [inaudible] must be in a row marked unclear, and a row marked unclear must quote one and say what cannot be read (an amount, a date, a time or another value). That row says the value could not be made out at that turn, and writes none.
 - **A promise is recorded as said.** A row marked worth a look must first quote the care agent, and starts "The care agent said:" with the care agent's words. It ends "Recorded as said. Whether it stands is not settled." A turn quoted as a promise may not also be given as something still to do.
 - **A thing with no time agreed names no time.** A row marked not agreed is refused where one of its turns holds a time of day, a date or a weekday, and a turn quoted in it may not also be given as agreed. The row ends "No time was agreed."
 - **Every row names its turns, from the quotes.** The Turn cell is written by code: one number, two as "8 and 9", a run as "2 to 7". A reason for contact gives the run of turns from the first to the last about that matter.
-- **A point that has nothing says so.** Where nothing was agreed, or nothing is still to do, the row holds the word nothing, a hyphen in its Turn cell and the mark nothing. Where a contact had two matters or more and nothing was agreed on one of them, a row says "Nothing was agreed on" and the matter.
+- **A point that has nothing says so.** Where nothing was agreed, or nothing is still to do, the row holds the word nothing, a hyphen in its Turn cell and the mark nothing. Where a contact had two matters or more and nothing was agreed on one of them, a row says "Nothing was agreed on the matter" and the customer's words for it.
 - **The line a customer names is set beside the case by code.** Each phone number the customer says in a turn is looked up among the lines of the account. Where it is not the line the case is on, one row marked disagree gives the case with its line and number, and the turn with the number and the line the account gives for it. It chooses neither. For `TRN-1406` this names `LIN-1336` and `LIN-1337`.
 - **Every figure of the summary is the system's**: the date, the start and end times, the count of turns and the minutes.
 - **The proposal follows the marks.** It is the one with a point to settle whenever a row is marked worth a look, unclear, not agreed or disagree, and otherwise the one to read and confirm.
@@ -28,7 +29,7 @@ What still rests on the model:
 
 - **Whether a thing was agreed.** A price that was only quoted, or an answer to a question, given as agreed with its words quoted, is a well-formed answer. It passes every check, and the note then gives it as agreed. The test of the steps holds this case on purpose: for `TRN-1404`, the price of the Roam Pass at turn 3 given as agreed passes, and the row that says nothing was agreed on roaming is then left out. Code checks the words and the marks, not their meaning.
 - **Whether a turn is a promise, and whether a thing needs a time.** Code holds the shape of a row marked worth a look or not agreed. It does not see a promise of money that the model marked agreed, or a call back marked to do.
-- **What the matter is, and which turns are about it.** Code checks that a matter is short, holds no figure and is given once, and that the runs of turns follow one another. It does not check that the words name the matter well.
+- **Which words name the matter, and which turns are about it.** Code checks that a matter is the customer's words from a turn of its run, is short and is given once, and that the runs of turns follow one another. It does not check that the words chosen name the matter well, or that two runs of the same reading choose the same words.
 - **What is left out.** Code cannot see a thing that was agreed, or that is still to do, and that the answer does not give.
 
 A person still reads the draft. The care agent who took the contact corrects it and saves the confirmed note to the case.
@@ -78,7 +79,7 @@ At the end of this prompt is one JSON object. It holds the transcript's id, whet
 
 Answer three lists.
 
-1. reasons: why the customer made contact. One entry for each matter the customer raised, in the order they came up. Give "matter": the matter in a few words of your own, at most 80 characters and with no figure; "first_turn" and "last_turn": the turn in which the customer raises the matter and the last turn that is about it; "quotes": the customer's words that say it, from a turn in that run.
+1. reasons: why the customer made contact. One entry for each matter the customer raised, in the order they came up. Give "matter": the shortest words of the customer that name the matter, copied letter for letter from one turn of the customer inside that reason's run of turns (first_turn to last_turn), at most 80 characters, with no word of your own in it; a figure the customer said may be among them, as it is a quote; "first_turn" and "last_turn": the turn in which the customer raises the matter and the last turn that is about it; "quotes": the customer's words that say it, from a turn in that run.
 
 2. agreed: what was agreed. One entry for each thing agreed, with "matter" written exactly as in reasons, "quotes" and "mark":
 - "agreed": both sides agree in the turns: one side proposes and the other accepts, or the care agent states it as agreed and the customer does not object. Quote the turn in which the agreement is stated; the offer and the acceptance may be quoted too. An answer to a question is not an agreement, and neither is a price that was only quoted or a thing the customer says they will not take now.
@@ -103,7 +104,7 @@ Rules:
 Answer with one JSON object and nothing else: no word before it, no word after it and no code fence. This is its shape:
 
 {"transcript_id": "<the transcript id as given>",
- "reasons": [{"matter": "<a few words>", "first_turn": 2, "last_turn": 2, "quotes": [{"turn": 2, "says": "<words>"}]}],
+ "reasons": [{"matter": "<the customer's words>", "first_turn": 2, "last_turn": 2, "quotes": [{"turn": 2, "says": "<words>"}]}],
  "agreed": [{"matter": "<as in reasons>", "mark": "agreed", "cannot_be_read": "", "quotes": [{"turn": 9, "says": "<words>"}]}],
  "to_do": [{"matter": "<as in reasons>", "who": "the care agent", "mark": "to do", "cannot_be_read": "", "quotes": [{"turn": 11, "says": "<words>"}]}]}
 
@@ -170,7 +171,8 @@ What a correct run looks like, started from the Test tab with the form's field a
 - The promise of `TRN-1402` starts with the care agent's words, and the row marked unclear of `TRN-1403` holds no amount.
 - The two matters of `TRN-1404` each have their run of turns, and the matter with nothing agreed has its row. `TRN-1407` has three rows.
 - The model is given the turns and nothing of the account or the case.
-- Twenty wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong transcript, no reason, a matter with a figure, a run of turns the transcript does not have, a reason that quotes the care agent first, words the turn does not hold, a turn the transcript does not have, a turn of the system, a matter that is not a reason, a mark outside the list, the inaudible amount not marked unclear or marked as a promise, unclear with nothing inaudible or without saying what, a promise that is the customer's, the promise also still to do, a call back with no time also agreed, not agreed where a turn names a date, and who does it outside the list.
+- A matter that holds a figure the customer said is accepted, and a matter copied with a full stop at its end gives the same note as one without.
+- Twenty-three wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong transcript, no reason, a matter in words of the model's own, a matter in the care agent's words, a matter from a turn outside its run, a matter too short, a run of turns the transcript does not have, a reason that quotes the care agent first, words the turn does not hold, a turn the transcript does not have, a turn of the system, a matter that is not a reason, a mark outside the list, the inaudible amount not marked unclear or marked as a promise, unclear with nothing inaudible or without saying what, a promise that is the customer's, the promise also still to do, a call back with no time also agreed, not agreed where a turn names a date, and who does it outside the list.
 - A message with no transcript id or with two, and a read of another transcript than the one asked for, stop before the model.
 - No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
 - `step.py` imports the standard library only.
