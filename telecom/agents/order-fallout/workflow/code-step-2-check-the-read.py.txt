@@ -1,0 +1,108 @@
+# Order Fallout, Code step 2: check the read of the list, and print the question for the model. The same text as checked_read and prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("counted_to", "stopped_count", "near_the_limit_count", "sentence", "stopped", "near_the_limit")
+ORDER_KEYS = ("id", "state", "touches", "steps", "added_by_the_operator")
+CLOCK_KEYS = ("step", "started", "stopped", "near_the_limit", "time_without_progress", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def when(iso):
+    """2026-11-26T09:00 as 26 Nov 2026 at 09:00."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s at %s" % (int(day), MONTHS[int(month) - 1], year, str(iso)[11:16])
+
+
+def _open_step(order):
+    clock = order["added_by_the_operator"]["clock"]
+    found = [s for s in order["steps"] if isinstance(s, dict) and s.get("name") == clock.get("step") and s.get("state") == "open"]
+    return found[0] if len(found) == 1 and found[0].get("started") == clock.get("started") else None
+
+
+def checked_read(listing):
+    """The read of the morning's list as a Python value, or a stop. A list with no order stopped and none near its limit
+    stops with the two sentences the instructions set. Otherwise the read must hold every part the list is written from,
+    and agree with itself: each order in the stopped list is stopped by the clock, each in the other is near its limit and
+    not stopped, and each has the open step its clock names."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not isinstance(listing.get("stopped"), list) or not isinstance(listing.get("near_the_limit"), list):
+        raise SystemExit("The list of stopped orders was not read. %s" % NOTHING)
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the list does not hold %s, so the fallout list cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    sentence = _plain(listing["sentence"])
+    if not sentence.startswith("Counted to"):
+        raise SystemExit("The read of the list has no sentence on the count. %s" % NOTHING)
+    if listing["stopped_count"] != len(listing["stopped"]) or listing["near_the_limit_count"] != len(listing["near_the_limit"]):
+        raise SystemExit("The read of the list gives %s stopped and %s near the limit, and lists %d and %d. %s"
+                         % (listing["stopped_count"], listing["near_the_limit_count"], len(listing["stopped"]),
+                            len(listing["near_the_limit"]), NOTHING))
+    if not listing["stopped"] and not listing["near_the_limit"]:
+        raise SystemExit("%s No fallout list was written and nothing was saved." % _sentence(sentence))
+    faults, ids = [], []
+    for part, stopped in (("stopped", True), ("near_the_limit", False)):
+        for n, order in enumerate(listing[part], start=1):
+            lacks = [key for key in ORDER_KEYS if key not in order] if isinstance(order, dict) else list(ORDER_KEYS)
+            added = (order.get("added_by_the_operator") or {}) if not lacks else {}
+            lacks += [key for key in ("clock", "inventory", "porting_requests_that_name_the_number") if key not in added] if not lacks else []
+            lacks += [key for key in CLOCK_KEYS if key not in (added.get("clock") or {})] if not lacks else []
+            if lacks:
+                faults.append("order %d of the list does not hold %s" % (n, ", ".join(lacks)))
+                continue
+            oid, clock = order["id"], added["clock"]
+            ids.append(oid)
+            if not re.fullmatch(r"ORD-\d{4}", str(oid)):
+                faults.append("%s is not an order id" % oid)
+            if stopped and clock["stopped"] is not True:
+                faults.append("%s is in the stopped list and the clock does not count it as stopped" % oid)
+            if not stopped and (clock["stopped"] is not False or clock["near_the_limit"] is not True):
+                faults.append("%s is in the list of orders near the limit and the clock does not count it so" % oid)
+            if not _plain(clock["time_without_progress"]) or not _plain(clock["sentence"]):
+                faults.append("%s has no words for its time without progress" % oid)
+            elif _open_step(order) is None:
+                faults.append("%s has no open step %s as its clock names" % (oid, clock["step"]))
+            if not isinstance(added["inventory"], dict) or not isinstance(added["inventory"].get("resources"), list):
+                faults.append("%s has no inventory records" % oid)
+            if not isinstance(added["porting_requests_that_name_the_number"], list):
+                faults.append("%s has no list of porting requests" % oid)
+    if len(ids) != len(set(ids)):
+        faults.append("an order is listed twice")
+    if faults:
+        raise SystemExit("The read of the list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return listing
+
+
+def prepare(listing):
+    """The question for the model: each stopped order whose open step left a message, with the step and the message. An
+    order near its limit is not asked about, and neither is a stopped order whose step left no message."""
+    listing = checked_read(listing)
+    out = []
+    for order in listing["stopped"]:
+        step = _open_step(order)
+        if _plain(step["message"]):
+            out.append({"order": order["id"], "step": step["name"], "message": step["message"]})
+    return {"counted_to": when(listing["counted_to"]), "orders": out}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_stopped_orders}}
+print(json.dumps(prepare(listing)), end="")

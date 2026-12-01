@@ -49,6 +49,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
 | **Orders and activation** | | | |
 | [Number Porting Check](agents/number-porting-check/) | Checks a request to bring a number, or a range of numbers, from another operator against the porting rules, one row for each rule, and leaves the decision to the porting desk | Workflow, event-triggered | Order desk |
+| [Order Fallout](agents/order-fallout/) | Each morning, finds where each stopped order stands and why from the step's message and the inventory's records, and drafts the fallout list with a fix proposed for each | Workflow, scheduled | Sent to the order desk |
 | **Business customers** | | | |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | Reads a business customer's requirement, checks each site and service against the catalogue and the serviceability records, and drafts the quote with what could not be confirmed listed | Workflow, event-triggered | Business desk |
 | [Tender Response](agents/tender-response/) | Drafts answers to a tender's questions from the approved answers and certificates, each with its source, and lists the questions nothing answers | Workflow, API | Business desk |
