@@ -1,0 +1,19 @@
+# Contact Summary, Code step 1: the one transcript id in the message. The same text as find_transcript_id in step.py.
+import re
+
+TRANSCRIPT_ID = r"\bTRN-\d{4}\b"
+NOTHING = "Nothing was summarised or saved."
+
+
+def find_transcript_id(message):
+    """The one transcript id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(TRANSCRIPT_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one transcript by its id, for example TRN-1401. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The note a person types reaches the step as $trigger.message, the form's field as $trigger.transcript_id: read both.
+message = r'''$trigger.message $trigger.transcript_id'''
+print(find_transcript_id(message), end="")
