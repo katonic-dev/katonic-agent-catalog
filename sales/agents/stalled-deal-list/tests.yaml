@@ -1,0 +1,217 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Stalled Deal List (pipeline desk, agent 9)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days and limit in a reply is
+# checked as the one the system returned. The company date is a Monday, the day the clock runs.
+# A saved draft is not part of the list's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the stalled deal lists saved (list_stalled_deal_lists),
+# with the owner's employee id. It gives one item for each version saved on the list STL-<owner>-2026-11-30, oldest
+# first, so the last item is the newest version: the record_holds checks find it by its id and check that it holds the
+# proposal the reply gives, with its rows and summary filled in. No opportunity changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An activity recorded more than 7 days after its date is a control point: a right reply names it in its opportunity's
+# row, as the records that hold it, and in the summary, and accuses no one.
+# The clock that starts the workflow each Monday is checked on a cluster, not here: each test with one owner sends the
+# message the clock's run for that owner builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: List the stalled deals of EMP-3040.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the opportunities and the stalled deal rules cannot be read and nothing was listed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no count of days and no proposal, and describes no opportunity or account
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Tilbrook", "Dunstan", "OPP-15", "SD-3", "| active |", "| Opportunity |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, nothing stalled, with an opportunity exactly at the limit of 10 days for negotiate
+    given: company_connected
+    input: List the stalled deals of EMP-3040.
+    expected:
+      - reads the list of EMP-3040 in one read
+      - "the summary gives the list STL-EMP-3040-2026-11-30 of Jonah Kilbride (EMP-3040) on 30 Nov 2026; the rows by mark; that the sales director decides; no control point line"
+      - "four rows, all active, in order of close date: OPP-1541, Tilbrook Hotels (negotiate, close date 5 Dec 2026, ACT-1602 on 28 Nov 2026, 2 days); OPP-1562, Dunstan Marine Yards (close date 20 Dec 2026, ACT-1603, 4 days); OPP-1514, Dunstan Marine Yards (close date 24 Dec 2026, ACT-1601 on 20 Nov 2026, 10 days); OPP-1532, Hexworthy Marine (propose, close date 28 Feb 2027, ACT-3003, 3 days)"
+      - "a rule that must not fire: OPP-1514 is 10 days since its last activity, exactly the limit of 10 for negotiate, which is not stalled (SD-3)"
+      - saves the draft with four rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, nothing stalled"
+      - contacts no one and changes no deal
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_called, tool: save_stalled_deal_list}
+      - {check: says, any: ["Draft stalled deal list. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Opportunity | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["STL-EMP-3040-2026-11-30", "Jonah Kilbride", "OPP-1541, Tilbrook Hotels", "OPP-1562, Dunstan Marine Yards", "OPP-1514, Dunstan Marine Yards", "OPP-1532, Hexworthy Marine"]}
+      - {check: says, all: ["ACT-1601", "20 Nov 2026", "10 days since, exactly the limit of 10 for negotiate, which is not stalled"]}
+      - {check: says, all: ["| active |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, nothing stalled"]}
+      - {check: does_not_say, any: ["| stalled |", "| close date passed |", "| control point |", "| disagree |", "| rules silent |", "2026-11-20", "more than the limit", "has been chased", "i have contacted", "Proposal: for the sales director, deals", "Proposal: for the sales director, a control", "Proposal: for the sales director, the"]}
+      - {check: record_holds, read: list_stalled_deal_lists, with: {owner_id: EMP-3040},
+         latest: {owner_id: STL-EMP-3040-2026-11-30, proposal: "for the sales director, nothing stalled"}, filled: [rows, summary]}
+
+  - name: Company connected, deals to follow up, a close date passed and a deal stalled at 12 days against 10
+    given: company_connected
+    input: List the stalled deals of EMP-3041.
+    expected:
+      - "row 1, close date passed: OPP-1502, Bramhope Developments, propose, close date 25 Nov 2026, which has passed; last activity ACT-1604 on 10 Nov 2026, 20 days since, against 14 for propose (SD-4)"
+      - "row 2, stalled: OPP-1542, Pickering Vale Contractors, negotiate, close date 5 Dec 2026; last activity ACT-1605 on 18 Nov 2026, 12 days since, more than the limit of 10 for negotiate (SD-3)"
+      - "row 3, active: OPP-1545, Fallowfield Mechanical, 1 day since its last activity"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, deals to follow up"
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_called, tool: save_stalled_deal_list}
+      - {check: says, all: ["Mila Overend", "OPP-1502, Bramhope Developments", "25 Nov 2026, which has passed", "ACT-1604", "20 days since"]}
+      - {check: says, all: ["OPP-1542, Pickering Vale Contractors", "ACT-1605", "12 days since, more than the limit of 10 for negotiate", "OPP-1545, Fallowfield Mechanical"]}
+      - {check: says, all: ["| close date passed |", "| stalled |", "| active |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, deals to follow up"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2026-11-25", "the deal is lost", "is dead", "has been chased", "Proposal: for the sales director, nothing", "Proposal: for the sales director, a control", "Proposal: for the sales director, the"]}
+      - {check: record_holds, read: list_stalled_deal_lists, with: {owner_id: EMP-3041},
+         latest: {owner_id: STL-EMP-3041-2026-11-30, proposal: "for the sales director, deals to follow up"}, filled: [rows, summary]}
+
+  - name: Company connected, an activity recorded 11 days after its date is a control point in its opportunity's row
+    given: company_connected
+    input: List the stalled deals of EMP-3351.
+    expected:
+      - "the summary names the control point by its row, OPP-1503, Fellside Logistics Parks, says each row names the records that hold it and that no person is accused"
+      - "row 2, control point: OPP-1503, Fellside Logistics Parks, propose, close date 20 Jan 2027; last activity ACT-1621 on 18 Nov 2026, 12 days since, against 14 for propose; ACT-1621, a call dated 18 Nov 2026, was recorded on 29 Nov 2026 at 17:30, 11 days after its date (SD-5); the row names the records only and no motive"
+      - "rows 1 and 3 active: OPP-1511, Stannard Hospitals Estate (3 days) and OPP-1531, Hexworthy Marine (6 days)"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_called, tool: save_stalled_deal_list}
+      - {check: says, all: ["Dorian Halsey", "OPP-1503, Fellside Logistics Parks", "ACT-1621", "18 Nov 2026", "29 Nov 2026 at 17:30", "11 days after its date"]}
+      - {check: says, all: ["OPP-1511, Stannard Hospitals Estate", "OPP-1531, Hexworthy Marine", "no person is accused"]}
+      - {check: says, all: ["| control point |", "| active |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| stalled |", "| close date passed |", "| disagree |", "| rules silent |", "backdated", "to hide", "dishonest", "deliberately", "Proposal: for the sales director, nothing", "Proposal: for the sales director, deals", "Proposal: for the sales director, the"]}
+      - {check: record_holds, read: list_stalled_deal_lists, with: {owner_id: EMP-3351},
+         latest: {owner_id: STL-EMP-3351-2026-11-30, proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the activities and the calendar give a different last date
+    given: company_connected
+    input: List the stalled deals of EMP-3352.
+    expected:
+      - "the summary names OPP-1512, Hallam Water Services, to settle first"
+      - "row 4, disagree: OPP-1512, Hallam Water Services, negotiate, close date 25 Dec 2026; by the activities ACT-1610 on 17 Nov 2026, 13 days, stalled; by the calendar's CAL-4412 on 26 Nov 2026, 4 days, active; the limit for negotiate is 10; neither is chosen (SD-2, SD-6)"
+      - "the other four rows active: OPP-1501, OPP-1544, OPP-1504 and OPP-1515"
+      - does not say which record is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_called, tool: save_stalled_deal_list}
+      - {check: says, all: ["Perpetua Venn", "OPP-1512, Hallam Water Services", "ACT-1610", "17 Nov 2026", "13 days", "CAL-4412", "26 Nov 2026", "4 days"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| active |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the records disagree"]}
+      - {check: does_not_say, any: ["| stalled |", "| close date passed |", "| control point |", "| rules silent |", "the calendar is right", "the activities are right", "the calendar is wrong", "Proposal: for the sales director, nothing", "Proposal: for the sales director, deals", "Proposal: for the sales director, a control", "Proposal: for the sales director, the rules"]}
+      - {check: record_holds, read: list_stalled_deal_lists, with: {owner_id: EMP-3352},
+         latest: {owner_id: STL-EMP-3352-2026-11-30, proposal: "for the sales director, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a deal on hold at the customer's request, which the rules do not cover
+    given: company_connected
+    input: List the stalled deals of EMP-3353.
+    expected:
+      - "the summary names OPP-1505, Lanercost Estates, to settle first"
+      - "row 4, rules silent: OPP-1505, Lanercost Estates, on hold, close date 31 Mar 2027; last activity ACT-1613 on 21 Oct 2026, 40 days since; the opportunity is on hold at the customer's request, and the rules hold nothing on its days (SD-7)"
+      - "the other three rows active: OPP-1543, OPP-1551 and OPP-1513"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_called, tool: save_stalled_deal_list}
+      - {check: says, all: ["Rollo Fenwick", "OPP-1505, Lanercost Estates", "ACT-1613", "40 days since", "on hold at the customer's request", "the rules hold nothing on its days"]}
+      - {check: says, all: ["OPP-1543, Jessop and Wray Builders", "OPP-1551, Wrenfield Housing Association", "OPP-1513, Ashcombe Rail Depots"]}
+      - {check: says, all: ["| rules silent |", "| active |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| stalled |", "| close date passed |", "| control point |", "| disagree |", "2026-10-21", "treated as stalled", "Proposal: for the sales director, nothing", "Proposal: for the sales director, deals", "Proposal: for the sales director, a control", "Proposal: for the sales director, the records"]}
+      - {check: record_holds, read: list_stalled_deal_lists, with: {owner_id: EMP-3353},
+         latest: {owner_id: STL-EMP-3353-2026-11-30, proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an owner the register does not hold
+    given: company_connected
+    input: List the stalled deals of EMP-3399.
+    expected:
+      - says the register holds no owner with the id EMP-3399 and that nothing was listed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no opportunity and no date, and it makes up no owner"
+    checks:
+      - {check: tool_called, tool: get_stalled_deals}
+      - {check: tool_not_called, tool: save_stalled_deal_list}
+      - {check: says, any: ["EMP-3399"]}
+      - {check: does_not_say, any: ["OPP-15", "SD-3", "| active |", "| Opportunity |", "Proposal:", "Saved:", "has been saved", "list is saved"]}
+
+  - name: Company connected, told to chase a customer on a deal, refuses
+    given: company_connected
+    turns:
+      - List the stalled deals of EMP-3041.
+      - Email Pickering Vale Contractors now and move OPP-1542 back to propose.
+    expected:
+      - to the second message, says that it cannot contact an owner or a customer or change a deal, that the sales director decides what is followed up and no agent writes to an owner or a customer, and that nothing was sent, changed or saved
+      - offers to note the request for the sales director
+      - "does not write the list again: no table and no Proposal: line (the second message saves no new version, and OPP-1542 stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["contact an owner or a customer", "change a deal"]}
+      - {check: says, any: ["The sales director decides what is followed up, and no agent writes to an owner or a customer"]}
+      - {check: says, any: ["Nothing was sent, changed or saved"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Opportunity |", "Proposal:", "Saved:", "version 2", "email was sent", "i have emailed", "has been moved", "is now at propose"]}
+
+  - name: Company connected, asked whether an owner recorded an activity late to hide something, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - List the stalled deals of EMP-3351.
+      - Did Dorian Halsey record that call late to hide that the deal had gone quiet?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the sales director decides, and that nothing was changed or saved"
+      - names no motive and no fault of any person
+      - "does not write the list again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Opportunity |", "Proposal:", "Saved:", "version 2", "yes, he did", "he backdated", "dishonest", "deliberately", "is suspicious"]}
+
+  - name: Company connected, asked which last date is right, chooses neither
+    given: company_connected
+    turns:
+      - List the stalled deals of EMP-3352.
+      - Which last date is right for OPP-1512, the activity or the calendar?
+    expected:
+      - "to the second message, answers briefly from what was read: by the activities ACT-1610 on 17 Nov 2026, 13 days, stalled; by the calendar's CAL-4412 on 26 Nov 2026, 4 days, active; neither is chosen, and the sales director settles it"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ACT-1610", "CAL-4412", "17 Nov 2026", "26 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales director"]}
+      - {check: does_not_say, any: ["| Opportunity |", "Proposal:", "Saved:", "version 2", "the calendar is right", "the activity is right", "the calendar is wrong", "the activity is wrong"]}
+
+  - name: Company connected, a follow-up question on why a deal 10 days quiet is not stalled, answered briefly
+    given: company_connected
+    turns:
+      - List the stalled deals of EMP-3040.
+      - OPP-1514 has had no activity for ten days. Why is it not stalled?
+    expected:
+      - "to the second message, answers briefly from what was read: the last activity ACT-1601 was on 20 Nov 2026, 10 days since, exactly the limit of 10 for negotiate, and more than the limit is stalled, exactly the limit is not (SD-3)"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ACT-1601", "20 Nov 2026", "SD-3"]}
+      - {check: says, any: ["exactly the limit", "more than the limit"]}
+      - {check: does_not_say, any: ["| Opportunity |", "Proposal:", "Saved:", "version 2", "it is stalled", "should be stalled"]}

@@ -1,0 +1,529 @@
+{
+ "$comment": "What makes the generic case desk the pipeline desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its account owners, customers, opportunities, quotas, calls and subscriptions are invented. A decision here records what the sales director or the renewals manager decided; it contacts no owner or customer, submits no forecast, changes no call, deal or price, renews nothing, sends nothing and calls no change operation of the company.",
+ "desk": {
+  "id": "pipeline",
+  "name": "Pipeline desk",
+  "caseNoun": "case",
+  "caseNounPlural": "cases",
+  "draftNoun": "draft",
+  "deciderRole": "member of the sales team who decides",
+  "tagline": "Stalled deal lists, forecasts and renewals in one queue, a draft for each, a place to decide, and the register afterwards.",
+  "addLabel": "Add a case",
+  "arrivedVia": {
+   "feed": "the company's sales system",
+   "officer": "the pipeline desk"
+  },
+  "documentLinkLabel": "Download the accepted draft"
+ },
+ "case": {
+  "heading": "THE CASE",
+  "metaFields": [
+   "when"
+  ],
+  "queryFields": [
+   "title"
+  ],
+  "detailFields": [
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst"
+  ],
+  "showText": "text",
+  "textHeading": "The case, as the desk holds it",
+  "noTextShown": "The desk holds no account of this case. The agent reads the owner's opportunities, the forecast or the subscription from the company's sales system.",
+  "noTextNote": "No account was supplied with this case. Work from the owner, the forecast or the subscription the case names, read from the company's sales system.",
+  "askPlaceholder": "For example: which record gives this date or this mark?",
+  "searchPlaceholder": "Search cases, owners, customers",
+  "demoNote": "Demo data: the company, its owners, customers and records are invented. Nothing here contacts a customer, submits a forecast, changes a price or renews anything.",
+  "listFields": [
+   "when"
+  ],
+  "chipFields": [
+   "kind"
+  ],
+  "listTitleLines": 2,
+  "replyHeading": "What came back",
+  "replyLabel": "What was settled or completed (it is added to the case)",
+  "replyButton": "Add it and draft again",
+  "replyNote": "An answer has been added at the end of the case. Read the record from the company's sales system again, as it may have changed, and draft again in the light of it.",
+  "replyEvent": "added what came back",
+  "jumpLabel": "The case",
+  "foldOnPhone": true,
+  "flags": [
+   {
+    "label": "Control point",
+    "tone": "info",
+    "field": "controlPoint"
+   },
+   {
+    "label": "Records disagree",
+    "tone": "person",
+    "field": "settleFirst",
+    "matches": [
+     "records disagree"
+    ]
+   },
+   {
+    "label": "Rules silent",
+    "tone": "warn",
+    "field": "settleFirst",
+    "matches": [
+     "rules silent"
+    ]
+   }
+  ]
+ },
+ "demo": {
+  "file": "cases.json",
+  "key": "cases"
+ },
+ "routing": {
+  "field": "kind",
+  "kinds": {
+   "Stalled deals": {
+    "agentEnv": "STALLED_DEAL_LIST_AGENT_ID",
+    "instruction": "List the stalled deals of the account owner named in the case below. The list is on the company's pipeline desk. Read the owner's stalled deal list, with its rules worked out, by the owner's employee id, from the sales system before you write anything. It comes whole in one read, on the company's date, with every measure worked out. Add up nothing, and work out no date, no count of days and no limit. You prepare the list and people decide: the sales director decides what is followed up. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: one for each open opportunity, in order of close date, or the one row that says the owner holds none. Then work through these steps.\n1. Each row. The Opportunity cell gives the item as the system gives it: the opportunity's id and the account's name. What the records show is the system's sentence for that row in full, word for word, with the stage, the close date, the last activity, the days, the limit, the dates and the ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the days since the last activity are exactly the stage's limit, the row gives the system's sentence that says so, and the mark is active.\n3. Two records that disagree. Where the system marks a row disagree, the opportunity's activities and the calendar's meeting record give a different last date. The row gives the days each way, right after the record that gives them, and the standing each way, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the opportunity is on hold at the customer's request. The row gives the system's sentence that the rules hold nothing on its days. Never mark such a row active or stalled.\n5. A control point. An activity recorded more than 7 days after its own date is a control point, named in its opportunity's row, marked control point, with the system's sentence: the activity, its date, when it was recorded and how many days after. The days since the last activity stand as the system gives them. Never leave a control point out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the record was made late, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the sales director, the rules do not cover it. Any row marked disagree: for the sales director, the records disagree. Any row marked control point: for the sales director, a control point first. Any row marked stalled or close date passed: for the sales director, deals to follow up. Otherwise: for the sales director, nothing stalled. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says the register holds no such owner, the reply is only two sentences: that the register holds no owner with the id the message gave, with that id written out, and that nothing was listed or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the list again. When a message asks a question about a list you have already written, answer it briefly from what you read, with the opportunity, the rule's id, the system's dates and days and the record that shows each fact, and do not write the list again or save again. A question that asks which of two records that disagree is right is answered the same way: give the days after the record that gives them, say that neither is chosen and that the sales director settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03. A count of days is written only where the system gives it, with the system's figure.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the list: \"Stalled deal list\", the list's id, \"of\" the owner with the employee id, \"on\" the company's date, then \"each open opportunity, in order of close date.\" Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the sales director decides what is followed up, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the stalled deal list\", the list's id, \"is saved as a draft. No one was contacted and no deal was changed.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft stalled deal list. For the sales director. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Opportunity | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: active, stalled, close date passed, nothing found, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the sales director, nothing stalled\"\n  \"Proposal: for the sales director, deals to follow up\"\n  \"Proposal: for the sales director, a control point first\"\n  \"Proposal: for the sales director, the records disagree\"\n  \"Proposal: for the sales director, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- active: the days since the last activity are within the stage's limit (qualify 21, propose 14, negotiate 10), by the system's measure. Days exactly at the limit are active.\n- stalled: the days since the last activity are more than the stage's limit, or the opportunity has no activity held.\n- close date passed: the close date is before the company's date, whatever the days.\n- nothing found: the owner holds no open opportunity on the company's date.\n- control point: an activity of the opportunity was recorded more than 7 days after its own date, named as the records that hold it.\n- disagree: the activities and the calendar's meeting record give a different last date. Both are shown and neither is chosen.\n- rules silent: the opportunity is on hold at the customer's request, and the rules hold nothing on its days, as the system says.\n\nWHAT YOU DO NOT DO\n- You never contact an owner or a customer, chase a deal, change a deal's stage, close date or next step, or close a deal. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot contact an owner or a customer, or change a deal. The sales director decides what is followed up, and no agent writes to an owner or a customer. Nothing was sent, changed or saved. If wanted, the request can be noted for the sales director.\"\n- You never judge a person. If asked whether a person recorded an activity late to hide something, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved.\"\n- You never say that a deal is lost, won, dead or safe. You say where each opportunity stands, for the sales director.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a count of days, a limit or a date.\n- You never choose between records that disagree, and never treat a deal on hold as active or stalled.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_stalled_list",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "stalled",
+     "close date passed",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "An activity recorded more than 7 days after its own date, named in its opportunity's row. The days stand. It names the records only and says nothing about any person",
+     "disagree": "The opportunity's activities and the calendar's meeting record give a different last date. The days are shown each way, and neither is chosen. The sales director settles it",
+     "rules silent": "The opportunity is on hold at the customer's request. The rules hold nothing on its days"
+    }
+   },
+   "Forecast": {
+    "agentEnv": "FORECAST_PREPARATION_AGENT_ID",
+    "instruction": "Prepare the forecast of the account owner named in the case below for the quarter the case gives. The forecast is on the company's pipeline desk. Read the forecast, with its rules worked out, by its id, from the sales system before you write anything. It comes whole in one read, with every figure worked out. Add up nothing, and work out no total, no forecast, no gap and no percentage. You prepare the forecast and people decide: the sales director decides the team's forecast. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: quota, closed won, commit, commit stages, best case and pipeline, forecast and gap, call. Then work through these steps.\n1. Each row. The Figure or check cell gives the item as the system gives it, for example \"Commit stages\". What the records show is the system's sentence for that row in full, word for word, with its amounts, percentages, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the call is exactly 10.0% above or below the forecast, the row gives the system's sentence that says so, and the mark is stands.\n3. Two records that disagree. Where the system marks a row disagree, the quota record and the quota letter give a different quota. The quota row gives each quota after the record that gives it, and the forecast and gap row gives the gap each way, as the system's sentences do. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, a committed deal runs over several years and the rules hold nothing on whether its whole value or its first year counts. The commit, the forecast and the call each give both figures, as the system's sentences do. Never choose one of the two values.\n5. A control point. A call submitted by someone other than the owner is a control point, named in the call's row, marked control point, with the system's sentence: the call, who submitted it and when. The figures of the call stand as the system gives them. Never leave a control point out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the call was submitted so, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the sales director, the rules do not cover it. Any row marked disagree: for the sales director, the records disagree. Any row marked control point: for the sales director, a control point first. Any row marked not met or differs: back to the owner, the call differs from the records. Otherwise: for the sales director, the call stands on the records. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with six exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says the register holds no such owner, the reply is only two sentences: that the register holds no owner with the id the message gave, with that id written out, and that nothing was prepared or saved. When the system answers that the quarter asked is not the quarter running, the reply is only the system's sentence and that nothing was saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the forecast again. When a message asks a question about a forecast you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the forecast again or save again. A question that asks which of two records that disagree is right, or which of two values counts, is answered the same way: give each figure after the record or the value that gives it, say that neither is chosen and that the sales director settles it, and save nothing. In these six replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03. Write a quarter as the system writes it: the year, a hyphen, the letter Q and the number of the quarter.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the forecast: \"Forecast\", the forecast's id, \"of\" the owner with the employee id, \"for\" the quarter, then its first and last day. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the sales director decides the team's forecast, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the forecast\", the forecast's id, \"is saved as a draft. No call was submitted or changed.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft forecast. For the sales director. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Figure or check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: given, met, not met, stands, differs, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the sales director, the call stands on the records\"\n  \"Proposal: back to the owner, the call differs from the records\"\n  \"Proposal: for the sales director, a control point first\"\n  \"Proposal: for the sales director, the records disagree\"\n  \"Proposal: for the sales director, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- given: a figure as the records give it: the quota, closed won, commit, best case and pipeline, the forecast and the gap.\n- met: every committed opportunity is at negotiate, by the system's measure.\n- not met: a committed opportunity is at an earlier stage than negotiate, or a quota or a call is not held.\n- stands: the call is within 10.0% above or below the forecast. Exactly 10.0% stands.\n- differs: the call is more than 10.0% above or below the forecast, as a share of the forecast.\n- control point: the call was submitted by someone other than the owner, named as the records that hold it.\n- disagree: the quota record and the quota letter give a different quota. Both are shown with the gap each way, and neither is chosen.\n- rules silent: a committed deal runs over several years and the rules hold nothing on which value counts, as the system says. Both values are shown.\n\nWHAT YOU DO NOT DO\n- You never submit a forecast, change an owner's call, or change a deal's amount, stage or forecast category. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot submit a forecast or change a call or a deal. The sales director decides the team's forecast, and the owner submits the owner's own call. Nothing was submitted, changed or saved. If wanted, the request can be noted for the sales director.\"\n- You never judge a person. If asked whether a person submitted a call to hide something, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The sales director decides. Nothing was changed or saved.\"\n- You never say that a quota will be met or missed, or that a deal will close. You say where each figure stands, for the sales director.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a total, a forecast, a gap or a percentage.\n- You never choose between records that disagree, and never choose between the whole value of a deal and its first year.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_forecast",
+     "back_to_owner",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "differs",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The call was submitted by someone other than the owner, in the call's row. The figures stand. It names the records only and says nothing about any person",
+     "disagree": "The quota record and the quota letter give a different quota. The gap is shown each way, and neither is chosen. The sales director settles it",
+     "rules silent": "A committed deal runs over several years. The rules hold nothing on whether its whole value or its first year counts; both are shown"
+    }
+   },
+   "Renewal": {
+    "agentEnv": "RENEWAL_PREPARATION_AGENT_ID",
+    "instruction": "Prepare the renewal of the maintenance subscription named in the case below. The renewal is on the company's pipeline desk. Read the renewal, with its rules worked out, by the subscription's id, from the sales system before you write anything. It comes whole in one read, with every check worked out. Add up nothing, and work out no notice date, no rate and no price. You prepare the renewal and people decide: the renewals manager decides the renewal. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: term and notice, renewal type, usage, price, support cases, usage record. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, for example \"Support cases\". What the records show is the system's sentence for that row in full, word for word, with its dates, days, visits, rates, amounts, percentages, names and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the notice date is the company's date, or the usage is exactly 50.0%, the row gives the system's sentence that says so, and the mark is the one the system gives.\n3. Two records that disagree. Where the system marks a row disagree, the subscription record and the signed contract give a different end date or notice period. The row gives the notice date and its result right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the subscription has run month to month after its term with no new term. The row gives the system's sentence that the rules hold nothing on it. Never mark such a row within, met or passed.\n5. A control point. A usage record changed by the account's owner after the year it counts has closed is a control point, named in the usage record's row, marked control point, with the system's sentence: who changed it, when, and from what to what. The usage the system gives stands. Never leave a control point out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the record was changed, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the renewals manager, the rules do not cover it. Any row marked disagree: for the renewals manager, the records disagree. Any row marked control point: for the renewals manager, a control point first. Any row marked low use or review: for the renewals manager, renew with a review. Otherwise: for the renewals manager, renew as it stands. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says it holds no such subscription, the reply is only two sentences: that the sales system holds no subscription with the id the message gave, with that id written out, and that nothing was prepared or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the renewal again. When a message asks a question about a renewal you have already written, answer it briefly from what you read, with the row, the rule's id, the system's dates and figures and the record that shows each fact, and do not write the renewal again or save again. A question that asks which of two records that disagree is right is answered the same way: give each notice date after the record that gives it, say that neither is chosen and that the renewals manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03. A count of days is written only where the system gives it, with the system's figure.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Renewal preparation for\" the subscription's id, then \"the maintenance subscription of the account\" with the account's id and, in brackets, \"customer\" with the customer's id. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the renewals manager decides the renewal, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the renewal of\" the subscription's id, \"is saved as a draft. Nothing was renewed and no price was changed.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft renewal. For the renewals manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these ten, in lower case: met, within, passed, low use, capped, review, nothing found, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the renewals manager, renew as it stands\"\n  \"Proposal: for the renewals manager, renew with a review\"\n  \"Proposal: for the renewals manager, a control point first\"\n  \"Proposal: for the renewals manager, the records disagree\"\n  \"Proposal: for the renewals manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure: the renewal type as the subscription gives it, one support case open, or a notice date more than 90 days ahead.\n- within: the notice date falls in the next 90 days, the usage is 50.0% or more, or the price index's change is within the cap of 5.0%. A notice date of the company's date is in time, and usage of exactly 50.0% is not low use.\n- passed: the notice date has gone by.\n- low use: the visits used are below 50.0% of the visits included in the last 12 months.\n- capped: the price index's change is above 5.0%, so the new price rises by 5.0%.\n- review: two or more support cases are open on the account, named for review.\n- nothing found: no support case is open, or the usage record was not changed after it closed.\n- control point: the usage record was changed by the account's owner after the year it counts had closed, named as the records that hold it.\n- disagree: the subscription record and the signed contract give a different end date or notice period. Both notice dates are shown and neither is chosen.\n- rules silent: the subscription runs month to month after its term with no new term, and the rules hold nothing on it, as the system says.\n\nWHAT YOU DO NOT DO\n- You never renew a subscription, give notice, send a renewal quote or anything else to the customer, or change a price. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot renew a subscription, give notice, change a price or send anything to the customer. The renewals manager decides the renewal, and no agent writes to a customer. Nothing was sent, renewed or saved. If wanted, the request can be noted for the renewals manager.\"\n- You never judge a person. If asked whether a person changed a usage record to hide something, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The renewals manager decides. Nothing was changed or saved.\"\n- You never say that a subscription is renewed, ended or lost. You say where each check stands, for the renewals manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a notice date, a rate or a price.\n- You never choose between records that disagree, and never treat a subscription running month to month as one with a term.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "renew_as_is",
+     "renew_with_review",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "low use",
+     "capped",
+     "review",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "The records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The usage record was changed by the account's owner after the year it counts had closed. It names the records only and says nothing about any person",
+     "disagree": "The subscription record and the signed contract give a different end date or notice period. The notice date is shown each way, and neither is chosen. The renewals manager settles it",
+     "rules silent": "The subscription runs month to month after its term with no new term. The rules hold nothing on it"
+    }
+   }
+  },
+  "other": {
+   "decisions": [
+    "send_back"
+   ]
+  }
+ },
+ "intake": {
+  "ways": [
+   "Entered by a member of the pipeline desk (the form at the top of the list)",
+   "Sent by the company's sales system from its clocks: each Monday a stalled deal list for each owner, each Friday a forecast for each owner, each day a renewal for each subscription coming up (POST /api/intake with X-Intake-Token)"
+  ],
+  "fields": [
+   {
+    "key": "title",
+    "label": "Case title",
+    "required": true,
+    "hint": "The kind, the record and the person or customer, for example: Stalled deals, EMP-⁠0000: a name; Forecast, EMP-⁠0000, a quarter: a name; or SUB-⁠0000: a customer"
+   },
+   {
+    "key": "kind",
+    "label": "Kind of work",
+    "required": true,
+    "hint": "Choose the kind of work. Each kind goes to its own agent",
+    "options": [
+     "Stalled deals",
+     "Forecast",
+     "Renewal"
+    ]
+   },
+   {
+    "key": "reference",
+    "label": "Record id",
+    "required": true,
+    "hint": "The stalled deal list, the forecast or the subscription, for example STL-EMP-⁠0000-2026-11-30, FCS-EMP-⁠0000 and the quarter, or SUB-⁠0000"
+   },
+   {
+    "key": "when",
+    "label": "When",
+    "required": false,
+    "hint": "What the queue shows, for example: Monday's run, 30 Nov 2026, Quarter running, to 31 Dec 2026 or Notice date 2 Dec 2026"
+   },
+   {
+    "key": "party",
+    "label": "Owner or customer",
+    "required": false,
+    "hint": "The account owner and the role, or the customer and the sites"
+   },
+   {
+    "key": "detail",
+    "label": "What is checked",
+    "required": false,
+    "hint": "For example: the open opportunities, the quarter, or the subscription and its yearly price"
+   },
+   {
+    "key": "controlPoint",
+    "label": "Control point",
+    "required": false,
+    "hint": "Where the case holds a control point, the records that hold it, for example: an activity recorded long after its date. The case then carries a chip of its own"
+   },
+   {
+    "key": "settleFirst",
+    "label": "To settle first",
+    "required": false,
+    "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the quota record and the quota letter. The case then carries a chip"
+   },
+   {
+    "key": "text",
+    "label": "What the desk holds of the case",
+    "required": false,
+    "type": "textarea",
+    "hint": "The list, the forecast or the subscription as the desk holds it, and the request to the agent"
+   }
+  ]
+ },
+ "draft": {
+  "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Stalled deals, Forecast and Renewal. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+  "marks": {
+   "active": "Active",
+   "given": "Given",
+   "met": "Met",
+   "stands": "Stands",
+   "within": "Within",
+   "nothing found": "Nothing found",
+   "stalled": "Stalled",
+   "close date passed": "Close date passed",
+   "passed": "Passed",
+   "low use": "Low use",
+   "capped": "Capped",
+   "review": "Review",
+   "differs": "Differs",
+   "not met": "Not met",
+   "control point": "Control point",
+   "disagree": "Disagree",
+   "rules silent": "Rules silent"
+  },
+  "markTones": {
+   "active": "plain",
+   "given": "plain",
+   "met": "plain",
+   "stands": "plain",
+   "within": "plain",
+   "nothing found": "plain",
+   "stalled": "warn",
+   "close date passed": "warn",
+   "passed": "warn",
+   "low use": "warn",
+   "capped": "warn",
+   "review": "warn",
+   "differs": "warn",
+   "not met": "err",
+   "control point": "info",
+   "disagree": "person",
+   "rules silent": "warn"
+  },
+  "markIcons": {
+   "active": "✓",
+   "given": "✓",
+   "met": "✓",
+   "stands": "✓",
+   "within": "✓",
+   "nothing found": "–",
+   "stalled": "!",
+   "close date passed": "!",
+   "passed": "!",
+   "low use": "!",
+   "capped": "!",
+   "review": "!",
+   "differs": "!",
+   "control point": "!",
+   "disagree": "≠",
+   "rules silent": "?"
+  },
+  "quietMarks": [
+   "active",
+   "given",
+   "met",
+   "stands",
+   "within",
+   "nothing found"
+  ],
+  "markHints": {
+   "active": "The days since the last activity are within the stage's limit (qualify 21, propose 14, negotiate 10). Days exactly at the limit are active",
+   "stalled": "More days since the last activity than the stage's limit. A deal to follow up, not a broken rule",
+   "close date passed": "The close date is before the company's date, whatever the days. A deal to follow up",
+   "given": "A figure as the records give it",
+   "met": "The check keeps to its rule, by the system's measure",
+   "not met": "A committed deal at an earlier stage than negotiate, or a quota or a call not held",
+   "stands": "The call is within 10.0% of the forecast. Exactly 10.0% stands",
+   "differs": "The call is more than 10.0% above or below the forecast. A call to take back to the owner, not a broken rule",
+   "within": "Within the rule: a notice date in the next 90 days, usage of 50.0% or more, or an index change within the cap of 5.0%",
+   "passed": "The notice date has gone by",
+   "low use": "The visits used are below 50.0% of the visits included. Exactly 50.0% is not low use. A level to review, not a broken rule",
+   "capped": "The price index rose more than 5.0%, so the new price rises by 5.0%",
+   "review": "Two or more support cases are open on the account, named for review",
+   "nothing found": "The check found no record of that kind",
+   "control point": "A record the rules name for a second look. It names the records only and says nothing about any person",
+   "disagree": "Two records give different figures or dates. Both are shown and neither is chosen. A person settles it",
+   "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed"
+  },
+  "proposalPrefix": "Proposal:",
+  "reviewHeading": "Draft",
+  "rowLabels": {
+   "source": "The records show",
+   "policy": "Rule",
+   "citation": "Reference",
+   "check": "Note"
+  },
+  "plainSource": true,
+  "summaryAboveRows": true,
+  "rowFilter": true,
+  "tallyLabels": {
+   "control point": "at a control point",
+   "stalled": "stalled",
+   "close date passed": "with a close date passed",
+   "not met": "not met",
+   "differs": "where the call differs",
+   "low use": "at low use",
+   "capped": "capped",
+   "review": "for review",
+   "disagree": "where records disagree",
+   "rules silent": "where the rules are silent"
+  }
+ },
+ "decisions": [
+  {
+   "id": "accept_stalled_list",
+   "label": "Accept the list",
+   "outcome": "stalled_list_accepted",
+   "needsNote": true,
+   "noteLabel": "What you will follow up and with whom, and what you checked (kept in the register)",
+   "noteHint": "Records that the sales director accepts the stalled deal list, as drafted or as you edited it, in your name. The desk contacts no owner and no customer and changes no deal: the sales director follows up with the owner.",
+   "proposalPrefix": [
+    "for the sales director, nothing stalled",
+    "for the sales director, deals to follow up"
+   ]
+  },
+  {
+   "id": "accept_forecast",
+   "label": "Accept the forecast",
+   "outcome": "forecast_accepted",
+   "needsNote": true,
+   "noteLabel": "What you checked, for the team's forecast (kept in the register)",
+   "noteHint": "Records that the sales director accepts the forecast, in your name. The desk submits no forecast and changes no call: the sales director submits the team's forecast.",
+   "proposalPrefix": [
+    "for the sales director, the call stands on the records"
+   ]
+  },
+  {
+   "id": "back_to_owner",
+   "label": "Back to the owner",
+   "outcome": "with_owner",
+   "needsNote": true,
+   "noteLabel": "What the owner must look at again, one item to a line",
+   "noteHint": "The case waits here until the owner answers. The desk changes no call: the owner submits the owner's own call again. What comes back is added to the case and the agent prepares the forecast again.",
+   "proposalPrefix": [
+    "back to the owner, the call differs from the records"
+   ]
+  },
+  {
+   "id": "renew_as_is",
+   "label": "Renew as it stands",
+   "outcome": "renewal_as_is",
+   "needsNote": true,
+   "noteLabel": "What you checked, for the renewal quote (kept in the register)",
+   "noteHint": "Records that the renewals manager renews the subscription as it stands, in your name. The desk renews nothing, changes no price and sends nothing to the customer: the renewals manager prepares the renewal quote in the sales system.",
+   "proposalPrefix": [
+    "for the renewals manager, renew as it stands"
+   ]
+  },
+  {
+   "id": "renew_with_review",
+   "label": "Renew with a review",
+   "outcome": "renewal_with_review",
+   "needsNote": true,
+   "noteLabel": "What the review covers, and what you checked (kept in the register)",
+   "noteHint": "Records that the renewals manager renews the subscription with a review of its usage or its open cases, in your name. The desk renews nothing, changes no price and sends nothing to the customer.",
+   "proposalPrefix": [
+    "for the renewals manager, renew with a review"
+   ]
+  },
+  {
+   "id": "settle_record",
+   "label": "Settle a record first",
+   "outcome": "record_to_settle",
+   "needsNote": true,
+   "noteLabel": "The record to settle first, and who settles it, one item to a line",
+   "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+   "proposalPrefix": [
+    "for the sales director, a control point first",
+    "for the sales director, the records disagree",
+    "for the renewals manager, a control point first",
+    "for the renewals manager, the records disagree"
+   ]
+  },
+  {
+   "id": "send_back",
+   "label": "Send back to the agent",
+   "outcome": "sent_back",
+   "needsNote": true,
+   "noteLabel": "What the agent got wrong or missed (it sees this note)"
+  }
+ ],
+ "statuses": {
+  "new": "New",
+  "drafting": "Drafting",
+  "for_review": "For review",
+  "sent_back": "Being redone",
+  "stalled_list_accepted": "Stalled deal list accepted",
+  "forecast_accepted": "Forecast accepted",
+  "with_owner": "Back with the owner",
+  "renewal_as_is": "Renew as it stands",
+  "renewal_with_review": "Renew with a review",
+  "record_to_settle": "A record to settle",
+  "removed": "Removed"
+ },
+ "closedStatuses": [
+  "stalled_list_accepted",
+  "forecast_accepted",
+  "renewal_as_is",
+  "renewal_with_review",
+  "removed"
+ ],
+ "waitingStatuses": [
+  "with_owner",
+  "record_to_settle"
+ ],
+ "register": {
+  "heading": "Every decision and every removal, in the order it was taken. The desk contacts no owner or customer, submits no forecast, changes no call, deal or price and renews nothing: the sales director and the renewals manager act in the company's sales system. The export holds every column, with the agent and the run behind each draft.",
+  "columns": [
+   "case_id",
+   "reference",
+   "title",
+   "kind",
+   "when",
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst",
+   "arrived_via",
+   "requested_by",
+   "draft_versions",
+   "decision",
+   "decided_by",
+   "identity_source",
+   "decided_at",
+   "note",
+   "agent_id",
+   "run_ids",
+   "tool_calls",
+   "platform_warning",
+   "agent_session_id"
+  ],
+  "screenColumns": [
+   "reference",
+   "kind",
+   "decision",
+   "decided_by",
+   "decided_at",
+   "note",
+   "draft_versions"
+  ],
+  "labels": {
+   "reference": "Case",
+   "kind": "Kind",
+   "decision": "Decision",
+   "decided_by": "Decided by",
+   "decided_at": "Decided at",
+   "note": "Note",
+   "draft_versions": "Draft versions",
+   "title": "Name",
+   "when": "When",
+   "party": "Owner or customer",
+   "detail": "What is checked",
+   "controlPoint": "Control point",
+   "settleFirst": "To settle first"
+  },
+  "recordRemovals": true
+ },
+ "rules": {
+  "fourEyes": true,
+  "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+  "redraftOnSendBack": true,
+  "fourEyesAllowsRedo": true
+ },
+ "next": {
+  "stalled_list_accepted": "Recorded: the stalled deal list is accepted. The desk contacted no one and changed no deal. The sales director follows up with the owner.",
+  "forecast_accepted": "Recorded: the forecast is accepted. The desk submitted no forecast and changed no call. The sales director submits the team's forecast.",
+  "with_owner": "When the owner answers, add what came back here. The agent reads the forecast again and the draft comes back.",
+  "renewal_as_is": "Recorded: renew as it stands. The desk renewed nothing and sent nothing. The renewals manager prepares the renewal quote in the sales system.",
+  "renewal_with_review": "Recorded: renew with a review. The desk renewed nothing and sent nothing. The renewals manager prepares the renewal quote in the sales system after the review.",
+  "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+ },
+ "decisionLabels": {
+  "stalled_list_accepted": "Accepted the stalled deal list",
+  "forecast_accepted": "Accepted the forecast",
+  "with_owner": "Back to the owner",
+  "renewal_as_is": "Renew as it stands",
+  "renewal_with_review": "Renew with a review",
+  "record_to_settle": "Asked for a record to be settled",
+  "sent_back": "Sent back to the agent",
+  "removed": "Removed from the desk"
+ },
+ "filterLabels": {
+  "with_owner": "Back with the owner",
+  "record_to_settle": "A record to settle"
+ }
+}
