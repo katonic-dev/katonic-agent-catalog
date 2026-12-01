@@ -1,0 +1,55 @@
+id: scam-report-triage
+name: Scam Report Triage
+pack: telecom
+area: Fraud and security
+summary: >
+  Each morning, reads the reports customers made of a suspicious call or
+  message in the last seven days, classes each from its wording, sets each
+  sender against the blocking procedure with the system's own counts, and
+  drafts a blocking request for each sender the procedure allows one for. It
+  prepares the triage for the fraud desk. It blocks no number and no sender
+  and submits no request.
+
+type: workflow
+form: scheduled
+started_by: A clock, each morning, for the period to the operator's own date. Staff can also start a run by hand for a period they name by its last day
+
+# The workflow's result is the triage the fraud desk reads.
+meets_people_through: application
+application: Fraud desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The workflow sends one message that names a period by its last day, or names
+# none for the period to the operator date. One read lists the reports of the
+# period whole, one gives the groups by sender with every count and sentence,
+# and one gives the categories and the blocking procedure. The system groups
+# and counts. Classing a report from its wording is the one model step.
+needs:
+  - id: fraud-system
+    kind: api
+    required: true
+    label: The operator's fraud system, to list the scam reports of a period, to read them grouped by sender with the system's counts, to read the scam categories and the blocking procedure, and to save a draft triage
+    operations:
+      - list_scam_reports
+      - get_scam_report_groups
+      - get_blocking_procedure
+      - save_scam_triage
+
+demo_operator_systems: [fraud]
+
+stops_for_a_person:
+  - The fraud desk reads the triage and decides what is blocked. The agent blocks no number and no sender, whatever the counts show.
+  - A named member of the fraud desk submits a blocking request. The agent drafts requests and submits none.
+  - Where a sender number is one of the operator's own lines, the agent drafts no request and passes the line's id to the fraud desk. It says of nobody that they placed a call or sent a message.
+  - Where no category covers a report, or a report holds no wording, the agent says so and classes nothing. The fraud desk decides where the report goes.
+  - Where two sender names look alike, the agent keeps them apart, lists them side by side and adds no counts. The fraud desk decides whether they are one sender.
+
+# Saving a triage is a draft kept for the period with its author, a time and a
+# version number. It blocks nothing, submits no request and changes no report.
+# The agent never holds the operation that records a submitted blocking request:
+# that is a change for a named member of the fraud desk.
+changes:
+  - {tool: save_scam_triage, waits_for_approval: false}
