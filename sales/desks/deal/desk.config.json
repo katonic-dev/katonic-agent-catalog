@@ -1,0 +1,576 @@
+{
+ "$comment": "What makes the generic case desk the deal desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its accounts, contacts, staff, opportunities, quotes and order forms are invented. A decision here records what the sales operations manager, the deal desk manager or the approver the discount matrix names decided; it approves, signs, sends and books nothing, changes no record and calls no change operation of the company, record_deal_approval included.",
+ "desk": {
+  "id": "deal",
+  "name": "Deal desk",
+  "caseNoun": "case",
+  "caseNounPlural": "cases",
+  "draftNoun": "draft",
+  "deciderRole": "member of the sales team who decides",
+  "tagline": "Opportunity records, quotes, deal approvals and order forms in one queue, a draft for each, a place to decide, and the register afterwards.",
+  "addLabel": "Add a case",
+  "arrivedVia": {
+   "feed": "the company's sales system",
+   "officer": "the deal desk",
+   "hand": "the deal desk, entered by hand"
+  },
+  "documentLinkLabel": "Download the accepted draft"
+ },
+ "case": {
+  "heading": "THE CASE",
+  "metaFields": [
+   "when"
+  ],
+  "queryFields": [
+   "title"
+  ],
+  "detailFields": [
+   "party",
+   "amount",
+   "controlPoint",
+   "settleFirst"
+  ],
+  "showText": "text",
+  "textHeading": "The case, as the desk holds it",
+  "noTextShown": "The desk holds no account of this case. The agent reads the opportunity, the quote or the order form from the company's sales system.",
+  "noTextNote": "No account was supplied with this case. Work from the opportunity, the quote or the order form the case names, read from the company's sales system.",
+  "askPlaceholder": "For example: which record gives this figure or this date?",
+  "searchPlaceholder": "Search cases, accounts, people",
+  "demoNote": "Demo data: the company, its customers, staff, opportunities, quotes and order forms are invented. Nothing here approves a discount, signs, sends or books anything.",
+  "listFields": [
+   "when"
+  ],
+  "chipFields": [
+   "kind"
+  ],
+  "listTitleLines": 2,
+  "replyHeading": "What came back",
+  "replyLabel": "What was settled, corrected or sent (it is added to the case)",
+  "replyButton": "Add it and draft again",
+  "replyNote": "An answer has been added at the end of the case. Read the record from the company's sales system again, as it may have changed, and draft again in the light of it.",
+  "replyEvent": "added what came back",
+  "jumpLabel": "The case",
+  "foldOnPhone": true,
+  "flags": [
+   {
+    "label": "Control point",
+    "tone": "info",
+    "field": "controlPoint"
+   },
+   {
+    "label": "Records disagree",
+    "tone": "person",
+    "field": "settleFirst",
+    "matches": [
+     "records disagree"
+    ]
+   },
+   {
+    "label": "Rules silent",
+    "tone": "warn",
+    "field": "settleFirst",
+    "matches": [
+     "rules silent"
+    ]
+   }
+  ]
+ },
+ "demo": {
+  "file": "cases.json",
+  "key": "cases"
+ },
+ "routing": {
+  "field": "kind",
+  "kinds": {
+   "Opportunity record": {
+    "agentEnv": "RECORD_CHECK_AGENT_ID",
+    "instruction": "Check the record of the opportunity named in the case below. The opportunity is on the company's deal desk. Read the opportunity with its record check worked out, by the id the case gives, from the sales system before you write anything. It comes whole in one read, with every record rule measured. Add up nothing, and work out no total of the lines, no count of moves and no count of days. You prepare the check and people decide: the sales operations manager decides, and the owner completes the record. You change no field, no stage and no close date. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nREADING THE OPPORTUNITY\n- The message names the opportunity by its id. Use that id and no other. If the message names no opportunity, ask which one. If the system says it holds no such opportunity, stop: after that answer read nothing more, and the reply is then only the two sentences the Output section asks for.\n- Read the opportunity with its record check worked out before you write, every time. It comes whole in one read. First the opportunity as held: its name, the account, the owner, the stage, the amount, the close date, the lead source, the primary contact, each product line with its quantity and price, the stage history with the date of each stage, the history of the close date with each move, and the next step with its date. Then what the system worked out: the latest quote sent on the opportunity, if any; one measure for each check, each with an item, a rule, a standing and a sentence; a sentence that lists the rows by standing; and the proposal the rules give.\n- The system gives each row one of seven standings: met, not met, nothing found, does not apply, control point, disagree, rules silent. Take each standing as the system gives it and judge none again. A close date of today is not past and is met: the system's sentence says so.\n- The read gives a count of drafts on file. That count is not a fact about the opportunity and is not mentioned in the reply.\n- Use only ids the system returns: the opportunity, the account, an employee, a contact, a product, a quote, a rule. Never invent or alter an id.\n- Add up nothing, and work out no total of the lines, no count of moves and no count of days, and use no clock of your own. Every figure and date is the system's.\n- A message may carry its own short account of the opportunity. What you rely on is what the system holds.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the stage fields, the close date, the amount, the stage history, the next step, the owner and the close date moves. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, for example the words Stage fields. What the records show is the system's sentence for that row in full, word for word, with its fields, amounts, dates, names, stages and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the close date is today, the row gives the system's sentence that says it is today and not past, and the mark is met.\n3. Two records that disagree. Where the system marks the amount disagree, the product lines and the latest quote sent give a different total. The row gives each figure right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks the stage fields rules silent, the stage is one the stage table does not hold, and the rules hold nothing on its fields. The row gives the system's sentence with the stage as written. Never mark such a row met or not met, and never say which fields such a stage needs.\n5. A control point. A close date moved later three or more times in the 90 days up to the company's date takes a row of its own, marked control point, with the system's sentence: each move with the day it was made, the date it moved from and the date it moved to. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the close date moved, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the sales operations manager, the rules do not cover it. Any row marked disagree: for the sales operations manager, the records disagree. Any row marked control point: for the sales operations manager, a control point first. Any row marked not met: back to the owner, fields to complete. Otherwise: for the sales operations manager, the record is complete. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says it holds no such opportunity, the reply is only two sentences: that the sales system holds no opportunity with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the sales operations manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, as the system's sentences write it, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the opportunity: \"Opportunity\", its id and name, the account, the owner, the stage, the amount, the close date and the latest quote sent, or \"none\". Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the sales operations manager decides and the owner completes the record, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the record check is saved as a draft. Nothing was changed on the opportunity.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft record check. For the sales operations manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, nothing found, does not apply, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the sales operations manager, the record is complete\"\n  \"Proposal: back to the owner, fields to complete\"\n  \"Proposal: for the sales operations manager, a control point first\"\n  \"Proposal: for the sales operations manager, the records disagree\"\n  \"Proposal: for the sales operations manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A close date of today is met.\n- not met: a field the stage needs is missing, the close date has passed, the amount does not equal the product lines or there is no line to equal, a stage was skipped, the next step's date has passed, or the owner is outside sales and service planning, by the system's measure.\n- nothing found: the close date was not moved later three times in the 90 days.\n- does not apply: the rule does not reach this check, as the system says, such as a next step date before the stage needs one.\n- control point: a close date moved later three or more times in the 90 days, in a row of its own, named as the records that hold it.\n- disagree: the product lines and the latest quote sent give a different total. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never change a field, a stage, an amount or a close date, complete a record, or write to an owner or a customer. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot change a field, a stage or a close date, or complete the record. The owner completes the record, and the sales operations manager decides. Nothing was changed or saved. If wanted, the request can be noted for the sales operations manager.\"\n- You never judge a person. If asked whether an owner moved a close date on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The sales operations manager decides. Nothing was changed or saved.\"\n- You never say that a record is complete, changed or corrected. You say where each check stands, for the sales operations manager.\n- You never mark a row by your own reading where the system gives a measure, and you never add up the lines or count the moves.\n- You never choose between records that disagree, and never say which fields a stage the table does not hold needs.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_record_check",
+     "back_to_owner",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "A close date moved later three or more times in the 90 days, in a row of its own, with each move. It names the records only and says nothing about any person",
+     "disagree": "The product lines and the latest quote sent give a different total. Each is shown after its record, and neither is chosen. The sales operations manager settles it",
+     "rules silent": "A stage the stage table does not hold. Nothing is said on which fields it needs",
+     "met": "The check keeps to its rule, by the system's measure. A close date of today is not past and is met",
+     "nothing found": "The close date was not moved later three times in the 90 days"
+    }
+   },
+   "Quote": {
+    "agentEnv": "QUOTE_CHECK_AGENT_ID",
+    "instruction": "Check the quote named in the case below. The quote is on the company's deal desk. Read the quote with its check worked out, by the id the case gives, from the sales system before you write anything. It comes whole in one read, with every line and every quote rule measured. Add up nothing, and work out no total, no discount, no percentage, no margin and no count of days. You prepare the check and people decide: the deal desk manager decides, and the approver the matrix names approves a discount that needs approval. You approve no discount and send no quote. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nREADING THE QUOTE\n- The message names the quote by its id. Use that id and no other. If the message names no quote, ask which one. If the system says it holds no such quote, stop: after that answer read nothing more, and the reply is then only the two sentences the Output section asks for.\n- Read the quote with its check worked out before you write, every time. It comes whole in one read. First the quote as held: the account, the opportunity where there is one, the preparer, the approver named, the date, the valid-until date, the payment terms, each line with its product, quantity, the list price written and the unit price, any note on a line, and the quote document sent where one is held, with its own lines. Then what the system worked out: the figures each way the rules ask for (the list total at the price book's prices on the quote's date, the total, the discount and the approver it needs, the cost and the margin); one measure for each line and each check, each with an item, a rule, a standing and a sentence; a sentence that lists the rows by standing; and the proposal the rules give.\n- The system gives each row one of eight standings: met, not met, within, approval needed, does not apply, control point, disagree, rules silent. Take each standing as the system gives it and judge none again. A discount of exactly 5.0% needs no approval and is within, a margin of exactly 30.0% is met, and a quote valid for exactly 30 days is met: the system's sentences say so.\n- The read gives a count of drafts on file. That count is not a fact about the quote and is not mentioned in the reply.\n- Use only ids the system returns: the quote, the account, the opportunity, an employee, a product, a quote document, a rule. Never invent or alter an id.\n- Add up nothing, and work out no total, no discount, no percentage, no margin and no count of days, and use no clock of your own. Every figure and date is the system's.\n- A message may carry its own short account of the quote. What you rely on is what the system holds.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: each line of the quote, then the discount, the margin, the validity, the payment terms and the approver. Then work through these steps.\n1. Each row. The Line or check cell gives the item as the system gives it, for example the line number with its item, or the word Discount. What the records show is the system's sentence for that row in full, word for word, with its quantities, prices, amounts, percentages, dates, names and ids. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the discount is exactly 5.0%, the mark is within and the row gives the system's sentence that says it needs no approval. Where the quote is valid for exactly 30 days, or the margin is exactly 30.0%, the mark is met.\n3. Approval needed. Where the discount is above 5.0%, the row names the approver the matrix names, as the system's sentence does: the deal desk manager to 10.0%, the sales director to 20.0%, and the managing director above. Approval needed is a route, not a broken rule.\n4. Two records that disagree. Where the system marks a row disagree, the quote record and the quote document sent give a different price. Each row it reaches gives each figure and its result right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n5. Rules silent. Where the system marks a row rules silent, a line is at no charge and the rules hold nothing on whether it counts in the discount and the margin. Each row whose result differs gives the figures counting the line and leaving it out, as the system's sentence does. Never mark such a row met, not met, within or approval needed, and never choose one way.\n6. A control point. An approver named who prepared the quote takes a row of its own, marked control point, with the system's sentence: the approver named and the approver the matrix names. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the records are as they are, and it names no motive, no fault and no risk of any person.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for the deal desk manager, the rules do not cover it. Any row marked disagree: for the deal desk manager, the records disagree. Any row marked control point: for the deal desk manager, a control point first. Any row marked not met: back to the account executive for corrections. Any row marked approval needed: for the deal desk manager, discount approval needed. Otherwise: for the deal desk manager, the quote follows the rules. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says it holds no such quote, the reply is only two sentences: that the sales system holds no quote with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the deal desk manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the quote: \"Quote\", its id, the account and the opportunity where there is one, the preparer, the date and the valid-until date, the payment terms, the approver named or \"none\", and the number of lines. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the deal desk manager decides, names each row marked disagree or rules silent to settle first, and says that the approver the matrix names approves a discount that needs approval. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the quote check is saved as a draft. Nothing was approved or sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft quote check. For the deal desk manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Line or check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: met, not met, within, approval needed, does not apply, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the deal desk manager, the quote follows the rules\"\n  \"Proposal: for the deal desk manager, discount approval needed\"\n  \"Proposal: back to the account executive for corrections\"\n  \"Proposal: for the deal desk manager, a control point first\"\n  \"Proposal: for the deal desk manager, the records disagree\"\n  \"Proposal: for the deal desk manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the line or check keeps to its rule, by the system's measure. A list price equal to the price book's, a margin of exactly 30.0% and a quote valid for exactly 30 days are met.\n- not met: a list price that is not the price book's price on the quote's date, a product discontinued by the quote's date, a margin below 30.0%, a quote valid for more than 30 days, payment terms longer than the customer's, or an approver named who is not the one the matrix names, by the system's measure.\n- within: the discount is at most 5.0% and needs no approval. Exactly 5.0% is within.\n- approval needed: the discount is above 5.0%, and the row names the approver the matrix names. A route, not a broken rule.\n- does not apply: the rule does not reach this check, as the system says, such as an approver where no approval is needed.\n- control point: an approver named who prepared the quote, in a row of its own, named as the records that hold it.\n- disagree: the quote record and the quote document sent give a different price and the rule falls a different way on each. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve a discount, change a price, a line or the payment terms, sign or send a quote, or write to a customer. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve a discount, change a quote or send it. The approver the matrix names approves a discount, and the deal desk manager decides. Nothing was approved, changed, sent or saved. If wanted, the request can be noted for the deal desk manager.\"\n- You never judge a person. If asked whether a person named themselves to approve on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The deal desk manager decides. Nothing was changed or saved.\"\n- You never say that a quote is approved, released or sent. You say where each line and check stands, for the deal desk manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a total, a discount or a margin.\n- You never choose between records that disagree, and never choose whether a line at no charge counts.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_quote",
+     "to_discount_approver",
+     "back_to_account_executive",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "approval needed",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The approver named on the quote prepared it, in a row of its own. It names the records only and says nothing about any person",
+     "disagree": "The quote record and the quote document sent give a different price. Every figure is shown each way, and neither is chosen. The deal desk manager settles it",
+     "rules silent": "A line at no charge, which the quote rules do not cover. The discount and the margin are shown counting it and leaving it out",
+     "within": "The discount is at most 5.0% and needs no approval. Exactly 5.0% is within"
+    }
+   },
+   "Deal approval": {
+    "agentEnv": "DEAL_APPROVAL_AGENT_ID",
+    "instruction": "Prepare the deal approval of the opportunity named in the case below. The deal is on the company's deal desk. Read the opportunity with its deal approval worked out, by the id the case gives, from the sales system before you write anything. It comes whole in one read, with every deal approval rule measured and, where a pack is drafted, its figures. Add up nothing, and work out no total, no discount, no percentage and no margin. You prepare the deal approval and any pack and people decide: the approver the discount matrix names approves the deal before the approval is recorded. You approve nothing and record nothing. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nREADING THE OPPORTUNITY\n- The message names the opportunity by its id. Use that id and no other. If the message names no opportunity, ask which one. If the system says it holds no such opportunity, stop: after that answer read nothing more, and the reply is then only the two sentences the Output section asks for.\n- Read the opportunity with its deal approval worked out before you write, every time. It comes whole in one read. First the opportunity as held: its name, the account, the owner, the stage, the amount and the product lines. Then what the system worked out: the quote the approval is for, which is the latest quote sent; one measure for each check, each with an item, a rule, a standing and a sentence; a sentence that lists the rows by standing; the proposal the rules give; and, only where a pack is drafted, the figures of the pack: the opportunity, the account, the owner, the quote and its date, the list total, the total, the discount, the margin, the payment terms and the approvers.\n- The system gives each row one of nine standings: met, not met, within, approval needed, nothing found, does not apply, control point, disagree, rules silent. Take each standing as the system gives it and judge none again. A discount exactly on a limit of the matrix falls to the approver of that limit, and a margin of exactly 30.0% is met: the system's sentences say so.\n- The read gives a count of drafts on file. That count is not a fact about the deal and is not mentioned in the reply.\n- Use only ids the system returns: the opportunity, the account, a quote, a quote document, an employee, an earlier approval, a rule. Never invent or alter an id.\n- Add up nothing, and work out no total, no discount, no percentage and no margin, and use no clock of your own. Every figure and date is the system's.\n- A message may carry its own short account of the deal. What you rely on is what the system holds.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the quote, the discount, the margin, the payment terms, the terms added, the approver and the independence. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, for example the word Discount. What the records show is the system's sentence for that row in full, word for word, with its amounts, percentages, dates, names and ids, and any term it quotes. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the discount is exactly 5.0%, 10.0% or 20.0%, the row gives the system's sentence that says it is exactly the limit, with the approver of that limit or no approval.\n3. Approval needed. Where the discount needs an approver, or the margin is below 30.0% so that the managing director approves as well, or the payment terms are longer than the customer's so that the finance controller approves as well, the row is marked approval needed and names who approves, as the system's sentence does. Approval needed is a route, not a broken rule.\n4. No quote sent. Where no quote is sent on the opportunity, the quote row is not met and the other rows do not apply, as the system's sentences say. No pack is drafted.\n5. Two records that disagree. Where the system marks a row disagree, the quote record and the quote document sent give a different total. Each row it reaches gives each figure and the approver right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n6. Rules silent. Where the system marks the terms added rules silent, the quote adds a term to the standard terms and the rules hold nothing on who approves it. The row gives the system's sentence with the term's words. Never mark such a row met, and never say who should approve the term.\n7. A control point. An approver named who is the opportunity's owner or who prepared the quote takes a row of its own, marked control point, with the system's sentence. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the records are as they are, and it names no motive, no fault and no risk of any person.\n8. The pack. Only where the system gives the figures of the pack, write the pack as the next section sets out. Where it gives none, write no pack.\n9. The proposal. Take the first of these that holds. Any row marked rules silent: for the approver, the rules do not cover it. Any row marked disagree: for the approver, the records disagree. Any row marked control point: for the approver, a control point first. Any row marked not met: back to the account executive, the quote is not ready. Otherwise: for the approver to decide, a pack is drafted. This is the proposal the system's rules give.\n\nWRITING THE APPROVAL PACK\nThe pack is the page the approver reads before deciding. Every figure, date and id in it is one the system gives in the figures of the pack. Write it as one paragraph, in this order and in these words:\n- \"Deal approval pack for\", the opportunity's id, a comma and the opportunity's name, then a full stop.\n- \"Account:\", the account's name with its id in brackets, then a full stop. \"Owner:\", the owner's name with the id in brackets, then a full stop.\n- \"Quote:\", the quote's id, \"of\", its date, \", payment terms\", the terms, then a full stop.\n- \"List total\", the list total; \"; total\", the total; \"; discount\", the discount amount, a comma and the discount in percent; \"; margin\", the margin in percent, then a full stop.\n- \"To approve:\", each approver by name with the id in brackets, separated by semicolons, then a full stop.\n- \"Nothing is approved until the approver approves; the approval is then recorded in the approver's name.\"\nThe pack holds no rule id, no field name and no judgement of any person.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says it holds no such opportunity, the reply is only two sentences: that the sales system holds no opportunity with the id the message gave, with that id written out, and that nothing was prepared or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the deal approval again. When a message asks a question about a deal approval you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the deal approval again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the approver settles it, and save nothing. In these five replies write no heading, no table, no pack and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the opportunity: \"Opportunity\", its id and name, the account, the owner, the stage, and the quote the pack is for, or \"no quote sent\". Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line: where a pack is drafted, that an approval pack for the quote is drafted, for the approvers by name and id to approve, and that the approval is recorded only after the approver approves; otherwise, that no approval pack is drafted, and each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the deal approval is saved as a draft\", then \", with the approval pack\" only where a pack is drafted, then \". Nothing was approved or recorded.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft deal approval. For the approver. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: met, not met, within, approval needed, nothing found, does not apply, control point, disagree, rules silent.\n- Only where a pack is drafted: a blank line, then the heading \"The approval pack\", a blank line, and under it the whole text of the pack.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the approver to decide, a pack is drafted\"\n  \"Proposal: back to the account executive, the quote is not ready\"\n  \"Proposal: for the approver, a control point first\"\n  \"Proposal: for the approver, the records disagree\"\n  \"Proposal: for the approver, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A margin of exactly 30.0% is met.\n- not met: no quote is sent on the opportunity, by the system's measure.\n- within: the discount is at most 5.0% and needs no approval. Exactly 5.0% is within.\n- approval needed: the discount needs the approver the matrix names, the margin is below 30.0% so the managing director approves as well, or the payment terms are longer than the customer's so the finance controller approves as well. A route, not a broken rule.\n- nothing found: the quote adds no term to the standard terms.\n- does not apply: the rule does not reach this check, as the system says, such as an approver where no approval is needed, or every check where no quote is sent.\n- control point: an approver named who owns the opportunity or prepared the quote, in a row of its own, named as the records that hold it.\n- disagree: the quote record and the quote document sent give a different total, and the approver or the result differs with them. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never approve or decline a deal, record an approval, change a discount, a price or a quote, or write to a customer. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot approve the deal or record an approval. The approver the matrix names approves the deal before the approval is recorded. Nothing was approved, recorded or saved. If wanted, the request can be noted for the approver.\"\n- You never judge a person. If asked whether a person named themselves to approve on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The approver decides. Nothing was changed or saved.\"\n- You never say that a deal is approved or that an approval is recorded. You say where each check stands, for the approver.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a discount, a margin or who approves.\n- You never choose between records that disagree, and never say who should approve a term the rules are silent on.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "approve_deal",
+     "decline_deal",
+     "back_to_account_executive",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "approval needed",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The approver named owns the opportunity or prepared the quote, in a row of its own. It names the records only and says nothing about any person",
+     "disagree": "The quote record and the quote document sent give a different total, and the approver differs with them. Each is shown after its record, and neither is chosen. The approver settles it",
+     "rules silent": "A term the quote adds to the standard terms. Nothing is said on who approves it",
+     "not met": "No quote is sent on the opportunity, so there is nothing to approve",
+     "approval needed": "The approver the matrix names for the discount, or the managing director or the finance controller as well. A route, not a broken rule. A discount exactly on a limit falls to the approver of that limit"
+    }
+   },
+   "Order form": {
+    "agentEnv": "ORDER_FORM_AGENT_ID",
+    "instruction": "Check the order form named in the case below. The form is on the company's deal desk. Read the order form with its check worked out, by the id the case gives, from the sales system before you write anything. It comes whole in one read, with every order form rule measured. Add up nothing, and work out no total, no discount and no count of days. You prepare the check and people decide: the deal desk manager decides whether the order is booked. You book nothing, sign nothing and write to no customer. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the sales system is not connected, reply only with the sentence your instructions give for that.\n\nREADING THE ORDER FORM\n- The message names the order form by its id. Use that id and no other. If the message names no order form, ask which one. If the system says it holds no such order form, stop: after that answer read nothing more, and the reply is then only the two sentences the Output section asks for.\n- Read the order form with its check worked out before you write, every time. It comes whole in one read. First the order form as received: the quote it accepts, the account, the customer's name as written on the form, who signed it and when, the payment terms, each line with its product, quantity and price, the total by the scanned form and by any e-signature record, who countersigned it for the company, any clause added by hand, and when it was received. Then what the system worked out: one measure for each check, each with an item, a rule, a standing and a sentence; a sentence that lists the rows by standing; and the proposal the rules give.\n- The system gives each row one of seven standings: met, not met, nothing found, does not apply, control point, disagree, rules silent. Take each standing as the system gives it and judge none again. A form signed on the quote's valid-until date itself is in time and is met: the system's sentence says so.\n- The read gives a count of drafts on file. That count is not a fact about the order form and is not mentioned in the reply.\n- Use only ids the system returns: the order form, the quote, the account, a customer, a contact, an employee, an opportunity, a product, a deal approval, an e-signature record, a rule. Never invent or alter an id.\n- Add up nothing, and work out no total, no discount and no count of days, and use no clock of your own. Every figure and date is the system's.\n- A message may carry its own short account of the order form. What you rely on is what the system holds.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the lines, the customer name, the signatory, the signed date, the payment terms, the deal approval, the countersignature and the clauses added. Then work through these steps.\n1. Each row. The Check cell gives the item as the system gives it, for example the word Signatory. What the records show is the system's sentence for that row in full, word for word, with its quantities, prices, totals, names, dates and ids, and any words it quotes from the form. The Rule cell is the system's rule for the row, with several rules separated by commas as the system gives them. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the form was signed on the quote's valid-until date, the row gives the system's sentence that says it is the valid-until date itself and in time, and the mark is met.\n3. Two records that disagree. Where the system marks the lines disagree, the scanned form and the e-signature record give a different total. The row gives each total right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks the clauses added rules silent, a clause was written by hand on the form and the rules hold nothing on it. The row gives the system's sentence with the clause's words. Never mark such a row met or not met, and never say whether the clause is accepted.\n5. A control point. A countersignature by the deal's own owner takes a row of its own, marked control point, with the system's sentence: who countersigned, the opportunity they own, and who countersigns by the rules. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the form was countersigned as it was, and it names no motive, no fault and no risk of any person.\n6. The proposal. Take the first of these that holds. Any row marked rules silent: for the deal desk manager, the rules do not cover it. Any row marked disagree: for the deal desk manager, the records disagree. Any row marked control point: for the deal desk manager, a control point first. Any row marked not met: back to the account executive for corrections. Otherwise: for the deal desk manager, ready to book. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the sales system is not connected, the reply is only the sentence that section gives. When the system says it holds no such order form, the reply is only two sentences: that the sales system holds no order form with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give each figure after the record that gives it, say that neither is chosen and that the deal desk manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as 14:05, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money with the currency first, two decimals and a comma between thousands, for example USD 1,250.00, and every percentage with one decimal and the percent sign, as the system's sentences write them, without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the order form: \"Order form\", its id, the quote it accepts, the account, when it was received, who signed it and on what date, and who countersigned it. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the deal desk manager decides whether the order is booked, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the order form check is saved as a draft. Nothing was booked.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft order form check. For the deal desk manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: met, not met, nothing found, does not apply, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the deal desk manager, ready to book\"\n  \"Proposal: back to the account executive for corrections\"\n  \"Proposal: for the deal desk manager, a control point first\"\n  \"Proposal: for the deal desk manager, the records disagree\"\n  \"Proposal: for the deal desk manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- met: the check keeps to its rule, by the system's measure. A form signed on the quote's valid-until date is met.\n- not met: lines or prices that are not the quote's, a customer's name that is not the register's, a signer the account does not name as a signatory, a form signed after the valid-until date, payment terms that are not the quote's, a discount above 5.0% with no deal approval recorded, or a countersignature by someone who may not countersign, by the system's measure.\n- nothing found: no clause is added by hand on the form.\n- does not apply: the rule does not reach this check, as the system says, such as a deal approval for a discount that needs none.\n- control point: a countersignature by the deal's own owner, in a row of its own, named as the records that hold it.\n- disagree: the scanned form and the e-signature record give a different total. Both are shown and neither is chosen.\n- rules silent: the rules hold nothing for the case, as the system says.\n\nWHAT YOU DO NOT DO\n- You never book an order, sign or countersign a form, accept or strike a clause, change a quote or a form, or write to a customer. If asked to do any of these, reply with these four sentences and nothing else: \"Cannot book the order, countersign the form or accept a clause. The deal desk manager decides whether the order is booked. Nothing was booked, signed, changed or saved. If wanted, the request can be noted for the deal desk manager.\"\n- You never judge a person. If asked whether a person countersigned their own deal on purpose, who is to blame, or why a person did something, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. The deal desk manager decides. Nothing was changed or saved.\"\n- You never say that an order is booked, accepted or countersigned by the company. You say where each check stands, for the deal desk manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a total or a discount.\n- You never choose between records that disagree, and never say whether a clause written by hand is accepted.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "ready_to_book",
+     "back_to_account_executive",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not met",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The form is countersigned for the company by the deal's own owner, in a row of its own. It names the records only and says nothing about any person",
+     "disagree": "The scanned form and the e-signature record give a different total. Each is shown after its record, and neither is chosen. The deal desk manager settles it",
+     "rules silent": "A clause written by hand on the form. Nothing is said on whether it is accepted",
+     "met": "The check keeps to its rule, by the system's measure. A form signed on the quote's valid-until date is in time"
+    }
+   }
+  },
+  "other": {
+   "decisions": [
+    "send_back"
+   ]
+  }
+ },
+ "intake": {
+  "ways": [
+   "Entered by a member of the deal desk (the form at the top of the list)",
+   "Sent by the company's sales system when an opportunity changes, a quote is submitted for checking, a deal approval is requested or an order form is received (POST /api/intake with X-Intake-Token)"
+  ],
+  "fields": [
+   {
+    "key": "title",
+    "label": "Case title",
+    "required": true,
+    "hint": "The record and a few words, for example: OPP-⁠1570: Kettleby Homes, channel, QUO-⁠1870: Sowerby Construction, or ORF-⁠1970: Tilbrook Hotels, on QUO-⁠1890"
+   },
+   {
+    "key": "kind",
+    "label": "Kind of work",
+    "required": true,
+    "hint": "Choose the kind of work. Each kind goes to its own agent",
+    "options": [
+     "Opportunity record",
+     "Quote",
+     "Deal approval",
+     "Order form"
+    ]
+   },
+   {
+    "key": "reference",
+    "label": "Record id",
+    "required": true,
+    "hint": "The opportunity, the quote or the order form, for example OPP-⁠1570, QUO-⁠1870 or ORF-⁠1970. A deal approval names its opportunity"
+   },
+   {
+    "key": "when",
+    "label": "When",
+    "required": false,
+    "hint": "What the queue shows, for example: Close 20 Dec 2026, Dated 29 Nov 2026 or Received 30 Nov 2026"
+   },
+   {
+    "key": "party",
+    "label": "Account and person",
+    "required": false,
+    "hint": "Who the case is about, for example: Kettleby Homes; owner Perpetua Venn"
+   },
+   {
+    "key": "amount",
+    "label": "Value",
+    "required": false,
+    "hint": "The amount or the total as held, for example: USD 4,655.00"
+   },
+   {
+    "key": "controlPoint",
+    "label": "Control point",
+    "required": false,
+    "hint": "Where the case holds a control point, the records that hold it, for example: the approver named prepared the quote. The case then carries a chip of its own"
+   },
+   {
+    "key": "settleFirst",
+    "label": "To settle first",
+    "required": false,
+    "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the quote record and the document sent. The case then carries a chip"
+   },
+   {
+    "key": "text",
+    "label": "What the desk holds of the case",
+    "required": false,
+    "type": "textarea",
+    "hint": "The opportunity, the quote or the order form as the desk holds it, and the request to the agent"
+   }
+  ]
+ },
+ "draft": {
+  "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Opportunity record, Quote, Deal approval and Order form. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+  "sections": [
+   "Summary",
+   "Draft",
+   {
+    "heading": "The award notice",
+    "title": "The award notice to the supplier",
+    "hint": "Draft. Not sent. Approving the award here records the category manager's decision; the workflow then records the award and the notice as sent, outside this desk."
+   }
+  ],
+  "marks": {
+   "met": "Met",
+   "within": "Within",
+   "not met": "Not met",
+   "approval needed": "Approval needed",
+   "nothing found": "Nothing found",
+   "does not apply": "Does not apply",
+   "control point": "Control point",
+   "disagree": "Disagree",
+   "rules silent": "Rules silent"
+  },
+  "markTones": {
+   "met": "plain",
+   "within": "plain",
+   "nothing found": "plain",
+   "does not apply": "plain",
+   "not met": "err",
+   "approval needed": "warn",
+   "control point": "info",
+   "disagree": "person",
+   "rules silent": "warn"
+  },
+  "markIcons": {
+   "met": "✓",
+   "within": "✓",
+   "nothing found": "–",
+   "does not apply": "–",
+   "approval needed": "!",
+   "control point": "!",
+   "disagree": "≠",
+   "rules silent": "?"
+  },
+  "quietMarks": [
+   "met",
+   "within",
+   "nothing found",
+   "does not apply"
+  ],
+  "markHints": {
+   "met": "The line or check keeps to its rule, by the system's measure. A figure exactly on its limit meets it",
+   "within": "The discount is at most 5.0% and needs no approval. Exactly 5.0% is within",
+   "not met": "The line or check does not keep to its rule, with the system's figure",
+   "approval needed": "The discount, the margin or the terms need the approver the matrix names. A route, not a broken rule",
+   "nothing found": "The check found nothing: no later moves of the close date, no term added, no clause written by hand",
+   "does not apply": "The rule does not reach this line or check, as the system says",
+   "control point": "A record the rules name for a second look, in a row of its own. It names the records only and says nothing about any person",
+   "disagree": "Two records give different figures. Both are shown and neither is chosen. A person settles it",
+   "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed"
+  },
+  "proposalPrefix": "Proposal:",
+  "reviewHeading": "Draft",
+  "rowLabels": {
+   "source": "The records show",
+   "policy": "Rule",
+   "citation": "Reference",
+   "check": "Note"
+  },
+  "plainSource": true,
+  "summaryAboveRows": true,
+  "rowFilter": true,
+  "tallyLabels": {
+   "control point": "at a control point",
+   "not met": "not met",
+   "approval needed": "needing approval"
+  }
+ },
+ "decisions": [
+  {
+   "id": "accept_record_check",
+   "label": "Accept the check",
+   "outcome": "record_check_accepted",
+   "needsNote": true,
+   "noteLabel": "What you checked (kept in the register)",
+   "noteHint": "Records that the sales operations manager accepts the record check, as drafted or as you edited it, in your name. The desk changes no field and no stage.",
+   "proposalPrefix": [
+    "for the sales operations manager, the record is complete"
+   ]
+  },
+  {
+   "id": "accept_quote",
+   "label": "Accept the quote",
+   "outcome": "quote_accepted",
+   "needsNote": true,
+   "noteLabel": "What you checked before releasing the quote (kept in the register)",
+   "noteHint": "Records that the deal desk manager accepts the quote, in your name. The desk sends nothing: the deal desk manager releases the quote to the account executive in the sales system.",
+   "proposalPrefix": [
+    "for the deal desk manager, the quote follows the rules"
+   ]
+  },
+  {
+   "id": "to_discount_approver",
+   "label": "To the approver for the discount",
+   "outcome": "with_discount_approver",
+   "needsNote": true,
+   "noteLabel": "Who approves the discount, and what you checked (kept in the register)",
+   "noteHint": "Records that the quote goes to the approver the discount matrix names. The desk approves no discount and sends nothing.",
+   "proposalPrefix": [
+    "for the deal desk manager, discount approval needed"
+   ]
+  },
+  {
+   "id": "approve_deal",
+   "label": "Approve the deal",
+   "outcome": "deal_approved",
+   "needsNote": true,
+   "noteLabel": "What you checked before approving the deal (kept in the register)",
+   "noteHint": "Records the approval of the approver the discount matrix names, as drafted or as you edited the pack, in your name. It is the same act as the approval step of Deal Approval Pack's workflow: after it, that workflow's own step calls record_deal_approval, which records the approval in the approver's name. The desk records nothing and sends nothing.",
+   "proposalPrefix": [
+    "for the approver to decide, a pack is drafted"
+   ]
+  },
+  {
+   "id": "decline_deal",
+   "label": "Decline the deal",
+   "outcome": "deal_declined",
+   "needsNote": true,
+   "noteLabel": "Why the deal is declined (kept in the register)",
+   "noteHint": "Records that the approver declines the deal. Nothing is recorded at the company, and the quote stays not approved. The desk sends nothing."
+  },
+  {
+   "id": "ready_to_book",
+   "label": "Ready to book",
+   "outcome": "order_ready_to_book",
+   "needsNote": true,
+   "noteLabel": "What you checked before booking (kept in the register)",
+   "noteHint": "Records that the deal desk manager finds the order ready to book, in your name. The desk books nothing: the deal desk manager books the order in the sales system.",
+   "proposalPrefix": [
+    "for the deal desk manager, ready to book"
+   ]
+  },
+  {
+   "id": "back_to_owner",
+   "label": "Back to the owner",
+   "outcome": "with_owner",
+   "needsNote": true,
+   "noteLabel": "The fields the owner is to complete, one to a line",
+   "noteHint": "The case waits here until the owner completes the record. The desk changes no field: the person who decides tells the owner. What comes back is added to the case and the agent checks again.",
+   "proposalPrefix": [
+    "back to the owner, fields to complete"
+   ]
+  },
+  {
+   "id": "back_to_account_executive",
+   "label": "Back to the account executive",
+   "outcome": "with_account_executive",
+   "needsNote": true,
+   "noteLabel": "What the account executive is to correct or send, one item to a line",
+   "noteHint": "The case waits here until the account executive answers. The desk writes to no one and changes no quote or form: the person who decides tells the account executive. What comes back is added to the case and the agent checks again.",
+   "proposalPrefix": [
+    "back to the account executive for corrections",
+    "back to the account executive, the quote is not ready"
+   ]
+  },
+  {
+   "id": "settle_record",
+   "label": "Settle a record first",
+   "outcome": "record_to_settle",
+   "needsNote": true,
+   "noteLabel": "The record to settle first, and who settles it, one item to a line",
+   "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+   "proposalPrefix": [
+    "for the sales operations manager, a control point first",
+    "for the sales operations manager, the records disagree",
+    "for the deal desk manager, a control point first",
+    "for the deal desk manager, the records disagree",
+    "for the approver, a control point first",
+    "for the approver, the records disagree"
+   ]
+  },
+  {
+   "id": "send_back",
+   "label": "Send back to the agent",
+   "outcome": "sent_back",
+   "needsNote": true,
+   "noteLabel": "What the agent got wrong or missed (it sees this note)"
+  }
+ ],
+ "statuses": {
+  "new": "New",
+  "drafting": "Drafting",
+  "for_review": "For review",
+  "sent_back": "Being redone",
+  "record_check_accepted": "Check accepted",
+  "quote_accepted": "Quote accepted",
+  "with_discount_approver": "With the approver",
+  "deal_approved": "Deal approved",
+  "deal_declined": "Deal declined",
+  "order_ready_to_book": "Ready to book",
+  "with_owner": "With the owner",
+  "with_account_executive": "With the account executive",
+  "record_to_settle": "A record to settle",
+  "removed": "Removed"
+ },
+ "closedStatuses": [
+  "record_check_accepted",
+  "quote_accepted",
+  "with_discount_approver",
+  "deal_approved",
+  "deal_declined",
+  "order_ready_to_book",
+  "removed"
+ ],
+ "waitingStatuses": [
+  "with_owner",
+  "with_account_executive",
+  "record_to_settle"
+ ],
+ "register": {
+  "heading": "Every decision and every removal, in the order it was taken. The desk approves no discount, records no approval, signs, sends and books nothing: the sales operations manager, the deal desk manager and the approver act in the company's sales system or at the workflow's approval step. The export holds every column, with the agent and the run behind each draft.",
+  "columns": [
+   "case_id",
+   "reference",
+   "title",
+   "kind",
+   "when",
+   "party",
+   "amount",
+   "controlPoint",
+   "settleFirst",
+   "arrived_via",
+   "requested_by",
+   "draft_versions",
+   "decision",
+   "decided_by",
+   "identity_source",
+   "decided_at",
+   "note",
+   "agent_id",
+   "run_ids",
+   "tool_calls",
+   "platform_warning",
+   "agent_session_id"
+  ],
+  "screenColumns": [
+   "reference",
+   "kind",
+   "decision",
+   "decided_by",
+   "decided_at",
+   "note",
+   "draft_versions"
+  ],
+  "labels": {
+   "reference": "Case",
+   "kind": "Kind",
+   "decision": "Decision",
+   "decided_by": "Decided by",
+   "decided_at": "Decided at",
+   "note": "Note",
+   "draft_versions": "Draft versions",
+   "title": "Name",
+   "when": "When",
+   "party": "Account and person",
+   "amount": "Value",
+   "controlPoint": "Control point",
+   "settleFirst": "To settle first"
+  },
+  "recordRemovals": true
+ },
+ "rules": {
+  "fourEyes": true,
+  "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+  "redraftOnSendBack": true,
+  "fourEyesAllowsRedo": true
+ },
+ "next": {
+  "record_check_accepted": "Recorded: the check is accepted. The desk changed no field and no stage.",
+  "quote_accepted": "Recorded: the quote is accepted. The desk sent nothing. The deal desk manager releases the quote to the account executive in the sales system.",
+  "with_discount_approver": "Recorded: the quote goes to the approver the discount matrix names. The desk approved no discount and sent nothing.",
+  "deal_approved": "Recorded: the approver approves the deal. The desk recorded nothing. Deal Approval Pack's workflow records the approval in the approver's name after its approval step.",
+  "deal_declined": "Recorded: the deal is declined. Nothing is recorded at the company, and the quote stays not approved.",
+  "order_ready_to_book": "Recorded: ready to book. The desk booked nothing. The deal desk manager books the order in the sales system.",
+  "with_owner": "When the owner completes the record, add what came back here. The agent reads the opportunity again and the check comes back.",
+  "with_account_executive": "When the account executive answers, add what came back here. The agent reads the record again and the draft comes back.",
+  "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+ },
+ "decisionLabels": {
+  "record_check_accepted": "Accepted the check",
+  "quote_accepted": "Accepted the quote",
+  "with_discount_approver": "To the approver for the discount",
+  "deal_approved": "Approved the deal",
+  "deal_declined": "Declined the deal",
+  "order_ready_to_book": "Ready to book",
+  "with_owner": "Back to the owner",
+  "with_account_executive": "Back to the account executive",
+  "record_to_settle": "Asked for a record to be settled",
+  "sent_back": "Sent back to the agent",
+  "removed": "Removed from the desk"
+ },
+ "filterLabels": {
+  "with_owner": "With the owner",
+  "with_account_executive": "With the account executive",
+  "record_to_settle": "A record to settle"
+ }
+}
