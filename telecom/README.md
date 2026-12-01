@@ -43,6 +43,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Runbook Q&A](agents/runbook-qa/) | Answers an engineer's question from the operator's own runbooks and equipment manuals, with the section cited, and says when they are silent or disagree | Conversational, answering | Chat |
 | **Security** | | | |
 | [Network Security](agents/network-security/) | Takes a security alert, gathers the readings and logs around it and past incidents like it, and writes up what it found | Autonomous | Network operations desk |
+| [Scam Report Triage](agents/scam-report-triage/) | Each morning, classes the reports customers made of a suspicious call or message, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request where the procedure allows one | Workflow, scheduled | Fraud desk |
 | **Customer care** | | | |
 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
