@@ -1,0 +1,37 @@
+# The workflow of this agent, so that a weekly clock starts it for today and staff start it from Work Room, Automations
+# for one right or for today. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
+# takes the right or today from the message, a Tool step reads the check, a Code step holds that read to the rights read
+# and to the order of the run and builds the draft, a Tool step saves it, and a Code step writes the reply. There is no
+# model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: IP Renewal Check
+agent: ip-renewal-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one right, or the register for the company's date, against the renewal rules IP-1 to IP-9, saves the check as a draft and returns it for IP counsel at the legal front door desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a renewal check
+  schedule:
+    in_words: The first working day of each week (Monday, not on a holiday of Meridia) at 07:00. The schedule fills the form's field with the word today, so each run is the check for the company's date.
+    cron: "0 7 * * 1"
+  # The cron runs on every Monday. On a Monday that is a holiday of Meridia the run still starts; the check it gives is
+  # the check for that date, and nothing in it is wrong. Record on a cluster whether the platform can move the run to the
+  # next working day.
+form:
+  # The clock fills it with today. Staff fill it with a right's id to have one right checked, or with today.
+  - {id: right, label: Right id or today, kind: text, required: true, example: IPR-0000}
+message: "Prepare the IP renewal check for {{right}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is renewed
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (IPR-4901 to IPR-4907, and today). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the IP renewal checks saved, with the right's id or today (IPC-IPR-4901 and so on, or IPC-2026-11-30), and every right is as it was. The draft for today holds seven rows and no row for IPR-4911.
+  - Started once with IPR-4999. The run ends at the step that reads the check, with the system's sentence that no such right is held, and nothing is saved.
+  - Started once with a message that names neither a right nor today. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the clock. Record which schedule started, when, the value it carried and the run it made. Then pause the schedule.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the legal front door desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.
