@@ -56,6 +56,16 @@ CASES: list[str] = [
     'FCS-EMP-3040-2026-Q4', 'FCS-EMP-3041-2026-Q4', 'FCS-EMP-3351-2026-Q4', 'FCS-EMP-3352-2026-Q4',
     'FCS-EMP-3353-2026-Q4', 'FCS-EMP-3399-2026-Q4', 'SUB-2301', 'SUB-2302', 'SUB-2303', 'SUB-2304', 'SUB-2305',
     'SUB-2399', 'SLP-2', 'SLP-10', 'SLP-12', 'SLP-16', 'SLP-18', 'SLP-31', 'SLP-38',
+    # customer service groups 1 to 3, support (customer-service/spec/01-contacts.md, 02-resolutions.md, 03-quality-and-knowledge.md)
+    'EML-4201', 'EML-4202', 'EML-4203', 'EML-4204', 'EML-4205', 'EML-4206', 'EML-4207', 'EML-4299', 'TKT-4101',
+    'TKT-4102', 'TKT-4103', 'TKT-4104', 'TKT-4105', 'TKT-4106', 'TKT-4199', 'CUS-607', 'CUS-610', 'CUS-612', 'CUS-614',
+    'CUS-619', 'CUS-699', 'CALL-4301', 'CALL-4302', 'CALL-4303', 'CALL-4304', 'CALL-4305', 'CALL-4399', 'TKT-4121',
+    'TKT-4122', 'TKT-4123', 'TKT-4124', 'TKT-4125', 'TKT-4151', 'TKT-4152', 'TKT-4153', 'TKT-4154', 'TKT-4155',
+    'TKT-4156', '30 Nov 2026', 'CMP-4701', 'CMP-4702', 'CMP-4703', 'CMP-4704', 'CMP-4705', 'CMP-4706', 'CMP-4799',
+    'RFD-4601', 'RFD-4602', 'RFD-4603', 'RFD-4604', 'RFD-4605', 'RFD-4606', 'RFD-4607', 'RFD-4699', 'CHT-4401',
+    'CHT-4402', 'CHT-4403', 'CHT-4404', 'CHT-4405', 'CALL-4311', 'CALL-4312', 'CHT-4499', 'Week of 23 Nov 2026',
+    'Week of 30 Nov 2026', 'October 2026', 'September 2026', 'August 2026', 'November 2026', 'KB-8', 'KB-12', 'KB-15',
+    'KB-27', 'KB-30', 'KB-31',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
@@ -64,4 +74,6 @@ BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-
                          "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md",
                          "procurement/spec/01-requisitions-and-sourcing.md", "procurement/spec/02-suppliers.md",
                          "procurement/spec/03-contracts.md", "sales/spec/01-leads-and-accounts.md",
-                         "sales/spec/02-deals-and-quotes.md", "sales/spec/03-pipeline-forecast-and-renewals.md"]
+                         "sales/spec/02-deals-and-quotes.md", "sales/spec/03-pipeline-forecast-and-renewals.md",
+                         "customer-service/spec/01-contacts.md", "customer-service/spec/02-resolutions.md",
+                         "customer-service/spec/03-quality-and-knowledge.md"]

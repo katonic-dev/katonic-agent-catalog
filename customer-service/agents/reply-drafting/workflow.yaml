@@ -1,0 +1,31 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the service desk's own tool can
+# call it when a customer's message arrives on a ticket. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the ticket with every reply rule worked out, a Code step checks the read and
+# builds the question, one model step writes the words of the reply, a Code step holds those words to the read and puts
+# the greeting and the sign-off round them, a Tool step saves the draft, and a Code step writes the reply. It is not a
+# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
+# canvas export.
+name: Reply Drafting
+agent: reply-drafting
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run sets out the reply check of one ticket under the reply rules RD-1 to RD-9, drafts the reply to the customer's latest message, saves both as a draft and returns them for the adviser who owns the ticket at the resolutions desk.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The service desk's own tool, when a customer's message arrives on a ticket waiting on the service team. The company has no arrival for that, so on the invented company it is started by hand or from the resolutions desk.
+  event: null
+  schedule: null
+form:
+  - {id: ticket_id, label: Ticket, kind: text, required: true, example: TKT-0000}
+message: "Draft a reply for {{ticket_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft; the adviser sends the reply from the service desk's own tool
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (TKT-4121 to TKT-4125). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reply drafts saved on a ticket, with its rows and the reply. The draft of TKT-4123 holds one row marked control point and a reply with no account detail.
+  - Started once with TKT-4199. The run ends at the step that reads the ticket, with the system's own words, and nothing is saved.
+  - Record the model step's answer for each run, and whether the check of the answer (step 6 of workflow/README.md) refused any; a refused answer saves nothing, and the run's text names each fault.
+  - The model step has no tools, temperature 0 and the Reasoning tier.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - Record how the result reached the resolutions desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the reply under its heading shows whole.

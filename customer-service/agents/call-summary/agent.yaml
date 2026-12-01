@@ -1,0 +1,55 @@
+id: call-summary
+name: Call Summary
+pack: customer-service
+area: Contacts
+summary: >
+  After a call, drafts the after-call note from the transcript: the reason for
+  the call, what was agreed and what is open, each with the lines it rests on,
+  beside the support system's check of the call, the identity check before the
+  first account detail, each order or ticket the call named, each commitment
+  the adviser made against the follow-up recorded for it, any promise of money
+  or goods, a part not recorded and a third party. A refund, credit or
+  replacement promised with no record behind it is named as a control point in
+  a row of its own, accusing no one. It records nothing on the ticket.
+
+type: workflow
+form: event-triggered
+started_by: A call ended (the arrival call-ended), or the call handed to the desk
+
+meets_people_through: application
+application: Contacts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the call's id and reads the
+# reply. One read gives the whole case: the call with its caller, adviser, start
+# and end, the ticket linked, the wrap-up code and the transcript line by line
+# with each line's time; and under what the company worked out the duration, the
+# identity check and the first account detail, each order or ticket named with
+# its customer, each commitment line with the follow-up recorded for it, a
+# promise of money or goods and the record behind it, any part not recorded, any
+# third party, one measure for each check and the proposal the rules give. The
+# note is the agent's own writing, from the transcript.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a call with every call rule measured, and to save a draft after-call note
+    operations:
+      - get_call_summary
+      - save_call_summary
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The adviser who took the call checks the note and records it, and any follow-up, on the ticket. The agent records nothing on the ticket.
+  - Where the ticket's order and the order the transcript names differ, the agent gives both and chooses neither. The adviser settles it.
+  - A third party on the call is outside the rules. The agent marks it rules silent, and the customer service lead rules on it.
+  - A refund, credit or replacement the adviser committed to with no refund request or credit record behind it is named as a control point in a row of its own. The refunds and credits officer decides any refund. The agent names no person and no motive, and scores no adviser.
+
+# Saving a note is a draft kept on the call with its author, a time and a
+# version number. It records nothing on the ticket and changes nothing else.
+changes:
+  - {tool: save_call_summary, waits_for_approval: false}

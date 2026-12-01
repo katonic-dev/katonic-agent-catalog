@@ -1,0 +1,54 @@
+id: customer-context
+name: Customer Context
+pack: customer-service
+area: Contacts
+summary: >
+  For a customer, and the contact on the line where one is named, gathers into
+  one view the contacts of the last 90 days by channel, each open ticket with
+  its first response and resolution due, each order of the 90 days on time,
+  late or due, each promised update, an open complaint, whether the contact is
+  authorised and the preferred contact, as the support system works them out.
+  A contact who is not authorised is named as a control point in a row of its
+  own, accusing no one. It prepares the view for the adviser. It changes nothing
+  and shares nothing.
+
+type: workflow
+form: event-triggered
+started_by: A ticket opened, for its customer (the arrival ticket-opened, through a message that names the customer), or the customer handed to the desk
+
+meets_people_through: application
+application: Contacts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the customer's id, and the
+# contact on the line where one is named, and reads the reply. One read gives the
+# whole case: the customer from the register with its service profile, and under
+# what the company worked out the contacts of the 90 days by channel, each open
+# ticket with its targets, each order of the 90 days, each promised update, an
+# open complaint, whether the contact named is authorised, the preferred contact
+# against any message asking for another, one measure for each record and the
+# proposal the rules give. So the agent holds no other read.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a customer's context with every context rule measured, and to save a draft context
+    operations:
+      - get_customer_context
+      - save_customer_context
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The adviser on the contact decides what to say to the customer. The agent shares nothing and changes nothing.
+  - Where the service profile names one preferred contact and a later message on a ticket asks for another, the agent gives both and chooses neither. The adviser settles it with the customer's authorised contacts.
+  - A contact held for two customers is outside the rules. The agent marks it rules silent, and the customer service lead rules on whose records the contact may hear.
+  - A contact on the line who is not one of the customer's authorised contacts is named as a control point in a row of its own, and the adviser shares no account detail. The agent names no person and no motive.
+
+# Saving a context is a draft kept for the customer (CTX-<customer>) with its
+# author, a time and a version number. It shares nothing and changes nothing.
+changes:
+  - {tool: save_customer_context, waits_for_approval: false}
