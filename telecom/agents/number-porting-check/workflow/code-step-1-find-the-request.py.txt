@@ -1,0 +1,18 @@
+# Number Porting Check, Code step 1: the one porting request id in the message. The same text as find_request_id in step.py.
+import re
+
+REQUEST_ID = r"\bPRT-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request_id(message):
+    """The one porting request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one porting request by its id, for example PRT-4501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")
