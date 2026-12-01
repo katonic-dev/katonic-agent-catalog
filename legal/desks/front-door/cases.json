@@ -1,0 +1,247 @@
+{
+ "$comment": "22 invented cases for the demo, from the invented company Tarnwell Group, read from its legal system as it stands on its date of 30 Nov 2026. The staff, parties, matters, requests, records and rights do not exist. Requests to legal: LRQ-9501 assign as proposed, a contract review of exactly USD 250,000.00 to commercial counsel; LRQ-9502 back to the requester, the yearly value and the draft missing; LRQ-9503 a control point first, the other side of the open matter MAT-4403, with a deadline sooner than the target; LRQ-9504 the form and the attachment disagree on the kind; LRQ-9505 a personal matter the rules do not cover; LRQ-9599 not held. Requests for personal data: DSR-4801 ready to reply; DSR-4802 identity first; DSR-4803 withholdings to decide, due exactly 7 days ahead; DSR-4807 an erasure with records kept by retention; DSR-4804 records under the legal hold of MAT-4401, a control point; DSR-4805 the mailbox log and the form disagree; DSR-4806 portability, the rules do not cover it; DSR-4899 not held. IP renewals: IPR-4901 renewals to instruct, exactly 90 days ahead; IPR-4903 in its grace period; IPR-4907 nothing due; IPR-4904 a domain name held by a person, a control point; IPR-4905 the registry and the rules' date disagree; IPR-4906 a trade name the rules do not cover; the clock's run for today; IPR-4999 not held. The queue is by kind of work in the order of the desk's table, the set order of the area file within a kind, and the case not held last. The desk lists the newest case first, so the file is written last to first. No case shows a record of a request for personal data or a person a record names.",
+ "cases": [
+  {
+   "title": "IPR-4999: id given by phone",
+   "kind": "IP renewals",
+   "reference": "IPR-4999",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE RIGHT\nRight: IPR-4999\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare the IP renewal check for IPR-4999.\nTHE AGENT'S TASK\nThe agent reads the record from the company's legal system. Where the system holds no such id, the agent says so with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "IP renewals for today, 30 Nov 2026: the clock's run",
+   "kind": "IP renewals",
+   "reference": "IPC-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Every right of the register",
+   "detail": "Each right renew due, in grace or lapsed, and each right at a control point, disagree or rules silent",
+   "controlPoint": "A domain name held in the name of a person, not an entity of the company",
+   "settleFirst": "Records disagree: a trade mark's registry date and the date the rules give; Rules silent: a trade name",
+   "text": "THE RUN\nFor: today, 30 Nov 2026, the clock's run of Monday\nThe register: every trade mark, patent, design, domain name and trade name the company holds.\nTHE ASK\nPrepare the IP renewal check for today.\nTHE AGENT'S TASK\nThe agent reads the register with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: each right renew due, in grace or lapsed, and each right at a control point, disagree or rules silent, in the order of its earliest date. It renews, transfers and instructs nothing. IP counsel decides each renewal. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4906: trade name Tarnwell Fittings",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4906",
+   "when": "On the business names register of Ostrenia",
+   "party": "Tarnwell Manufacturing (ENT-1)",
+   "detail": "Trade name, Ostrenia, OBN-7731",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: a trade name, a kind the rules do not hold",
+   "text": "THE RIGHT\nRight: IPR-4906\nKind: trade name\nTitle: Tarnwell Fittings\nTerritory: Ostrenia\nNumber: OBN-7731\nOwner: Tarnwell Manufacturing (ENT-1)\nFiled: not given\nRegistry's renewal date: none\nTHE ASK\nPrepare the IP renewal check for IPR-4906.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4905: trade mark TW (device)",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4905",
+   "when": "Registry's renewal date 3 Mar 2027",
+   "party": "Tarnwell Manufacturing (ENT-1)",
+   "detail": "Trade mark, Ostrenia, OTM-55120",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the registry's renewal date and the date the rules give",
+   "text": "THE RIGHT\nRight: IPR-4905\nKind: trade mark\nTitle: TW (device)\nTerritory: Ostrenia\nNumber: OTM-55120\nOwner: Tarnwell Manufacturing (ENT-1)\nFiled: 3 Feb 2017\nRegistry's renewal date: 3 Mar 2027\nTHE ASK\nPrepare the IP renewal check for IPR-4905.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4904: domain name tarnwell-fittings.example",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4904",
+   "when": "Expires 15 Jun 2027",
+   "party": "EMP-3019 Rhian Polgrean, IT support analyst",
+   "detail": "Domain name",
+   "controlPoint": "The domain name is held in the name of a person, not an entity of the company",
+   "settleFirst": "",
+   "text": "THE RIGHT\nRight: IPR-4904\nKind: domain name\nTitle: tarnwell-fittings.example\nTerritory: none\nNumber: -\nOwner: EMP-3019 Rhian Polgrean, IT support analyst\nFiled: 15 Jun 2021\nRegistry's renewal date: 15 Jun 2027\nTHE ASK\nPrepare the IP renewal check for IPR-4904.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4907: design Bracket profile",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4907",
+   "when": "Registry's renewal date 12 Jun 2028",
+   "party": "Tarnwell Manufacturing (ENT-1)",
+   "detail": "Design, Meridia, MRD-2231",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE RIGHT\nRight: IPR-4907\nKind: design\nTitle: Bracket profile\nTerritory: Meridia\nNumber: MRD-2231\nOwner: Tarnwell Manufacturing (ENT-1)\nFiled: 12 Jun 2023\nRegistry's renewal date: 12 Jun 2028\nTHE ASK\nPrepare the IP renewal check for IPR-4907.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4903: patent Self-locking pipe coupling",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4903",
+   "when": "Registry's renewal date 10 Oct 2026",
+   "party": "Tarnwell Manufacturing (ENT-1)",
+   "detail": "Patent, Meridia, MP-40917",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE RIGHT\nRight: IPR-4903\nKind: patent\nTitle: Self-locking pipe coupling\nTerritory: Meridia\nNumber: MP-40917\nOwner: Tarnwell Manufacturing (ENT-1)\nFiled: 10 Oct 2016\nRegistry's renewal date: 10 Oct 2026\nTHE ASK\nPrepare the IP renewal check for IPR-4903.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "IPR-4901: trade mark TARNWELL (word)",
+   "kind": "IP renewals",
+   "reference": "IPC-IPR-4901",
+   "when": "Registry's renewal date 28 Feb 2027",
+   "party": "Tarnwell Manufacturing (ENT-1)",
+   "detail": "Trade mark, Meridia, MTM-118204",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE RIGHT\nRight: IPR-4901\nKind: trade mark\nTitle: TARNWELL (word)\nTerritory: Meridia\nNumber: MTM-118204\nOwner: Tarnwell Manufacturing (ENT-1)\nFiled: 28 Feb 2007\nRegistry's renewal date: 28 Feb 2027\nTHE ASK\nPrepare the IP renewal check for IPR-4901.\nTHE AGENT'S TASK\nThe agent reads the right with the renewal rules IP-1 to IP-9 from the legal system, on the company's date: the renewal date the rules give against the registry's, its days, the grace period where it has passed, and the owner. It renews, transfers and instructs nothing. IP counsel decides the renewal. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4899: id given by phone",
+   "kind": "Request for personal data",
+   "reference": "DSR-4899",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4899\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare data subject request DSR-4899.\nTHE AGENT'S TASK\nThe agent reads the record from the company's legal system. Where the system holds no such id, the agent says so with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "DSR-4806: portability, Talulah Greaves",
+   "kind": "Request for personal data",
+   "reference": "DSR-4806",
+   "when": "Received 24 Nov 2026",
+   "party": "Talulah Greaves, field technician",
+   "detail": "Portability request, identity verified",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: a request for portability",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4806\nPerson: EMP-3053 Talulah Greaves, field technician\nType: portability\nReceived by the mailbox log: 24 Nov 2026\nReceived by the request form: 24 Nov 2026\nIdentity: verified on 25 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4806.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4805: access, Ysolde Marchbank",
+   "kind": "Request for personal data",
+   "reference": "DSR-4805",
+   "when": "Received 2 Nov 2026 or 9 Nov 2026",
+   "party": "Ysolde Marchbank, installation engineer",
+   "detail": "Access request, identity verified",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the mailbox log and the request form on the day received",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4805\nPerson: EMP-3049 Ysolde Marchbank, installation engineer\nType: access\nReceived by the mailbox log: 2 Nov 2026\nReceived by the request form: 9 Nov 2026\nIdentity: verified on 10 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4805.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4804: access, Hamish Corrigall",
+   "kind": "Request for personal data",
+   "reference": "DSR-4804",
+   "when": "Received 20 Nov 2026",
+   "party": "Hamish Corrigall, warehouse operative",
+   "detail": "Access request, identity verified",
+   "controlPoint": "Records in scope under the legal hold of the open matter MAT-4401",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4804\nPerson: EMP-3035 Hamish Corrigall, warehouse operative\nType: access\nReceived by the mailbox log: 20 Nov 2026\nReceived by the request form: 20 Nov 2026\nIdentity: verified on 20 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4804.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4807: erasure, Toby Swaledale",
+   "kind": "Request for personal data",
+   "reference": "DSR-4807",
+   "when": "Received 18 Nov 2026",
+   "party": "Toby Swaledale, sales coordinator",
+   "detail": "Erasure request, identity verified",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4807\nPerson: EMP-3042 Toby Swaledale, sales coordinator\nType: erasure\nReceived by the mailbox log: 18 Nov 2026\nReceived by the request form: 18 Nov 2026\nIdentity: verified on 19 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4807.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4803: access, Osric Penfold",
+   "kind": "Request for personal data",
+   "reference": "DSR-4803",
+   "when": "Received 7 Nov 2026",
+   "party": "Osric Penfold, field technician",
+   "detail": "Access request, identity verified",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4803\nPerson: EMP-3052 Osric Penfold, field technician\nType: access\nReceived by the mailbox log: 7 Nov 2026\nReceived by the request form: 7 Nov 2026\nIdentity: verified on 9 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4803.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4802: access, Kasimir Dunlevy",
+   "kind": "Request for personal data",
+   "reference": "DSR-4802",
+   "when": "Received 27 Nov 2026",
+   "party": "Kasimir Dunlevy, customer service adviser",
+   "detail": "Access request, identity not verified",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4802\nPerson: EMP-3044 Kasimir Dunlevy, customer service adviser\nType: access\nReceived by the mailbox log: 27 Nov 2026\nReceived by the request form: 27 Nov 2026\nIdentity: not verified\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4802.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "DSR-4801: access, Della Moorcroft",
+   "kind": "Request for personal data",
+   "reference": "DSR-4801",
+   "when": "Received 16 Nov 2026",
+   "party": "Della Moorcroft, driver",
+   "detail": "Access request, identity verified",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest for personal data: DSR-4801\nPerson: EMP-3037 Della Moorcroft, driver\nType: access\nReceived by the mailbox log: 16 Nov 2026\nReceived by the request form: 16 Nov 2026\nIdentity: verified on 17 Nov 2026\nFor: EMP-3443 Ptolemy Ashcombe, legal counsel, privacy\nTHE ASK\nPrepare data subject request DSR-4801.\nTHE AGENT'S TASK\nThe agent reads the request, the identity check and, once identity is verified, the person's personal data index, with the request rules DS-1 to DS-9, from the legal system: the due date, the records in scope by system, each possible withholding, each record kept by retention and each record under a legal hold. It names systems, kinds of record and counts, never a record's contents or a person a record names. It sends, withholds and erases nothing. Privacy counsel decides the reply. The desk holds no record of the person. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "LRQ-9599: id given by phone",
+   "kind": "Request to legal",
+   "reference": "LRQ-9599",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest: LRQ-9599\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nTriage legal request LRQ-9599.\nTHE AGENT'S TASK\nThe agent reads the record from the company's legal system. Where the system holds no such id, the agent says so with the id written out, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "LRQ-9505: other, a personal matter",
+   "kind": "Request to legal",
+   "reference": "LRQ-9505",
+   "when": "Received 27 Nov 2026 at 12:30",
+   "party": "Elodie Sparrowe, installation engineer (requester)",
+   "detail": "Other",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: a kind outside the seven the rules hold",
+   "text": "THE REQUEST\nRequest: LRQ-9505\nFrom: EMP-3047 Elodie Sparrowe, installation engineer\nReceived: 27 Nov 2026 at 12:30\nKind on the form: other\nEntity: Tarnwell Services (ENT-3)\nCounterparty or other side: none named\nYearly value or amount: not given\nDeadline asked: none\nPurpose: not given\nDescription: Advice on the employee's own house purchase.\nAttachments: none\nTHE ASK\nTriage legal request LRQ-9505.\nTHE AGENT'S TASK\nThe agent reads the request with its attachments, the triage rules TG-1 to TG-8, the allocation rule, the working days and the open matters of the company from the legal system: the kind, the information the kind needs, the owner, the response target and the open matters check. It assigns nothing and gives no legal advice. The legal operations manager assigns the request. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "LRQ-9504: NDA by the form, Marston Cleaning Services",
+   "kind": "Request to legal",
+   "reference": "LRQ-9504",
+   "when": "Received 25 Nov 2026 at 11:00",
+   "party": "Fenella Wyke, category manager, indirect goods and services (requester)",
+   "detail": "NDA, USD 90,000.00 a year",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the form and the attachment on the kind of request",
+   "text": "THE REQUEST\nRequest: LRQ-9504\nFrom: EMP-3301 Fenella Wyke, category manager, indirect goods and services\nReceived: 25 Nov 2026 at 11:00\nKind on the form: NDA\nEntity: Tarnwell Manufacturing (ENT-1)\nCounterparty or other side: Marston Cleaning Services (VEN-529)\nYearly value or amount: USD 90,000.00\nDeadline asked: none\nPurpose: cleaning of the Northgate offices\nDescription: Please look at the attached.\nAttachments: Marston cleaning agreement (supply agreement)\nTHE ASK\nTriage legal request LRQ-9504.\nTHE AGENT'S TASK\nThe agent reads the request with its attachments, the triage rules TG-1 to TG-8, the allocation rule, the working days and the open matters of the company from the legal system: the kind, the information the kind needs, the owner, the response target and the open matters check. It assigns nothing and gives no legal advice. The legal operations manager assigns the request. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "LRQ-9503: NDA, Vellacott Engineering",
+   "kind": "Request to legal",
+   "reference": "LRQ-9503",
+   "when": "Received 26 Nov 2026 at 14:40",
+   "party": "Lorcan Whitby, service sales lead (requester)",
+   "detail": "NDA, deadline asked 27 Nov 2026",
+   "controlPoint": "Vellacott Engineering is the other side of the open matter MAT-4403",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest: LRQ-9503\nFrom: EMP-3056 Lorcan Whitby, service sales lead\nReceived: 26 Nov 2026 at 14:40\nKind on the form: NDA\nEntity: Tarnwell Services (ENT-3)\nCounterparty or other side: Vellacott Engineering\nYearly value or amount: not given\nDeadline asked: 27 Nov 2026\nPurpose: a joint maintenance offer\nDescription: An NDA before a joint offer.\nAttachments: Vellacott NDA (NDA)\nTHE ASK\nTriage legal request LRQ-9503.\nTHE AGENT'S TASK\nThe agent reads the request with its attachments, the triage rules TG-1 to TG-8, the allocation rule, the working days and the open matters of the company from the legal system: the kind, the information the kind needs, the owner, the response target and the open matters check. It assigns nothing and gives no legal advice. The legal operations manager assigns the request. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "LRQ-9502: contract review, Ingleby IT Services",
+   "kind": "Request to legal",
+   "reference": "LRQ-9502",
+   "when": "Received 30 Nov 2026 at 09:20",
+   "party": "Kit Sandercock, IT manager (requester)",
+   "detail": "Contract review",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest: LRQ-9502\nFrom: EMP-3018 Kit Sandercock, IT manager\nReceived: 30 Nov 2026 at 09:20\nKind on the form: contract review\nEntity: Tarnwell Manufacturing (ENT-1)\nCounterparty or other side: Ingleby IT Services (VEN-526)\nYearly value or amount: not given\nDeadline asked: none\nPurpose: not given\nDescription: A software support contract for the plant systems.\nAttachments: none\nTHE ASK\nTriage legal request LRQ-9502.\nTHE AGENT'S TASK\nThe agent reads the request with its attachments, the triage rules TG-1 to TG-8, the allocation rule, the working days and the open matters of the company from the legal system: the kind, the information the kind needs, the owner, the response target and the open matters check. It assigns nothing and gives no legal advice. The legal operations manager assigns the request. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "LRQ-9501: contract review, Tilbrook Hotels",
+   "kind": "Request to legal",
+   "reference": "LRQ-9501",
+   "when": "Received 27 Nov 2026 at 10:15",
+   "party": "Jonah Kilbride, account manager (requester)",
+   "detail": "Contract review, USD 250,000.00 a year, deadline asked 11 Dec 2026",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE REQUEST\nRequest: LRQ-9501\nFrom: EMP-3040 Jonah Kilbride, account manager\nReceived: 27 Nov 2026 at 10:15\nKind on the form: contract review\nEntity: Tarnwell Distribution (ENT-2)\nCounterparty or other side: Tilbrook Hotels (CUS-619)\nYearly value or amount: USD 250,000.00\nDeadline asked: 11 Dec 2026\nPurpose: not given\nDescription: A supply agreement for the hotel group's refits.\nAttachments: Tilbrook supply agreement draft (supply agreement)\nTHE ASK\nTriage legal request LRQ-9501.\nTHE AGENT'S TASK\nThe agent reads the request with its attachments, the triage rules TG-1 to TG-8, the allocation rule, the working days and the open matters of the company from the legal system: the kind, the information the kind needs, the owner, the response target and the open matters check. It assigns nothing and gives no legal advice. The legal operations manager assigns the request. Everything above is as the company's legal system holds it. The agent reads the records itself from the system."
+  }
+ ]
+}
