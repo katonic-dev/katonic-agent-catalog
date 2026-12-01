@@ -624,7 +624,8 @@ def build(ctx: Ctx):
         elif len(by_rate) == 1:
             own_words = f"{volume_words(own_volume, unit)} at {rate_words(spans[0]['rate'], unit)}: {money(own_amount)}."
         else:
-            own_words = f"{volume_words(own_volume, unit)}: {"; ".join(b["in_words"] for b in by_rate)}. Together {money(own_amount)}."
+            rates_in_words = "; ".join(b["in_words"] for b in by_rate)
+            own_words = f"{volume_words(own_volume, unit)}: {rates_in_words}. Together {money(own_amount)}."
         own_rate = spans[0]["rate"] if len(spans) == 1 else None
         dv = r["volume"] - own_volume
         if own_amount is None:
