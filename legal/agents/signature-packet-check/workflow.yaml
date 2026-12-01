@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a packet that is prepared can start
+# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the packet, a Tool
+# step reads it with every signing rule measured, a Code step holds that read to the rules' order and builds the draft, a
+# Tool step saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
+# and it has not been built on a cluster yet.
+name: Signature Packet Check
+agent: signature-packet-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one signature packet against the signing authority SA-1 to SA-5 and the signature rules SG-1 to SG-7, saves the check as a draft and returns it for commercial counsel at the legal contracts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: signature-packet    # the company's arrival: POST /admin/simulate/signature-packet adds an agreement from AGR-9780 and its packet, SIG-9820 onward
+  schedule: null
+  # The arrival's message ("Signature packet SIG-9820 for AGR-9780 is ready to check.") carries the new packet's id and
+  # the agreement's. The first Code step takes only the packet's id, or the id fills the form's field.
+form:
+  - {id: packet_id, label: Signature packet, kind: text, required: true, example: SIG-0000}
+message: "Check signature packet {{packet_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is released, signed or sent
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SIG-9801 to SIG-9806). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a packet, with its rows and the proposal of the result, and the packet is still for signature. The draft of SIG-9804 holds one row marked control point.
+  - Started once with SIG-9807 and once with SIG-9849. Each run ends at the step that reads the packet, with the system's own words (no approved version; not held), and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/signature-packet on the company starts one run for the packet that arrived (SIG-9820 and up). Record what started, when, and the run it made. The packet that arrives is ready for signature; that is the right answer for it, not a fault of the run.
+  - Record how the result reached the legal contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

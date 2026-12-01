@@ -1,0 +1,66 @@
+id: nda-review
+name: NDA Review
+pack: legal
+area: Contracts
+summary: >
+  For an NDA received from a counterparty, sets out each term the legal
+  playbook requires, present or missing, each term against its playbook
+  position (standard, fallback or beyond the fallback), each clause on a
+  topic the playbook does not hold, and whether the counterparty is the other
+  side of an open matter of the company, as the legal system works them out,
+  with the playbook's standard wording as a draft reply for each term that is
+  not standard. A counterparty in an open matter is named as a control point
+  in a row of its own, accusing no one. It prepares the review for commercial
+  counsel. It accepts no term, signs nothing and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: An NDA received for review (the arrival nda-received), or the NDA handed to the desk
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the NDA's id and reads the
+# reply. One read gives the whole case: the NDA as received, with its
+# counterparty and country, who asked for it and when, its purpose, whether it
+# is mutual, the entity it binds, each clause with its topic and figures, any
+# cover schedule and the playbook's NDA positions; and under what the company
+# worked out one measure for each row with a standing and a sentence, the
+# reply points with the playbook's standard wording, the open matters naming
+# the counterparty and the proposal the rules give. So the agent holds no
+# other read: the NDAs listed, the playbook and the legal rules are already
+# measured in that read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read an NDA with every playbook rule measured, and to save a draft review
+    operations:
+      - get_nda_review
+      - save_nda_review
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Commercial counsel decides each position of the NDA, accepts or refuses it on the NDA's record and sends the reply. The general counsel decides each position beyond the playbook's fallback. The agent accepts no term, signs nothing and sends nothing.
+  - Where a clause and the NDA's cover schedule give a different figure for one term, the agent gives the position each way and chooses neither. Commercial counsel settles it.
+  - Where a clause is on a topic the playbook does not hold, the rules hold nothing on it. The agent marks it rules silent, and commercial counsel decides.
+  - A counterparty that is the other side of an open matter of the company is named as a control point in a row of its own, with the matter. The agent names no person and no motive.
+
+# Saving a review is a draft kept on the NDA with its author, a time and a
+# version number. It accepts no term, sends no reply and changes the NDA in no
+# other way.
+changes:
+  - {tool: save_nda_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_legal_contracts.py.

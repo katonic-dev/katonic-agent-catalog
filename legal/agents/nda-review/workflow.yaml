@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an NDA that arrives can start it.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the NDA, a Tool step
+# reads it with every playbook rule measured, a Code step holds that read to the rules' order and builds the draft, a
+# Tool step saves the draft and a Code step writes the reply. There is no model step. It is not a chat agent with a
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
+# and it has not been built on a cluster yet.
+name: NDA Review
+agent: nda-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reviews one NDA received against the legal playbook and the NDA rules NR-1 to NR-9, saves the review as a draft and returns it for commercial counsel at the legal contracts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: nda-received        # the company's arrival: POST /admin/simulate/nda-received adds an NDA, NDA-9670 onward
+  schedule: null
+  # The arrival's message ("An NDA from <counterparty> arrived for review as NDA-9670.") carries the new NDA's id. The
+  # first Code step takes that id from the message as it is, or the id fills the form's field.
+form:
+  - {id: nda_id, label: NDA, kind: text, required: true, example: NDA-0000}
+message: "Review NDA {{nda_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is accepted or sent
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (NDA-9601 to NDA-9607). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the reviews saved on an NDA, with its rows and the proposal of the result, and the NDA is still under review. The draft of NDA-9604 holds one row marked control point.
+  - Started once with NDA-9699. The run ends at the step that reads the NDA, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word, with the draft reply under the table where the system gives reply points.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/nda-received on the company starts one run for the NDA that arrived (NDA-9670 and up). Record what started, when, and the run it made. The first NDA to arrive follows the playbook and the second has fallback positions; those are the right answers for those NDAs, not faults of the run.
+  - Record how the result reached the legal contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the draft reply under the table is shown.

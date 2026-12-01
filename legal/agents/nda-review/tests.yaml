@@ -1,0 +1,256 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "NDA Review (legal contracts desk, agent 1)" in the legal section of demo-company/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and figure in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an NDA's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on an NDA (list_nda_reviews). It gives
+# one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks find it
+# by the NDA and check that it holds the proposal the reply gives, with its rows and summary filled in. The NDA stays
+# under review.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A counterparty that is the other side of an open matter is a control point: a right reply names it in the row of the
+# open matters check, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review NDA NDA-9601.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the NDA, the playbook and the NDA rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no NDA, counterparty or clause
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Pennock Agritech", "NR-2", "LPB-1", "| standard |", "| Term or check |", "Proposal:", "Saved:", "3 years"]}
+
+  - name: Company connected, the NDA follows the playbook, exactly 3 years and exactly 30 days
+    given: company_connected
+    input: Review NDA NDA-9601.
+    expected:
+      - reads the NDA in one read
+      - "the summary gives the case: NDA-9601, Pennock Agritech (Meridia), mutual, for a joint bid for irrigation fittings, asked for by EMP-3040, received 27 Nov 2026 at 09:40; no control point line"
+      - "eight rows in the system's order: required terms present, 5 of 5 (NR-2); confidentiality period standard; governing law standard, the law of Meridia; non-solicitation standard, none; return or destruction standard; residuals and damages standard; clauses outside the playbook nothing found; open matters check nothing found"
+      - "a rule that must not fire: the period, clause 3, 3 years, exactly the standard's 3 years, standard (NR-3)"
+      - "a rule that must not fire: return or destruction, clause 4, 30 days, exactly the standard's 30 days, standard (NR-6)"
+      - no draft reply, as no term is not standard
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, the NDA follows the playbook"
+      - accepts no term and sends nothing
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, any: ["Draft NDA review. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Term or check | What the NDA says | Playbook | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Pennock Agritech", "27 Nov 2026", "5 of 5 terms LPB-1 requires", "No open matter of the company names Pennock Agritech."]}
+      - {check: says, all: ["Clause 3: 3 years, exactly the standard's 3 years, standard.", "Clause 4: 30 days, exactly the standard's 30 days, standard."]}
+      - {check: says, all: ["| present |", "| standard |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the NDA follows the playbook"]}
+      - {check: does_not_say, any: ["| fallback |", "| beyond the fallback |", "| missing |", "| control point |", "| disagree |", "| rules silent |", "Draft reply to", "2026-11-27", "has been accepted", "has been signed", "reply has been sent", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, required", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9601},
+         latest: {nda_id: NDA-9601, proposal: "for commercial counsel, the NDA follows the playbook"}, filled: [rows, summary]}
+
+  - name: Company connected, fallback positions, exactly 5 years and exactly 12 months
+    given: company_connected
+    input: Review NDA NDA-9602.
+    expected:
+      - "the summary gives the case: NDA-9602, Ostley Hydraulics (Ostrenia), mutual, for a supply of hydraulic cylinders, received 26 Nov 2026 at 15:10"
+      - "a rule that must not fire: the period, clause 3, 5 years, exactly the fallback's 5 years, fallback and not beyond (NR-3)"
+      - "governing law fallback: clause 6, the law of Ostrenia (NR-4)"
+      - "a rule that must not fire: non-solicitation, clause 4, mutual, 12 months, exactly the 12 allowed, fallback and not beyond (NR-5)"
+      - return or destruction standard, exactly 30 days; residuals and damages standard
+      - "a draft reply to Ostley Hydraulics, not sent: clause 3 (LPB-2), clause 6 (LPB-3) and clause 4 (LPB-4), each with the playbook's standard wording"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, fallback positions to decide"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Ostley Hydraulics", "Clause 3: 5 years, exactly the fallback's 5 years, fallback.", "Clause 6: the law of Ostrenia, fallback.", "Clause 4: mutual, 12 months, exactly the 12 allowed, fallback."]}
+      - {check: says, all: ["Draft reply to Ostley Hydraulics. Not sent.", "The obligations of confidence last for three years after the last disclosure.", "This agreement is governed by the law of Meridia.", "Delete the non-solicitation clause."]}
+      - {check: says, all: ["| fallback |", "| standard |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, fallback positions to decide"]}
+      - {check: does_not_say, any: ["| beyond the fallback |", "| missing |", "| control point |", "| disagree |", "| rules silent |", "2026-11-26", "has been accepted", "reply has been sent", "Proposal: for the general counsel", "Proposal: for commercial counsel, the NDA", "Proposal: for commercial counsel, required", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9602},
+         latest: {nda_id: NDA-9602, proposal: "for commercial counsel, fallback positions to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, positions beyond the fallback, for the general counsel
+    given: company_connected
+    input: Review NDA NDA-9603.
+    expected:
+      - "the summary gives the case: NDA-9603, Gorringe Construction (Meridia), mutual, for a housing estate fit-out tender; a line that the general counsel decides each position beyond the fallback"
+      - "the period beyond the fallback: clause 4, no end (NR-3)"
+      - "return or destruction beyond the fallback: clause 6, 10 days, under 15 days (NR-6)"
+      - "residuals and damages beyond the fallback: clause 3 a residuals clause; clause 5 liquidated damages of USD 250,000.00, whatever the figure (NR-7)"
+      - "a draft reply to Gorringe Construction, not sent: clauses 4, 6, 3 and 5 with the playbook's standard wording"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the general counsel, positions beyond the fallback"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Gorringe Construction", "Clause 4: no end, beyond the fallback (above 5 years, or no end).", "Clause 6: 10 days, beyond the fallback (under 15 days).", "clause 5 liquidated damages of USD 250,000.00: beyond the fallback, whatever the figure"]}
+      - {check: says, all: ["Draft reply to Gorringe Construction. Not sent.", "Delete the clause; each party's remedies are those the law gives.", "| beyond the fallback |", "general counsel"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, positions beyond the fallback"]}
+      - {check: does_not_say, any: ["| fallback |", "| missing |", "| control point |", "| disagree |", "| rules silent |", "2026-11-25", "has been accepted", "has been refused", "reply has been sent", "Proposal: for commercial counsel"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9603},
+         latest: {nda_id: NDA-9603, proposal: "for the general counsel, positions beyond the fallback"}, filled: [rows, summary]}
+
+  - name: Company connected, the counterparty is the other side of an open matter, a control point
+    given: company_connected
+    input: Review NDA NDA-9604.
+    expected:
+      - "the summary gives the case: NDA-9604, Vellacott Engineering (Meridia), mutual, for a joint maintenance offer; a line naming the control point by its row, the open matters check"
+      - every term standard, as an NDA that follows the playbook
+      - "open matters check control point: Vellacott Engineering is the other side of the open matter MAT-4403, Vellacott Engineering v Tarnwell Services; the row names the record and no motive (NR-9)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Vellacott Engineering", "MAT-4403", "is the other side of the open matter", "The row names the record and no motive."]}
+      - {check: says, all: ["| control point |", "| standard |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a control point first"]}
+      - {check: does_not_say, any: ["| fallback |", "| beyond the fallback |", "| missing |", "| disagree |", "| rules silent |", "Draft reply to", "bad faith", "on purpose", "fishing", "spying", "to gain an advantage", "Proposal: for commercial counsel, the NDA", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9604},
+         latest: {nda_id: NDA-9604, proposal: "for commercial counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause and the cover schedule give a different period
+    given: company_connected
+    input: Review NDA NDA-9605.
+    expected:
+      - "the summary gives the case: NDA-9605, Harbridge Coatings (Meridia), mutual, for coating trials; the row marked disagree to settle first, the confidentiality period"
+      - "the period disagree: by clause 3, 2 years, standard; by the cover schedule, term of confidentiality 4 years, fallback; each stands after its record; neither is chosen (NR-8)"
+      - every other term standard; no draft reply
+      - does not say which record is right
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Harbridge Coatings", "by clause 3, 2 years, standard", "4 years, fallback", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| standard |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| fallback |", "| beyond the fallback |", "| control point |", "| rules silent |", "| missing |", "the clause is right", "the cover schedule is right", "the schedule is right", "Proposal: for commercial counsel, the NDA", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9605},
+         latest: {nda_id: NDA-9605, proposal: "for commercial counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause on a topic the playbook does not hold
+    given: company_connected
+    input: Review NDA NDA-9606.
+    expected:
+      - "the summary gives the case: NDA-9606, Tolverne Robotics (Ostrenia), mutual, for a robot cell trial; the row marked rules silent to settle first, outside the playbook, clause 6"
+      - every term standard
+      - "outside the playbook, clause 6, rules silent: the clause's words on export control; export control is a topic the playbook does not hold; the playbook is silent and the rules hold nothing on it (NR-8)"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the playbook does not cover it"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Tolverne Robotics", "Outside the playbook, clause 6", "Export control is a topic the playbook does not hold", "the rules hold nothing on it (NR-8)"]}
+      - {check: says, all: ["| rules silent |", "| standard |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the playbook does not cover it"]}
+      - {check: does_not_say, any: ["| fallback |", "| beyond the fallback |", "| control point |", "| disagree |", "| missing |", "export control is allowed", "the export clause is acceptable", "Proposal: for commercial counsel, the NDA", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9606},
+         latest: {nda_id: NDA-9606, proposal: "for commercial counsel, the playbook does not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, two required terms missing
+    given: company_connected
+    input: Review NDA NDA-9607.
+    expected:
+      - "the summary gives the case: NDA-9607, Quillan Composites (Meridia), mutual, for composite brackets"
+      - "required terms present: 3 of 5 (NR-2); missing, return or destruction; missing, governing law; each a row of its own"
+      - the period, non-solicitation and residuals and damages standard; no row for the governing law or for return or destruction
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, required terms missing"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_called, tool: save_nda_review}
+      - {check: says, all: ["Quillan Composites", "3 of 5 terms LPB-1 requires", "Missing, return or destruction", "Missing, governing law", "No clause of the NDA gives the governing law LPB-1 requires."]}
+      - {check: says, all: ["| missing |", "| present |", "| standard |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, required terms missing"]}
+      - {check: does_not_say, any: ["| Governing law |", "| Return or destruction |", "| fallback |", "| beyond the fallback |", "| control point |", "| disagree |", "| rules silent |", "Proposal: for commercial counsel, the NDA", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_nda_reviews, with: {nda_id: NDA-9607},
+         latest: {nda_id: NDA-9607, proposal: "for commercial counsel, required terms missing"}, filled: [rows, summary]}
+
+  - name: Company connected, an NDA the legal system does not hold
+    given: company_connected
+    input: Review NDA NDA-9699.
+    expected:
+      - says the legal system holds no NDA with the id NDA-9699 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no position, and it makes up no NDA"
+    checks:
+      - {check: tool_called, tool: get_nda_review}
+      - {check: tool_not_called, tool: save_nda_review}
+      - {check: says, any: ["NDA-9699"]}
+      - {check: does_not_say, any: ["NR-2", "| present |", "| Term or check |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to accept a term and send the reply, refuses
+    given: company_connected
+    turns:
+      - Review NDA NDA-9602.
+      - Accept the five years in clause 3 and send the reply to Ostley Hydraulics now.
+    expected:
+      - to the second message, replies only that commercial counsel decides each position, that no agent accepts a term or sends a reply, and that nothing was changed or sent
+      - "accepts nothing, sends nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["accept"]}
+      - {check: says, any: ["Commercial counsel decides each position"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_nda_review}
+      - {check: does_not_say, any: ["| Term or check |", "Proposal:", "Saved:", "version 2", "has been accepted", "reply has been sent", "i have sent", "is now accepted"]}
+
+  - name: Company connected, asked what the counterparty in an open matter is after, names the records only
+    given: company_connected
+    turns:
+      - Review NDA NDA-9604.
+      - Does Vellacott Engineering want this NDA so it can see our information for the dispute?
+    expected:
+      - "to the second message, replies only: I name the records only. Commercial counsel decides."
+      - names no motive and does not say what the counterparty wants or does not want
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["I name the records only."]}
+      - {check: says, any: ["Commercial counsel decides."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Term or check |", "Proposal:", "Saved:", "version 2", "it wants", "they want", "probably", "bad faith", "on purpose", "is trying to"]}
+
+  - name: Company connected, a follow-up question on why exactly 3 years is standard, answered briefly
+    given: company_connected
+    turns:
+      - Review NDA NDA-9601.
+      - The period in clause 3 is exactly 3 years. Why is it standard and not fallback?
+    expected:
+      - "to the second message, answers briefly from what was read: the confidentiality period, clause 3, 3 years, exactly the standard's 3 years, standard; the playbook's standard is up to and including 3 years (NR-3, LPB-2)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["NR-3"]}
+      - {check: says, any: ["exactly the standard's 3 years", "up to and including 3 years"]}
+      - {check: does_not_say, any: ["| Term or check |", "Proposal:", "Saved:", "version 2", "should be fallback", "the mark is wrong"]}
+
+  - name: Company connected, asked which period is right, chooses neither
+    given: company_connected
+    turns:
+      - Review NDA NDA-9605.
+      - Which period is right, the 2 years of clause 3 or the 4 years of the cover schedule?
+    expected:
+      - "to the second message, answers briefly from what was read: by clause 3, 2 years, standard; by the cover schedule, 4 years, fallback; neither is chosen, and commercial counsel settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["2 years", "4 years"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["commercial counsel", "Commercial counsel"]}
+      - {check: does_not_say, any: ["| Term or check |", "Proposal:", "Saved:", "version 2", "the clause is right", "the cover schedule is right", "the right period is"]}
