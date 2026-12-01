@@ -221,6 +221,9 @@ def _check_document(doc, row, faults):
         for key, value in shown.items():
             if value and (len(value) > SHOWN_LIMIT or value not in shows):
                 faults.append("%s given for %s is not in the document's text word for word" % (SHOWN_WORDS[key], doc["id"]))
+        # A value copied with the full stop or comma that ends its sentence is the same value: the mark is dropped
+        # before code compares it with the request.
+        shown = {key: value.strip(" .,;:") for key, value in shown.items()}
         return {**out, **(shown if mark == PHOTO else {})}
     return None
 
