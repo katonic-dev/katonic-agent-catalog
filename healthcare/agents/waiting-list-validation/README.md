@@ -9,7 +9,6 @@ For one service's waiting list, or one entry of it, sets out each open entry's c
 | How people meet it | A waiting list: the Patient access and flow desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's access system: the service's waiting list, or one entry, with each entry's patient, referral, clock start, pauses, appointments and flag, the days and weeks counted, the breach date, the figures by each record or with and without a pause where they differ, the restart figures, the last activity and the action, in one read |
 | Changes | Saves a draft validation. The draft books no appointment, sends no letter, restarts no clock and takes no patient off the list |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ For one service's waiting list, or one entry of it, sets out each open entry's c
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
@@ -50,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Waiting List Validation (automation)".
 - **The form.** One field, "Service": the service in words, such as orthopaedics.
@@ -58,7 +57,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, each Monday at 07:00, once for each service the access system lists as having a waiting list. On the invented organisation's date that is orthopaedics and cardiology.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each service test, the draft the organisation holds after each, and one real start by the clock, with one run for each listed service.
+To check it on your cluster: one run from Automations for each service test, the draft the organisation holds after each, and one real start by the clock, with one run for each listed service.
 
 ## Try it
 

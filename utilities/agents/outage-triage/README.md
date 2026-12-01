@@ -9,7 +9,6 @@ Sets out what the utility's records hold about an outage the control room has op
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the whole triage case of an outage in one read, which carries what the network model and the meter system hold for it |
 | Changes | Saves a draft triage. The draft leaves the outage's status, device and counts as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Triage outage" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When the control room opens an outage at the utility, the arrival `outage` calls the workflow's webhook with the new outage's id. On the invented utility, `POST /admin/simulate/outage` makes one arrive, numbered from `OUT-7051`. Such an outage comes from one call at one premises, so its triage reads it as a single premises. The same arrival starts Customer Outage Notification.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

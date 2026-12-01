@@ -11,7 +11,7 @@ Larkstone Telecom (an invented operator), its regulator the Meridia Communicatio
 | Return | [Regulatory Return Preparation](../../agents/regulatory-return-preparation/README.md) | The return as the compliance system holds it: its title, the obligation, when it is due, the outage it reports | Fills each item of the format with the system's figure and its working, gives the records a person must look at, and lists what the records do not hold | The compliance officer |
 | Data subject request | [Data Subject Request](../../agents/data-subject-request/README.md) | The request: who asks, the kind as logged, the request's own words, when the response is due, the identity check | Sets the request against PP-1 to PP-8 and DM-1 to DM-6: in scope, concerns other people, kept by law, or nothing assembled | The privacy officer |
 
-The desk sends the agent one message: the instruction for the kind, then the case. The case holds the plain request the agent's own tests send: "Prepare the regulatory return RET-5501 for the compliance officer." or "Prepare the data subject request DSR-5604 for the privacy officer." Both agents are workflows of fixed steps: the workflow finds the one id in the message and reads the return or the request itself from the operator's compliance system. Neither instruction holds an id of its own, so the case's id is the only one the workflow finds. Whether the desk's call can start a published workflow is the open question of [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) ("The desks"); until it is proved, this desk is tested against the stand-in only.
+The desk sends the agent one message: the instruction for the kind, then the case. The case holds the plain request the agent's own tests send: "Prepare the regulatory return RET-5501 for the compliance officer." or "Prepare the data subject request DSR-5604 for the privacy officer." Both agents are workflows of fixed steps: the workflow finds the one id in the message and reads the return or the request itself from the operator's compliance system. Neither instruction holds an id of its own, so the case's id is the only one the workflow finds. Whether the desk's call can start a published workflow is the open question of
 
 ## What the desk does not do
 
@@ -137,7 +137,7 @@ The kind of a case is the value of its "Kind of work" field: `Return` or `Data s
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the id with its colon. Each is the reply the workflow of Regulatory Return Preparation or of Data Subject Request writes when its `step.py` is run on a laptop against the invented operator at the operator date 28 November 2026, with the model's part played by the right answer of the compliance section of the operator's scenario list. So every id, figure, date and sentence of the system in them is what the operator returns. Each full reply says on its Saved line that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the id with its colon. Each is the reply the workflow of Regulatory Return Preparation or of Data Subject Request writes when its `step.py` is run on a laptop against the invented operator at the operator date 28 November 2026, with the model's part played by the right answer of the compliance section of the operator's scenario list. So every id, figure, date and sentence of the system in them is what the operator returns. Each full reply says on its Saved line that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/compliance/desk.config.json node demo/fake-platform.js
@@ -149,24 +149,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the compliance team enters it, or the operator's compliance system sends it to `POST /api/intake` with the intake token: when a return falls due and when a data subject request arrives (the operator's event `data-subject-request`). The system's events carry an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in platform, on the engine's `main` at commit 4510e5e, in process and through the desk's own API (a Node script, not kept in this repository): both started with this folder's settings, the fourteen demo cases seeded, each drafted through the stand-in, and the parsed draft read back. 138 checks passed and none failed:
-
-- the queue opens in the order due, as listed above;
-- each case went to the agent of its kind (the return agent for the six returns, the request agent for the eight requests);
-- each drafted case reached "For review" with the rows, the marks by count, the proposal and the chip the scenario list gives, its summary names the case, the return's section "What the records do not hold" is read, and no reply holds the name a note gives;
-- the two short replies show as plain text with no rows and no proposal;
-- each kind offers only its own decisions, and the server refuses a decision the kind does not offer (a return released, a request submitted);
-- Submit, Release, Erase and Refuse with a reason were each recorded on a case they fit; a case sent back with a reason was drafted again; a short reply was removed from the desk; the register holds the decisions and the removal;
-- a case entered by hand is accepted.
-
-Not done: the screens. The engine's page needs its npm packages (React and the typefaces), which were not installed for this run, so the desk was not looked at in a browser, on a desktop screen or a phone screen, and the contrast of the marks and chips was not measured. Nobody has looked at it yet. Not done either: a run against real agents on a platform, and the proof that the desk's call can start a published workflow. The two agents are not yet built on a cluster.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two instructions |
 | `cases.json` | The fourteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

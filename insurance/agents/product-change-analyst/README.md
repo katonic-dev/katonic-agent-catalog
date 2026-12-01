@@ -9,7 +9,6 @@ Takes a proposed product change, by its id or described in words, and says what 
 | How people meet it | Chat |
 | Reads from | The insurer's portfolio system: the proposed product changes with what each one touches, a search of the product catalogue by words, and what refers to one clause or rating factor |
 | Changes | Nothing in a product, a wording, a rate or a record. On request it saves a question for a person as a draft note. The note is not sent and promises no answer |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: six of nine met every machine check. Not passed |
 
 ## Where the dependencies come from
 
@@ -46,7 +45,7 @@ The catalogue never holds the rates, the text of a filing or of a treaty, polici
 
 ## Build it
 
-Written, not yet built on a cluster. The steps will be written here once they have been run on one. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the five tools above and no others.

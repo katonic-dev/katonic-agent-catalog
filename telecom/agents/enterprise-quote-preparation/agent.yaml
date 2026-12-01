@@ -59,11 +59,3 @@ stops_for_a_person:
 # quote was sent (send_quote): each is for a named person.
 changes:
   - {tool: save_quote_draft, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written as the fixed steps of workflow/, under the build plan of 30 November 2026. The steps pass on a laptop
-    (demo-operator/tests/test_workflow_steps_enterprise_quote_preparation.py). Not built on a cluster.

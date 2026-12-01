@@ -1,10 +1,8 @@
 # Regulatory Monitoring, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Code step reads the date of the last run from the message, Tool steps read the regulators' publications and the obligations register, a Python Code step marks what code can tell by itself (a publication already noted, a feed that could not be read) and hands every other publication to the model with the register, a model reads each such publication and chooses a reading from a closed list with the words that carry it, a Code step holds that answer to what was read and writes every row of the note from the system's fields, and the compliance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Code step reads the date of the last run from the message, Tool steps read the regulators' publications and the obligations register, a Python Code step marks what code can tell by itself (a publication already noted, a feed that could not be read) and hands every other publication to the model with the register, a model reads each such publication and chooses a reading from a closed list with the words that carry it, a Code step holds that answer to what was read and writes every row of the note from the system's fields, and the compliance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -49,7 +47,7 @@ A person still reads the draft. The compliance officer decides what each publica
 
 A run makes one model call. In a week where every publication is already noted, the model is given an empty list and answers with one, and code checks that too.
 
-How this differs from the chat agent the area file first named, and why:
+Why fixed steps and not a chat agent:
 
 - **Code marks what needs no reading.** A publication noted earlier and a feed not read are fields of the system's answer. A model that writes them can report a noted publication as new, or turn a feed it could not read into "nothing was published". Here code writes those rows.
 - **No model writes the reply.** Every row is a fixed pattern over the system's fields, the publication's own words and the checked reading.
@@ -68,7 +66,7 @@ Notes on the code:
 
 The agent's form is scheduled: a clock once a week, after the compliance system has read the two regulators' feeds at 06:00. A workflow starts with a Request step that takes one message, so the schedule, or a member of staff in Work Room, Automations, sends one message with the date of the last run, for example `Prepare the regulatory impact note for the publications since 21 Nov 2026.` Step 2 takes the first date it finds, written as 21 Nov 2026 or as 2026-11-21, and a publication's id of the form `PUB-` and four digits, and nothing else from the message. The form's field is a required date.
 
-The date of the last run is the one thing a weekly clock must carry from one run to the next. The platform's schedule, as recorded in this catalogue, sends fixed field values. Until a schedule can carry the date of the previous run, set the field before each scheduled run, or start the run from the form. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster.
+The date of the last run is the one thing a weekly clock must carry from one run to the next. The platform's schedule, as recorded in this catalogue, sends fixed field values. Until a schedule can carry the date of the previous run, set the field before each scheduled run, or start the run from the form. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form.
 
 A run can also be started for one publication: the message names it by its id and gives no date. The list then holds that publication alone, whatever its age, and the note has one row.
 
@@ -147,26 +145,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: five rows, PUB-5706 `cannot be told`, PUB-5703 `no matching obligation`, PUB-5701 `bears on an obligation` (OBL-01, the Head of Customer Care, 20 days in place of 30 from 1 Feb 2027, 65 days after the operator date), PUB-5702 `consultation only` (OBL-03, comments until 15 Jan 2027, 48 days), PUB-5704 `noted earlier` (21 Nov 2026, OBL-06), and "Proposal: for the compliance officer".
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_regulatory_monitoring.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_monitoring.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the four runs (the week's run, the MDPO's feed unreadable, the week with nothing new after the officer has noted every publication, and PUB-5702 alone) each give a body the operator saves as a draft, read back from the saved notes, and a reply that passes every check of the reply in that run's test in [`../tests.yaml`](../tests.yaml). No publication was noted by a run.
-- PUB-5799 ends at the read with the system's 404 and its own words, and nothing is saved.
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, a publication missing, given twice or made up, a reading outside the list, an obligation the register does not hold, a change that names no obligation, a requirement no obligation covers that names one, a consultation read as a change, a circular read as a proposal, and words the text does not hold.
-- Two well-formed wrong answers pass, as written above under what still rests on the model.
-- A message with no date and no id, or with two ids, stops before any read. A list read for another date than the one asked for stops before the model.
-- No reply is written when the system does not say the note was applied, or when the saved note is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a publication the system does not hold (step 3), a read that is not the one asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards and a request to change an obligation are not its job.

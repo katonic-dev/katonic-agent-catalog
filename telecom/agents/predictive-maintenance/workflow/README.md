@@ -1,10 +1,8 @@
 # Predictive Maintenance, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Python Code step takes the region from the message, a Tool step reads the equipment with fault signs from the operator's performance system, a Code step checks that read and builds the question for the model, a model reads only the site notes and the planned work set beside a reading in a fault range and chooses a mark from a closed list, a Code step holds that answer to what was read and writes every row of the proposal from the system's fields, the performance system saves the draft, and a last Code step writes the reply. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Python Code step takes the region from the message, a Tool step reads the equipment with fault signs from the operator's performance system, a Code step checks that read and builds the question for the model, a model reads only the site notes and the planned work set beside a reading in a fault range and chooses a mark from a closed list, a Code step holds that answer to what was read and writes every row of the proposal from the system's fields, the performance system saves the draft, and a last Code step writes the reply. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The models of this folder are [Network Optimization's workflow](../../network-optimization/workflow/README.md), for the region and the clock, and [Change Request Review's workflow](../../change-request-review/workflow/README.md), for the one model step.
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The models of this folder are [Network Optimization's workflow](../../network-optimization/workflow/README.md), for the region and the clock, and [Change Request Review's workflow](../../change-request-review/workflow/README.md), for the one model step.
 
 ## What this workflow guarantees, and what it does not
 
@@ -62,7 +60,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is scheduled: a weekly clock. A workflow starts with a Request step that takes one message, so the schedule, or a member of staff in Work Room, Automations, sends one message that names the region or all regions, for example `Prepare the maintenance proposal for all regions.` Step 2 takes the words after "maintenance proposal for", up to the full stop, and nothing else from the message. The form's field is a required choice of all regions and the three regions, so a run started from the form always names one. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster.
+The agent's form is scheduled: a weekly clock. A workflow starts with a Request step that takes one message, so the schedule, or a member of staff in Work Room, Automations, sends one message that names the region or all regions, for example `Prepare the maintenance proposal for all regions.` Step 2 takes the words after "maintenance proposal for", up to the full stop, and nothing else from the message. The form's field is a required choice of all regions and the three regions, so a run started from the form always names one. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form.
 
 ## The model's prompt
 
@@ -144,25 +142,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: for all regions six rows, RES-2702 first and marked disagree, RES-2701 and RES-2705 marked fault signs, RES-2703 explained by the records with CHG-9701, RES-2704 and RES-2706 cannot be told, RES-2707 named as left out, and the proposal with a record that needs correcting first; for Marlow Reach one row, RES-2702; for Tallowby two rows, RES-2705 and RES-2704, and an empty list for the model.
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop by [`test_workflow_steps_predictive_maintenance.py`](../../../../demo-operator/tests/test_workflow_steps_predictive_maintenance.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`, with the model's part played.
-
-- The four values of the form each give, with the right answer, a body the operator saves as a draft, read back from its list of saved maintenance proposals with the findings in the order of the list and the operator's note that every finding names equipment of the list, and a reply that passes every check of the reply in that test of [`../tests.yaml`](../tests.yaml). No work order is raised and only the performance system changes. A second run saves version 2 and says so.
-- Harrow Sound stops at step 4 with the three sentences, and a message with no region stops at step 2 with the two sentences, each passing the checks of its test, with nothing saved. A message with two regions or a piece of equipment stops at step 2.
-- Ten wrong answers stop at step 6, each with a sentence that names the fault, and nothing is saved: an entry left out, one not asked about, one judged twice, a mark outside the list, a quote not in the note letter for letter, a date the quote does not hold, a disagreement with no quote, a change that is not planned work at the site, an explanation with no change and no quote, and fault signs that still quote a record. An answer with no list, or not JSON, stops too.
-- Two well-formed wrong answers pass, as written above under what still rests on the model. The first fails the checks of the Port Ilvane test.
-- Five bad reads stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, for each value of the form, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the save's arguments must be given.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. No chat draft of this agent stands on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a message with no region (step 2), a region the system does not hold or a read that is not accepted (step 4), a model answer that is not accepted (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards and a request to raise a work order are not its job.
 - A message that holds three single quotes in a row breaks step 2.

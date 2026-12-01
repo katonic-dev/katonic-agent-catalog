@@ -9,7 +9,6 @@ For a bill a customer says is too high, sets each change against the bill before
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's customer system: one bill with the system's comparison in one read, which carries what the meter system holds for the bill, and the bill's tariff section |
 | Changes | Saves a draft explanation with the letter. The draft leaves the bill, its total and its reads as they were, and sends nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Explain bill" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When care logs a high bill enquiry, the arrival `high-bill-enquiry` calls the workflow's webhook with the bill's id. On the invented utility, `POST /admin/simulate/high-bill-enquiry` logs one, on `BIL-5162`, `BIL-5164` and `BIL-5167` in turn. None of the three has a bill for the same period a year before: that row says cannot be told, and the system leaves it out of the bill's overall standing. `BIL-5162` was made from an estimated closing read and ends with a point to check first; `BIL-5164` and `BIL-5167` end with the bill explained.
 - **No approval step.** The run saves a draft and sends nothing, so nothing in it waits for a person. The care agent sends the letter outside the workflow.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

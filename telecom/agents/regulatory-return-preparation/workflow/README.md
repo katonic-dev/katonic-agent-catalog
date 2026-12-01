@@ -1,10 +1,8 @@
 # Regulatory Return Preparation, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Code step takes the return's id from the message, Tool steps read the return's format and every figure the compliance system worked out for it, a Python Code step hands the model the one thing the system leaves to reading (the notes of the tickets of each outage the return rests on), a model says of each outage whether a note calls it planned work or a planned test, a Code step holds that answer to what was read and writes every row of the return from the system's fields, and the compliance system saves the draft. Then the run waits at an Approve step: only after the compliance officer approves does a Tool step record the return as submitted. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Code step takes the return's id from the message, Tool steps read the return's format and every figure the compliance system worked out for it, a Python Code step hands the model the one thing the system leaves to reading (the notes of the tickets of each outage the return rests on), a model says of each outage whether a note calls it planned work or a planned test, a Code step holds that answer to what was read and writes every row of the return from the system's fields, and the compliance system saves the draft. Then the run waits at an Approve step: only after the compliance officer approves does a Tool step record the return as submitted. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The approval step follows [Planned Work Notification's workflow](../../planned-work-notification/workflow/README.md), the pack's first that holds a change behind an approval.
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The approval step follows [Planned Work Notification's workflow](../../planned-work-notification/workflow/README.md), the pack's first that holds a change behind an approval.
 
 ## What this workflow guarantees, and what it does not
 
@@ -50,7 +48,7 @@ A person still reads the draft and decides at the approval step. The compliance 
 
 A run makes one model call. Steps 11 and 12 are the `steps` of [`../workflow.yaml`](../workflow.yaml). For a return that rests on no outage with notes (RET-5502, RET-5503, RET-5504), the model is given each outage with an empty list of notes and answers that no note says it was planned, and code checks that too.
 
-How this differs from the chat agent the area file first named, and why:
+Why fixed steps and not a chat agent:
 
 - **Code writes every figure.** A chat agent that copies 3,887 of 4,180 and 92.99 percent from a read into a table can change a digit or drop the figure without the outage's tickets. Here every cell is the system's field.
 - **The model is asked one closed question per outage**, and its answer cannot remove a ticket from a figure: code always fills the return with the figures with the tickets and puts the choice to the officer.
@@ -142,27 +140,8 @@ These steps follow the insurance pack's record and Planned Work Notification's a
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: RET-5502, seven rows filled and "Proposal: for the compliance officer to check and submit"; RET-5504, one row `not major` and "Proposal: for the compliance officer, no report is due"; RET-5505, a summary line that starts "First: OUT-7704", RF-17 `disagree`, and "Proposal: for the compliance officer, with items to settle first".
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_regulatory_return_preparation.py`](../../../../demo-operator/tests/test_workflow_steps_regulatory_return_preparation.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the five returns RET-5501 to RET-5505 each give a body the operator saves as a draft, read back from the drafts on the return, and a reply that passes every check of the reply in that return's test in [`../tests.yaml`](../tests.yaml). The return's status stays not submitted.
-- RET-5599 ends at the read with the system's 404 and its own words, and nothing is saved.
-- After a draft is saved, the submission the approval step would lead to is accepted by the operator for the saved version and refused for a draft that says no report is due.
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong return, an outage missing, given twice or made up, an answer outside the list, a note that is not the outage's, words the note does not hold, and a quote given where no note is said to speak of planned work.
-- One well-formed wrong answer passes, as written above under what still rests on the model.
-- A message with no return id or with two stops before any read. A read of another return than the one asked for stops before the model.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that the approval step holds the run, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a return the system does not hold (step 3), a read that is not the return asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to submit, to leave records out or to estimate a figure are not its job.

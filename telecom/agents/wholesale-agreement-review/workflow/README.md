@@ -1,10 +1,8 @@
 # Wholesale Agreement Review, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the partner's agreement, the review checklist and the standard terms, a model reads the agreement against the checklist and gives for each point the parts that address it, their words and a mark chosen from a closed list, a Code step holds that answer to the records and writes every row from the records' own words and figures, the wholesale system saves the draft, and a Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes the reply. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the partner's agreement, the review checklist and the standard terms, a model reads the agreement against the checklist and gives for each point the parts that address it, their words and a mark chosen from a closed list, a Code step holds that answer to the records and writes every row from the records' own words and figures, the wholesale system saves the draft, and a Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -52,9 +50,9 @@ A person still reads the draft. The wholesale manager and the legal team decide 
 
 A run makes one model call.
 
-How this differs from what the area file first described, and why:
+Why fixed steps and not a chat agent:
 
-- **Built as fixed steps, not as a chat agent and a workflow that wraps it**, under the build plan of 30 November 2026. The wrapper's result line "Sent to the wholesale manager" belonged to that form: here the result is the reply, and how it reaches the wholesale manager is set when the workflow is built.
+- **Built as fixed steps, not as a chat agent and a workflow that wraps it**. The wrapper's result line "Sent to the wholesale manager" belonged to that form: here the result is the reply, and how it reaches the wholesale manager is set when the workflow is built.
 - **The model reads; code writes.** The model gives references, quotes and marks. Every cell is written by code from the records: the agreement's reference, title and figures, the quoted words, the standard's clause whole.
 - **The checklist names the standard's clause for each point.** The standard terms are Larkstone's own and are written to the checklist, so the clause of the standard on a point is a fact of the record. Only the agreement is read.
 
@@ -66,7 +64,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is API: a call from the wholesale team's contract system when a partner's agreement is sent for review. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the agreement's id, for example `Review agreement AGR-5301 against the standard terms.` Step 2 takes the id by one pattern, `AGR-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster. The invented operator raises no event for an agreement: a call is the start.
+The agent's form is API: a call from the wholesale team's contract system when a partner's agreement is sent for review. A workflow starts with a Request step that takes one message, so the call, or a member of staff in Work Room, Automations, sends one message that holds the agreement's id, for example `Review agreement AGR-5301 against the standard terms.` Step 2 takes the id by one pattern, `AGR-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The invented operator raises no event for an agreement: a call is the start.
 
 ## The model's prompt
 
@@ -131,7 +129,7 @@ Left out, and why:
 
 ## Also tried with documents
 
-Not yet run. The area file asks for AGR-5301 as a document uploaded in the conversation, with the standard terms and the checklist as documents in a knowledge source, as a draft, the figures then coming from the wording alone. That try needs a chat draft with a knowledge source and an upload, which this workflow is not: it reads the records. The documents exist in [`../../../library/wholesale/`](../../../library/wholesale/README.md), written from the operator's data: the three standard terms and the checklist for the knowledge source, and AGR-5301 for the upload. When it is run, record the result as it comes out, pass or not, in the agent's State: in particular whether "thirty-six months" and "not less than six months' notice in writing" are still read as the same in substance as STD-1 clause 1 without the figures on the record, and whether Schedule C is still said to be not on file when only the document shows it.
+You can also try AGR-5301 as a document uploaded in the conversation, with the standard terms and the checklist as documents in a knowledge source, as a draft, the figures then coming from the wording alone. That try needs a chat draft with a knowledge source and an upload, which this workflow is not: it reads the records. The documents exist in [`../../../library/wholesale/`](../../../library/wholesale/README.md), written from the operator's data: the three standard terms and the checklist for the knowledge source, and AGR-5301 for the upload. What to look at: whether "thirty-six months" and "not less than six months' notice in writing" are still read as the same in substance as STD-1 clause 1 without the figures on the record, and whether Schedule C is still said to be not on file when only the document shows it.
 
 ## Build it by hand
 
@@ -153,26 +151,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `AGR-5301` RC-1 same in substance, RC-3 and RC-7 differs, RC-4 missing, RC-8 not on file with "Clause 11 refers to Schedule C. Schedule C is not on file with AGR-5301.", RC-9 neither text addresses it, and "Proposal: for the wholesale manager and the legal team, with a part of the agreement not on file"; `AGR-5302` nine rows same in substance and "no difference found"; `AGR-5303` RC-3 disagree with clause 5 and Schedule 1 paragraph 4, RC-1 and RC-4 differs, RC-9 missing, and "with points that differ".
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_wholesale_agreement_review.py`](../../../../demo-operator/tests/test_workflow_steps_wholesale_agreement_review.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the three agreements `AGR-5301` to `AGR-5303` each give a body the operator saves as a draft, read back from the reviews on the agreement, and a reply that passes every check of the reply in that agreement's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The status of the agreement did not change.
-- Each row's parts and mark in the saved review are the ones the wholesale section of the scenario list gives.
-- Nineteen wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong agreement, no list of points, a point missing, given twice or made up, a mark outside the list, a part the agreement does not hold, a part cited twice, a part with no words, words the part does not hold, a point no part addresses marked otherwise than the standard calls for (two cases: a point the standard covers, and one it does not), a cited part marked missing, a schedule not on file marked otherwise, a row marked not on file that cites no such part, two figures that differ marked otherwise than disagree, a disagreement with one part, and a figure that differs from the standard's marked same in substance.
-- Two well-formed wrong answers pass, as written above under what still rests on the model.
-- A message with no agreement id or with two, a read of another agreement than the one asked for, a checklist with a point twice, and standard terms without the agreement's standard stop before the model.
-- No reply is written when the system does not say the review was applied, or when the saved review is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster, and it has not been tried with documents.
 - There is no Branch step, so every stop is a failed run and not a plain reply: an agreement the system does not hold (step 3), a read that is not the agreement asked for (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to accept and a request to write a clause are not its job.

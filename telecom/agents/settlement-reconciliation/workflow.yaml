@@ -3,8 +3,7 @@
 # statement and have the wholesale system measure it against the operator's own records, one model step reads only the
 # partner's cover note, Code steps check that answer, mark every row and choose its likely cause from the system's
 # measure, write the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
-# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built
-# on a cluster yet.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Settlement Reconciliation
 agent: settlement-reconciliation
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

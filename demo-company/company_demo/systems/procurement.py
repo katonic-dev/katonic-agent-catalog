@@ -1,4 +1,4 @@
-"""Procurement: the pack's own system, record sets starting pc_ (procurement/spec/00-company-and-rules.md).
+"""Procurement: the pack's own system, record sets starting pc_.
 
 This file makes the app and lets each part register its operations on it:
 - procurement_sourcing (group 1): purchase requisitions, requests for quotation and quotes with the award, sole-source

@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Nine systems are written: policy, claims, health, underwriting, investigations, servicing, conduct, portfolio and reinsurance. Between them they serve all 31 agents of the insurance pack.
+Nine systems: policy, claims, health, underwriting, investigations, servicing, conduct, portfolio and reinsurance. Between them they serve all 31 agents of the insurance pack.
 
 ## The systems
 

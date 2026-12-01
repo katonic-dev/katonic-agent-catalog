@@ -9,7 +9,6 @@ For a tender, finds the approved answers and certificates that match each questi
 | How people meet it | An application: the Business desk. The bid manager can also start it from Work Room, Automations |
 | Reads from | The operator's business system: the tender with its questions, and one search of the approved answers and certificates for every question |
 | Changes | Saves a draft response. The draft submits nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -36,7 +35,7 @@ For a tender, finds the approved answers and certificates that match each questi
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 ## Try it
 

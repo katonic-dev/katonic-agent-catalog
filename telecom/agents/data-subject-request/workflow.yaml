@@ -2,9 +2,7 @@
 # built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the request with where the
 # customer's records are, the privacy procedure and the data map, one model step reads the request's own words, the
 # identity check and each note the read carries and chooses from closed lists, Code steps check that answer, write every
-# row from the system's counts, dates and rules and the reply, and a Tool step saves the draft. It is not a chat agent with
-# a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
-# and it has not been built on a cluster yet.
+# row from the system's counts, dates and rules and the reply, and a Tool step saves the draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Data Subject Request
 agent: data-subject-request
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

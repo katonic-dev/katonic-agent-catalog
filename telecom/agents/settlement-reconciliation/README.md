@@ -9,7 +9,6 @@ Sets a partner operator's monthly settlement statement beside the operator's own
 | How people meet it | An application: the Revenue assurance desk, as its second kind of work. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's wholesale system: the settlement statement, and the system's measure of it against the operator's own records |
 | Changes | Saves the differences as a draft. The draft raises no dispute and changes no status |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -34,11 +33,10 @@ Sets a partner operator's monthly settlement statement beside the operator's own
 
 - A model for the Reasoning tier, for the one model step.
 - The operator's wholesale system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The measure is sent as a POST and only reads: auto-approve it, and the draft save, before the first publish.
-- The Revenue assurance desk, which sends the statement's id, if you want to meet the agent through a screen. Its settings are in [`../../desks/revenue-assurance/`](../../desks/revenue-assurance/README.md).
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 [`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies, and is what the desk's instruction for the kind follows. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 

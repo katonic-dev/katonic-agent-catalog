@@ -27,8 +27,6 @@ This page lists every case the invented authority holds, what each is for, and t
 
 The right answers are written for the authority date **2026-11-30** (`MUNICIPALITY_TODAY=2026-11-30`). The authority has a pinned date and no clock. A date in the data is a day counted from the authority date. Every count of days, working days, square metres, percentages and fees on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is the government pack, [government/spec/00-authority-and-rules.md](../government/spec/00-authority-and-rules.md) and its area files. Where this page and the design differ, this page is right.
-
 Sections: {links}.
 """
 

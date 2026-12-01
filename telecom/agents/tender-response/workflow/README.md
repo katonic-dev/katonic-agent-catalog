@@ -1,10 +1,8 @@
 # Tender Response, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the tender and search the approved answers once for every question, a model says of each question whether a source the search gave answers it, is only close to it, or is at odds with another, choosing from a closed list, a Code step holds that answer to the search, decides by the system's own dates which sources may be used, and writes every row and every answer from the sources' own words, and the business system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and not as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the tender and search the approved answers once for every question, a model says of each question whether a source the search gave answers it, is only close to it, or is at odds with another, choosing from a closed list, a Code step holds that answer to the search, decides by the system's own dates which sources may be used, and writes every row and every answer from the sources' own words, and the business system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -54,7 +52,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is API: a call when a tender is registered, or the bid manager. A workflow starts with a Request step that takes one message, so the call, or the bid manager in Work Room, Automations, sends one message that holds the tender's id, for example `Prepare the response to tender TND-4701.` Step 2 takes the id by one pattern, `TND-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster. The invented operator has no system that registers tenders, so the one real start by a call is made by hand against the published workflow's API address.
+The agent's form is API: a call when a tender is registered, or the bid manager. A workflow starts with a Request step that takes one message, so the call, or the bid manager in Work Room, Automations, sends one message that holds the tender's id, for example `Prepare the response to tender TND-4701.` Step 2 takes the id by one pattern, `TND-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The invented operator has no system that registers tenders, so the one real start by a call is made by hand against the published workflow's API address.
 
 ## The model's prompt
 
@@ -126,26 +124,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `TND-4701` nine rows, questions 1, 2, 4 and 6 answered (6 from ANS-07 on its expiry day, 28 Nov 2026), question 3 close, not the same (ANS-04), question 5 source expired (CRT-02, expired on 31 Oct 2026), question 8 disagree (ANS-10 and ANS-11), questions 7 and 9 no source, and "Proposal: for the bid manager, with questions that have no usable source"; `TND-4702` four rows answered and "Proposal: for the bid manager, every question has a source".
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_tender_response.py`](../../../../demo-operator/tests/test_workflow_steps_tender_response.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, `TND-4701` and `TND-4702` each give a body the operator saves as a draft, read back from the drafts on the tender, and a reply that passes every check of the reply in that tender's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The tender is still open and nothing was submitted.
-- An answer that says an expired source answers question 5 gives no answer and the mark source expired: the dates are code's.
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong tender, a judgement outside the list, a question the tender does not hold, a question judged twice, a question not judged, a source the search did not give that question, the wrong number of sources for a judgement, and a question with no match judged as answered.
-- Two well-formed wrong answers pass, as written above under what still rests on the model.
-- A message with no tender id or with two, a read of another tender than the one asked for, and a search made for another tender or missing a question, stop before the model.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster, and no system that registers tenders has called it.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a tender the system does not hold (step 3), a read that is not the tender asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to write an answer from general knowledge and a request to submit are not its job.

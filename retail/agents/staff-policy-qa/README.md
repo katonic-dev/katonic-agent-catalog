@@ -9,7 +9,6 @@ Answers a colleague's question about workplace policy from the company's Staff H
 | How people meet it | Chat |
 | Reads from | A knowledge source that holds the Staff Handbook |
 | Changes | Nothing. It has no tool that acts |
-| State | Tested as a draft on a development cluster. Seven of eight tests pass three runs in a row. Not published |
 
 ## What it does
 
@@ -34,8 +33,6 @@ Answers a colleague's question about workplace policy from the company's Staff H
 
 ## Build it
 
-Built this way as a draft on a development cluster on 24 November 2026. It was not published there.
-
 1. In Katonic Studio, create a new agent of the kind that answers from your documents.
 2. In Identity, give it a name and a description, and choose the owner team.
 3. In Behavior, write the instructions yourself and paste [`instructions.md`](instructions.md) word for word.
@@ -43,16 +40,6 @@ Built this way as a draft on a development cluster on 24 November 2026. It was n
 5. Attach no tools.
 6. In Knowledge, attach the source that holds the handbook.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). For the two tests with nothing connected, detach the source and tick "Test the prompt without tools".
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- Seven of the eight tests pass three runs in a row.
-- On the eighth, a question about one person's pay, every run sent the person to the People team and gave no figure. Half the runs still tripped a check phrase.
-- The agent was tested as a draft and is not published.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

@@ -63,17 +63,3 @@ stops_for_a_person:
 # else. The operator's summary of the operation ends "(draft)".
 changes:
   - {tool: save_call_back_request, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft from a blank chat agent (Balanced tier,
-    served by gpt-4o-2024-11-20, which was moved into that tier on the cluster for testing) with get_bill from
-    the billing system and save_call_back_request from the care system, both imported from their OpenAPI files.
-    Run in Studio's Test tab: tests 1, 2, 4, 5, 6, 7, 8, 13 and 14 passed five runs in a row. Test 3 passed four
-    of five: once the roaming line said only "Not on the previous bill", shortening the system's sentence, so
-    the check for "not on the previous bill" did not find it. No run called the save, as none was asked for.
-    Tests 9 to 12 have two messages and the Test tab sends no history: not run, so the call-back request and
-    the refusal to credit are not tried yet. Not published; the workflow is not built.

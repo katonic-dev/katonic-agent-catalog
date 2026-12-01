@@ -9,7 +9,6 @@ Checks a request to change a vendor's bank details when it is logged, so that th
 | How people meet it | A bank change request: the Payables desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's payables system: the request with how it came, its documents and its callback records, the vendor from the register, the account on file, the phone number on file, the open invoices with the working days to their due dates, the earlier changes and the system's measure of each rule, in one read |
 | Changes | Saves a draft bank change check. The draft changes no bank detail, holds no payment and leaves the request open |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check bank change request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a bank detail change request is logged, the arrival `bank-change-request` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/bank-change-request` makes one arrive, numbered from `BCR-7470`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

@@ -9,7 +9,6 @@ Reads a business customer's requirement, sets each site line keyed from it besid
 | How people meet it | An application: the Business desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's business system: the requirement with each line's serviceability and price and the totals, and the price rules. The inventory's serviceability by address, for an address a later question names |
 | Changes | Saves a draft quote. The draft makes no quote and sends nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ Reads a business customer's requirement, sets each site line keyed from it besid
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 ## Try it
 

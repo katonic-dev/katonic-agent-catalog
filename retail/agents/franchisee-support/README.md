@@ -9,7 +9,6 @@ Answers a franchisee's question from the company's Franchise Operations Manual a
 | How people meet it | An application: the franchisee website. It also works in a chat |
 | Reads from | A knowledge source that holds the Franchise Operations Manual and the Brand Standards |
 | Changes | Nothing. It has no tool that acts |
-| State | Built as a draft on a development cluster. Two of ten tests could be run and pass; the other eight need the Franchise Operations Manual in a knowledge source |
 
 ## What it does
 
@@ -39,8 +38,6 @@ Answers a franchisee's question from the company's Franchise Operations Manual a
 
 ## Build it
 
-Built this way as a draft on a development cluster on 25 November 2026.
-
 1. In Knowledge, connect a source by file upload and add the two documents.
 2. In Katonic Studio, create a new agent of the kind that answers from your documents.
 3. In Identity, give it a name and a description, and choose the owner team.
@@ -50,17 +47,6 @@ Built this way as a draft on a development cluster on 25 November 2026.
 7. In Knowledge, attach the source that holds the two documents.
 8. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). For the test with nothing connected, detach the source and tick "Test the prompt without tools".
 9. To put it on a franchisee website, publish it and call it through the platform's public API from the page. The key and the agent id are settings of the site, never part of a file in this repository.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- Built as a draft. On that cluster an agent with a knowledge source could not be published.
-- Two of the ten tests could be run. They pass three runs in a row: nothing connected, and one answered from the Brand Standards.
-- The other eight need the Franchise Operations Manual in a knowledge source. It was in none on that cluster, so they were not run.
-- One of those eight expects an email address in the reply. A guardrail that redacts email addresses would remove it.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

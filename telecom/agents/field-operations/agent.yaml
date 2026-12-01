@@ -76,13 +76,3 @@ stops_for_a_person:
 # dispatcher, and no agent holds it. Only Dispatch holds the save.
 changes:
   - {tool: save_dispatch_proposal, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written on 1 Dec 2026. Not yet built on a cluster. Build the two specialists first as chat agents and test each
-    alone (tests 10 to 12), then the manager as the platform's team kind. Test 1 cannot be run on a team: the platform
-    will not test or publish a manager with no specialist attached. The save its Dispatch specialist's instructions
-    produce for the day was posted to the operator and accepted (demo-operator/tests/test_agent_saves_field_area.py).

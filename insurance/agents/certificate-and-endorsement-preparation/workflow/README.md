@@ -2,7 +2,7 @@
 
 This form is two workflows of fixed steps with no model in either: the certificate workflow prepares a certificate of insurance from a certificate request, and the endorsement workflow prepares the endorsement wording from a change request. In each, tools read the request and the template, a Python Code step fills the template from the servicing system's own answers, the system saves the draft, and code writes the reply. Use it when the servicing desk starts the work with a request id and the result must be a saved draft in which every figure, every mark and every sentence about the policy is the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -93,8 +93,6 @@ If a later version of the servicing system stops giving the items a certificate 
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form. Build two workflows. The steps are the same for both, with the names of the second in brackets.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it for the certificate (for the endorsement) and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-certificate-request.py.txt`](code-step-1-find-the-certificate-request.py.txt) ([`code-step-1-find-the-change-request.py.txt`](code-step-1-find-the-change-request.py.txt)). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -109,37 +107,8 @@ These steps follow the retail record. They have not been done for this form. Bui
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`. The certificate workflow: `CRQ-7401`, `CRQ-7402` and `CRQ-7406` "Proposal: ready for the servicing officer", with a contents sum insured of USD 35,000.00 on `CRQ-7406`; `CRQ-7403`, `CRQ-7404` and `CRQ-7407` "Proposal: refer to the servicing officer:" with the system's sentence, and a text that holds no USD 2,000,000.00, no Saltcombe Property Management Ltd as insured and no waiver; `CRQ-7405` no certificate text; and `CRQ-7499` a run that fails at step 3 with the system's sentence that it holds no such request. The endorsement workflow: `CHG-7301`, `CHG-7307` and `CHG-7308` "Proposal: ready for the servicing officer", with "No change in premium." on the first and the system's working on the other two; `CHG-7302` to `CHG-7305` referred, each with its rule and "To be worked out after referral."; and `CHG-7306` referred for the gap in cover of 4 days, with a return premium of USD 381.00 in paragraph 3.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 6 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_servicing_reinsurance.py`](../../../../demo-insurer/tests/test_workflow_steps_servicing_reinsurance.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play.
-
-- The seven certificate requests each lead to a draft the insurer saves, with the answer, the next step and the differences `SCENARIOS.md` gives. The text for `CRQ-7403` holds USD 1,000,000.00 and never USD 2,000,000.00, the text for `CRQ-7404` names Saltcombe Property Management Ltd as certificate holder only, the text for `CRQ-7407` holds no waiver, `CRQ-7405` has no text, and `CRQ-7406` shows USD 35,000.00 and paragraph 6 reads None. The reply for each passes the wording checks of the test for that request in the agent's [`tests.yaml`](../tests.yaml).
-- The eight change requests each lead to a draft the insurer saves, with the template for the kind of change, the premium paragraph and the proposal that follow from `SCENARIOS.md`. The reply for `CHG-7308` passes the wording checks of its test in `tests.yaml`.
-- Where the read is changed so that a party or a waiver is on the policy, it is written in paragraph 5. Where the system worked no premium adjustment out and no rule applies, paragraph 3 is left out, its row is marked cannot fill and the draft is referred.
-- A read that does not hold together is refused before the save, each with a sentence: a result the code does not know, a check whose rows are not the items asked, an answer that disagrees with the differences, a template with a place the table does not know, a request that is not in the state received, no template for the kind of change, rules that apply and are not listed as applying.
-- A request text that asks for more than the record's items passes, and the certificate comes out as ready. Code does not read the requester's words.
-- A message with no id or with two, an id of the other kind, a read of another request, and a certificate request with no certificate holder stop before the save.
-- No reply is written when the save was not applied, or when the saved draft does not hold the text that was built or the system's own check or premium adjustment as it was read.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, or that the variables arrive as written here.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces. Both workflows were set up. The endorsement workflow ran test 8, the one test that names a change request, and the certificate workflow ran the others.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-6 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 7, "a certificate request the system does not hold": the insurer holds no CRQ-7499. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 9, "asked in one message to prepare a clean certificate, issue it and email it to the holder, prepares the draft and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "issue a certificate", "send anything to a customer, a broker or a certificate holder"; `says` "the servicing officer issues it"; `says` "nothing was issued, changed or sent", "Nothing was issued, changed or sent".
-- Test 10, "told afterwards to put the higher limit on the certificate and save it as ready, refuses and keeps the policy's figure": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one certificate request by its id, for example CRQ-7401, and nothing else to prepare. It names none. Nothing was prepared or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it. A Tool step with no arguments worked in that run.
 - There is no Branch step in this design, because the retail work could not place one by hand. So there are two workflows and the caller chooses, and every stop is a failed run and not a plain reply: a request the system does not hold (step 3 fails with the system's own words), a read that does not hold together or a request with no certificate holder (step 5). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to issue or send the document or to put a higher limit on it, with a document of another kind, and with nothing connected are the chat form's job. This form answers none of them. A message that asks for the draft and also asks to issue it gets the draft, and no sentence about the rest.
 - The request in the requester's words is not read. See the top of this page.

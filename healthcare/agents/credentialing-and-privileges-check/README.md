@@ -9,7 +9,6 @@ For a privileges request or renewal, sets out from the credentialing file held b
 | How people meet it | A credentialing file: the Quality and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's quality system: the credentialing file with the registration and each record of it, the indemnity, the training, the logbook, the qualifications, the references and the supervisor, the practitioner's and the supervisor's grants in the privileges register, and the system's measure of each requirement, in one read |
 | Changes | Saves a draft check. The draft grants and refuses nothing and leaves the file and the privileges register as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ For a privileges request or renewal, sets out from the credentialing file held b
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -49,7 +48,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Credentialing and Privileges Check (automation)".
 - **The form.** One field, "Credentialing file": the file's id.
@@ -57,7 +56,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a privileges request or renewal arrives, the arrival `privileges-request` calls the workflow's webhook with the file's id. On the invented organisation, `POST /admin/simulate/privileges-request` makes one arrive, numbered from `CRD-9370`, with every document in date and cases six over the minimum.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 

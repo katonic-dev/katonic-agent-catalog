@@ -49,11 +49,3 @@ stops_for_a_person:
 # a submission (submit_tender_response): it is for the bid manager.
 changes:
   - {tool: save_tender_response, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written as the fixed steps of workflow/, under the build plan of 30 November 2026. The steps pass on a laptop
-    (demo-operator/tests/test_workflow_steps_tender_response.py). Not built on a cluster.

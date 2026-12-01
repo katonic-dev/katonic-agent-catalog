@@ -9,7 +9,6 @@ Checks a leave request when it is submitted against its leave type and the leave
 | How people meet it | A leave request: the Pay and time desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the request with the employee and the work week, the leave type, the leave record, the team and its approved leave, the block lists, the time sheet days and the system's measure of each rule, in one read |
 | Changes | Saves a draft leave request check. The draft approves nothing and leaves the request in its state |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check leave request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a leave request is submitted, the arrival `leave-request-submitted` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/leave-request-submitted` makes one arrive, numbered from `LV-5570`: annual or family care leave between 28 Dec and 31 Dec 2026 with every rule met, so its result ends with the proposal for the line manager, every rule met.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

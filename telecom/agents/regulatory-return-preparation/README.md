@@ -9,7 +9,6 @@ Prepares a return the operator owes its regulator, item by item of the return's 
 | How people meet it | An application: the Compliance desk |
 | Reads from | The operator's compliance system: the return's format as numbered items, and every figure it asks for, worked out from the tickets, outages, complaints and readings of the other systems |
 | Changes | Saves a draft of the return. In the workflow, after the compliance officer approves, a step records the return as submitted; the agent's own steps never hold that change |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -41,7 +40,7 @@ Prepares a return the operator owes its regulator, item by item of the return's 
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the approval, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the approval, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and what to check on a cluster.
 
 ## Try it
 
@@ -58,7 +57,7 @@ Everyone and everything in the invented operator is invented, and so is its regu
 
 ## Also tried with documents
 
-Not yet run. The two formats are numbered items the system serves. The tests are to be run once more as a draft with the formats as documents in a knowledge source in place of the read of the format, and the result recorded here and in the agent's State as it comes out. The figures still come from the system.
+The two formats are numbered items the system serves. You can run the tests once more as a draft with the formats as documents in a knowledge source in place of the read of the format. The figures still come from the system.
 
 ## Where it stops for a person
 

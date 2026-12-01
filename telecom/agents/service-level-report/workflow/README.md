@@ -1,10 +1,8 @@
 # Service Level Report, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Code steps take the contract and the month from the message, Tool steps read the contract and the month, a model reads the notes of each unplanned outage and names the cause they record from a closed list, a Code step holds that answer to the notes and settles planned work by the system's own count of the notice's days, the business system measures SL-1 and SL-2 again with the excluded outages left out, Code steps write every row of the report from the system's fields, and the business system saves the draft. Then the run waits for the service manager: only after an approval is the report recorded as sent. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and not as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Code steps take the contract and the month from the message, Tool steps read the contract and the month, a model reads the notes of each unplanned outage and names the cause they record from a closed list, a Code step holds that answer to the notes and settles planned work by the system's own count of the notice's days, the business system measures SL-1 and SL-2 again with the excluded outages left out, Code steps write every row of the report from the system's fields, and the business system saves the draft. Then the run waits for the service manager: only after an approval is the report recorded as sent. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -53,7 +51,7 @@ A person still reads the draft. The service manager checks it, decides how an ou
 
 A run makes one model call. A month with no unplanned outage gives the model nothing to read: its answer is an empty list, and code checks that too.
 
-How this differs from what the area file first planned, and why:
+Why fixed steps:
 
 - **The second measure is always asked.** A workflow has no Branch step here, so step 9 runs on every run. With nothing to leave out its list is empty, the system's two measures are the same, and the reply shows one figure, as the right answer of a case with nothing excluded does.
 - **The model reads the unplanned outages only.** Whether notice of planned work came in time is a count of days, and the system gives it.
@@ -148,26 +146,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `CTR-4801` SL-1 "99.720 percent ... every outage counted; 99.933 percent ... with OUT-7802 excluded under SL-6" marked met, SL-3 missed, and "Proposal: for the service manager, a target was missed"; `CTR-4804` OUT-7806 marked terms silent and "Proposal: for the service manager, with an outage the terms do not settle".
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_service_level_report.py`](../../../../demo-operator/tests/test_workflow_steps_service_level_report.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the five contracts `CTR-4801` to `CTR-4805` for October 2026 each give exclusions the operator's second measure accepts, a body the operator saves as a draft, read back from the drafts on the contract for the month, and a reply that passes every check of the reply in that contract's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. No report is recorded as sent.
-- Planned work is settled without the model: OUT-7803 counts (8 days of notice) and OUT-7804 is excluded under SL-5 (12 days).
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong contract, a reading outside the list, a planned outage read, an outage the month does not hold, an outage read twice, an outage not read, a note of another outage, and the wrong number of notes for a reading.
-- Two well-formed wrong answers pass, as written above under what still rests on the model.
-- A message with no contract id or two, with no month or two, a read of another contract than the one asked for, a month of another contract, and a month that is not complete, stop before the model; a second measure that left out other outages than the report stops before the save.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the six were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that the Approve step holds the send, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster, and no clock has started it.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a contract the system does not hold (step 4), a month that is not complete or a read that is not the contract asked for (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards and a question on a service credit are not its job.

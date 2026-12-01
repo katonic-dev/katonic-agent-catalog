@@ -9,7 +9,6 @@ Each month, for one business contract, sets the system's figures for the month b
 | How people meet it | An application: the Business desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's business system: the contract with its service levels SL-1 to SL-6, and the month's tickets, outages and first measure, read from the assurance system's records |
 | Changes | Saves a draft report. Recording it as sent is a separate step of the workflow, after the service manager's approval |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ Each month, for one business contract, sets the system's figures for the month b
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval and what to check on a cluster.
 
 ## Try it
 

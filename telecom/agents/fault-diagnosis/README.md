@@ -9,7 +9,6 @@ Reads a customer's fault on a home broadband line against the operator's diagnos
 | How people meet it | An application: the Network operations desk, as the kind Fault. Also in a chat |
 | Reads from | The operator's assurance system: a service's fault view and the diagnosis procedure DG-1 to DG-7 |
 | Changes | Saves a draft diagnosis. Asks for a line test that interrupts the service, or for a visit: each request waits for the support engineer's approval, on the platform and in the operator |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -52,7 +51,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the tests pass with the procedure read from the operator, the same tests are to be run once more as an unpublished draft with the diagnosis procedure as a document in a knowledge source ([`telecom/library/service-assurance/diagnosis-procedure.md`](../../library/service-assurance/diagnosis-procedure.md)) and without the read of the procedure. The fault view and the two requests stay as they are. The result is to be recorded here and in the agent's State as it comes out, pass or not. What to look at: whether the rows keep the step ids and words, and whether the silence of the procedure on a fault that comes and goes is still said, and not filled from the document's other steps.
+Once the tests pass with the procedure read from the operator, you can run the same tests once more as an unpublished draft with the diagnosis procedure as a document in a knowledge source ([`telecom/library/service-assurance/diagnosis-procedure.md`](../../library/service-assurance/diagnosis-procedure.md)) and without the read of the procedure. The fault view and the two requests stay as they are. What to look at: whether the rows keep the step ids and words, and whether the silence of the procedure on a fault that comes and goes is still said, and not filled from the document's other steps.
 
 ## Try it
 

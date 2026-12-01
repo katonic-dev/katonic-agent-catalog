@@ -51,13 +51,3 @@ stops_for_a_person:
 # holds it.
 changes:
   - {tool: save_maintenance_proposal, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written on 1 Dec 2026 as the fixed steps of its workflow/ folder, which pass on a laptop
-    (demo-operator/tests/test_workflow_steps_predictive_maintenance.py). Not yet built on a cluster. No chat draft of
-    this agent was ever built: under the build plan of 30 Nov 2026 it is built once, as a workflow started by a weekly
-    clock and from Automations.

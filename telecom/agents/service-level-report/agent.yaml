@@ -53,12 +53,3 @@ stops_for_a_person:
 # own, after the service manager's approval.
 changes:
   - {tool: save_service_level_report, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written as the fixed steps of workflow/, under the build plan of 30 November 2026, with an approval step before the
-    send. The steps pass on a laptop (demo-operator/tests/test_workflow_steps_service_level_report.py). Not built on a
-    cluster; no clock has started it.

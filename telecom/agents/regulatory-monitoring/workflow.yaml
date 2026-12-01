@@ -4,7 +4,7 @@
 # noted and the feeds not read, one model step reads each other publication against the register and chooses from a
 # closed list, Code steps check that answer, write every row and the reply, and a Tool step saves the draft. It is not a
 # chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export, and it has not been built on a cluster yet.
+# canvas export.
 name: Regulatory Monitoring
 agent: regulatory-monitoring
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

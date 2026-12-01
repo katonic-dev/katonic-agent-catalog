@@ -102,23 +102,7 @@ The message with the instruction, a month of records and the plan is about 12,50
 
 The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agent with canned text. Start it with the same `DESK_CONFIG` and point the desk's `KATONIC_BASE_URL` at it. It answers from [`demo-replies.json`](demo-replies.json) in this folder: one set of findings for each of the six demo record checks, following the right answers above. Every stand-in reply says on its first line that it is canned text. A record check you enter by hand gets one row saying the stand-in did not read the records.
 
-The stand-in shows how the desk works. It does not test the agent, and it gives the same findings when the corrective actions are added. For a real check, build the agent and point the desk at it.
-
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through twenty scenarios in a headless browser. All twenty pass.
-
-- The queue shows the six record checks, and each gets its findings.
-- The rows, marks, counts and readings shown for each restaurant match the retailer's scenario list. The faults were also worked out again from the records in `cases.json` and the plan's limits: they are the listed ones and no others.
-- The plan sent with each case is the food safety plan from `retail/policy-library`, and only that.
-- Each decision: signing the monthly review, signing with a reason while a deviation is listed, asking the restaurant manager for corrective actions with its note, adding the corrective actions and seeing the deviations listed again as version 2, recording a decision on the unit for R-014 and R-047, and sending the findings back to the agent.
-- A question to the agent, the register and its export, the form for a new record check, filters and search, and a reload.
-- Four eyes: the person who entered a record check cannot decide it, on the page or by calling the desk directly. A second food safety lead can.
-- At phone width no screen scrolls sideways and no line of a log wraps.
-
-It was reviewed for visual design at desktop and phone width, in light and dark, and the settings were changed after the first round. The retailer's tests, with the test that keeps `cases.json` equal to the service, pass.
-
-Not yet done: a run against a real agent on a platform, the platform's sign-in in front of the desk, and the desk deployed as an app. No food safety professional has reviewed the plan, the records or the findings.
+The demo platform shows how the desk works. It does not test the agent, and it gives the same findings when the corrective actions are added. For a real check, build the agent and point the desk at it.
 
 ## Files
 

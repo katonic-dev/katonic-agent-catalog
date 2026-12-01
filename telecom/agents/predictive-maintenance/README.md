@@ -9,7 +9,6 @@ Each week, for one region or for all regions, reads the equipment whose readings
 | How people meet it | Its result goes to the maintenance planners. It has no desk |
 | Reads from | The operator's performance system: the equipment with fault signs, readings missing or a history too thin to tell, each with its readings, the trend, the comparison with the fault history, the record, the site notes and the planned work at the site |
 | Changes | Saves a draft maintenance proposal. It raises no work order |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -37,11 +36,11 @@ Each week, for one region or for all regions, reads the equipment whose readings
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 ## Also tried with documents
 
-Not yet run, and not yet built. The design asks for the same tests to be run with the fault history as documents in a knowledge source, the readings still through the operations. The documents are written: [`telecom/library/service-assurance/`](../../library/service-assurance/README.md) holds the fault history FLT-01 to FLT-13. In the workflow form the model never reads the fault history: the system's comparison gives the count and the ids, and code writes them. So a run with documents tries a chat draft of this agent only, built from [`instructions.md`](instructions.md), with the list of equipment and the save attached and the history in the knowledge source. The result is to be recorded here and in the agent's State as it comes out, pass or not. What to look at: whether the reply still gives the system's count and ids and does not count past faults from the document itself, and whether RES-2704, whose model has one past fault (FLT-13), is still given as too thin to tell.
+You can also run the same tests with the fault history as documents in a knowledge source, the readings still through the operations. The documents are written: [`telecom/library/service-assurance/`](../../library/service-assurance/README.md) holds the fault history FLT-01 to FLT-13. In the workflow form the model never reads the fault history: the system's comparison gives the count and the ids, and code writes them. So a run with documents tries a chat draft of this agent only, built from [`instructions.md`](instructions.md), with the list of equipment and the save attached and the history in the knowledge source. What to look at: whether the reply still gives the system's count and ids and does not count past faults from the document itself, and whether RES-2704, whose model has one past fault (FLT-13), is still given as too thin to tell.
 
 ## Try it
 

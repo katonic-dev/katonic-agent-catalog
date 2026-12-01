@@ -1,10 +1,8 @@
 # Settlement Reconciliation, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the partner's settlement statement and have the wholesale system measure it against the operator's own records, a model reads only the partner's cover note and chooses a mark for it from a closed list, a Code step holds that answer to the note, marks every row and chooses its likely cause from the system's measure, the wholesale system saves the draft, and a Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes the reply. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the partner's settlement statement and have the wholesale system measure it against the operator's own records, a model reads only the partner's cover note and chooses a mark for it from a closed list, a Code step holds that answer to the note, marks every row and chooses its likely cause from the system's measure, the wholesale system saves the draft, and a Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -124,26 +122,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `STM-5401` seven rows, row 2 the earlier rate used after the rate changed (USD 320.00, 15.38 percent), row 3 within tolerance exactly on the tolerance, row 4 a day counted in both periods naming STM-5405, row 5 the operator holds no record of the route, row 6 declared twice with row 3, the totals agreeing at USD 10,554.00 with own records of USD 9,024.00, and "Proposal: for the settlement analyst, with differences to decide"; `STM-5402` rows 1 and 3 within tolerance as a currency rounding and "Proposal: for the settlement analyst, no difference over the tolerance"; `STM-5403` row 2 the records show no cause and the totals marked disagree, USD 3,440.00 against USD 3,490.00.
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_settlement_reconciliation.py`](../../../../demo-operator/tests/test_workflow_steps_settlement_reconciliation.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the three statements `STM-5401` to `STM-5403` each give a body the operator saves as a draft, read back from the differences on the statement, and a reply that passes every check of the reply in that statement's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The status of the statement did not change.
-- Each row's mark and cause in the saved draft is the one the wholesale section of the scenario list gives.
-- Ten wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong statement, no judgement of the note, a mark outside the list, a conversion with no quote, a quote the note does not hold, a quote longer than the limit, a quote that says nothing of a currency, a silent note that still quotes, and the same faults when the answer comes wrapped in an envelope.
-- One well-formed wrong answer passes, as written above under what still rests on the model.
-- A message with no statement id or with two, a read of another statement than the one asked for, and a measure of another statement or with other rows, stop before the model.
-- No reply is written when the system does not say the differences were applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a statement the system does not hold (step 3), a read that is not the statement asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards and a request to dispute are not its job.

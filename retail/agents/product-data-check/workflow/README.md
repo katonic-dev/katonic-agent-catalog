@@ -46,32 +46,9 @@ Notes on the code:
 9. Click the LLM step and write the prompt. Give it the output of step 4 and the answer of step 5. Tell it to add no finding, remove none and change no value, and to end on the fixed last line of the chat form.
 10. On the Test tab, type a request. Reset the retailer before each run, because a run saves a draft. Then publish.
 
-## Results on a development cluster
+## What this form does not do
 
-Run on 25 November 2026 against the invented retailer, with the request "Check the product data." The catalogue system was reset before each run and the saved check was read back after it.
-
-| | This form | The chat form |
-|---|---|---|
-| Whole catalogue: saved check right | 5 of 5 | Could not be made in one turn. The cluster stopped a tool after eight calls |
-| Specification reads in one run | 60, in every run | |
-| Run time on the Test tab | 23.8 to 26.1 seconds | |
-| Run time in the Work Room | 25.4 seconds | |
-| Run time with the unused step removed, one run | 20.2 seconds | |
-| Time of the Loop step, 60 reads | 6.7 to 8.4 seconds | |
-
-- Right means the ten findings of SCENARIOS.md, with attribute, kind and both values, and no other. Three runs were on the Test tab and one in the Work Room. The fifth run came after an unused step was removed.
-- The first four runs were made on a build that still held a Code step from a first attempt, between the listings and the Loop. No later step used it. It cost about 4.5 seconds a run, and the run times of those four runs include it. The steps and the build list here leave it out.
-- That step was then removed, and the listings read was connected straight to the Loop. One run on the whole catalogue was right, value for value, in 20.2 seconds: listings 0.6 seconds, loop 6.9 for the 60 reads, compare 4.4, save 0.1, reply 8.2.
-- The stop after eight calls belongs to a chat agent's turn. A workflow Loop is not held by it.
-- Sixty reads at a parallel limit of 4 come to about 0.13 seconds a read.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The run after the change saved the right result, and no run waited for an approval.
-
-## What this form does not do yet
-
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered.
 - The person's message reaches a workflow as text. Nothing is taken from it here: no Code step reads the message, and the workflow always checks the whole catalogue.
 - A check of one category is not built. The code takes a category. The workflow would need a narrow Code step to take it from the message.

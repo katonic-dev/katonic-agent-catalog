@@ -1,4 +1,5 @@
 """SCENARIOS.md is written from the sections in scenarios/. These tests keep the two in step and check the page's own rules."""
+import pytest
 import importlib.util
 import re
 from pathlib import Path
@@ -7,6 +8,13 @@ from conftest import ALL_SYSTEMS
 
 ROOT = Path(__file__).resolve().parent.parent
 AREA_FILE = ROOT.parent / "telecom" / "spec" / "01-network-operations.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 
 # Every case the first area file names, by id. Each must be on the page.
 CASES = (["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6999"]
@@ -63,7 +71,7 @@ def test_every_case_of_the_area_file_is_on_the_page():
     for case in CASES:
         assert case in text, case
     if AREA_FILE.is_file():
-        named = set(re.findall(r"\b(?:TT-6\d{3}|INC-8\d{3}|CHG-9\d{3})\b", AREA_FILE.read_text(encoding="utf-8")))
+        named = set(re.findall(r"\b(?:TT-6\d{3}|INC-8\d{3}|CHG-9\d{3})\b", area_text()))
         missing = sorted(case for case in named if case not in text)
         assert not missing, f"named in the area file and not on the page: {missing}"
 

@@ -9,7 +9,6 @@ For an inspection round that has closed, sets out for each asset what the inspec
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's assets system: the inspection round with the condition of each asset worked out, in one read. That read carries the failures from the outage records, the open work orders and the life-support and priority customers each asset serves |
 | Changes | Saves a draft review. The draft raises no work order and leaves the round and every asset record as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review the condition of inspection round" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. The asset team closes a round each month, and the closing starts the run: the arrival `inspection-round-closed` calls the workflow's webhook with the round's id. On the invented utility, `POST /admin/simulate/inspection-round-closed` closes one, numbered from `INS-351`. Such a round holds one asset inspected on the utility date, which comes out monitor.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

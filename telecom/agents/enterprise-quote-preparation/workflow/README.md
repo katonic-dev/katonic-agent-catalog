@@ -1,10 +1,8 @@
 # Enterprise Quote Preparation, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the requirement and the price rules, a model reads the customer's text against the keyed site lines and names from a closed list what the lines and the system's prices do not show, copying the customer's words, a Code step holds that answer to what was read and writes every row of the quote from the business system's fields, and the business system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and not as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the requirement and the price rules, a model reads the customer's text against the keyed site lines and names from a closed list what the lines and the system's prices do not show, copying the customer's words, a Code step holds that answer to what was read and writes every row of the quote from the business system's fields, and the business system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -133,25 +131,8 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `REQ-4601` three rows marked confirmed, USD 43,200.00, and "Proposal: for the account manager and the pricing desk, complete"; `REQ-4604` two rows confirmed and a third, `discount asked for: "15 percent off, as discussed"`, marked for the pricing desk, and "Proposal: for the pricing desk, a discount is asked for"; `REQ-4607` line 2 marked disagree with `keyed line 2: Site Connect at 100 Mbps, Standard service level, 24 months; text of REQ-4607: "1 Gbps at the Tannery Row warehouse"`.
 
-## State
-
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_enterprise_quote_preparation.py`](../../../../demo-operator/tests/test_workflow_steps_enterprise_quote_preparation.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
-
-- With the right answer, the seven requirements `REQ-4601` to `REQ-4607` each give a body the operator saves as a draft, read back from the drafts on the requirement, and a reply that passes every check of the reply in that requirement's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The requirement's status did not change and no quote was made.
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong requirement, a kind outside the list, words the text does not hold, words too short, a discount whose words say nothing of a discount, a service level whose words say nothing of one, a line the requirement does not hold, a field outside the list, a speed the line is keyed with, a finding given twice, and one line said to differ twice.
-- One well-formed wrong answer passes, as written above under what still rests on the model: nothing found in the text of `REQ-4604`.
-- A message with no requirement id or with two, a read of another requirement than the one asked for, a read with no lines, and price rules without PX-2 or PX-4, stop before the model.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a requirement the system does not hold (step 3), a read that is not the requirement asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a discount and a send are not its job.

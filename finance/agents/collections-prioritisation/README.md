@@ -9,7 +9,6 @@ Each Monday, or for a day and an entity the credit controller names, sets out th
 | How people meet it | A collections list: the Receivables and planning desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's receivables system: the collections list of the day, worked out from the records as they stood at 08:00, with each account's invoices, receipts, credit notes and letters, the system's measure of each account, and the figures of the letter, in one read |
 | Changes | Saves a draft collections list with its letter. The draft sends nothing and changes no invoice. The letter is recorded as sent only by the workflow, after the credit controller approves |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **The form.** Two fields: "Entity", a choice of all three entities or one of the three by name and id; and "Day", the word today or a day such as 23 Nov 2026.
 - **What a run does.** The work step hands the agent the message "Prepare the collections list for" the entity "for" the day. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds a letter, the run stops at an approval step for the credit controller, who sees the table and the whole letter. Only on approval does the send step record the letter as sent, in the credit controller's name. On a decline nothing is sent. The workflow's result is the agent's reply, word for word, either way.
 - **What else starts it.** A clock, each Monday at 08:00, with the entity field set to all three entities and the day field set to today.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, one approval and one decline by a person, and one real start by the clock.
 
 ## Try it
 

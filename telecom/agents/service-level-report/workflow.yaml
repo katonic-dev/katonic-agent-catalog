@@ -4,8 +4,7 @@
 # unplanned outage and names the cause they record from a closed list, Code steps check that answer and settle planned
 # work by the system's count of the notice's days, a Tool step has the system measure again with the excluded outages
 # left out, Code steps write every row and the reply, and a Tool step saves the draft. It is not a chat agent with a
-# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
-# and it has not been built on a cluster yet.
+# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
 # What is held is the sending: nothing reaches the customer before the service manager approves. Recording the report
 # as sent is a change for the service manager: it is a step of this workflow, after an approval step, and the agent's

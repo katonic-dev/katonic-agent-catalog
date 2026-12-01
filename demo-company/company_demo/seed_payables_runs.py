@@ -1,6 +1,6 @@
 """Payables, part 4: payment runs with their payments, the treasury's cash records, and the run rules RN-1 to RN-7.
 
-Cases (finance/spec/01-payables.md, agent 4): the runs PR-<date> for the days 11, 6 and 4 before the company date
+Cases (agent 4): the runs PR-<date> for the days 11, 6 and 4 before the company date
 (released) and 1 and 3 days after it (proposed). A date with no run proposed is not held. The invoices of the runs are in
 seed_payables_invoices. Payment Run Review starts on the clock; there is no arrival.
 """

@@ -9,7 +9,6 @@ When a person asks to see or erase the data the operator holds on them, sets the
 | How people meet it | An application: the Compliance desk |
 | Reads from | The operator's compliance system: the request with the identity check and where the customer's records are, counted and dated; the privacy procedure PP-1 to PP-8; the data map DM-1 to DM-6 |
 | Changes | Saves a draft assembly. It releases nothing and erases nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ When a person asks to see or erase the data the operator holds on them, sets the
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 ## Try it
 
@@ -58,7 +57,7 @@ Everyone and everything in the invented operator is invented, and so is its data
 
 ## Also tried with documents
 
-Not yet run. The area file asks for DSR-5601 to be tried once as a draft with the request as a file uploaded in the conversation and the privacy procedure as a document in a knowledge source. The workflow takes one message and reads the request from the system, so this run is a chat draft of the instructions, not the workflow. Record the result here and in the agent's State as it comes out.
+You can also try DSR-5601 once as a draft with the request as a file uploaded in the conversation and the privacy procedure as a document in a knowledge source. The workflow takes one message and reads the request from the system, so this run is a chat draft of the instructions, not the workflow.
 
 ## Where it stops for a person
 

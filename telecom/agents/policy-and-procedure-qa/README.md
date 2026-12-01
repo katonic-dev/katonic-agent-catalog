@@ -9,7 +9,6 @@ Answers a member of staff's question from the operator's own staff policies and 
 | How people meet it | Chat |
 | Reads from | The operator's compliance system: five staff policies, POL-11 to POL-15, each as numbered sections |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the policies come from
 
@@ -54,7 +53,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the ten tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`telecom/library/policies/`](../../library/policies/README.md) in a knowledge source and without the two reads. All five documents go into one knowledge source, and the tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`telecom/library/policies/`](../../library/policies/README.md) in a knowledge source and without the two reads. All five documents go into one knowledge source, and the tester must be in the source's access group. Three things to look at in that run:
 
 - whether every section cited is the right one, although the five documents share many words, such as gift, supplier, customer and days;
 - whether the disagreement between POL-15 section 2.1 and POL-12 section 5.3 is still shown with both sections, and not settled by whichever passage the search returned first;

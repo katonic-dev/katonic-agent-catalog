@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: two Code steps take the cost centre and the month from the message, a tool reads the month with the procurement system's measure of every spend line, a Python Code step holds that review to the lines that were read and to the rules' order, the procurement system saves the draft review, and code writes the reply. It is the form the agent is built in since 30 November 2026. Use it when the clock, the desk or a person in Work Room starts the work with a cost centre and a month and the result must be a saved draft and a reply in which every amount, every share, every mark and the proposal are the system's. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md), and from the run on a cluster on 29 November 2026 that settled how a step's output reaches a Code step.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md).
 
 ## What this form guarantees, and what it does not
 
@@ -87,24 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`CC-113`, `CC-115`, `CC-114`, `CC-125` and `CC-126` for October 2026), with the rules that must not fire (`CC-113`'s share exactly 10.0%, `CC-125`'s two card lines on one day), the records that disagree (`CC-125`) and the line the rules are silent on (`CC-126`); the cost centre the system does not hold (`CC-199`) and the month not ended (`CC-115`, November 2026), each as a failed read with the system's sentence and nothing saved; and the month with no line (`CC-101`, September 2026), as a stop at the check with the system's sentence. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusal to cancel a card, the refusal to stop a supplier, the question of motive, the question of which record is right, the follow-up question), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_procurement_contracts.py`](../../../../demo-company/tests/test_workflow_steps_procurement_contracts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five months pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a read of another cost centre. Nothing is saved.
-- A message with no cost centre, two cost centres, no month or two months stops before the read. A cost centre the system does not hold fails the read with 404, a month not ended with 409, and a month with no line stops at the check with the system's sentence.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock can start one run for each cost centre.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a cost centre the system does not hold or a month not ended (step 4 fails with the system's own words), a month with no line or a read that does not hang together (step 5). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to cancel a card or to stop a supplier, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches two Code steps as source text. Only one narrow pattern is taken by each. A message that holds three single quotes in a row breaks steps 2 and 3.
