@@ -1,0 +1,153 @@
+# Customer Context, Code step 2: hold the system's rows to the record that was read, and build the body of the save. The same text as step.py, cut to what this step needs.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Customer Context (workflow form)"
+NOTHING = "Nothing was gathered or saved."
+KINDS = ((r"Contacts, 90 days", "C", ("CX-1",)), (r"TKT-\d{4}", "T", ("CX-2",)), (r"ORD-\d{4}", "O", ("CX-3",)),
+         (r"Promised update, TKT-\d{4}", "U", ("CX-4",)), (r"Complaint", "K", ("CX-5",)), (r"CMP-\d{4}", "M", ("CX-5",)),
+         (r"Contact on the line", "L", ("CX-6", "CX-8")), (r"Preferred contact", "P", ("CX-7",)))
+SHAPE = r"CT*O*U*(K|M+)L?P"   # the rules' order (CX-9): contacts, tickets, orders, promised updates, complaint, contact, preferred
+MARKS = ("listed", "within", "passed", "on time", "late", "due", "overdue", "open", "met", "nothing found", "control point",
+         "disagree", "rules silent")
+ORDER = ((("rules silent",), "for the adviser, the rules do not cover it"),
+         (("disagree",), "for the adviser, the records disagree"),
+         (("control point",), "for the adviser, a control point first"),
+         (("passed", "overdue"), "for the adviser: overdue promises and passed targets first"))
+OTHERWISE = "for the adviser: context ready"
+FIRST = ("passed", "overdue", "late", "due", "open", "control point", "disagree", "rules silent")   # rows the adviser reads first
+SETTLE = ("disagree", "rules silent")   # marks a person settles before deciding
+CONTROL_WORDS = ("names the records only",)
+DISAGREE_WORDS = ("Neither is chosen",)
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def proposal_of(marks):
+    """The proposal the rules give for these marks: the first group in ORDER that is among them."""
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    return OTHERWISE
+
+
+def kind_of(item):
+    """The letter of a row's kind, by the record it names, and the rules a row of that kind is measured by."""
+    for pattern, letter, rules in KINDS:
+        if re.fullmatch(pattern, str(item or "")):
+            return letter, rules
+    return "?", ()
+
+
+def checked_rows(read, asked_for=""):
+    """Hold the system's rows to the customer that was read, and to the contact asked for. Returns the rows in the rules'
+    order. Any fault stops the run before anything is saved. No figure is worked out here and no row is judged again: the
+    code only checks that the read hangs together."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not isinstance(read.get("customer"), dict) or not read["customer"].get("id") \
+            or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The customer was not read. %s" % NOTHING)
+    cid, added = read["customer"]["id"], read["added_by_the_company"]
+    asked = _loaded(asked_for) if asked_for else {}
+    if asked and asked.get("customer_id") != cid:
+        raise SystemExit("The message names %s and the customer that was read is %s. %s" % (asked.get("customer_id"), cid, NOTHING))
+    if asked and (asked.get("contact") or None) != (read.get("contact_named") or None):
+        raise SystemExit("The message names the contact %s and the read was made for %s. %s"
+                         % (asked.get("contact") or "none", read.get("contact_named") or "none", NOTHING))
+    rows = added.get("rule_measures")
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The system gave no rows for %s. %s" % (cid, NOTHING))
+    faults = []
+    letters = "".join(kind_of(r.get("item") if isinstance(r, dict) else None)[0] for r in rows)
+    if not re.fullmatch(SHAPE, letters) or ("L" in letters) != bool(read.get("contact_named")):
+        faults.append("the rows are not one for each record in the rules' order")
+    tickets = {r.get("item") for r in rows if isinstance(r, dict) and kind_of(r.get("item"))[0] == "T"}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _plain(row.get("item")) or "(no name)"
+        letter, rules = kind_of(row.get("item"))
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        elif rules and row.get("rule") not in rules:
+            faults.append("the row %s is measured by %s, which is not its rule" % (name, row.get("rule")))
+        if letter == "U" and name.split(", ")[-1] not in tickets:
+            faults.append("the row %s names a ticket that has no row of its own" % name)
+        if row.get("standing") == "control point" and not any(w in str(row.get("sentence")) for w in CONTROL_WORDS):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+        if row.get("standing") == "disagree" and not any(w in str(row.get("sentence")) for w in DISAGREE_WORDS):
+            faults.append("the row %s marked disagree does not say that neither record is chosen" % name)
+    counts = added.get("contacts_in_90_days") or {}
+    first = rows[0] if isinstance(rows[0], dict) else {}
+    if not counts or any("%s %s" % (k, v) not in str(first.get("sentence")) for k, v in counts.items()):
+        faults.append("the row of contacts does not give the count of each channel the read gives")
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    if added.get("proposal_the_rules_give") != proposal_of(marks):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (added.get("proposal_the_rules_give"), proposal_of(marks)))
+    if faults:
+        raise SystemExit("The system's context of customer %s does not hang together: %s. %s" % (cid, "; ".join(faults), NOTHING))
+    return rows
+
+
+def first_line(rows):
+    """The line the adviser reads first: each row to act on, with its mark, in the rules' order; empty where none is."""
+    first = ["%s %s" % (_plain(r["item"]), r["standing"]) for r in rows if r["standing"] in FIRST]
+    return ("First for the adviser: %s." % "; ".join(first)) if first else ""
+
+
+def summary_lines(read, rows):
+    """The lines of the summary above the Saved line: the case, the rows by mark, what to read first, the control
+    points, who decides."""
+    added, customer, profile = read["added_by_the_company"], read["customer"], read.get("service_profile") or {}
+    out = ["Customer context of %s %s (%s), %s; authorised contacts %s; preferred contact %s, as %s names."
+           % (customer["id"], customer.get("name"), profile.get("tier") or "no tier held",
+              ("contact on the line " + read["contact_named"]) if read.get("contact_named") else "no contact on the line named",
+              ", ".join(profile.get("authorised_contacts") or []) or "none held", profile.get("preferred_contact_id"),
+              profile.get("id")),
+           "The rows by mark: %s" % _plain(added.get("standings_sentence"))]
+    if first_line(rows):
+        out.append(first_line(rows))
+    control = [r["item"] for r in rows if r["standing"] == "control point"]
+    if control:
+        out.append("Control point: %s. Each row names the records that hold it, and no person is accused." % "; ".join(control))
+    settle = [r["item"] for r in rows if r["standing"] in SETTLE]
+    out.append("The adviser decides what to say%s." % ((", after settling: " + "; ".join(settle)) if settle else ""))
+    return [_plain(x) for x in out]
+
+
+def save_body(read, asked_for=""):
+    """The body of save_customer_context: one row for each row the system gives, with its record, sentence, rule and
+    mark as given, the system's proposal, the summary, the contact on the line and the line the adviser reads first."""
+    read = _loaded(read)
+    rows = checked_rows(read, asked_for)
+    return {"rows": [{"record": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "rule": _plain(r["rule"]),
+                      "mark": r["standing"]} for r in rows],
+            "proposal": read["added_by_the_company"]["proposal_the_rules_give"],
+            "summary": " ".join(summary_lines(read, rows)), "drafted_by": AUTHOR,
+            "contact_id": read.get("contact_named") or "", "context": first_line(rows)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_customer_context}}
+print(json.dumps(save_body(read, r'''$n_find_the_customer.result''')), end="")
