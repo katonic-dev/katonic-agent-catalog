@@ -24,6 +24,11 @@ NEWER_FORM_PACKS = {"sales", "customer-service"}  # packs whose workflow agents 
 if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml")) for p in PACKS):
     pytest.skip("the agent folders are not next to this copy of the company", allow_module_level=True)
 
+# The legal pack (../legal) shares the service too, and every workflow agent of it is built once, as the fixed steps
+# of its workflow/ folder. It is added here, apart from the lines above, so that the packs can be merged line by line.
+PACKS.append(REPO / "legal")
+NEWER_FORM_PACKS.add("legal")
+
 AGENT_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/agent.yaml"))
 TEST_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/tests.yaml"))
 FOLDERS = [p.parent for p in AGENT_FILES]
@@ -323,3 +328,18 @@ def test_the_index_links_every_folder_and_nothing_that_is_not_there():
 def test_the_health_route_answers(operator_ops):
     client = TestClient(create_app(make_env()))
     assert client.get("/health").status_code == 200 and client.get("/registry/employees", headers=H).status_code == 200
+
+
+# ---- every pack's ids
+
+CASE_ID = re.compile(r"\b[A-Z]{2,4}-\d{3,5}(?:-\d+)*\b")
+
+
+@pytest.mark.parametrize("folder", FOLDERS, ids=lambda p: p.name)
+def test_the_instructions_hold_no_id_a_test_sends_whatever_its_kind(folder):
+    """General rules only, for an id of any kind a test sends (NDA-, MKP-, SIG-, AGR-, CTR-, OBL-, MAT- and every other
+    pack's), not only the kinds the list above names: such an id must not stand in the instructions."""
+    text = (folder / "instructions.md").read_text(encoding="utf-8")
+    sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
+    for ident in sorted(set(CASE_ID.findall(sent))):
+        assert ident not in text, f"the instructions hold {ident}, which a test sends"

@@ -1,0 +1,64 @@
+# The workflow of this agent, so that a law firm's invoice received can start it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the invoice
+# with every billing guideline worked out, Code steps check the read and write the reply, a Tool step saves the draft, and
+# a Code step lets only a review that proposes to approve go on. There is no model step: the legal system gives every
+# finding and the amount the rules give. It is not a chat agent with a workflow that wraps it. Written by hand in the
+# plain form of docs/agent-folder-format.md. It is not a canvas export.
+#
+# This is the legal pack's one workflow that shows a hold. The steps only draft and save. Recording the invoice as
+# approved for payment is a change for the matter's responsible lawyer: it is a step of this workflow, after an approval
+# step.
+name: Outside Counsel Invoice Review
+agent: outside-counsel-invoice-review
+built_from: workflow/        # the steps, the code and the gate: workflow/README.md
+summary: A run reviews one law firm invoice under the billing guidelines BG-1 to BG-9, saves the review as a draft, and where the review proposes to approve waits for the matter's responsible lawyer before the invoice is recorded as approved for payment in the lawyer's name.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: counsel-invoice     # the company's arrival: POST /admin/simulate/counsel-invoice adds an invoice, OCI-4670 onward
+  schedule: null
+  # The arrival's message carries the invoice's id as its item id. That id fills the form's field.
+form:
+  - {id: invoice_id, label: Law firm invoice, kind: text, required: true, example: OCI-0000}
+message: "Review outside counsel invoice {{invoice_id}}."   # what the Request step receives: the message the tests send
+steps:
+  - id: approval
+    kind: approval
+    who_may_approve: The matter's responsible lawyer, as the read names it (on the invented company, EMP-3442 Henrietta Quarrendon, disputes counsel, for every dispute)
+    shows: The reply of the second Code step, whole. It holds the table of the nine checks, the amount the rules give and the summary line that says what waits for approval, so the lawyer sees exactly what would be recorded.
+    if_declined: Nothing is recorded and the record step does not run. The draft stays on file at the company with its version, the invoice stays received, and the run ends with the reply as its result. The legal operations manager raises the query with the firm. The approval record keeps who declined, when, and the lawyer's note.
+    # The approval is reached only when the gate (the third Code step) let the run go on: the draft was saved as built, its
+    # proposal is to approve (as invoiced, or with reductions) and the system gives one amount. Every other review (above
+    # the cap, a control point, records that disagree, rules silent) ends the run at the gate, with the reply as its text,
+    # nothing to approve and nothing to record. A run that stops at the read (an invoice already approved, on no
+    # engagement, or not held) never gets here.
+    runs_only_when: 'The gate let the run go on: the reply has a line that starts "Saved: version" and its last line is "Proposal: for the responsible lawyer, approve as invoiced" or "Proposal: for the responsible lawyer, approve with reductions".'
+  - id: record
+    kind: tool
+    tool: record_invoice_approval
+    # What this step needs: the responsible lawyer's id, in the output of the gate (the third Code step), as JSON. The
+    # company refuses with 409, and records nothing, when no review is saved on the invoice ("No review is saved on
+    # OCI-4601. Nothing was recorded."), when the latest review does not propose to approve ("The latest review of OCI-4603
+    # proposes above the agreed cap. Only an invoice the review proposes to approve is recorded. Nothing was recorded."),
+    # when the person is not the matter's responsible lawyer ("EMP-3441 is not the responsible lawyer of MAT-4401
+    # (EMP-3442). Nothing was recorded.") and when the invoice is already approved.
+    needs_from_work: 'The output of the gate: approved_by.'
+    inputs:
+      invoice_id: The form's invoice field, as written.
+      approved_by: The employee id of the matter's responsible lawyer, from the gate (on the invented company, EMP-3442). Never the workflow, and never the agent.
+    # On the invented company this step pays nothing and writes to no firm: it records the invoice as approved for payment,
+    # for the amount the company works out again at the call, in the lawyer's name. Finance pays it.
+result: workflow             # the reply of the second Code step, step 6 of workflow/README.md, given out by step 10; never the approval record
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (OCI-4601 to OCI-4606). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the invoice reviews saved on the invoice, with its rows and summary. No invoice is recorded as approved until a person approves. The draft of OCI-4604 holds one row marked control point.
+  - The runs of OCI-4603 to OCI-4606 end at the gate, with no approval shown and nothing recorded, since their reviews do not propose to approve.
+  - Started once each with OCI-4611, OCI-4621 and OCI-4699. Each run ends at the step that reads the invoice, with the system's own sentence (already approved; on no engagement; no such invoice), and nothing is saved.
+  - On the runs of OCI-4601 and OCI-4602, the run waits at the approval step, and before a person decides the company holds each invoice as received.
+  - The approval page shows the person the reply, with the table and the amount the rules give. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
+  - The tester never approves or declines. A person approves one run and declines one. After the approval the company records OCI-4601 as approved for payment of USD 8,950.00 by EMP-3442 (or OCI-4602, USD 9,450.00). After the decline nothing is recorded and the draft is still on file.
+  - The record step gets the lawyer's id from the gate and the invoice's id from the form. A second approved run on the same invoice is refused by the company with 409 and records nothing: record that the run shows the refusal.
+  - The workflow's result is the second Code step's text after an approval and after a decline, never the approval record. The result is set by hand.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/counsel-invoice on the company starts one run for the invoice that arrived (OCI-4670 and up). Record what started, when, and the run it made. OCI-4670 is approved as invoiced and waits at the approval step; a second arrival, OCI-4671, holds the same entry and stops at the gate as a control point first. Those are the right answers for those invoices, not faults of the run.
+  - Record how the result reached the matters desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

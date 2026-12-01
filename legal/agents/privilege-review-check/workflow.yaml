@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a review batch collected can start it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the batch
+# from the message, a Tool step reads the batch with every privilege rule worked out, a Code step checks the read and
+# builds the draft, a Tool step saves it, and a Code step writes the reply. There is no model step: the legal system gives
+# every finding. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Privilege Review Check
+agent: privilege-review-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one review batch under the rules PV-1 to PV-9, saves the check as a draft and returns it for disputes counsel at the matters desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: review-batch-ready  # the company's arrival: POST /admin/simulate/review-batch-ready adds a batch, PRV-4520 onward
+  schedule: null
+  # The arrival's message carries the new batch's id as its item id. That id fills the form's field.
+form:
+  - {id: batch_id, label: Review batch, kind: text, required: true, example: PRV-0000}
+message: "Check review batch {{batch_id}} for privilege."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (PRV-4501 to PRV-4505). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the privilege review checks saved on the batch, with its rows and summary, and no document is released. The draft of PRV-4503 holds one row marked control point, right after the document it belongs to.
+  - Started once with PRV-4506 and once with PRV-4599. Each run ends at the step that reads the batch, with the system's own sentence (still being collected; no such batch), and nothing is saved.
+  - Started once with a message that names no batch. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word. Record that no step's output holds a document's contents.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/review-batch-ready on the company starts one run for the batch that arrived (PRV-4520 and up). Record what started, when, and the run it made. The batch holds three documents, none flagged; that is the right answer, not a fault of the run.
+  - Record how the result reached the matters desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

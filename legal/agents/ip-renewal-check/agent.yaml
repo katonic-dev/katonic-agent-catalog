@@ -1,0 +1,55 @@
+id: ip-renewal-check
+name: IP Renewal Check
+pack: legal
+area: Front door
+summary: >
+  For one right of the company's register, or each week for the company's
+  date, sets out each trade mark, patent, design and domain name whose
+  renewal falls in the next 90 days, is in its grace period or has lapsed,
+  with the renewal date the legal system works out against the registry's;
+  a right held in a person's name, as a control point in a row of its own;
+  and a right of a kind the rules do not hold. It prepares the check for IP
+  counsel. It renews, transfers and instructs nothing.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first working day of each week at 07:00, for today, or a member of the legal team by hand, for one right or for today
+
+meets_people_through: application
+application: Legal front door desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a right's id, or with
+# today, and reads the reply. One read gives the whole check on the company's
+# date: each right read with its kind, title, territory, number, owner, filing
+# date, last renewal paid and the registry's renewal date; and under what the
+# company worked out one row for each right with the renewal date the system
+# works out, its days and the grace period's end where it has passed, each way
+# where the registry's date differs, a control point row for a right held by a
+# person, then the proposal the rules give. The run for today holds only the
+# rights the rules list, in date order. So the agent holds no read of the
+# register apart.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the IP renewal check of one right or for today with every renewal rule worked out, and to save a draft check
+    operations:
+      - get_ip_renewal_check
+      - save_ip_renewal_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - IP counsel decides each renewal, instructs the registry's agent, or lets a right lapse, on the register. The agent renews, pays, transfers and instructs nothing.
+  - Where the renewal date the system works out and the registry's differ, the agent gives the standing each way and chooses neither. IP counsel settles it.
+  - Where a right is of a kind the rules do not hold, such as a trade name, the agent marks it rules silent and works out no date. IP counsel decides.
+  - A right held in the name of a person rather than an entity of the company is named as a control point in a row of its own. The agent names the record only and no motive.
+
+# Saving a check is a draft kept as IPC-<right> or IPC-<date> with its author, a
+# time and a version number. It renews nothing and changes no right.
+changes:
+  - {tool: save_ip_renewal_check, waits_for_approval: false}

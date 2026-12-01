@@ -1,0 +1,46 @@
+"""Seed of the legal system, record sets starting lg_ (legal/spec/00-company-and-rules.md). This file joins the three parts:
+
+- seed_legal_contracts (group 1): the playbook, NDAs, customer agreements and markups, signature packets, obligations.
+- seed_legal_matters (group 2): matters with their files and budgets, review batches, engagements and law firm invoices.
+- seed_legal_front (group 3): requests to legal, requests for personal data, the IP register and the legal policy.
+
+The rules of every part are kept in one set, lg_rules, under keys starting LG- (LG-NR-3 holds NR-3), so no key of the legal
+system meets an id another system holds. An id held by two parts in one record set stops the build. The legal team and the
+law firms are rows of the register (seed_registry.py, LEGAL_ROWS and LEGAL_VENDORS).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+from . import seed_legal_contracts as contracts
+from . import seed_legal_front as front
+from . import seed_legal_matters as matters
+from .seed_legal_common import rules_table
+
+PARTS = [(contracts, contracts.build_contracts), (matters, matters.build_matters), (front, front.build_front)]
+
+
+def build_legal(today: date) -> dict:
+    data: dict = {"lg_rules": rules_table(contracts.RULES + matters.RULES + front.RULES)}
+    for module, build in PARTS:
+        for name, records in build(today).items():
+            held = data.setdefault(name, {})
+            twice = set(held) & set(records)
+            if twice:
+                raise ValueError(f"{module.__name__} gives ids another legal part holds in {name}: {sorted(twice)}")
+            held.update(records)
+    return json.loads(json.dumps(data))  # no record shares an object with another
+
+
+def counts(d: dict) -> dict:
+    out: dict = {}
+    for module, _ in PARTS:
+        out.update(module.counts(d))
+    return out
+
+
+EVENTS: dict = {}
+for _module, _ in PARTS:
+    EVENTS.update(getattr(_module, "EVENTS", {}))

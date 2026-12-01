@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support"]
+ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support", "legal"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses", "payables-runs"],
                     "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy"],
@@ -21,7 +21,8 @@ PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses
                     "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time"],
                     "procurement": ["procurement-sourcing", "procurement-suppliers", "procurement-contracts"],
                     "sales": ["sales-leads", "sales-deals", "sales-pipeline"],
-                    "support": ["support-contacts", "support-resolutions", "support-quality"]}
+                    "support": ["support-contacts", "support-resolutions", "support-quality"],
+                    "legal": ["legal-contracts", "legal-matters", "legal-front"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 

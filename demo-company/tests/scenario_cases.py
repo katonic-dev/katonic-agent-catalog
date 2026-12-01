@@ -66,6 +66,21 @@ CASES: list[str] = [
     'CHT-4402', 'CHT-4403', 'CHT-4404', 'CHT-4405', 'CALL-4311', 'CALL-4312', 'CHT-4499', 'Week of 23 Nov 2026',
     'Week of 30 Nov 2026', 'October 2026', 'September 2026', 'August 2026', 'November 2026', 'KB-8', 'KB-12', 'KB-15',
     'KB-27', 'KB-30', 'KB-31',
+    # legal group 1, legal: the legal contracts desk (legal/spec/01-contracts.md)
+    'NDA-9601', 'NDA-9602', 'NDA-9603', 'NDA-9604', 'NDA-9605', 'NDA-9606', 'NDA-9607', 'NDA-9699', 'MKP-9701',
+    'MKP-9702', 'MKP-9703', 'MKP-9704', 'MKP-9705', 'MKP-9706', 'MKP-9749', 'SIG-9801', 'SIG-9802', 'SIG-9803',
+    'SIG-9804', 'SIG-9805', 'SIG-9806', 'SIG-9807', 'SIG-9849', 'AGR-9761', 'CTR-8603', 'AGR-9762', 'AGR-9763',
+    'CTR-8605', 'AGR-9764', 'AGR-9751', 'AGR-9799',
+    # legal group 2, legal: the matters desk (legal/spec/02-matters.md)
+    'MAT-4401', 'MAT-4402', 'MAT-4403', 'MAT-4404', 'MAT-4405', 'MAT-4406', 'MAT-4411', 'MAT-4499', 'PRV-4501',
+    'PRV-4502', 'PRV-4503', 'PRV-4504', 'PRV-4505', 'PRV-4506', 'PRV-4599', 'OCI-4601', 'OCI-4602', 'OCI-4603',
+    'OCI-4604', 'OCI-4605', 'OCI-4606', 'OCI-4611', 'OCI-4621', 'OCI-4699', 'MAT-4401, October 2026',
+    'MAT-4402, October 2026', 'MAT-4403, October 2026', 'MAT-4404, October 2026', 'MAT-4405, October 2026',
+    'MAT-4406, October 2026', 'MAT-4402, November 2026',
+    # legal group 3, legal: the legal front door desk and the legal policy (legal/spec/03-front-door.md)
+    'LRQ-9501', 'LRQ-9502', 'LRQ-9503', 'LRQ-9504', 'LRQ-9505', 'LRQ-9599', 'DSR-4801', 'DSR-4802', 'DSR-4803',
+    'DSR-4804', 'DSR-4805', 'DSR-4806', 'DSR-4807', 'DSR-4899', 'IPR-4901', 'IPR-4902', 'IPR-4903', 'IPR-4904',
+    'IPR-4905', 'IPR-4906', 'IPR-4907', 'IPR-4999', 'LGP-2', 'LGP-6', 'LGP-9', 'LGP-10', 'LGP-25', 'LGP-27',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
@@ -76,4 +91,5 @@ BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-
                          "procurement/spec/03-contracts.md", "sales/spec/01-leads-and-accounts.md",
                          "sales/spec/02-deals-and-quotes.md", "sales/spec/03-pipeline-forecast-and-renewals.md",
                          "customer-service/spec/01-contacts.md", "customer-service/spec/02-resolutions.md",
-                         "customer-service/spec/03-quality-and-knowledge.md"]
+                         "customer-service/spec/03-quality-and-knowledge.md",
+                         "legal/spec/01-contracts.md", "legal/spec/02-matters.md", "legal/spec/03-front-door.md"]

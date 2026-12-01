@@ -1,0 +1,32 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a request for personal data
+# recorded by the privacy team can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md):
+# a Code step finds the request, a Tool step reads it with every request rule worked out, a Code step holds that read to
+# the order of the table and builds the draft, a Tool step saves the draft and a Code step writes the reply. There is no
+# model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Data Subject Request Preparation
+agent: data-subject-request-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run prepares one request for personal data against the request rules DS-1 to DS-9, saves the preparation as a draft and returns it for privacy counsel at the legal front door desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: data-subject-request   # the company's arrival: POST /admin/simulate/data-subject-request adds a request, DSR-4870 onward
+  schedule: null
+  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+form:
+  - {id: request_id, label: Request for personal data, kind: text, required: true, example: DSR-0000}
+message: "Prepare data subject request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is sent, withheld or erased
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (DSR-4801 to DSR-4807). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the preparations saved on a request, with its rows and the proposal of the result, and the request is still open. The draft of DSR-4804 holds one row marked control point, with MAT-4401.
+  - No result and no saved draft gives a record's contents or names a person a record names. Check the result of DSR-4803 for this.
+  - Started once with DSR-4899. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - Started once with a message that names no request. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and whether the request's id reached the save's path.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/data-subject-request on the company starts one run for the request that arrived (DSR-4870 and up). Record what started, when, and the run it made. Each request to arrive is an access request, identity verified, with no withholding, ready to reply; that is the right answer for those requests, not a fault of the run.
+  - Record how the result reached the legal front door desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

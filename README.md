@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are eight industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, and logistics and ports) and five department packs (finance, HR, procurement, sales and customer service) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
+There are eight industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, and logistics and ports) and six department packs (finance, HR, procurement, sales, customer service and legal) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
 
 One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -38,6 +38,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`procurement/`](procurement/README.md) | The procurement department pack: 12 agents and three desks (requisitions and sourcing, suppliers, contracts) |
 | [`sales/`](sales/README.md) | The sales department pack: 12 agents and three desks (leads and accounts, deals and quotes, pipeline with forecast and renewals) |
 | [`customer-service/`](customer-service/README.md) | The customer service department pack: 12 agents and three desks (contacts, resolutions, quality and knowledge) |
+| [`legal/`](legal/README.md) | The legal department pack: 12 agents and three desks (contracts, matters, the legal front door) |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, an invented company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 

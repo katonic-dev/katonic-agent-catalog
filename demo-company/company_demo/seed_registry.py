@@ -644,3 +644,28 @@ CUSTOMER_SERVICE_ROWS = [
     ("EMP-3391", "Marigold Fenn", "customer service adviser, returns and refunds", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3383", "14 Mar 2023"),
 ]
 EMPLOYEE_PARTS.append(CUSTOMER_SERVICE_ROWS)
+
+# ------------------------------------------------------------------ legal group 1
+# Legal group 1 (legal/spec/01-contracts.md): the in-house legal team EMP-3440 to EMP-3446 and the law firms VEN-590 to
+# VEN-593 the legal pack's cases name.
+LEGAL_ROWS = [
+    ("EMP-3440", "Ottilie Brackenbury", "general counsel", "ENT-1", "DEP-25", "CC-129", "G7", "EMP-3060", "2 May 2017"),
+    ("EMP-3441", "Casimir Leathley", "senior legal counsel, commercial", "ENT-1", "DEP-25", "CC-129", "G6", "EMP-3440",
+     "11 Sep 2019"),
+    ("EMP-3442", "Henrietta Quarrendon", "legal counsel, disputes", "ENT-1", "DEP-25", "CC-129", "G5", "EMP-3440",
+     "4 Jan 2021"),
+    ("EMP-3443", "Ptolemy Ashcombe", "legal counsel, privacy", "ENT-1", "DEP-25", "CC-129", "G5", "EMP-3440", "7 Jun 2022"),
+    ("EMP-3444", "Wilfreda Hambling", "legal operations manager", "ENT-1", "DEP-25", "CC-129", "G5", "EMP-3440",
+     "15 Mar 2020"),
+    ("EMP-3445", "Jessamy Kerrow", "paralegal", "ENT-1", "DEP-25", "CC-129", "G3", "EMP-3444", "9 Oct 2023"),
+    ("EMP-3446", "Leopold Strickney", "legal counsel, intellectual property and corporate", "ENT-1", "DEP-25", "CC-129",
+     "G5", "EMP-3440", "1 Feb 2021"),
+]
+LEGAL_VENDORS = [
+    ("VEN-590", "Harcastle Pryde", "legal services", "Meridia", "harcastle-pryde.example", "net 30"),
+    ("VEN-591", "Ellingham Rooke", "legal services", "Meridia", "ellingham-rooke.example", "net 30"),
+    ("VEN-592", "Pennistone Vale", "legal services", "Meridia", "pennistone-vale.example", "net 30"),
+    ("VEN-593", "Brindle and Coombe", "patent and trade mark attorneys", "Meridia", "brindle-coombe.example", "net 30"),
+]
+EMPLOYEE_PARTS.append(LEGAL_ROWS)
+VENDOR_PARTS.append(LEGAL_VENDORS)

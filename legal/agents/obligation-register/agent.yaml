@@ -1,0 +1,56 @@
+id: obligation-register
+name: Obligation Register
+pack: legal
+area: Contracts
+summary: >
+  For one signed contract, or for today, sets out what the company must do
+  under its signed customer agreements and active procurement contracts: each
+  obligation with its contract, clause and owner, the due date the legal
+  system works out, and whether it is due soon, not due, overdue, done, done
+  late or waiting on an event. A done record with no evidence is a control
+  point in a row of its own, accusing no one. Renewal, notice and price review
+  dates are left to the procurement renewal watch. It prepares the register
+  for commercial counsel and the obligation owners. It marks nothing done and
+  writes to no counterparty.
+
+type: workflow
+form: scheduled
+started_by: A clock each working day at 07:30, for today, or a member of the legal team by hand, for one contract or for today
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, the clock or the workflow sends one message with the contract's
+# id, or with today, and reads the reply. One read gives the whole register:
+# each contract read with its customer or supplier, and each obligation with
+# its clause, owner, kind, periods and done records; and under what the
+# company worked out one measure for each row with a standing, a sentence with
+# the due date and its days, the contract, clause and owner, and the proposal
+# the rules give. So the agent holds no other read: the obligations listed and
+# the legal rules are already measured in that read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read the obligations register of a contract, or for today, with every obligation rule measured, and to save a draft register
+    operations:
+      - get_obligation_register
+      - save_obligation_register
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Each obligation's owner acts on it, and commercial counsel decides an obligation overdue and follows it up. The agent does no owner's work, marks no obligation done and writes to no counterparty.
+  - Where the obligation's record and the clause give a different period, the agent gives the due date each way and chooses neither. Commercial counsel settles it.
+  - Where a clause gives no time, the rules hold nothing on it. The agent marks it rules silent with no date, and commercial counsel decides.
+  - A done record with no evidence is a control point in a row of its own, after the obligation. The agent names no person and no motive.
+
+# Saving a register is a draft kept as the register of the contract, or of the
+# company's date, with its author, a time and a version number. It marks no
+# obligation done and changes no contract.
+changes:
+  - {tool: save_obligation_register, waits_for_approval: false}

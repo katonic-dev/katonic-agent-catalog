@@ -1,0 +1,57 @@
+id: legal-request-triage
+name: Legal Request Triage
+pack: legal
+area: Front door
+summary: >
+  For a request to legal from a member of staff, sets out the request's
+  kind, the information that kind needs (complete, or each item missing),
+  the owner the allocation rule proposes, the response target in working
+  days against any deadline asked, and whether the counterparty or other
+  side is in an open matter of the company, as the legal system works them
+  out. A party named in an open matter is a control point in a row of its
+  own, accusing no one. It prepares the triage for the legal operations
+  manager. It assigns nothing and answers nothing, and gives no legal advice.
+
+type: workflow
+form: event-triggered
+started_by: A request to legal submitted (the arrival legal-request), or the request handed to the desk
+
+meets_people_through: application
+application: Legal front door desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the request's id and reads
+# the reply. One read gives the whole case: the request with who sent it and
+# when, the kind the form gives, the entity, the counterparty or other side, the
+# value, the deadline asked, the purpose, the description and each attachment
+# with its kind; and under what the company worked out one row for each check
+# in the order of the table, with a rule, a standing and a sentence, each way
+# where the form and an attachment give a different kind, a sentence that lists
+# the rows by standing, then the proposal the rules give. So the agent holds no
+# other read: the allocation rule, the working days and the open matters are
+# already worked out in that read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a request to legal with every triage rule worked out, and to save a draft triage
+    operations:
+      - get_legal_request_triage
+      - save_legal_request_triage
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The legal operations manager assigns the request to its owner, or to another lawyer, or sends it back to the requester. The agent assigns nothing and answers no one.
+  - No agent gives legal advice. A question the request asks is for the lawyer the legal operations manager assigns, and a personal matter is one the rules do not cover.
+  - Where the form and an attachment give a different kind, the agent gives the information, the owner and the target each way and chooses neither. The legal operations manager settles it.
+  - Where the form gives a kind outside the seven the rules hold, the agent marks it rules silent and proposes no owner and no target. The legal operations manager decides.
+  - A counterparty or other side named in an open matter of the company is named as a control point in a row of its own, with the matter. The agent names no person and no motive.
+
+# Saving a triage is a draft kept on the request with its author, a time and a
+# version number. It assigns no owner and changes the request in no other way.
+changes:
+  - {tool: save_legal_request_triage, waits_for_approval: false}
