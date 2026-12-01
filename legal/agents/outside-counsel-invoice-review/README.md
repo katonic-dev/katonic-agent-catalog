@@ -9,8 +9,7 @@ For a law firm's invoice, sets out each time entry against the engagement's rate
 | How people meet it | A law firm invoice: the Matters desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the invoice with its firm, matter, engagement and responsible lawyer, its entries, expenses and charges, the engagement's rates and fees estimate, the earlier invoices of the engagement, and the system's measure of each billing guideline with the amount the rules give, in one read |
 | Changes | Saves a draft review. The draft approves nothing. The workflow records the invoice as approved for payment only after the responsible lawyer approves |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the responsible lawyer's Approve step before the approval is recorded. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the responsible lawyer's Approve step before the approval is recorded. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Law firm invoice": the invoice's id.
 - **What a run does.** It takes the message "Review outside counsel invoice" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved review proposes to approve, the run stops at an approval step for the matter's responsible lawyer, who sees the table and the amount the rules give. Only on approval does the next step record the invoice as approved for payment, in the lawyer's name. On a decline nothing is recorded, and the legal operations manager raises the query with the firm. The workflow's result is the reply, word for word, either way.
 - **What else starts it.** A webhook. When an invoice is received, the arrival `counsel-invoice` calls the workflow's webhook with the invoice's id. On the invented company, `POST /admin/simulate/counsel-invoice` makes one arrive, numbered from `OCI-4670`.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, one approval and one decline by a person, and one real start by the arrival.
 
 ## Try it
 

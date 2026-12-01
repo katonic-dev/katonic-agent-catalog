@@ -13,13 +13,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
-ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "legal"]
+ORDER = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support", "legal"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses", "payables-runs"],
                     "ledger": ["ledger", "ledger-bank", "ledger-intercompany", "ledger-close", "ledger-policy"],
                     "receivables": ["receivables", "receivables-collections", "receivables-budgets"],
                     "people": ["people", "people-onboarding", "people-relations", "people-handbook", "people-time"],
                     "procurement": ["procurement-sourcing", "procurement-suppliers", "procurement-contracts"],
+                    "sales": ["sales-leads", "sales-deals", "sales-pipeline"],
+                    "support": ["support-contacts", "support-resolutions", "support-quality"],
                     "legal": ["legal-contracts", "legal-matters", "legal-front"]}
 
 HEAD = """# Scenarios: the cases and their right answers
@@ -29,8 +31,6 @@ Tarnwell Group is invented, and so is every employee, candidate, vendor, custome
 This page lists every case the invented organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the company date **2026-11-30** (`COMPANY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, tolerances, balances, days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
-
-The design these cases come from is the finance and HR packs, [finance/spec/00-company-and-rules.md](../finance/spec/00-company-and-rules.md) and its area files. Where this page and the design differ, this page is right.
 
 Sections: {links}.
 """

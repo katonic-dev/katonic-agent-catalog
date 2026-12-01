@@ -9,8 +9,7 @@ For one cost centre and one month that has ended, sets out each purchase made ou
 | How people meet it | The Contracts desk, for the procurement lead. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the cost centre with its entity, the spend lines of the month with their suppliers, cards and invoices, the contracts of their categories with the clauses naming their entities, the contract price lines, the split purchases, the month's figures and the system's measure of each line, in one read |
 | Changes | Saves a draft off-contract spend review. The draft changes no card, order or supplier |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Review off-contract spend for" the cost centre "for" the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, on the fourth working day of each month, one run for each cost centre with a spend line in the month before. October's runs were on 5 Nov 2026. With the company's date pinned at 30 Nov 2026, the next clock day, 4 Dec 2026, does not come, so the cases are run by hand.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the procurement lead.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and how the clock starts one run for each cost centre.
 
 ## Try it
 

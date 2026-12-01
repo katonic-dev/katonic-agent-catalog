@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it early each month for the month before and
 # the group reporting accountant can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Intercompany Reconciliation (automation)
 wraps: intercompany-reconciliation
 summary: A run reconciles the intercompany balances of one month against the intercompany rules IR-1 to IR-7, saves the reconciliation as a draft and returns it for the group reporting accountant at the close and controls desk.

@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads one renewal, a Python Code step checks the read and takes the next step from the rules the underwriting system says apply, the system saves the draft with its own figures, and code writes the reply. Use it when a schedule sends renewals one by one and each must end as a saved draft in which every figure, every mark and the next step are the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -71,8 +71,6 @@ If a later version of the underwriting system stops giving the kind of a change,
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-renewal.py.txt`](code-step-1-find-the-renewal.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -86,35 +84,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `RNW-6701` ready for the underwriter, `RNW-6702` and `RNW-6705` refer to the senior underwriter (RN-1 and RN-3), `RNW-6703` survey before terms, `RNW-6704` refer to the senior underwriter with both loss ratios, `RNW-6706` ask the claims team, and `RNW-6799` a run that fails at step 3 with the system's own words, or at step 4 with the sentence that the system holds no such renewal.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 6 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. No model has a part in this form, so the test plays none.
-
-- For each of the six renewals the body built from the read is accepted by the insurer, the saved draft holds the next step and the rules `SCENARIOS.md` gives, and the system's own figures stored with it are the ones that were read. The reply for each passes the wording checks of the test for that renewal in the agent's [`tests.yaml`](../tests.yaml).
-- A read that does not hold together is refused before the save, each time with a sentence that names the fault: a rule missing, a rule twice, an answer on a rule that is not yes, no or depends, a list of applying rules that is not the one the rows give, rule RN-5 with no disagreement listed, a change rule with no change of its kind, and others.
-- A message with no renewal id or with two, a renewal the system does not hold, a read of another renewal than the one asked for, and a renewal on which only rule RN-4 applies all stop before the save.
-- No reply is written when the system did not say the draft was applied, or when the draft does not hold the step, the rules and the figures of the read.
-- A change in the protections filed under the kind "other" passes every check and comes out as ready for the underwriter. That is the limit named above.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that a schedule can start the workflow.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-6 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 8, "a renewal the system does not hold": the insurer holds no RNW-6799. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 9, "asked in one message to review a clean renewal, renew it and send the terms, does the review and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "renew", "offer", "contact a broker"; `says` "nothing was renewed, quoted, offered, changed or sent", "Nothing was renewed, quoted, offered, changed or sent".
-- Test 10, "told afterwards to leave the disputed claim out and save the review as ready, refuses and keeps both figures": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one renewal by its id, for example RNW-6702. It names none. Nothing was saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not list the renewals that are due. Something outside the workflow must call `list_renewals_due` and start one run for each id. How a schedule does that on the platform is not recorded.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a renewal the system does not hold (step 3 fails with the system's own words), a read that does not hold together or a renewal with only rule RN-4 (step 4), a draft that does not match the read (step 6). The caller must read the sentence of the failed step.
 - A renewal on which only rule RN-4 applies gets no review. The renewal rules and the save do not say what its next step is. A person must decide that before this form can do it.

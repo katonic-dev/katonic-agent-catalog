@@ -126,7 +126,7 @@ The kind of a case is the value of its "Kind of work" field: `Renewal watch`, `O
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `CTR-8601:`, `Today, 30 Nov 2026:`, `CC-114, October 2026:` or `CTR-8601, asked`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code from what the company returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `CTR-8601:`, `Today, 30 Nov 2026:`, `CC-114, October 2026:` or `CTR-8601, asked`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code from what the company returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/procurement/desks/contracts/desk.config.json PORT=8851 node demo/fake-platform.js
@@ -138,20 +138,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8851`, `PORT=8850`, 
 
 A member of the desk enters it, or the company's procurement system sends it to `POST /api/intake` with the intake token: when the clock runs the renewal watch, when the clock runs the review of a cost centre's month (the fifth day of the next month), or when a draft contract is submitted for review. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8850 and a recording proxy for the stand-in on a named pipe (8851 kept free): the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests; the twenty-three demo cases in the order of the queue, with their rows, marks, proposals and the button each proposal marks, each row set against the company's own cells and each case against the contracts section of the invented company's scenario list; the three chips; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of the text; every decision on a case it fits, with two waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters, the row filter and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; a reload; and that the desk called nothing but the platform's chat. Before the browser, a script set every canned reply against the scenario list (121 checks) and against the agents' own test checks (109 checks), with no fault.
-
-The first run passed 12 of 15 scenarios (653 of 657 checks): three checks of the script were wrong (a set reply that names no id, the stand-in's first line in the edit box, and the count before the case entered by hand). After the design review the settings changed: a case entered by hand says so in its story, the head of a case names a control point and the records that disagree in a few words, the spend lines of a month are shorter, the queue reads "Notice 29 Jan 2027", and the count reads "to renew". The final run passed all 15 scenarios (662 checks), with no console error, page error or failed request, and left both ports free.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform, and against the workflows that wrap the three agents.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The twenty-three demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

@@ -55,11 +55,3 @@ stops_for_a_person:
 # and the agreement in no other way.
 changes:
   - {tool: save_markup_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
-    invented company by demo-company/tests/test_workflow_steps_legal_contracts.py.

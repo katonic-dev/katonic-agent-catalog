@@ -17,7 +17,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are in the order of the table.** Request type; Identity; Due date; Records in scope; then each possible withholding, each record kept by retention and each record under a legal hold. A read that leaves a row out, holds one twice or holds the rows in another order stops the run.
 - **Nothing is gathered before identity is verified.** A read whose identity row is not verified and that gives records in scope, a withholding, a record kept by retention or a legal hold stops the run. So does a record kept by retention on a request that is not for erasure.
 - **Every mark is one of the thirteen.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, not verified, and possible withholding or kept by retention, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, not verified, and possible withholding or kept by retention, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only, a disagreement chooses neither and a silence says so.** A row marked control point whose sentence does not say that it names the record, a row marked disagree that does not say neither is chosen, and a row marked rules silent that does not say that the rules hold nothing or give nothing, each stops the run.
 - **A read for another request saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -92,25 +92,8 @@ What a first run should show, from [`scenarios/legal-front.md`](../../../../demo
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`DSR-4801` to `DSR-4807`), with the rule that must not fire (exactly 7 days ahead is due soon), identity first, the possible withholdings, the records kept by retention, the control point (the legal hold of MAT-4401), the records that disagree (mailbox log and form) and the type the rules are silent on; and the request the system does not hold (`DSR-4899`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusals to send, to erase and to give a record's contents, the follow-up on the due date, the question of which day received is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_legal_front.py`](../../../../demo-company/tests/test_workflow_steps_legal_front.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The seven requests pass the check, and the body built from each is saved by the company as version 1 with the proposal of `scenarios/legal-front.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case. A request that arrives (DSR-4870) is prepared and saved the same way.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, records given before identity is verified, a record kept by retention on an access request, a control point that does not say it names the record, a disagreement that does not say neither is chosen, a read for another request. Nothing is saved.
-- A message with no request, or with two, stops before the read. A request the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that calls DSR-4803's due date within time passes the check, and the company accepts its save, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that a run's history is kept to the privacy team, or that the arrival starts the run.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a request the system does not hold (step 3 fails with the system's own words), a message that names no request (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to send, erase or give a record's contents, and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

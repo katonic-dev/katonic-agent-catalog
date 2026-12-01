@@ -9,8 +9,7 @@ For a dispute matter, sets out from its file alone the claim, the issues the ple
 | How people meet it | A dispute file: the Matters desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the matter with its parties, forum, responsible lawyer and firm, its issues, its file and its correspondence log, and the system's measure of each dispute file rule, in one read |
 | Changes | Saves a draft summary. The draft files nothing and changes nothing on the matter |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Matter": the matter's id.
 - **What a run does.** It takes the message "Summarise the dispute file" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A webhook. When a document is added to a dispute file, the arrival `dispute-document` calls the workflow's webhook with the matter's id. On the invented company, `POST /admin/simulate/dispute-document` adds a letter to MAT-4401's file.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

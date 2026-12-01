@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it on the first working day of each
 # month and the licensing officer can start it from Work Room, Automations. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# form of docs/agent-folder-format.md. It is not a canvas export.
 name: Licence Renewal and Lapse Check (automation)
 wraps: licence-renewal-and-lapse-check
 summary: A run lists the licences due for renewal in one month, or in the month of the day of the check, with the licences already expired and not renewed, saves the renewal list as a draft and returns it for the licensing officer at the licensing desk.

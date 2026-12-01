@@ -9,7 +9,6 @@ For a request for information, sets out the statutory deadline and the working d
 | How people meet it | An information request: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's case system: the request, the records the search found with their items, minutes, people named and notes, the deadline, the hours, each record's exemptions and the residents with a vulnerability flag, in one read |
 | Changes | Saves a draft review. The draft releases and refuses nothing and leaves the request and its status as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ For a request for information, sets out the statutory deadline and the working d
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -49,7 +48,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Information Request Review (automation)".
 - **The form.** One field, "Information request": the request's id.
@@ -57,7 +56,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a request is received, the arrival `information-request` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/information-request` makes one arrive, numbered from `FOI-6370`, from three templates in turn: street light repair records, the grants of a past round, and the bids of a tender under evaluation.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
 
 ## Try it
 

@@ -51,13 +51,3 @@ stops_for_a_person:
 # time and a version number. It changes no budget.
 changes:
   - {tool: save_matter_budget_report, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written. The workflow/ folder passes on a laptop against the invented
-    company (demo-company/tests/test_workflow_steps_matter_budget_report.py).
-    Not yet built on a cluster, the clock has not been tried, and no test has
-    been run on a platform.

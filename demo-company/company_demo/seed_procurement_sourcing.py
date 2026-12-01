@@ -1,4 +1,4 @@
-"""Procurement, part 1 (group 1, procurement/spec/01-requisitions-and-sourcing.md): the requisitions and sourcing desk.
+"""Procurement, part 1 (group 1): the requisitions and sourcing desk.
 
 Purchase requisitions (PRQ-) with the purchasing budget of each cost centre (PB-<cost centre>-<year>), the catalogue items
 and contract price lines the requisitions read (CAT-8440 to CAT-8447, CPL-8540 to CPL-8542 under CTR-8640 and CTR-8641),

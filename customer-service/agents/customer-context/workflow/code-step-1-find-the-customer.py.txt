@@ -1,0 +1,26 @@
+# Customer Context, Code step 1: the one customer id in the message, and the contact on the line where it names one. The same text as step.py, cut to what this step needs.
+import json
+import re
+
+CUSTOMER_ID = r"\bCUS-\d{3}\b"
+CONTACT_ID = r"\bCNT-\d{4}\b"
+NOTHING = "Nothing was gathered or saved."
+
+
+def find_customer(message):
+    """The one customer id the message names, and the contact on the line where it names one, as
+    {"customer_id": ..., "contact": ...}; the contact is empty where none is named. No customer id, two different
+    customer ids or two different contacts stop the run."""
+    customers = sorted(set(re.findall(CUSTOMER_ID, message or "")))
+    contacts = sorted(set(re.findall(CONTACT_ID, message or "")))
+    if len(customers) != 1:
+        raise SystemExit("The message must name one customer by its id, for example CUS-000. It names %s. %s"
+                         % (", ".join(customers) if customers else "none", NOTHING))
+    if len(contacts) > 1:
+        raise SystemExit("The message must name at most one contact on the line, for example CNT-0000. It names %s. %s"
+                         % (", ".join(contacts), NOTHING))
+    return {"customer_id": customers[0], "contact": contacts[0] if contacts else ""}
+
+
+message = r'''$trigger.message'''
+print(json.dumps(find_customer(message)), end="")

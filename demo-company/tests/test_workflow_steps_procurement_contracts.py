@@ -257,13 +257,14 @@ def test_a_code_step_takes_a_tool_steps_output_whole(agent):
 
 
 @pytest.mark.parametrize("agent", FORMS)
-def test_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
+def test_the_readme_names_every_code_step_and_keeps_no_record_of_our_own_runs(agent):
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for path in code_steps(agent):
         assert path.name in readme, path.name
-    assert re.search(r"^Written\. Not yet run on a cluster\.$", readme, re.M), "no status line that says how far the form was run"
+    for wording in ("Not yet run on a cluster", "Built in Katonic Studio on a cluster on", "**Built in Studio, "):
+        assert wording not in readme, f"the page says how far our own build got: {wording!r}"
     assert "A run makes no model call." in readme and "There is no LLM step in this form" in readme
-    assert "## Tests it answers" in readme and "## What this form does not do yet" in readme
+    assert "## Tests it answers" in readme and "## What this form does not do" in readme
     assert chr(0x2014) not in readme, "an em dash"
 
 
@@ -523,7 +524,7 @@ def test_a_workflow_file_agrees_with_its_folder_and_with_how_the_company_starts_
     assert work["kind"] == "agent" and work["message"] == message
     assert flow["result"] == "work" and flow["checks_on_a_cluster"]
     text = (folder / "workflow.yaml").read_text(encoding="utf-8")
-    assert "it has not been built on a cluster yet" in text
+    assert "has not been built on a cluster" not in text, "a record of our own build"
     for phrase in ("was started", "was built on", "passed on", "ran on"):
         assert phrase not in text
     assert [s["kind"] for s in flow["steps"]] == ["agent"], "no wrapper of the contracts desk holds an approval"

@@ -1,12 +1,12 @@
-"""The agent folders of the department packs (../finance, ../hr, ../procurement and ../sales) name operations of this
-organisation.
+"""The agent folders of the department packs (../finance, ../hr, ../procurement, ../sales and ../customer-service) name
+operations of this organisation.
 
 These tests keep the two in step: an agent file may only name an operation that exists, in a system it lists,
 and it must say which of its operations write something and which of those wait for a person. A workflow agent
 has a workflow.yaml whose form, work step, approval and result agree with its agent.yaml: in the plain form that wraps
 a chat agent, or in the newer form of a workflow built once as the fixed steps of its workflow/ folder, which every
-workflow agent of the sales pack uses. No instructions file names a tool, shows a field name, or carries a secrecy
-wording.
+workflow agent of the sales and customer service packs uses. No instructions file names a tool, shows a field name, or
+carries a secrecy wording.
 """
 import re
 from pathlib import Path
@@ -19,8 +19,8 @@ from company_demo.app import create_app
 from conftest import ALL_SYSTEMS, H, make_env
 
 REPO = Path(__file__).resolve().parents[2]
-PACKS = [REPO / "finance", REPO / "hr", REPO / "procurement", REPO / "sales"]  # the department packs share this one service
-NEWER_FORM_PACKS = {"sales"}  # packs whose workflow agents are all built once, as the fixed steps of workflow/
+PACKS = [REPO / "finance", REPO / "hr", REPO / "procurement", REPO / "sales", REPO / "customer-service"]  # one shared service
+NEWER_FORM_PACKS = {"sales", "customer-service"}  # packs whose workflow agents are all built once, as the fixed steps of workflow/
 if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml")) for p in PACKS):
     pytest.skip("the agent folders are not next to this copy of the company", allow_module_level=True)
 
@@ -32,7 +32,6 @@ NEWER_FORM_PACKS.add("legal")
 AGENT_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/agent.yaml"))
 TEST_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/tests.yaml"))
 FOLDERS = [p.parent for p in AGENT_FILES]
-STATE_NOT_BUILT = "Written. Not yet built on a cluster"
 TRIGGERS = {"by_hand", "clock", "webhook", "call"}
 FIELD_KINDS = {"text", "choice", "date", "number"}
 
@@ -77,10 +76,7 @@ def test_an_agent_file_says_what_the_pack_fixes(path):
     assert "demo_company_systems" in agent and "demo_insurer_systems" not in agent and "demo_bank_systems" not in agent
     assert agent["type"] in ("conversational", "workflow", "autonomous", "multi-agent")
     assert agent["stops_for_a_person"], "every agent has at least one line under stops_for_a_person"
-    assert set(agent["state"]) >= {"built_on_a_cluster", "tests_passed", "on_the_catalog_shelf", "notes"}
-    if not agent["state"]["built_on_a_cluster"]:
-        assert agent["state"]["tests_passed"] is False
-        assert STATE_NOT_BUILT in (path.parent / "README.md").read_text(encoding="utf-8")
+    assert "state" not in agent, "an agent file describes the agent, not how far our own build of it has got"
 
 
 @pytest.mark.parametrize("path", TEST_FILES, ids=lambda p: p.parent.name)
@@ -217,7 +213,8 @@ def test_the_instructions_do_not_use_a_tests_own_case_as_an_example(folder):
     text = (folder / "instructions.md").read_text(encoding="utf-8")
     sent = " ".join((t.get("input") or "") + " " + " ".join(t.get("turns") or []) for t in load(folder / "tests.yaml")["tests"])
     for ident in sorted(set(re.findall(r"\b(?:ENT|CC|DEP|POS|EMP|VEN|CUS|AL|PO|GR|INV|AP|VB|EX|RN|BCR|EXP|PR|CCL|DN|VBD|JE|GL|BR|IR|CK|BSL|IC|CL|FP|SI|CR|DUN|SO|RCT|BV|BUD|REQ|CAN|OFR|HR|ONB|LV|TS|PRB|GRV|LVR|HB|PCH|PSL|VPR"
-                                       r"|LD|ACC|CON|OPP|ACT|PRD|PBL|QUO|ORF|PRT|DR|SUB|QTA|FCS|STL|SLP|CRX)-\d+(?:-\d+)*\b", sent))):
+                                       r"|LD|ACC|CON|OPP|ACT|PRD|PBL|QUO|ORF|PRT|DR|SUB|QTA|FCS|STL|SLP|CRX"
+                                       r"|EML|TKT|CNT|CALL|CHT|ORD|RFD|CMP|FBK|KB|TP|SMP|SVP|FT)-\d+(?:-\d+)*\b", sent))):
         assert ident not in text, f"the instructions hold {ident}, which a test sends"
 
 
@@ -318,14 +315,14 @@ def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
 
 # ---- the index
 
-def test_the_index_links_every_folder_and_gives_its_state():
+def test_the_index_links_every_folder_and_nothing_that_is_not_there():
     for folder in FOLDERS:
         index = (folder.parents[1] / "README.md").read_text(encoding="utf-8")
-        agent = load(folder / "agent.yaml")
         assert f"agents/{folder.name}/" in index, f"the index does not link {folder.name}"
-        row = next(line for line in index.splitlines() if f"agents/{folder.name}/" in line)
-        if not agent["state"]["built_on_a_cluster"]:
-            assert STATE_NOT_BUILT in row, f"the index row of {folder.name} does not say it is written and not built"
+    for pack in PACKS:
+        index = (pack / "README.md").read_text(encoding="utf-8")
+        for target in re.findall(r"\]\(((?:agents|desks|library)/[^)#]+)\)", index):
+            assert (pack / target).exists(), f"{pack.name}: the index links {target}, which is not in the pack"
 
 
 def test_the_health_route_answers(operator_ops):

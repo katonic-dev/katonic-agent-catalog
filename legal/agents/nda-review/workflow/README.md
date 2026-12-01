@@ -16,7 +16,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are in the rules' order.** The required terms present; each missing term; each position whose term is not missing (period, governing law, non-solicitation, return or destruction, residuals and damages); the clauses outside the playbook, one row or a row for each clause; the open matters check. A read that leaves a row out, holds one twice, holds the rows in another order, or keeps the row of a position whose term it calls missing, stops the run.
 - **Every mark is one of the nine, and one its row can carry.** The required terms present are present, a missing term is missing, a position is standard, fallback, beyond the fallback or disagree, a clause outside the playbook is rules silent, the open matters check is nothing found or control point. Anything else stops the run.
 - **The reply points belong to the rows.** Where a row is marked fallback or beyond the fallback, the system must give reply points, and each reply point must be for a clause such a row names. Otherwise the run stops.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, missing, beyond the fallback and fallback, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, missing, beyond the fallback and fallback, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the record and no motive stops the run.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -91,26 +91,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`NDA-9601` to `NDA-9607`), with the limits that must not fire (`NDA-9601`'s exactly 3 years and exactly 30 days, `NDA-9602`'s exactly 5 years and exactly 12 months), the control point (`NDA-9604`), the records that disagree (`NDA-9605`), the clause the playbook does not hold (`NDA-9606`) and the missing terms (`NDA-9607`); and the NDA the system does not hold (`NDA-9699`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to accept a term and send the reply, the question of what the counterparty is after, the follow-up question on exactly 3 years, the question of which period is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_legal_contracts.py`](../../../../demo-company/tests/test_workflow_steps_legal_contracts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The seven NDAs pass, and the body built from each is saved by the company as version 1 of the NDA's reviews with the proposal of `SCENARIOS.md`. Each row is the row `SCENARIOS.md` gives, word for word, and each reply point its standard wording. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the NDA.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a missing term with neither its row nor its position's row, a standing outside the marks, a mark its row cannot carry, a proposal the marks do not give, a row with no sentence or no rule, reply points left out or given for a clause no open row names, a control point that does not say it names the record and no motive, a row marked disagree that does not say neither is chosen, a read of another NDA. Nothing is saved.
-- A message with no NDA id or with two stops before the read. An NDA the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- The arrival `nda-received` gives a message from which step 2 finds the new NDA; the two templates give the NDA follows the playbook and fallback positions to decide, in turn.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival has started it. Whether the arrival's message reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: an NDA the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to accept a term or send the reply, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.

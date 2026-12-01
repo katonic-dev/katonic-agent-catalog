@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a weekly clock starts it for each account owner and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the owner
+# from the message, a Tool step reads the owner's list, a Code step checks the read and builds the draft, a Tool step
+# saves it, and a Code step writes the reply. There is no model step. It is not a chat agent with a workflow that wraps
+# it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Stalled Deal List
+agent: stalled-deal-list
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run lists the open opportunities of one account owner on the company's date, saves the list as a draft and returns it for the sales director at the pipeline desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a stalled deal list
+  schedule:
+    in_words: Every Monday at 07:00, once for each of the five account owners (EMP-3040, EMP-3041, EMP-3351, EMP-3352 and EMP-3353). Each schedule carries its owner's employee id as the value of the form's field. The list is for the company's date, so the run needs no date.
+    cron: "0 7 * * 1"
+form:
+  - {id: owner, label: Account owner (employee id), kind: text, required: true, example: EMP-0000}
+message: "List the stalled deals of {{owner}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each of the five owners, which are the five right-answer tests of tests.yaml (EMP-3040, EMP-3041, EMP-3351, EMP-3352, EMP-3353). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the stalled deal lists saved for that owner (STL-<owner>-2026-11-30), and every opportunity is as it was.
+  - Started once with EMP-3399. The run ends at the step that reads the list, with the system's sentence that the register holds no such owner, and nothing is saved.
+  - Started once with a message that names no owner. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record which schedule started, when, the owner it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the pipeline desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

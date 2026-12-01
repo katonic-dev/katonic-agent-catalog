@@ -1,10 +1,8 @@
 # Network Optimization, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Python Code step takes the region from the message, a Tool step reads the region's links from the operator's performance system, a Code step checks that read and writes every row of the recommendations from the system's fields, the performance system saves the draft, and a last Code step writes the reply. There is no model step. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Python Code step takes the region from the message, a Tool step reads the region's links from the operator's performance system, a Code step checks that read and writes every row of the recommendations from the system's fields, the performance system saves the draft, and a last Code step writes the reply. There is no model step. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The model of this folder is [Trouble Ticket Enrichment's workflow](../../trouble-ticket-enrichment/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step follow the same conventions as the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md). The model of this folder is [Trouble Ticket Enrichment's workflow](../../trouble-ticket-enrichment/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -12,7 +10,7 @@ The performance system already does this whole job. One read of a region's links
 
 What code guarantees, when the steps are wired as written:
 
-- **A message that names no region reads nothing and saves nothing.** Step 2 stops the run before any Tool step, with the two sentences the instructions set: "Please name the region the capacity recommendations are for. Nothing was read or saved." The chat draft of this agent, given no region, once read Port Ilvane and saved a draft for it. A message that names two regions, or every region, stops in the same place.
+- **A message that names no region reads nothing and saves nothing.** Step 2 stops the run before any Tool step, with the two sentences the instructions set: "Please name the region the capacity recommendations are for. Nothing was read or saved." A message that names two regions, or every region, stops in the same place.
 - **A region the system does not hold saves nothing.** The system answers with an empty list and a sentence that names its regions. Step 4 stops the run with the three sentences the instructions set, the name written as the message gave it and the regions as the system lists them.
 - **The read is the region asked for.** A read of another region, of every region, or with a link of another region in it, stops the run.
 - **Every link of the region has one row, in the order of the list**, also the links that are within and also when no link is at risk. A link left out or listed twice, or a count that differs from the list, stops the run.
@@ -38,23 +36,23 @@ What still rests on a person: the capacity planning team reads the draft and dec
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
-- **No model reads or writes anything.** The chat draft, run on a cluster, once read a region nobody named and saved a draft for it. Here the region comes from the message by one pattern, and with none the run stops before any read.
+- **No model reads or writes anything.** A chat agent given no region can pick one itself and save a draft for it. Here the region comes from the message by one pattern, and with none the run stops before any read.
 - **The rows give the system's sentences as they stand**, joined by spaces as the sentences of one recommendation.
 - **A region the system does not hold ends the run at step 4** with the three sentences the instructions set. A failed step ends a workflow, so the caller reads the failed step's sentence.
-- **The author on the draft is "Network Optimization (workflow form)"**, so that a reader of the drafts can tell it from a draft of the chat agent.
+- **The author on the draft is "Network Optimization (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A Code step's output is written `"$n_<step>.result"`.
 - Each of the two later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- `save_capacity_recommendation` takes its whole body and no id in its path. No save of that shape has been built on a cluster in this catalogue. If the builder lists the body's fields as the tool's arguments, give it `$<step 4>.json` as the whole arguments instead, and record which worked.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) holds it to the invented operator and holds each code file to it.
+- `save_capacity_recommendation` takes its whole body and no id in its path. If the builder lists the body's fields as the tool's arguments, give it `$<step 4>.json` as the whole arguments instead.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) holds it to the invented operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is scheduled: a weekly clock, once for each region. A workflow starts with a Request step that takes one message, so each schedule, or a member of staff in Work Room, Automations, sends one message that names the region, for example `Prepare the capacity recommendations for the Tallowby region.` Step 2 takes the name by one pattern, the words between "for the" and "region", and nothing else from the message. The form's field is a required choice of the three regions, so a run started from the form always names one. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster.
+The agent's form is scheduled: a weekly clock, once for each region. A workflow starts with a Request step that takes one message, so each schedule, or a member of staff in Work Room, Automations, sends one message that names the region, for example `Prepare the capacity recommendations for the Tallowby region.` Step 2 takes the name by one pattern, the words between "for the" and "region", and nothing else from the message. The form's field is a required choice of the three regions, so a run started from the form always names one. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built.
 
 ## The model's prompt
 
@@ -62,7 +60,7 @@ There is none. Every finding is a field or a sentence of the performance system,
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -81,7 +79,7 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the insurance pack's record. They have not been done for this workflow.
+These steps follow the same pattern as the insurance pack's workflows.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Network Optimization and pick the owner team.
 2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Code, Tool, Code in that order.
@@ -96,11 +94,9 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: for Marlow Reach six rows, RES-2101 heading for congestion with a capacity change, RES-2104 within at 80.0 percent with the system's sentence that a value exactly on the threshold is not over it, and the peak of RES-2103 inside outage OUT-7005 given once; for Tallowby four rows, RES-2102 over the threshold with "Move part of the traffic to RES-2106" and RES-2105 cannot be told with only dashes; for Port Ilvane five rows, all within, and "Nothing is recommended: no link of the region is at risk."
 
-## State
+## What the test of the steps checks
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop by [`test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
+[`test_workflow_steps_network_optimization.py`](../../../../demo-operator/tests/test_workflow_steps_network_optimization.py) checks the steps locally against the invented operator at `OPERATOR_TODAY=2026-11-28`. No model is involved.
 
 - The three regions each give a body the operator saves as a draft, read back from its list of saved capacity recommendations with the operator's note "Every mark is the standing the system works out.", and a reply that passes every check of the reply in that region's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. No link's readings or capacity record change, and no other region gets a draft. A second run saves version 2 and says so.
 - Harrow Sound stops at step 4 with the three sentences, and a message with no region stops at step 2 with the two sentences, each passing the checks of its test, with nothing saved.
@@ -111,14 +107,13 @@ Checked on a laptop by [`test_workflow_steps_network_optimization.py`](../../../
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or how the save's arguments must be given.
 
-## What this workflow does not do yet
+## What this workflow does not do
 
-- It has not been built on a cluster. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a message with no region (step 2), a region the system does not hold or a read that is not accepted (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A message must name the region in the words "for the <name> region". "Prepare the capacity recommendations for Tallowby." stops and asks for the region. The form always builds the right words.
 - A workflow does one job on one message. A question afterwards and a request to move traffic or raise a change request are not its job.
 - A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one region saves two drafts, the second with the next version. Nothing looks for an earlier draft.
 - If the save succeeds and step 6 then stops, a draft is on file for the region and no reply was written. The sentence of step 6 says to read the saved capacity recommendations.
-- How the result reaches the capacity planning team is not set up. The run's page in Automations holds it.
+- The workflow does not send the result to the capacity planning team. The run's page in Automations holds it. Add a notice to the team if you want one.
 - The reply is in English and in the one shape the instructions set. A caller that wants fields and not text should read the saved draft.

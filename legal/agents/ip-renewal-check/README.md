@@ -9,8 +9,7 @@ For one right of the company's register, or each week for the company's date, se
 | How people meet it | IP renewals: the Legal front door desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the register of trade marks, patents, designs, domain names and trade names, and the system's measure of each right's renewal on the company's date, in one read |
 | Changes | Saves a draft check, kept as IPC-<right> or IPC-<date>. The draft renews nothing and changes no right |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 Nothing this agent writes is legal advice. The company, its rights and its registers are invented.
 
@@ -58,8 +57,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Prepare the IP renewal check for" with a right's id or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The clock, each Monday at 07:00, with today. A Monday that is a holiday of Meridia is not moved: the platform's clock does not hold the company's holidays, and a run on that day is right for that day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

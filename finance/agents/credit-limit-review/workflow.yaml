@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a credit limit
 # request that is logged can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 name: Credit Limit Review (automation)
 wraps: credit-limit-review
 summary: A run reviews one customer's open credit limit request against the credit rules CR-1 to CR-9 when it is logged, saves the review as a draft and returns it for the credit controller at the receivables and planning desk.

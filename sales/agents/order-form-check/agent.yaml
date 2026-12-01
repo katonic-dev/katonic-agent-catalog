@@ -1,0 +1,53 @@
+id: order-form-check
+name: Order Form Check
+pack: sales
+area: Deals and quotes
+summary: >
+  Checks an order form a customer returned, one row for each check: the lines
+  against the accepted quote, the customer's name against the register, the
+  signatory, the date signed against the quote's valid-until date, the payment
+  terms, the deal approval a discount above 5.0% needs, the company's
+  countersignature and any clause added by hand. A countersignature by the
+  deal's own owner is named as a control point in a row of its own, accusing
+  no one. It prepares the check for the deal desk manager. It books nothing
+  and signs nothing.
+
+type: workflow
+form: event-triggered
+started_by: An order form received from a customer (the arrival order-form-received), or the form handed to the desk
+
+meets_people_through: application
+application: Deal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the order form's id and
+# reads the reply. One read gives the whole case: the order form as received
+# (the scanned form and any e-signature record), the quote it accepts and the
+# account; and under what the company worked out one measure for each check
+# with a standing and a sentence, and the proposal the rules give. So the agent
+# holds no operation of the register and does not read the quote, the
+# signatories or the deal approvals apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an order form with every order form rule worked out, and to save a draft check
+    operations:
+      - get_order_form_check
+      - save_order_form_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The deal desk manager decides whether the order is booked, and books it in the sales system. The agent books nothing, signs nothing and changes no form.
+  - Where the scanned form and the e-signature record give a different total, the agent shows both and chooses neither. The deal desk manager settles it.
+  - Where a clause is written by hand on the form, the agent marks it rules silent, and the deal desk manager decides.
+  - A countersignature by the deal's own owner is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the order form with its author, a time and
+# a version number. It books nothing and leaves the form as it was received.
+changes:
+  - {tool: save_order_form_check, waits_for_approval: false}

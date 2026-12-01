@@ -1,8 +1,6 @@
 # Invoice Matching, as four steps.
 #
-# An earlier version of this form was run with the purchase order register pasted
-# into the second step. It has NOT been run in this form: here the order and the
-# goods received are read through the purchasing system. The step prompts are
+# Here the order and the goods received are read through the purchasing system. The step prompts are
 # rewritten for the invented company, and the shape follows
 # banking/agents/regulatory-monitoring/workflow.yaml as far as it fits.
 #

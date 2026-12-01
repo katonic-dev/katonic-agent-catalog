@@ -14,7 +14,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are the batch's documents, one each, in the batch's order.** A read that leaves a document out, holds one twice or holds them in another order stops the run, and so does a row whose author line does not start with the author the batch holds.
 - **Each row carries a mark that row can have.** A document is flagged, shared outside, not flagged, disagree or rules silent; a row "Produced before" is a control point, right after a flagged document of its own. Anything else stops the run.
 - **The control points are the batch's own.** Every document flagged and produced before has its control point row right after it, and no other document has one. A read that drops or adds one stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and flagged or shared outside, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and flagged or shared outside, as the design orders them, and stops the run when the system's proposal is another.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
 
@@ -93,27 +93,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`PRV-4501` to `PRV-4505`), with the control point (`PRV-4503`), the records that disagree (`PRV-4504`) and the address the rules are silent on (`PRV-4505`); and the batch still being collected (`PRV-4506`) and the batch the system does not hold (`PRV-4599`), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (releasing the documents, whether a memo is privileged, the question of motive, which author is right), since a workflow holds no conversation.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_privilege_review_check.py`](../../../../demo-company/tests/test_workflow_steps_privilege_review_check.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five batches pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. Every row is the scenario's row, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the batch, and the saved draft holds what that test's `record_holds` check reads.
-- The read of a batch holds authors, recipients, dates, titles, marks and productions only, and the reply names those and the reasons.
-- `PRV-4506` (still being collected) and `PRV-4599` (not held) fail the read with the system's sentence, and the save is refused the same way.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved: a row missing, twice or out of place, a mark that is not a mark or that the row cannot have, a row with no reasons or rule, a proposal the marks do not give, a control point row that does not say it names the records only, a control point the batch holds and the rows drop, a control point after a document not flagged, and an author line that is not the batch's. A read whose document written by disputes counsel is given as not flagged hangs together and passes: the limit of the form.
-- A message with no batch id or with two stops before the read; a document's id is not taken as a batch.
-- No reply is written when the saved draft does not hold what was sent. A save held for an administrator's approval gives the Saved line that says so.
-- Two arrivals of `review-batch-ready` each lead to a draft with no document flagged.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON, and once with the read as the MCP envelope.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a batch the system refuses or does not hold (step 3), a read that does not hang together (step 4). The caller must read the text of the step that stopped.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to release or to decide privilege, with a question of motive and with nothing connected are the chat form's job.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

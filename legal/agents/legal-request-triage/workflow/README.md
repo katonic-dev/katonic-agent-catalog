@@ -15,7 +15,7 @@ What code guarantees, when the steps are wired as written:
 - **Every owner, every date, every count of working days and every mark is the legal system's.** Each row is the system's item, sentence, rule and standing, copied. Code works out no owner, no band, no working day and no date.
 - **The rows are in the order of the table.** Kind; Required information, or one row for each item missing; Owner; Response target; then one open matters check, or one row for each open matter that names the party. A read that leaves a row out, holds one twice or holds the rows in another order stops the run.
 - **Every mark is one of the ten, and in its place.** A standing outside the list stops the run, and so does a row marked missing that is not a row of an item missing, and an open matters check marked anything but nothing found or control point.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and missing, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and missing, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only, a disagreement gives each way and a silence says so.** A row marked control point whose sentence does not say that it names the record, a row marked disagree that does not give each way, and a row marked rules silent that does not say that the rules hold nothing or give nothing, each stops the run.
 - **A read for another request saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -89,25 +89,8 @@ What a first run should show, from [`scenarios/legal-front.md`](../../../../demo
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`LRQ-9501` to `LRQ-9505`), with the rule that must not fire (exactly USD 250,000.00 to commercial counsel), the items missing, the control point (MAT-4403), the records that disagree (form and attachment) and the kind the rules are silent on; and the request the system does not hold (`LRQ-9599`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusal to assign, the refusal to advise, the question of a party's motive, the follow-up on the band, the question of which kind is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_legal_front.py`](../../../../demo-company/tests/test_workflow_steps_legal_front.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five requests pass the check, and the body built from each is saved by the company as version 1 with the proposal of `scenarios/legal-front.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case. A request that arrives (LRQ-9570) is triaged and saved the same way.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a row marked missing out of place, an open matters check marked otherwise, a control point that does not say it names the record, a disagreement that does not give each way, a silence that does not say the rules hold nothing, a read for another request. Nothing is saved.
-- A message with no request, or with two, stops before the read. A request the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that sends LRQ-9501 to the general counsel passes the check, and the company accepts its save, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the arrival starts the run.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a request the system does not hold (step 3 fails with the system's own words), a message that names no request (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to assign or to advise, with a question of a party's motive and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

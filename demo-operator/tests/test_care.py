@@ -14,6 +14,13 @@ TODAY_D = date.fromisoformat(TODAY)
 CASES = [f"CMP-150{n}" for n in range(1, 8)]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "care.md"
 AREA_FILE = Path(__file__).resolve().parent.parent.parent / "telecom" / "spec" / "03-customer-care.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 CHECK_AND_SEND = "for the complaints officer to check and send"
 SENIOR = "for the senior complaints officer"
 CODE_SILENT = "for the complaints officer, with a point the code does not cover"
@@ -493,7 +500,7 @@ def test_the_system_has_its_ten_operations_by_the_names_of_the_area_file(client)
     assert {name for name, (_, s) in ops.items() if s.endswith("(draft)")} == {"save_complaint_response", "save_call_back_request"}
     assert {name for name, (_, s) in ops.items() if s.endswith("(change)")} == {"send_complaint_response", "record_complaint_remedy"}
     assert not [name for name, (_, s) in ops.items() if s.endswith("(reads only)")]
-    section = AREA_FILE.read_text(encoding="utf-8").split("## System: care")[1].split("## System: billing")[0]
+    section = area_text().split("## System: care")[1].split("## System: billing")[0]
     assert set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", section.split("**The complaints code")[0])) == set(OPERATIONS)
     path = next(p for p, item in doc["paths"].items() if item.get("get", {}).get("operationId") == "get_complaint")
     assert "{complaint_id}" in path
@@ -626,7 +633,7 @@ def test_reset_puts_the_care_system_back_and_leaves_another_systems_draft_alone(
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Care (system: care)")
-    section = AREA_FILE.read_text(encoding="utf-8").split("## System: care")[1].split("## System: billing")[0]
+    section = area_text().split("## System: care")[1].split("## System: billing")[0]
     wanted = set(re.findall(r"CMP-15\d\d", section)) | set(re.findall(r"\bCC-\d\b", section)) | set(re.findall(r"CON-13\d\d", section))
     assert {f"CMP-150{n}" for n in range(1, 8)} | {"CMP-1599"} | {f"CC-{n}" for n in range(1, 10)} <= wanted
     for needle in sorted(wanted) + sorted(OPERATIONS) + ["CMP-1508", "CMP-1509", "CUS-1021", "ACC-1327", "LIN-1224", "BIL-4121",

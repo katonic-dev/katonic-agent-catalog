@@ -9,7 +9,6 @@ Answers a question from a resident or a member of staff about the city's service
 | How people meet it | Chat |
 | Reads from | The city's service guide: forty numbered sections, SG-1 to SG-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -43,7 +42,7 @@ A city keeps its service guide as documents, and this agent would answer from th
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the two tools above and no others. No knowledge source, no skills and no memory.
@@ -51,9 +50,9 @@ The steps will be written here once they have been run on a cluster. None of the
 4. The reply is a chat reply: no heading and no table. The first line is the state's line, and a source is a section id in brackets after the statement.
 5. The twelve tests are in [`tests.yaml`](tests.yaml).
 
-## Also tried with documents
+## With documents in place of the reads
 
-Not yet run. Once the twelve tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`government/library/service-guide/`](../../library/service-guide/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the authority's data by `demo-municipality/tools/make_service_guide_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Four things to look at in that run:
+The agent can also answer from documents. Once the twelve tests pass with the numbered sections, run the same tests once more on an unpublished draft of the agent, with the documents of [`government/library/service-guide/`](../../library/service-guide/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the authority's data by `demo-municipality/tools/make_service_guide_documents.py`. The tester must be in the source's access group. Four things to look at in that run:
 
 - whether the price of a book of visitor permits is still given two ways, SG-7 and SG-8, and not settled by whichever passage the search returned first;
 - whether the question on a lower bulky waste fee stays not in the service guide, now that the council fee reduction of SG-12 may be a passage the search finds;

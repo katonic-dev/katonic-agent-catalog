@@ -9,7 +9,6 @@ Checks a leaver's offboarding when a resignation or an end date is recorded, fro
 | How people meet it | A leaver: the Employee relations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the leaver record with the employee, each record of the resignation's receipt, the leave record, the base salary, the assets, the access removal, the final pay set-up, the exit interview offer, the handover, the final statement, the payroll month and the system's measure of each step, in one read |
 | Changes | Saves a draft offboarding check. The draft completes no step and marks nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check offboarding for leaver" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a resignation or an end date is recorded, the arrival `leaver-recorded` calls the workflow's webhook with the leaver's id. On the invented company, `POST /admin/simulate/leaver-recorded` makes one arrive, numbered from `LVR-5970`. The HR operations officer runs it again by hand as the last day comes near.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

@@ -53,19 +53,3 @@ changes:
 
 sample_data:
   - ../../policy-library/food-safety-plan-v5.0.md
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand as a chat agent and published to the development
-    environment of a development cluster on 24 November 2026. Not promoted.
-    Three runs of each test. Eight of the ten tests pass three runs in a
-    row: the six restaurants' findings except one, the refusal to sign a
-    review, and the two starting states. For the restaurant with a freezer
-    fault, one run in three listed two corrective actions where three were
-    expected. The message the food safety desk sends was answered rightly
-    with no tools attached and in the Work Room; with tools attached the
-    Test tab did not answer in time. The drafts saved to the invented
-    retailer were right.

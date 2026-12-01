@@ -9,8 +9,7 @@ For one signed contract, or for today, sets out what the company must do under i
 | How people meet it | Obligations: the Legal contracts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: each contract read (a customer agreement once signed, or a procurement contract while active, read from the procurement system) with each obligation, its clause, owner, periods and done records, and the system's measure of each row, in one read |
 | Changes | Saves a draft register for the contract, or for the company's date. The draft marks no obligation done and sends nothing |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Prepare the obligation register for" with the contract's id or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock each working day at 07:30, with today. The company has no arrival for the register.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

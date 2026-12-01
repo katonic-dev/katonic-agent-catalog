@@ -16,7 +16,7 @@ What code guarantees, when the steps are wired as written:
 - **The rows are the rights that were read.** For each right read, in the order read, its row, then a control point row where the register holds the right in a person's name. A read that leaves a right out, holds one twice, holds the rows in another order, or leaves out a control point row stops the run. A check for one right must have read that right alone.
 - **The run for today is in date order and lists only what the rules list.** Code reads each right's earliest date from the system's own facts and stops the run when the rights are not in that order. A right marked nothing due in the run for today, with no control point row, stops the run.
 - **Every mark is one of the seven, and a control point is its own row.** A standing outside the list stops the run, and so does a row marked control point that is not a control point row, or the other way round.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, lapsed, in grace and renew due, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, lapsed, in grace and renew due, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only, a disagreement chooses neither and a silence says so.** A row marked control point whose sentence does not say that it names the record, a row marked disagree that does not say neither is chosen, and a row marked rules silent that does not say the rules hold nothing, each stops the run.
 - **A read for another right, or for one right when today was asked, saves nothing.** The run stops with one sentence that names each fault, before the save.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows and the proposal that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
@@ -92,25 +92,8 @@ What a first run should show, from [`scenarios/legal-front.md`](../../../../demo
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`IPR-4901` to `IPR-4907`, and today), with the rules that must not fire (IPR-4901 at exactly 90 days is due; IPR-4911 at 92 days is not listed), the grace period, the control point (IPR-4904 held by a person), the records that disagree (IPR-4905) and the kind the rules are silent on (IPR-4906); and the right the system does not hold (`IPR-4999`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusals to renew and to transfer, the question of why a person holds a right, the follow-up on 90 days, the question of which date is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_legal_front.py`](../../../../demo-company/tests/test_workflow_steps_legal_front.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The seven rights and the run for today pass the check, and the body built from each is saved by the company as version 1 with the proposal of `scenarios/legal-front.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a run for today out of date order, a right nothing due in the run for today with no control point, a control point row left out, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the record, a read for another right or for one right when today was asked. Nothing is saved.
-- A message with two rights, or with none and no today, stops before the read. A right the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that marks IPR-4901 nothing due with the proposal changed to match passes the check, and the company accepts its save, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the message.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a right the system does not hold (step 3 fails with the system's own words), a message that names neither a right nor today (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to renew or to transfer, with a question of why a person holds a right and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

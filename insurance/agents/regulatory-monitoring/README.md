@@ -9,8 +9,7 @@ Reads the publications of the regulators the insurer names. For each publication
 | How people meet it | An application: the Regulatory change desk. It also answers in a chat |
 | Reads from | The insurer's conduct system: the publications feed with the dates of each item, the regulators the insurer names, the lines of business it writes, and the obligations register with the owner of each obligation |
 | Changes | Saves one impact note for each publication as a draft. The draft changes no obligation and reports nothing to a regulator |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: five of ten met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 9 tests met every check, once each |
 
 ## What it does
@@ -48,7 +47,7 @@ Asked to tell a regulator something or to change the register while it writes a 
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.

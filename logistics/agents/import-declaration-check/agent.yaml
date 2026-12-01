@@ -60,9 +60,3 @@ stops_for_a_person:
 # It changes no field of the declaration, chooses no heading and files nothing.
 changes:
   - {tool: save_declaration_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

@@ -1,4 +1,4 @@
-"""People, part 5 (HR group 2, hr/spec/02-pay-and-time.md): leave requests with the leave types, the teams, the block list
+"""People, part 5 (HR group 2): leave requests with the leave types, the teams, the block list
 and the leave records (Leave Request Check, LR-1 to LR-8), and time sheets with the rosters (Timesheet and Overtime
 Exceptions, TO-1 to TO-7).
 

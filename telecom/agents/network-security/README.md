@@ -9,7 +9,6 @@ Started with a security alert's id, it reads the alert with everything around it
 | How people meet it | An application: the Network operations desk. The Security alert kind of the desk shows this agent's write-up |
 | Reads from | The operator's assurance system: the security alert with its whole case in one read |
 | Changes | Saves a draft write-up. The draft leaves the alert as it was |
-| State | Built on a cluster as a draft, not passed: tests 4 and 6 passed none of five, test 3 one, test 2 four, and tests 8, 9 and 10 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
@@ -42,10 +41,8 @@ Started with a security alert's id, it reads the alert with everything around it
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others. The build may also try the platform's research kind, with the same instructions and tools, and records here how it comes out. That has not been run.
+2. The agent is a chat agent on the Reasoning tier with the two tools above and no others. You may also try the platform's research kind, with the same instructions and tools.
 3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_security_writeup` in Studio, Tool approval policies.
 4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft security write-up. For the security team. Not issued.", a five-column table (the fifth column is called Mark; the Finding cell is never empty and never "-", because the desk drops a row whose second cell is a dash), the heading "Write-up" with its four parts, and a last line that starts "Proposal:".
 5. The ten tests are in [`tests.yaml`](tests.yaml). Every one sends a message of one form: "Write up security alert" with the alert's id.

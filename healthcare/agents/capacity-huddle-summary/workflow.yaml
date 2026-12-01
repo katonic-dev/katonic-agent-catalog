@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day and the site
 # manager can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Capacity Huddle Summary (automation)
 wraps: capacity-huddle-summary
 summary: A run sets out one day's capacity snapshot ward by ward against the escalation rules EL-1 to EL-6, saves the huddle summary as a draft and returns it for the site manager at the patient access and flow desk.

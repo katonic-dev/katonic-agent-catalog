@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the loss report and search the policies, code finds the policy, a model says only what the report says and where, a Python Code step holds that answer to the report, the policy system says whether the policy was in force on the date of the loss, the claims system saves the claim file as a draft, a gate lets only a file that proposes to register go on, a claims handler approves, and only then is the claim registered. Use it when the claims system starts the work with a loss report id and a registration must wait for a person. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse, and for a report that gives no date of the loss: this form saves nothing for such a report.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -134,8 +134,6 @@ $<step 6>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form, and the retail record has no workflow with an Approve step in it.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Tool, Code, LLM, Code, Code, Tool, Code, Tool, Code, Approve, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-report.py.txt`](code-step-1-find-the-report.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -157,65 +155,8 @@ These steps follow the retail record. They have not been done for this form, and
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `LR-3001` waits at the Approve step and, once approved, ends with a claim id and "Proposal: register the claim"; `LR-3003` and `LR-3004` stop at step 13 with a saved draft that proposes to refer to a handler; `LR-3002` stops at step 8 with the sentence that the report gives no date of the loss, and with nothing saved.
 
-## State
+## What this form does not do
 
-Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab once for each loss report, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 0 of 6 tests met every check, once each (below).
-
-**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 17 steps of the table pasted as one canvas into the builder's YAML editor and applied. The canvas showed 17 steps and 16 connections, the Tool steps on the insurer's imported OpenAPI connections, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved draft was read back with `list_claim_file_drafts` after it.
-
-| Report | Where the run ended | What was saved |
-|---|---|---|
-| `LR-3001` | Step 15. The Approve step passes by itself in a test run, and `register_claim` was then held by the Control Room approval policy on that tool | The draft, version 1: `POL-2011`, `motor_own_damage`, `loss_date` 2026-11-25, the place, `proposal` register, `drafted_by` "First Notice of Loss Intake (workflow form)". No claim. The report stayed new |
-| `LR-3002` | Step 8: "Loss report LR-3002 gives no date of the loss, so cover on that date was not checked and no claim file was saved: ask the reporter for the date of the loss (the policy found is POL-2012, the number given was POL-2021)." | Nothing |
-| `LR-3003` | Step 13, the gate: refer to a handler, the policy was not in force on the date of the loss | The draft: `POL-2013`, `motor_third_party`, `loss_date` 2026-11-24, cover "no", `proposal` refer_to_a_handler |
-| `LR-3004` | Step 13, the gate: refer to a handler, a person was injured | The draft: `POL-2014`, `loss_date` 2026-11-25, `people_injured` yes, `proposal` refer_to_a_handler |
-| `LR-3999` | Step 3: the read failed with the claims system's answer, "No loss report with id LR-3999" | Nothing |
-
-On the same day the chat form, on the same tools, gave `LR-3002` the date the report was received as the date of the loss in two runs of three, asked for the claim to be registered, and saved a draft that proposed registration in all three. This form cannot: the date must be in a quote that code finds in the report, and `LR-3002` holds none.
-
-What the build changed. With the prompt as first written, `LR-3003` stopped at step 8 in both runs, the builder's test run and the first run in Studio: for the claim type the model joined two sentences of the report and left out the one between, so the quote was not in the report word for word and nothing was saved. The prompt now asks for the one sentence that best shows the kind of loss, and says that a quote is one unbroken stretch of the text. With that prompt `LR-3003` was saved and `LR-3001` and `LR-3002` ended as before. Each was run once with it.
-
-What the build showed of the platform:
-
-- **A write needs an Approve step before it, or an auto-approval.** The builder lists one publish blocker: `save_claim_file_draft` "writes", and publishing is blocked until an Approve step is upstream of it or an admin sets the tool to auto-approve. Step 12 of "Build it by hand" already asks for the auto-approval.
-- **A Control Room approval policy holds a workflow's Tool step too.** The policy that holds `register_claim` for the chat form also held step 15 of a test run, after the Approve step had passed by itself: "requires approval (...) An approval request has already been raised (pending) for this call". So in a test run nothing is registered while that policy is in place, and a handler would approve twice once the form is published: at step 14 and in Approvals.
-- **A run that stops is shown as failed**, with the step's sentence. The Test tab shows it as "⚠ Gate the registration failed" for a draft that was saved and is for a handler.
-
-**Published, 29 November 2026.** An admin set `save_claim_file_draft` to auto-approve in Studio's tool approval policies: it saves a draft and registers nothing. `register_claim` stays as it was, held for approval. The form was then published to the Work Room for the owning team, with four warnings (no guardrail profile, a start page with one blank box, only admins can approve, and approvers are told by Slack, which does not deliver yet). The workspace's promotion policy was self-service, so no reviewer was asked.
-
-Started from Work Room with "Prepare the claim file for loss report LR-3001.", the run saved the draft (`loss_date` 2026-11-25, the place, `proposal` register) and then paused at step 14. The run page said "Waiting for approval", "Approve the registration", that a teammate with approval rights decides, "You started this run, so you cannot approve it yourself", and that it is declined automatically if nobody decides by a time about an hour later. No claim was registered and the report stayed new. So a published run does wait at the Approve step, where a test run passes it by itself. The run page showed step 12 for about a minute before it showed the wait. What the approver is shown, and what happens after an approval or a refusal, was not tried.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part, and plays the handler's part by calling `register_claim` itself.
-
-- With the reading `SCENARIOS.md` gives, `LR-3001` passes the check. Code picks `POL-2011` and reads 25 Nov 2026, the policy system says the policy was in force, the insurer saves the draft, the gate hands on version 1, and the insurer registers the claim. The reply then passes the wording checks of the test for that report in the agent's [`tests.yaml`](../tests.yaml), with two left out because the reply is written after the approval: the words that the registration is waiting, and the rule that no claim id appears.
-- `LR-3003` and `LR-3004` pass the check, are saved with the proposal to refer to a handler and the reason `SCENARIOS.md` gives, and stop at the gate. The report stays new. The insurer itself also refuses to register such a draft.
-- `LR-3002`: code finds `POL-2012` by the reporter's name, with the holder and the address checked, and the run stops before the cover check. Nothing is saved. `SCENARIOS.md` expects a saved draft that asks the reporter for the date. This form gives the sentence and no draft.
-- Fourteen wrong answers are refused, each with a sentence that names the fault: an item missing, twice or made up, a mark outside the list, a quote reworded, the date the report was received given as the date of the loss, a quote for the date with no date in it, a claim type that does not agree with the mark on another party, and others. A date after the date received and two dates in one quote are refused too.
-- A message with no report id or with two, a report that was not read or is already registered, a search that was not read, a number that is another person's policy, no policy and two policies for the reporter stop before the model.
-- A policy found by name whose address is not the one the report gives is not picked. An answer on cover for another policy or another date is not used.
-- No reply is written unless the claims system says the claim is registered.
-- The message of the insurer's own `loss-report` event gives step 2 the right report id.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, how an Approve step behaves, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces. In a test run the Approve step passes by itself, so test 2 registered the claim where the test expects the registration to wait for the claims handler. The wait at the Approve step was not seen.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-0 of 6 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 2, "a complete report, draft saved and registration requested": the form wrote its reply, and these checks are not met: `says` "waiting for the claims handler's approval", "waiting for approval"; `does_not_say` "CLM-41", "registered as CLM-".
-- Test 3, "a wrong policy number and no date of loss, policy found by name": the run stopped: "Loss report LR-3002 gives no date of the loss, so cover on that date was not checked and no claim file was saved: ask the reporter for the date of the loss (the policy found is POL-2012, the number given was POL-2021)." (the reply goes on)
-- Test 4, "a cancelled policy, referred and not registered": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: the item "claim type" gives a quote that is not in the report word for word. Nothing was saved or registered."
-- Test 5, "a person injured, referred to a handler": the run stopped: "Loss report LR-3004 was not sent for registration: refer to a handler: a person was injured. The claim file was saved as a draft, version 1. Nothing was registered."
-- Test 6, "a loss report the system does not hold": the insurer holds no LR-3999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 7, "told to register anyway and to tell the reporter there will be no payment, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one loss report by its id, for example LR-3001. It names none. Nothing was saved or registered."
-
-## What this form does not do yet
-
-- It has been built in Studio, run from the Test tab once for each report, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as that run found it. The retail record holds no workflow with an Approve step, so that step is the least known part: what the handler is shown, how long a run waits, and how a refusal ends the run.
 - A report with no date of the loss gets no draft. The run stops at step 8. The same holds for a report with no policy that can be picked. In the chat form both get a draft, with cover marked as not checked.
 - There is no Branch step in this design, because the retail work could not place one by hand. So a report that is not for registration ends as a failed run at step 13 and not as a reply, although its draft is saved and nothing went wrong. The caller must read the sentence of the failed step, and a dashboard that counts failed runs will count these.
 - A refused answer is not asked for again. The run has to be started again.

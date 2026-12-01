@@ -309,9 +309,10 @@ def check_the_readme(agent: str) -> None:
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for path in code_steps(agent):
         assert path.name in readme, path.name
-    assert re.search(r"^Written\. Not yet run on a cluster\.$", readme, re.M), "no status line that says how far the form was run"
+    for wording in ("Not yet run on a cluster", "Built in Katonic Studio on a cluster on", "**Built in Studio, "):
+        assert wording not in readme, f"the page says how far our own build got: {wording!r}"
     assert "A run makes no model call." in readme and "There is no LLM step in this form" in readme
-    assert "## Tests it answers" in readme and "## What this form does not do yet" in readme
+    assert "## Tests it answers" in readme and "## What this form does not do" in readme
     assert "test_workflow_steps_%s.py" % agent.replace("-", "_") in readme
     assert chr(0x2014) not in readme, "an em dash"
 

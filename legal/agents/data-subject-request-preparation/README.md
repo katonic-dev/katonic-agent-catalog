@@ -9,8 +9,7 @@ For a person's request for their personal data (access or erasure), sets out eve
 | How people meet it | Requests for personal data: the Legal front door desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's legal system: the request, the person from the register, the identity check, the person's personal data index once identity is verified, the legal holds of the open matters, and the system's measure of each check, in one read |
 | Changes | Saves a draft preparation on the request. The draft sends no reply and withholds and erases nothing |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 Nothing this agent writes is legal advice. The company, its staff and their records are invented.
 
@@ -62,8 +61,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Prepare data subject request" with the request's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `data-subject-request`, which adds an access request from DSR-4870 upward for EMP-3038, EMP-3048 or EMP-3055 in turn, identity verified, with no withholding.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

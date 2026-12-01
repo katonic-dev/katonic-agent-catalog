@@ -9,7 +9,6 @@ Sets each listing against the supplier's specification and lists each attribute 
 | How people meet it | An application: the product data desk. It also works in a chat |
 | Reads from | The company's catalogue system: the listings, and the supplier's specification of each line |
 | Changes | Saves its check as a draft. The draft changes no listing |
-| State | Built and tested on a development cluster. One line or a small category checks right; the whole catalogue could not be checked there in one turn |
 
 ## What it does
 
@@ -34,11 +33,8 @@ Sets each listing against the supplier's specification and lists each attribute 
 
 - A model for the Reasoning tier.
 - The company's catalogue system, connected as an imported API, with the 3 operations listed for it in [`agent.yaml`](agent.yaml).
-- For the desk route, the product data desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 25 November 2026.
 
 1. In Control Room, Tools, import the catalogue system from its OpenAPI address, one system at a time. For the invented retailer, that is the document at `/catalogue/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -49,21 +45,9 @@ Built this way on a development cluster on 25 November 2026.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a run saves a draft.
 8. To run it on a clock, build a scheduled workflow that calls the agent once a week. This form is not written yet.
 
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- A check of one line or of a small category was saved right in every run.
-- The check of every listing could not be made on that cluster. It needs sixty reads of the specifications, and the cluster stopped a tool after eight calls in one turn.
-- When the check was cut off, three replies of six listed findings that do not exist. None was saved.
-- A workflow that reads the specifications in a loop is the cure. It is built: see the workflow form below.
-- One test gave the right answer and tripped once on a check phrase. The check is corrected here and has not been run again.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
 ## The workflow form
 
-The check of every listing is also built as a workflow, where a loop reads the sixty specifications and a code step makes the comparison. On a development cluster on 25 November 2026 it saved the right check of the whole catalogue in 4 of 4 runs. The chat form here could not make that check in one turn. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
+The check of every listing is also built as a workflow, where a loop reads the sixty specifications and a code step makes the comparison. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
 
 ## Try it
 

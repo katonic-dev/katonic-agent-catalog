@@ -49,7 +49,7 @@ def test_a_code_step_takes_a_tool_steps_output_whole(agent):
 
 
 @pytest.mark.parametrize("agent", FORMS)
-def test_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent):
+def test_the_readme_names_every_code_step_and_keeps_no_record_of_our_own_runs(agent):
     w.check_the_readme_names_every_code_step_and_says_how_far_it_was_run(agent)
 
 

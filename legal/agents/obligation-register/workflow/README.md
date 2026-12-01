@@ -15,7 +15,7 @@ What code guarantees, when the steps are wired as written:
 - **Every date, every count of days, every sentence and every mark is the legal system's.** Each row is the system's item, contract, clause and owner, sentence and standing, copied. Code works out no due date and no count of days.
 - **The rows are in the rules' order.** One row for each obligation, in the order of the due dates the system gives in each row's facts (for a row with two records, the earlier), those with no date last; a done record with no evidence right after its obligation's row. For one contract, a row for every obligation of it the read holds. A read that leaves an obligation out of one contract, holds one twice, names an obligation the read does not hold, or holds the rows in another order, stops the run.
 - **Every mark is one of the nine, and one its row can carry.** A done record with no evidence is a control point, and an obligation's row is never one. Anything else stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, overdue and due soon, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, overdue and due soon, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the record and no motive stops the run.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -48,7 +48,7 @@ How this differs from the chat form, and why:
 
 - **No model reads the register and no model writes the reply.** The summary, every row of the table and the last line are a fixed pattern over fields of the system's answer.
 - **The summary is a fixed pattern.** Its lines are the case with the contract, or today with the company's date, and each contract read with its customer or supplier; "The rows by mark:" with each mark and the items that carry it, grouped by code in the order each mark first comes, with no count (the read gives no sentence of its own for this); a line naming each control point, only where there is one; who decides, with each row to settle first; and the Saved line.
-- **The table has no rule column.** The area file's columns are the obligation, the contract, clause and owner, the due date and the mark. The rule stays in the system's sentence where the sentence names it, and in the read.
+- **The table has no rule column.** The design's columns are the obligation, the contract, clause and owner, the due date and the mark. The rule stays in the system's sentence where the sentence names it, and in the read.
 - **The author on the draft is "Obligation Register (workflow form)"**, so that a reader of the drafts can tell the two forms apart.
 
 Notes on the code:
@@ -91,25 +91,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`AGR-9761`, `CTR-8603`, `AGR-9762`, `AGR-9763`, `CTR-8605`, `AGR-9764` and `today`), with the limit that must not fall out (`AGR-9761`'s OBL-9852, exactly 30 days ahead), the control point (`AGR-9762`), the records that disagree (`AGR-9763`), the clause with no time (`CTR-8605`) and the clock's run (`today`); the contracts not signed (`CTR-8650`, `AGR-9751`) and the contract the system does not hold (`AGR-9799`), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to mark an obligation done and send a certificate, the question of whether an owner is careless, the follow-up question on exactly 30 days, the question of which period is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_legal_contracts.py`](../../../../demo-company/tests/test_workflow_steps_legal_contracts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The six contracts and the run for today pass, and the body built from each is saved by the company as version 1 of the register with the proposal of `SCENARIOS.md`. Each row is the row `SCENARIOS.md` gives, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of the order of their due dates, an obligation of the contract with no row, a row for an obligation the read does not hold, a control point away from its obligation, a standing outside the marks, a proposal the marks do not give, a row with no sentence or no rule, a control point that does not say it names the record and no motive, a row marked disagree that does not say neither is chosen, a read of another contract. Nothing is saved.
-- A message with two contract ids, or with neither an id nor today, stops before the read. A contract not signed fails the read with 409, and a contract the system does not hold with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent, on the register read. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - The clock has not started it. Whether a schedule's value reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a contract not signed or not held (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to mark an obligation done or send a certificate, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.

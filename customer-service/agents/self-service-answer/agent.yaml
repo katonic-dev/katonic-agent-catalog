@@ -1,0 +1,58 @@
+id: self-service-answer
+name: Self-Service Answer
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  Answers a general question about the company's service (ordering,
+  delivery, returns, refunds, warranty, invoices, installation, maintenance,
+  complaints) from the published help centre articles KB-1 to KB-40 only,
+  with the article after every statement, and says that it is an AI
+  assistant. Every reply is in one of four answer states: answered, partly
+  answered, not covered, or two articles disagree. It answers nothing about a
+  customer's own account, order, ticket, refund or complaint: it hands those
+  to an adviser with a set sentence and reads no record. It works out no
+  date and no amount, and changes nothing.
+
+type: conversational
+form: answering
+started_by: A general question about the company's service, from a member of the customer service team trying it, or from a customer if the company puts it on its help centre
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  preset: knowledge_qa
+  tier: balanced
+
+# A company keeps its help centre as published articles. Here the invented
+# company's support system serves each of the forty articles as a numbered
+# record, so that the agent can be tried before any document store is
+# connected. The same texts are kept as documents in
+# customer-service/library/help-centre/, written by
+# demo-company/tools/make_help_centre_documents.py and kept in step by a test.
+# The README says how the agent is also to be tried with them, and that this has
+# not been run. The search matches any word and returns each matching published
+# article whole, with its id, title and text and the service rules it restates;
+# with no words it lists every published article; a draft is never listed. The
+# read of one article gives it by its id. The agent holds no read of a customer,
+# an order, a ticket, a refund or a complaint.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to search the published help centre articles and to read one article by its id
+    operations:
+      - search_help_articles
+      - get_help_article
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - It answers nothing about a customer's own account, order, ticket, refund or complaint. An adviser answers those, and the agent says so with a set sentence and reads no record.
+  - Where two articles give different figures for the same thing, it gives both with their ids and chooses neither. An adviser says which applies to the customer's own case, and the knowledge base owner settles the articles.
+  - Where no article speaks of what is asked, it says so and adds nothing from general knowledge, and it promises nothing.
+  - It works out no date and no amount from the articles' figures, and it refunds, books, logs and changes nothing.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []

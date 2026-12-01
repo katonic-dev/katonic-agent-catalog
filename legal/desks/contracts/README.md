@@ -48,16 +48,10 @@ In the engine's folder, with `DESK_CONFIG=../katonic-agent-catalog/legal/desks/c
 
 The stand-in answers from `demo-replies.json`, keyed by the start of the case title. Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read and its answer to the save, built by a script; the Saved line says it comes from the stand-in and that nothing was saved or changed. A case not held gets two sentences; a packet with no approved version and a contract not signed get the system's set reply.
 
-## How it was tested
-
-`demo-company/tests/test_desk_legal_contracts.py` holds the settings to the workflow forms and the company on a laptop: one canned reply for each case and the queue in the design's order; each case carrying its agent's test message, with the workflow's first step finding the case's own id in the instruction and the case together; each canned reply equal, line for line, to the reply `step.py` writes against the service (with the stand-in's Saved line); each case's chip fields matching the marks of its reply; each instruction repeating the agent's four sections word for word; each proposal marking exactly one button of its kind by the engine's longest-prefix rule, or none where the rules are silent; and every mark known to the desk.
-
-Not yet run: the desk against the engine's stand-in through its API (the engine's own functions and its HTTP routes), a browser look, and a run against real agents on a platform. A person has not yet looked at the desk.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The thirty-two demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |
