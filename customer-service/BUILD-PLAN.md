@@ -9,8 +9,8 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
-| The support system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 0 | 3 |
-| Documents written from the data (`customer-service/library/help-centre/`) | 0 sets | 1 set |
+| The support system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 3 | 3 |
+| Documents written from the data (`customer-service/library/help-centre/`) | 1 set | 1 set |
 | Agent folders written (`customer-service/agents/`), each workflow agent with its `workflow/` | 0 | 12 |
 | Desks built (`customer-service/desks/`) | 0 | 3 |
 | The one chat agent built on a cluster | 0 | 1 |
@@ -31,6 +31,7 @@ Three groups. A group is finished before the next starts: its system parts, its 
 ## What differs from the procurement method
 
 - **The service** is `demo-company/`, package `company_demo`, shared with the finance, HR and procurement packs. Customer service adds one system, `support` (path `/support`, record sets `su_`), and reads the register.
+- **Where the system stands.** All three groups of the support system are built in one step: `demo-company/company_demo/systems/support*.py` and `seed_support*.py`, with `demo-company/scenarios/support-*.md` on SCENARIOS.md and `demo-company/tests/test_support_*.py` proving every right answer. The area files were corrected to the built service.
 - **Case ids** each group adds to `demo-company/tests/scenario_cases.py`, with the area file's path under `BUILT_AREAS`.
 - **Agent folders** say `pack: customer-service`. The folder check `demo-company/tests/test_agent_folders.py` is taught to read this pack when its first folder is written.
 - **One approval.** Complaint Response Drafting's workflow has the agent's work, an approval step for the complaints handler (or the customer service lead, where the remedy is above the handler's limit) and a step that calls `send_complaint_response` (a change) with the approver's name.
