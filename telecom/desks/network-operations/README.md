@@ -12,8 +12,6 @@ Larkstone Telecom (an invented operator in the invented country Meridia), its cu
 | Incident review | [Post-incident Review](../../agents/post-incident-review/README.md) | The incident with its bridge notes | Writes the first draft of the review: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed | The incident manager |
 | Security alert | [Network Security](../../agents/network-security/README.md) | The alert with its log lines | Sets out what was measured and recorded, puts the past security incidents like it beside it, and writes it up in four parts. It does not say what the alert is | The security team |
 
-One more kind belongs to this desk in the design, Fault (Fault Diagnosis). It joins the desk when its group is built.
-
 The desk sends the agent one message: the instruction for the kind, then the case. The case holds the plain request the agent's own tests send, with the id: "Prepare the summary of trouble ticket TT-6001.", "Prepare the post-incident review of incident INC-8001." or "Write up security alert SEC-1901." The agent reads the ticket, the incident or the alert itself from the operator's assurance system.
 
 ## What the desk does not do
@@ -65,7 +63,7 @@ The queue is ordered by severity (Critical, Major, Minor, then cases with no sev
 
 "Matches a planned scan" is quiet: it is not a failure, and it is not a pass either, because the security team still confirms that the scan ran.
 
-A gap is red, not amber. The design puts a term that was missed with the red marks, the complaints desk of the insurance pack draws its mark "late" in red, and a gap is the same thing: a time limit that the system's own figure says was missed. No mark on this desk is green with a tick, because no mark is a pass. No mark names a cause. A mark is the agent's reading, for a person.
+A gap is red, not amber: it is a time limit that the system's own figure says was missed, and a missed term is drawn in red. No mark on this desk is green with a tick, because no mark is a pass. No mark names a cause. A mark is the agent's reading, for a person.
 
 ## What the person decides
 
@@ -111,9 +109,9 @@ Between them: a case that goes straight through (TT-6001, INC-8001, SEC-1901), o
 
 ## Which engine it needs
 
-It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), with the change that reads a table by its own header row (pull request 4, merged into `main` on 26 November 2026). All three tables here have five columns with the mark in the fifth. The settings use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the review card and the write-up card, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` for the severity, `case.foldOnPhone` and `desk.documentLinkLabel`.
+It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later, the change that reads a table by its own header row. All three tables here have five columns with the mark in the fifth. The settings use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the review card and the write-up card, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` for the severity, `case.foldOnPhone` and `desk.documentLinkLabel`.
 
-What the engine cannot do for this desk today:
+What the engine cannot do for this desk:
 
 - It reads a row whose second cell starts with a dash as the table's rule line and drops it, so the agent writes the words "no time recorded" in the Time cell of a review row that has no time, never "-", and no Finding cell of a security write-up is a dash.
 - It cannot sort the queue by severity, so the demo cases are listed in order by hand.
@@ -157,27 +155,30 @@ Build the three agents from [`trouble-ticket-enrichment`](../../agents/trouble-t
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers of the assurance section of the invented operator's scenario list, and every id, time, figure and system sentence in it is what the invented operator returns when it is started with the date 28 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+To try the desk without a Katonic cluster, use the engine's demo platform, `demo/fake-platform.js`. It answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers of the assurance section of the invented operator's [scenario list](../../../demo-operator/SCENARIOS.md), and every id, time, figure and system sentence in it is what the invented operator returns when it is started with `OPERATOR_TODAY=2026-11-28`. Each full reply says that it is canned and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/network-operations/desk.config.json node demo/fake-platform.js
 ```
 
-Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value for `KATONIC_API_KEY`, and any value for each of the four agent ids. The stand-in does not read them. It shows the screens and the marks. It is not an agent, and it reads nothing from the operator.
+Then start the desk with `KATONIC_BASE_URL` pointing at the demo platform, any value for `KATONIC_API_KEY`, and any value for each of the four agent ids. The demo platform does not read them. It shows the screens and the marks. It is not an agent, and it reads nothing from the operator.
 
 ## How a case reaches the desk
 
 A member of the network operations team enters it, or the operator's assurance system sends it to `POST /api/intake` with the intake token: when a trouble ticket is opened, when an incident is closed, or when a security alert is raised. The assurance system's own events carry an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
+## Check it
 
-On 28 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e: the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests; the queue and its order; the eighteen demo cases with their rows, marks, review card or write-up card and proposals, set against the right answers of the invented operator's scenario list and against what the operator returns; which agent and which instruction each kind used, and that the message names the record; a question to the agent; a draft sent back with a reason, and an edit of a review; every decision (add to the ticket, accept the draft, open an investigation, close as known, send back, no action) on a case it fits, and on a short reply; a decision the kind does not allow, refused by the server; the register and its export; filters and search; a case of each kind entered by hand, an invalid form and a kind the desk does not know; the themes, with the contrast of every mark measured in light and in dark; a phone-width window at 390 and 360; and a reload.
+With the demo cases loaded, a correct desk shows:
 
-All 15 scenarios passed (854 checks), and the browser reported no error.
+- the queue in the order set out above;
+- the eighteen cases with the rows, marks, review card or write-up card and proposal given in the table of demo cases above;
+- for each kind, the agent and the instruction that kind names, and a message that names the record;
+- every decision on a case it fits and on a short reply, and a refusal from the server for a decision the kind does not offer;
+- the register and its export, filters and search, and a case of each kind entered by hand;
+- the same screens in light and in dark, and at phone width.
 
-The desk was looked at for visual design by the person who built it: every state at 1440 and at 390 wide, in light and in dark, as screenshots read at full size, the long phone pages cut into pieces.
-
-Not yet done: a run against real agents on a platform. None of the three agents is built on a cluster yet.
+Against real agents, each case should give what the "What the agent should find" column says, when the invented operator is started with `OPERATOR_TODAY=2026-11-28`.
 
 ## Files
 
@@ -185,4 +186,4 @@ Not yet done: a run against real agents on a platform. None of the three agents 
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The eighteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |

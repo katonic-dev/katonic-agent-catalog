@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** Ten of the fourteen systems of the [design](../telecom/spec/00-operator-and-rules.md) are written: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. They serve the six network operations agents, the four fraud and security agents and the seven customer care and billing agents of the [telecom pack](../telecom/README.md). They also serve its three orders and activation agents. The other four systems come with the later groups of the [build plan](../telecom/BUILD-PLAN.md).
+It has ten systems: inventory, assurance, performance, change, customer, fraud, catalogue, care, billing and orders. The agents of the [telecom pack](../telecom/README.md) read from and write to them.
 
 ## The systems
 
@@ -48,7 +48,7 @@ Inventory:
 - To depend on equipment is not to be affected by a fault on it. The inventory says what rests on what. Whether a service is down is for the alarms, the outages and the tickets to show.
 - A block of home lines gives a count of lines, never a list of people.
 - The region of a link is the region of its end farther from the core.
-- The inventory no longer only reads. Of its thirteen operations eleven read, one saves a draft (`save_reconciliation_findings`) and one is a change held for a named member of the inventory team (`correct_inventory_record`), given to no agent. The eight operations of the first group still save nothing.
+- Of the inventory's thirteen operations eleven read, one saves a draft (`save_reconciliation_findings`) and one is a change held for a named member of the inventory team (`correct_inventory_record`), given to no agent.
 - A port is a record of its own: `PORT-2511-07` is port 7 of RES-2511. It is `free`, or `in service` with one service and a speed profile. A service that is only designed is held on its port as well. The inventory holds the ports the cases use, not every port of the equipment.
 - For each region the inventory holds one report taken from the network: every active port with its equipment, its number, its speed profile and the label the network holds on it. The report says which equipment it was received from, and so whether it is complete.
 - `get_inventory_reconciliation` gives the differences for one region as rows of three kinds: `in the inventory, not on the network`, `on the network, not in the inventory`, and `both, with a field that differs` (the port or the speed profile). A port on which the two agree is not a row. A designed service is compared like an active one.
@@ -90,7 +90,7 @@ Change:
 - Two changes are "in the same window" when their planned starts fall on the same date.
 - `get_planned_work` answers 200 for a change that is not approved, and says that no notice is due before approval.
 - The two changes (`record_change_decision`, `send_planned_work_notice`) need a named person and are given to no agent. Nothing real is sent.
-- The notice terms are keyed by contract id (CTR-4811 to CTR-4819). The contracts of the business customers area are added when that area is built.
+- The notice terms are keyed by contract id (CTR-4811 to CTR-4819).
 
 Customer:
 
@@ -173,7 +173,7 @@ curl -H "Authorization: Bearer <key>" "http://localhost:8080/inventory/resources
 
 For play on your own laptop only, `OPERATOR_AUTH=off` turns the key check off. The landing page then shows a warning.
 
-Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`). `tests/test_agent_folders.py` checks every agent folder in `../telecom/agents` against the operator: each operation an agent names must exist in a system it lists, each operation that writes must be listed under the agent's `changes`, and a workflow file must wrap its agent with the message the agent's tests send.
+Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`). `tests/test_agent_folders.py` checks every agent folder in `../telecom/agents` against the operator: each operation an agent names must exist in a system it lists, each operation that writes must be listed under the agent's `changes`, and a workflow file must give its workflow the message the agent's tests send.
 
 ## Sign-in
 
@@ -215,4 +215,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-operator/main.py` and the settings `OPERATOR_API_KEY` and `OPERATOR_TODAY`. [The build plan](../telecom/BUILD-PLAN.md), step 5, says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-operator/main.py` and the settings `OPERATOR_API_KEY` and `OPERATOR_TODAY`. [Building the telecom pack on a cluster](../telecom/BUILD-ON-A-CLUSTER.md) says how the agents and desks are then built and tested.

@@ -1,9 +1,8 @@
 # The workflow of this agent, so that the incident manager starts it from Work Room, Automations, and the incident
-# system can start it with a call when an incident is closed. It is built once, as the fixed steps of workflow/ (see
+# system can start it with a call when an incident is closed. It is the fixed steps of workflow/ (see
 # workflow/README.md): Tool steps read the incident, its waits and the review format, one model step judges the cause
 # from the notes, Code steps check that answer, write every row and every section from the system's fields and save
-# the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# the draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Post-incident Review
 agent: post-incident-review
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
