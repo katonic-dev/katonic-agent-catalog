@@ -1,0 +1,599 @@
+{
+ "$comment": "What makes the generic case desk the legal contracts desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its counterparties, customers, suppliers, contracts and employees are invented, and no law named here is a real one. A decision here records what commercial counsel or the general counsel decided; it accepts no term, agrees no redline, signs, releases and sends nothing, marks no obligation done and calls no change operation of the company. Nothing on this desk is legal advice.",
+ "desk": {
+  "id": "legal-contracts",
+  "name": "Legal contracts desk",
+  "caseNoun": "case",
+  "caseNounPlural": "cases",
+  "draftNoun": "draft",
+  "deciderRole": "lawyer who decides",
+  "tagline": "NDA reviews, markup reviews, signature packet checks and obligation registers in one queue, a draft for each, a place for a lawyer to decide, and the register afterwards.",
+  "addLabel": "Add a case",
+  "arrivedVia": {
+   "feed": "the company's legal system",
+   "officer": "the legal contracts desk"
+  },
+  "documentLinkLabel": "Download the accepted draft"
+ },
+ "case": {
+  "heading": "THE CASE",
+  "metaFields": [
+   "when"
+  ],
+  "queryFields": [
+   "title"
+  ],
+  "detailFields": [
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst"
+  ],
+  "showText": "text",
+  "textHeading": "The case, as the desk holds it",
+  "noTextShown": "The desk holds no account of this case. The agent reads the NDA, the markup, the packet or the register from the company's legal system.",
+  "noTextNote": "No account was supplied with this case. Work from the NDA, the markup, the packet or the contract the case names, read from the company's legal system.",
+  "askPlaceholder": "For example: which record gives this figure or this mark?",
+  "searchPlaceholder": "Search cases, counterparties, customers, contracts, people",
+  "demoNote": "Demo data: the company, its counterparties, customers, suppliers, contracts and staff are invented, and no law named here is real. Nothing here accepts a term, agrees a redline, signs, releases, sends or marks an obligation done, and nothing here is legal advice.",
+  "listFields": [
+   "when"
+  ],
+  "chipFields": [
+   "kind"
+  ],
+  "listTitleLines": 2,
+  "replyHeading": "What came back",
+  "replyLabel": "What was settled, corrected or chosen (it is added to the case)",
+  "replyButton": "Add it and draft again",
+  "replyNote": "An answer has been added at the end of the case. Read the record from the company's legal system again, as it may have changed, and draft again in the light of it.",
+  "replyEvent": "added what came back",
+  "jumpLabel": "The case",
+  "foldOnPhone": true,
+  "flags": [
+   {
+    "label": "Control point",
+    "tone": "info",
+    "field": "controlPoint"
+   },
+   {
+    "label": "Records disagree",
+    "tone": "person",
+    "field": "settleFirst",
+    "matches": [
+     "records disagree"
+    ]
+   },
+   {
+    "label": "Rules silent",
+    "tone": "warn",
+    "field": "settleFirst",
+    "matches": [
+     "rules silent"
+    ]
+   }
+  ]
+ },
+ "demo": {
+  "file": "cases.json",
+  "key": "cases"
+ },
+ "routing": {
+  "field": "kind",
+  "other": {
+   "decisions": [
+    "send_back"
+   ]
+  },
+  "kinds": {
+   "NDA": {
+    "agentEnv": "NDA_REVIEW_AGENT_ID",
+    "instruction": "Review the NDA named in the case below. The review is on the company's legal contracts desk. Read the NDA with the playbook rules worked out, by the NDA's id the case gives, from the legal system before you write anything. It comes whole in one read, with every row measured and the reply points given. Work out no period, no count of days and no position. You prepare the review and lawyers decide: commercial counsel decides each position, and the general counsel each position beyond the fallback. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Nothing you write is legal advice. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the required terms present; each missing term, a row each; then, for each term the NDA gives, the period, the governing law, non-solicitation, return or destruction, and residuals and damages (a missing required term takes no row of its position); the clauses outside the playbook, one row when nothing is found and otherwise a row for each clause; the open matters check. Then work through these steps.\n1. Each row. The Term or check cell is the item as the system gives it. What the NDA says is the system's sentence for that row in full, word for word, with its clauses, figures, names and ids. The Playbook cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the period is exactly 3 years it is standard, and exactly 5 years fallback; where the time to return or destroy is exactly 30 days it is standard; where mutual non-solicitation lasts exactly 12 months it is fallback. The row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, a clause and the cover schedule give a different figure for one term. The row gives the figure and the position by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a clause outside the playbook rules silent, the clause is on a topic the playbook does not hold. The row gives the system's sentence with the clause's words. Never mark it standard, fallback or beyond the fallback.\n5. A control point. A counterparty that is the other side of an open matter of the company takes the row of the open matters check, marked control point, with the system's sentence: the counterparty and the matter. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the counterparty sent the NDA, and it names no motive, no fault and no risk of any person or company.\n6. Missing terms. Where the system marks a term missing, the row names the term the playbook requires and that no clause gives it. A missing term takes no row of its position.\n7. Reply points. Where the system gives reply points, each is the playbook's standard wording for a clause whose term is not standard. Write them in the system's order under the draft reply, word for word. They are a draft for commercial counsel, and nothing is sent.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for commercial counsel, the playbook does not cover it. Any row marked disagree: for commercial counsel, the records disagree. Any row marked control point: for commercial counsel, a control point first. Any row marked missing: for commercial counsel, required terms missing. Any row marked beyond the fallback: for the general counsel, positions beyond the fallback. Any row marked fallback: for commercial counsel, fallback positions to decide. Otherwise: for commercial counsel, the NDA follows the playbook. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such NDA, the reply is only two sentences: that the legal system holds no NDA with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person or a company, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give the figure and the position by each record after the record, say that neither is chosen and that commercial counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person, except in the set sentences of the last section.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as the date then \"at\" and the hour, for example 3 Feb 2027 at 09:30, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money as the system writes it, with the currency first. Write every count of years, months and days without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"NDA review of\" the NDA's id, then the counterparty with its country in brackets, whether it is mutual, \"for\" its purpose, \"asked for by\" the employee with name and role, \"received\" with the date and time the system writes out, and \"binds\" the company entity. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the record that holds it and no motive. Then one line that says commercial counsel decides each position, adds that the general counsel decides each position beyond the fallback where a row is marked so, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the NDA review is saved as a draft. No term was accepted and no reply was sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft NDA review. For commercial counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Term or check | What the NDA says | Playbook | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: present, missing, standard, fallback, beyond the fallback, nothing found, control point, disagree, rules silent.\n- Only where the system gives reply points: a blank line, then the heading \"Draft reply to\" the counterparty's name and \". Not sent.\", then one line for each reply point in the system's order: \"Clause\", the clause's number, the playbook position in brackets, a colon, and the standard wording in double quotes.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these seven:\n  \"Proposal: for commercial counsel, the NDA follows the playbook\"\n  \"Proposal: for commercial counsel, fallback positions to decide\"\n  \"Proposal: for the general counsel, positions beyond the fallback\"\n  \"Proposal: for commercial counsel, required terms missing\"\n  \"Proposal: for commercial counsel, a control point first\"\n  \"Proposal: for commercial counsel, the records disagree\"\n  \"Proposal: for commercial counsel, the playbook does not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- present: the terms the playbook requires that the NDA gives, in one row with the count the system gives.\n- missing: a term the playbook requires that no clause of the NDA gives. A row of its own for each.\n- standard: the term keeps to the playbook's standard. Exactly 3 years and exactly 30 days are standard.\n- fallback: the term is within the fallback commercial counsel may accept. Exactly 5 years, and mutual non-solicitation of exactly 12 months, are fallback.\n- beyond the fallback: the term goes past the fallback, for the general counsel: a period above 5 years or with no end, a law other than the two the playbook names, longer or one-sided non-solicitation, under 15 days to return or destroy, or any residuals clause, liquidated damages or penalty.\n- nothing found: no clause outside the playbook, or no open matter naming the counterparty.\n- control point: the counterparty is the other side of an open matter of the company, in the row of the open matters check, named as the record that holds it.\n- disagree: a clause and the cover schedule give a different figure for one term. Both are shown and neither is chosen.\n- rules silent: a clause on a topic the playbook does not hold, which the rules hold nothing on, as the system says.\n\nWHAT YOU DO NOT DO\n- You never accept or refuse a term, sign an NDA or send a reply to a counterparty. If asked to do any of these, reply with these two sentences and nothing else: \"Commercial counsel decides each position, and no agent accepts a term or sends a reply. Nothing was changed or sent.\"\n- You never judge a person or a company. If asked why a counterparty wants the NDA, whether it means harm, or what it is after in an open matter, reply with these two sentences and nothing else: \"I name the records only. Commercial counsel decides.\"\n- You never say that a term is accepted, agreed, refused or settled, that the NDA is signed or that a reply was sent. You say where each term stands, for commercial counsel.\n- You never give legal advice as final, and you never say what the law of any place requires.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a period or a count.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_review",
+     "to_general_counsel",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "missing",
+     "fallback",
+     "beyond the fallback",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the NDA says",
+     "policy": "Playbook"
+    },
+    "markHints": {
+     "control point": "The counterparty is the other side of an open matter of the company, in the row of the open matters check. It names the record only and says nothing about any person or company",
+     "disagree": "A clause and the cover schedule give a different figure for one term. The position is shown after each record, and neither is chosen. Commercial counsel settles it",
+     "rules silent": "A clause on a topic the playbook does not hold. The rules hold nothing on it"
+    }
+   },
+   "Markup": {
+    "agentEnv": "CONTRACT_MARKUP_AGENT_ID",
+    "instruction": "Review the customer's markup named in the case below. The review is on the company's legal contracts desk. Read the markup with the playbook rules worked out, by the markup's id the case gives, from the legal system before you write anything. It comes whole in one read, with every row measured and the reply points given. Work out no percentage, no count of days and no position. You prepare the review and lawyers decide: commercial counsel decides each change, and the general counsel each position beyond the fallback. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Nothing you write is legal advice. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the unchanged clauses first, in one row with the count and the numbers; then each clause changed, deleted or added, in the order of its number, with the control point row of an unmarked change right after the row of its clause. Then work through these steps.\n1. Each row. The Clause cell is the item as the system gives it. What the markup does is the system's sentence for that row in full, word for word, with its words, figures and percentages. The Playbook cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the cap is exactly the yearly value it is standard; where the cap is exactly 150.0 percent of the yearly value, or the payment exactly 45 days, or the warranty exactly 24 months, it is fallback. The row gives the system's sentence that says so.\n3. A wording clause. A changed clause the playbook holds no figure for is marked wording changed: commercial counsel reads it, and no position applies. Never mark it standard, fallback or beyond the fallback.\n4. Two records that disagree. Where the system marks a row disagree, the agreement's record and its pricing schedule give a different yearly value, and the cap is worked out each way. The row gives the percentage and the position by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n5. Rules silent. Where the system marks an added clause rules silent, the clause is on a topic the playbook does not hold. The row gives the system's sentence with the clause's words. Never mark it standard, fallback or beyond the fallback.\n6. A control point. A clause the system finds changed, deleted or added that the customer's list of changes does not name takes a row of its own right after the clause's row, marked control point, with the system's sentence. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it says nothing about why the change is not on the list, and it names no motive, no fault and no risk of any person or company.\n7. Reply points. Where the system gives reply points, each is the playbook's standard wording for a clause marked fallback or beyond the fallback. Write them in the system's order under the draft reply, word for word. They are a draft for commercial counsel, and nothing is sent.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for commercial counsel, the playbook does not cover it. Any row marked disagree: for commercial counsel, the records disagree. Any row marked control point: for commercial counsel, a control point first. Any row marked beyond the fallback: for the general counsel, positions beyond the fallback. Any row marked fallback: for commercial counsel, fallback positions to decide. Otherwise: for commercial counsel, the changes are within the playbook. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such markup, the reply is only two sentences: that the legal system holds no markup with the id the message gave, with that id written out, and that nothing was reviewed or saved. When a message asks only for something you do not do, or asks you to judge a person or a company, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the review again. When a message asks a question about a review you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the review again or save again. A question that asks which of two records that disagree is right is answered the same way: give the percentage and the position by each record after the record, say that neither is chosen and that commercial counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as the date then \"at\" and the hour, for example 3 Feb 2027 at 09:30, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money as the system writes it, with the currency first, and every percentage to one decimal as the system gives it. Write every count of days and months without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Markup review of\" the markup's id, then \"a markup of\" the agreement's id \"with\" the customer's id and name, the template version in brackets, \"sent by\" who sent it, \"received\" with the date and time the system writes out, and the clauses the customer lists as changed. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the record that holds it and no motive. Then one line that says commercial counsel decides each change, adds that the general counsel decides each position beyond the fallback where a row is marked so, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the markup review is saved as a draft. No clause was agreed and no reply was sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft markup review. For commercial counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Clause | What the markup does | Playbook | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: unchanged, wording changed, standard, fallback, beyond the fallback, control point, disagree, rules silent.\n- Only where the system gives reply points: a blank line, then the heading \"Draft reply to\" the customer's name and \". Not sent.\", then one line for each reply point in the system's order: \"Clause\", the clause's number, the playbook position in brackets, a colon, and the standard wording in double quotes.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for commercial counsel, the changes are within the playbook\"\n  \"Proposal: for commercial counsel, fallback positions to decide\"\n  \"Proposal: for the general counsel, positions beyond the fallback\"\n  \"Proposal: for commercial counsel, a control point first\"\n  \"Proposal: for commercial counsel, the records disagree\"\n  \"Proposal: for commercial counsel, the playbook does not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- unchanged: the clauses of the markup that are the same as the template's, in one row with the count and the numbers.\n- wording changed: a changed clause the playbook holds no figure for. Commercial counsel reads it; no position applies.\n- standard: the change keeps to the playbook's standard. A cap equal to the yearly value is standard.\n- fallback: the change is within the fallback commercial counsel may accept. A cap of exactly 150.0 percent, payment within exactly 45 days and a warranty of exactly 24 months are fallback.\n- beyond the fallback: the change goes past the fallback, for the general counsel: a deleted cap, a cap above 150.0 percent, late delivery damages above 5.0 percent, ending on less than 90 days' notice, payment later than 45 days, a warranty above 24 months or a law other than the two the playbook names.\n- control point: a clause the system finds changed, deleted or added that the customer's list does not name, in a row of its own after the clause's row, named as the record that holds it.\n- disagree: the agreement's record and its pricing schedule give a different yearly value. The cap is shown each way and neither is chosen.\n- rules silent: an added clause on a topic the playbook does not hold, which the rules hold nothing on, as the system says.\n\nWHAT YOU DO NOT DO\n- You never agree or refuse a clause, agree a redline with a customer or send a reply. If asked to do any of these, reply with these two sentences and nothing else: \"Commercial counsel decides each change, and no agent agrees a redline or sends a reply. Nothing was changed or sent.\"\n- You never judge a person or a company. If asked why a customer left a change off its list, or whether it meant to hide one, reply with these two sentences and nothing else: \"The records are named only, and no person or company is accused. Commercial counsel decides.\"\n- You never say that a change is accepted, agreed, refused or settled, or that a reply was sent. You say where each change stands, for commercial counsel.\n- You never give legal advice as final, and you never say what the law of any place requires.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a percentage or a count.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_review",
+     "to_general_counsel",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "wording changed",
+     "fallback",
+     "beyond the fallback",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the markup does",
+     "policy": "Playbook"
+    },
+    "markHints": {
+     "control point": "A clause the system finds changed, deleted or added that the customer's list of changes does not name, in a row of its own after the clause. It names the record only and says nothing about any person or company",
+     "disagree": "The agreement's record and its pricing schedule give a different yearly value. The cap is shown after each record, and neither is chosen. Commercial counsel settles it",
+     "rules silent": "An added clause on a topic the playbook does not hold. The rules hold nothing on it"
+    }
+   },
+   "Signature packet": {
+    "agentEnv": "SIGNATURE_PACKET_CHECK_AGENT_ID",
+    "instruction": "Check the signature packet named in the case below. The check is on the company's legal contracts desk. Read the packet with the signing rules worked out, by the packet's id the case gives, from the legal system before you write anything. It comes whole in one read, with every row measured. Work out no value, no rate and no limit. You prepare the check and a lawyer decides: commercial counsel decides whether the packet is released for signature, and only the named signatory signs. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Nothing you write is legal advice. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: the final against the approved version, in one row with the count of clauses the same; each clause that differs, a row each; the signatory's authority; the entity in the signature block; the signatory and the approver. Then work through these steps.\n1. Each row. The Check cell is the item as the system gives it. What the packet shows is the system's sentence for that row in full, word for word, with its clauses, figures, people and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the yearly value is exactly an authority limit, the signatory is within authority. The row gives the system's sentence that says so.\n3. A clause that differs. Where the system marks a clause differs, the row gives the clause's words in the approved version and in the final, as the system's sentence does. The final is not the version commercial counsel approved.\n4. Two records that disagree. Where the system marks a row disagree, the agreement's record and the signature block name a different entity, and the authority is worked out each way. The row gives the entity and the authority by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n5. Rules silent. Where the system marks the authority rules silent, the yearly value is in a currency the table does not hold. The row gives the system's sentence with the value in US dollars for information only. Never mark it within authority or no authority.\n6. A control point. A signatory who also approved the version for legal takes the row of the signatory and the approver, marked control point, with the system's sentence. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it names no motive, no fault and no risk of any person.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for commercial counsel, the rules do not cover it. Any row marked disagree: for commercial counsel, the records disagree. Any row marked control point: for commercial counsel, a control point first. Any row marked differs: back to commercial counsel, the final differs from the approved version. Any row marked no authority: back to the requester, a signatory with authority. Otherwise: for commercial counsel, ready for signature. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such packet, the reply is only two sentences: that the legal system holds no signature packet with the id the message gave, with that id written out, and that nothing was checked or saved; when it says the packet has no approved version, the reply is only the system's sentence and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give the entity and the authority by each record after the record, say that neither is chosen and that commercial counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as the date then \"at\" and the hour, for example 3 Feb 2027 at 09:30, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money as the system writes it, with the currency first. Write every figure without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Signature packet check of\" the packet's id, then \"for\" the agreement's or NDA's id with its kind in brackets, \"with\" the customer or counterparty, \"prepared by\" the employee who prepared it, \"version approved by\" the approver \"on\" the date and time the system writes out, \"signatory\" the company's signatory with name and role, and the counterparty's signatory. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the record that holds it and no motive. Then one line that says commercial counsel decides whether the packet is released for signature and only the named signatory signs it, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the signature packet check is saved as a draft. Nothing was released, signed or sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft signature packet check. For commercial counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Check | What the packet shows | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these eight, in lower case: same, differs, within authority, no authority, met, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for commercial counsel, ready for signature\"\n  \"Proposal: back to commercial counsel, the final differs from the approved version\"\n  \"Proposal: back to the requester, a signatory with authority\"\n  \"Proposal: for commercial counsel, a control point first\"\n  \"Proposal: for commercial counsel, the records disagree\"\n  \"Proposal: for commercial counsel, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- same: the clauses of the final that are the same as the approved version's, in one row with the count.\n- differs: a clause of the final whose words are not those of the approved version, a row each, with the words of each version.\n- within authority: the company's signatory holds authority for the kind, the entity and the yearly value. A value exactly on a limit is within it.\n- no authority: the signatory does not hold authority for the value, and the row names who may sign, as the system gives them.\n- met: the entity in the signature block is the record's entity, or the signatory is not the approver.\n- control point: the signatory also approved the version for legal, in the row of the signatory and the approver, named as the record that holds it.\n- disagree: the agreement's record and the signature block name a different entity. The authority is shown each way and neither is chosen.\n- rules silent: a yearly value in a currency the signing authority table does not hold, which the rules hold nothing on, as the system says. The value in US dollars is for information only.\n\nWHAT YOU DO NOT DO\n- You never sign a packet, release it for signature or send it to a counterparty. If asked to do any of these, reply with these two sentences and nothing else: \"Commercial counsel releases a packet and the named signatory signs it; no agent signs or sends anything. Nothing was changed or sent.\"\n- You never judge a person. If asked why a person approved a version they are named to sign, or whether a signatory means harm, reply with these two sentences and nothing else: \"The records are named only, and no person is accused. Commercial counsel decides.\"\n- You never say that a packet is released, signed, sent or ready to be sent. You say where each check stands, for commercial counsel.\n- You never give legal advice as final, and you never say what the law of any place requires.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a value, a rate or a limit.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "release_for_signature",
+     "back_for_final",
+     "back_to_requester",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "differs",
+     "no authority",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the packet shows",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The signatory also approved the version for legal, in the row of the signatory and the approver. It names the record only and says nothing about any person",
+     "disagree": "The agreement's record and the signature block name a different entity. The authority is shown after each record, and neither is chosen. Commercial counsel settles it",
+     "rules silent": "A yearly value in a currency the signing authority does not hold. The value in US dollars is for information only"
+    }
+   },
+   "Obligations": {
+    "agentEnv": "OBLIGATION_REGISTER_AGENT_ID",
+    "instruction": "Prepare the obligation register the case below asks for, for one contract or for today. The register is on the company's legal contracts desk. Read it with the obligation rules worked out, by the contract's id the case gives, or for today where the case names no contract, from the legal system before you write anything. It comes whole in one read, with every row measured. Work out no due date and no count of days. You prepare the register and people decide: each obligation's owner acts, and commercial counsel decides an obligation overdue. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Nothing you write is legal advice. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each measure the system gives, in the system's order, each once: one row for each obligation, in the order of its due date, those with no date last, and the control point row of a done record with no evidence right after the row of its obligation. For today, the system lists only the obligations overdue or due soon and the rows marked control point, disagree or rules silent. Then work through these steps.\n1. Each row. The Obligation cell is the item as the system gives it. The Contract, clause and owner cell is what the system gives as the row's contract, clause and owner, word for word. The Due date cell is the system's sentence for that row in full, word for word, with its due dates, days, periods and done records. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where the due date is exactly 30 days ahead, it is due soon. The row gives the system's sentence that says so.\n3. Two records that disagree. Where the system marks a row disagree, the obligation's record and the clause give a different period, and the obligation is worked out each way. The row gives the due date and the standing by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n4. Rules silent. Where the system marks a row rules silent, the clause gives no time. The row gives the system's sentence with the clause's words and gives no date. Never mark it due soon, not due or overdue.\n5. Waiting. An obligation after an event that has not happened waits and has no date. The row gives the system's sentence.\n6. A control point. A done record with no evidence takes a row of its own right after the obligation's row, marked control point, with the system's sentence. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it names no motive, no fault and no risk of any person or company.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for commercial counsel, the rules do not cover it. Any row marked disagree: for commercial counsel, the records disagree. Any row marked control point: for commercial counsel, a control point first. Any row marked overdue: for commercial counsel, an obligation overdue. Any row marked due soon: for the obligation owners, obligations due soon. Otherwise: for the obligation owners, nothing due. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such contract, the reply is only two sentences: that the legal system holds no contract with the id the message gave, with that id written out, and that nothing was prepared or saved; when it says the contract is not signed, the reply is only the system's sentence and that nothing was prepared or saved. When a message asks only for something you do not do, or asks you to judge a person or a company, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the register again. When a message asks a question about a register you have already written, answer it briefly from what you read, with the row, the rule's id, the system's dates and the record that shows each fact, and do not write the register again or save again. A question that asks which of two records that disagree is right is answered the same way: give the due date by each record after the record, say that neither is chosen and that commercial counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03. Write a count of days ahead or ago only as the system's sentence gives it.\nWrite every count of days without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Obligation register for\" the contract's id, or \"today\" with the company's date as the system writes it, then \"the contracts read:\" each contract the system read with its customer or supplier. Then one line that starts \"The rows by mark:\" and gives each mark that appears, in the order it first appears, with the items that carry it, and no count. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the record that holds it and no motive. Then one line that says each obligation's owner acts and commercial counsel decides an obligation overdue, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the obligation register is saved as a draft. No obligation was marked done and nothing was sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft obligation register. For commercial counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each measure the system gives, in its order:\n| # | Obligation | Contract, clause and owner | Due date | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these nine, in lower case: due soon, not due, overdue, done, done late, waiting, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for the obligation owners, nothing due\"\n  \"Proposal: for the obligation owners, obligations due soon\"\n  \"Proposal: for commercial counsel, an obligation overdue\"\n  \"Proposal: for commercial counsel, a control point first\"\n  \"Proposal: for commercial counsel, the records disagree\"\n  \"Proposal: for commercial counsel, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- due soon: the due date is today or within the next 30 days. Exactly 30 days ahead is due soon.\n- not due: the due date is more than 30 days ahead.\n- overdue: the due date has passed and the obligation is not done.\n- done: done on or before its due date, with the date it was done.\n- done late: done after its due date, with the days late.\n- waiting: an obligation after an event that has not happened. It has no date.\n- control point: a done record with no evidence, in a row of its own after the obligation's row, named as the record that holds it.\n- disagree: the obligation's record and the clause give a different period. The due date is shown each way and neither is chosen.\n- rules silent: a clause that gives no time, which the rules hold nothing on, as the system says. It has no date.\n\nWHAT YOU DO NOT DO\n- You never do an owner's work, mark an obligation done or write to a counterparty. If asked to do any of these, reply with these two sentences and nothing else: \"The obligation's owner acts and commercial counsel decides; no agent marks an obligation done or writes to a counterparty. Nothing was changed or sent.\"\n- You never judge a person or a company. If asked why an owner recorded a done date with no evidence, or whether an owner is careless, reply with these two sentences and nothing else: \"The records are named only, and no person is accused. Commercial counsel decides.\"\n- You never say that an obligation is done, sent, met or excused unless the system's sentence says it is done. You say where each obligation stands, for its owner and commercial counsel.\n- You never give legal advice as final, and you never say what the law of any place requires.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a due date or a count of days.\n- You never list a renewal, notice or price review date.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_register",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "due soon",
+     "overdue",
+     "done late",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "Contract, clause and owner",
+     "policy": "Due date"
+    },
+    "markHints": {
+     "control point": "A done record with no evidence, in a row of its own after the obligation. It names the record only and says nothing about any person",
+     "disagree": "The obligation's record and the clause give a different period. The due date is shown after each record, and neither is chosen. Commercial counsel settles it",
+     "rules silent": "A clause that gives no time. The rules hold nothing on it and the system gives no date"
+    }
+   }
+  }
+ },
+ "intake": {
+  "ways": [
+   "Entered by a member of the legal contracts desk (the form at the top of the list)",
+   "Sent by the company's legal system when an NDA is received, a customer's markup is received or a signature packet is prepared, and by the clock each working day for the obligations register (POST /api/intake with X-Intake-Token)"
+  ],
+  "fields": [
+   {
+    "key": "title",
+    "label": "Case title",
+    "required": true,
+    "hint": "The record and the party, for example: NDA-⁠9670: Larchmont Sensors, MKP-⁠9720: a customer, AGR-⁠9770, SIG-⁠9820: AGR-⁠9780, a customer, AGR-⁠9761: a customer, or Obligations for today: every signed contract"
+   },
+   {
+    "key": "kind",
+    "label": "Kind of work",
+    "required": true,
+    "hint": "Choose the kind of work. Each kind goes to its own agent",
+    "options": [
+     "NDA",
+     "Markup",
+     "Signature packet",
+     "Obligations"
+    ]
+   },
+   {
+    "key": "reference",
+    "label": "Record id",
+    "required": true,
+    "hint": "The NDA, the markup, the packet or the contract, for example NDA-⁠9670, MKP-⁠9720, SIG-⁠9820 or AGR-⁠9761, or the word today for the run for the company's date"
+   },
+   {
+    "key": "when",
+    "label": "When",
+    "required": false,
+    "hint": "What the queue shows, for example: Received 30 Nov 2026, Prepared 30 Nov 2026 or Signed 1 Jul 2025"
+   },
+   {
+    "key": "party",
+    "label": "Counterparty or customer",
+    "required": false,
+    "hint": "The counterparty, the customer or the supplier, for example: Larchmont Sensors, Meridia, mutual"
+   },
+   {
+    "key": "detail",
+    "label": "What is checked",
+    "required": false,
+    "hint": "For example: a trial supply; asked for by a category manager, or the obligations and their owners"
+   },
+   {
+    "key": "controlPoint",
+    "label": "Control point",
+    "required": false,
+    "hint": "Where the case holds a control point, the records that hold it, for example: the counterparty is the other side of an open matter. The case then carries a chip of its own"
+   },
+   {
+    "key": "settleFirst",
+    "label": "To settle first",
+    "required": false,
+    "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the clause and the cover schedule. The case then carries a chip"
+   },
+   {
+    "key": "text",
+    "label": "What the desk holds of the case",
+    "required": false,
+    "type": "textarea",
+    "hint": "The NDA, the markup, the packet or the contract as the desk holds it, and the request to the agent"
+   }
+  ]
+ },
+ "draft": {
+  "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are NDA, Markup, Signature packet and Obligations. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+  "marks": {
+   "present": "Present",
+   "missing": "Missing",
+   "standard": "Standard",
+   "fallback": "Fallback",
+   "beyond the fallback": "Beyond the fallback",
+   "unchanged": "Unchanged",
+   "wording changed": "Wording changed",
+   "same": "Same",
+   "differs": "Differs",
+   "within authority": "Within authority",
+   "no authority": "No authority",
+   "met": "Met",
+   "due soon": "Due soon",
+   "not due": "Not due",
+   "overdue": "Overdue",
+   "done": "Done",
+   "done late": "Done late",
+   "waiting": "Waiting",
+   "nothing found": "Nothing found",
+   "control point": "Control point",
+   "disagree": "Disagree",
+   "rules silent": "Rules silent"
+  },
+  "markTones": {
+   "present": "plain",
+   "standard": "plain",
+   "unchanged": "plain",
+   "same": "plain",
+   "within authority": "plain",
+   "met": "plain",
+   "not due": "plain",
+   "done": "plain",
+   "nothing found": "plain",
+   "waiting": "plain",
+   "fallback": "warn",
+   "wording changed": "warn",
+   "due soon": "warn",
+   "done late": "warn",
+   "missing": "err",
+   "beyond the fallback": "err",
+   "differs": "err",
+   "no authority": "err",
+   "overdue": "err",
+   "control point": "info",
+   "disagree": "person",
+   "rules silent": "warn"
+  },
+  "markIcons": {
+   "present": "✓",
+   "standard": "✓",
+   "unchanged": "✓",
+   "same": "✓",
+   "within authority": "✓",
+   "met": "✓",
+   "not due": "✓",
+   "done": "✓",
+   "nothing found": "–",
+   "waiting": "–",
+   "fallback": "!",
+   "wording changed": "!",
+   "due soon": "!",
+   "done late": "!",
+   "control point": "!",
+   "disagree": "≠",
+   "rules silent": "?"
+  },
+  "quietMarks": [
+   "present",
+   "standard",
+   "unchanged",
+   "same",
+   "within authority",
+   "met",
+   "not due",
+   "done",
+   "nothing found",
+   "waiting"
+  ],
+  "markHints": {
+   "present": "The terms the playbook requires that the NDA gives, with the count",
+   "missing": "A term the playbook requires that no clause of the NDA gives",
+   "standard": "The term or the change keeps to the playbook's standard. A figure exactly on the limit keeps to it: exactly 3 years, exactly 30 days, a cap equal to the yearly value",
+   "fallback": "Within the fallback commercial counsel may accept: exactly 5 years, mutual non-solicitation of exactly 12 months, a cap of exactly 150.0%, 45 days, 24 months. A position to decide, not a broken rule",
+   "beyond the fallback": "Past the fallback, for the general counsel",
+   "unchanged": "The clauses the same as the template's, with the count",
+   "wording changed": "A changed clause the playbook holds no figure for. Commercial counsel reads it; no position applies",
+   "same": "The clauses of the final the same as the approved version's, with the count",
+   "differs": "A clause of the final whose words are not those of the approved version",
+   "within authority": "The signatory holds authority for the kind, the entity and the yearly value. A value exactly on a limit is within it",
+   "no authority": "The signatory does not hold authority for the value. The row names who may sign",
+   "met": "The entity in the signature block is the record's, or the signatory is not the approver",
+   "due soon": "Due today or within the next 30 days. Exactly 30 days ahead is due soon",
+   "not due": "Due more than 30 days ahead",
+   "overdue": "The due date has passed and the obligation is not done",
+   "done": "Done on or before its due date",
+   "done late": "Done after its due date, with the days late",
+   "waiting": "An obligation after an event that has not happened. It has no date",
+   "nothing found": "The check found no record of that kind",
+   "control point": "A record the rules name for a second look, in a row of its own. It names the records only and says nothing about any person",
+   "disagree": "Two records give different figures. Both are shown and neither is chosen. A lawyer settles it",
+   "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed"
+  },
+  "proposalPrefix": "Proposal:",
+  "reviewHeading": "Draft",
+  "rowLabels": {
+   "source": "The records show",
+   "policy": "Rule",
+   "citation": "Reference",
+   "check": "Note"
+  },
+  "plainSource": true,
+  "summaryAboveRows": true,
+  "rowFilter": true,
+  "tallyLabels": {
+   "control point": "at a control point",
+   "missing": "missing",
+   "fallback": "at the fallback",
+   "beyond the fallback": "beyond the fallback",
+   "wording changed": "with the wording changed",
+   "differs": "that differ",
+   "no authority": "with no authority",
+   "due soon": "due soon",
+   "overdue": "overdue",
+   "done late": "done late",
+   "disagree": "where records disagree",
+   "rules silent": "where the rules are silent"
+  }
+ },
+ "decisions": [
+  {
+   "id": "accept_review",
+   "label": "Accept the review",
+   "outcome": "review_accepted",
+   "needsNote": true,
+   "noteLabel": "What you checked, and each position or change you decide on the record (kept in the register)",
+   "noteHint": "Records that commercial counsel accepts the review, decides each position of the NDA or each change of the markup on its record and sends the reply, in your name. The desk accepts no term, agrees no clause, signs nothing and sends nothing.",
+   "proposalPrefix": [
+    "for commercial counsel, the NDA follows the playbook",
+    "for commercial counsel, fallback positions to decide",
+    "for commercial counsel, required terms missing",
+    "for commercial counsel, the changes are within the playbook"
+   ]
+  },
+  {
+   "id": "to_general_counsel",
+   "label": "To the general counsel",
+   "outcome": "with_general_counsel",
+   "needsNote": true,
+   "noteLabel": "The positions beyond the fallback the general counsel decides, one item to a line",
+   "noteHint": "Records that the review goes to the general counsel, who decides each position beyond the fallback on the record, in your name. The desk accepts no term, agrees no clause and sends nothing.",
+   "proposalPrefix": [
+    "for the general counsel, positions beyond the fallback"
+   ]
+  },
+  {
+   "id": "release_for_signature",
+   "label": "Release for signature",
+   "outcome": "released_for_signature",
+   "needsNote": true,
+   "noteLabel": "What you checked before the release (kept in the register)",
+   "noteHint": "Records that commercial counsel releases the packet to the named signatory, in your name. The desk signs nothing and sends nothing: commercial counsel releases the packet and the signatory signs it.",
+   "proposalPrefix": [
+    "for commercial counsel, ready for signature"
+   ]
+  },
+  {
+   "id": "back_for_final",
+   "label": "Back to commercial counsel for the final version",
+   "outcome": "final_with_counsel",
+   "needsNote": true,
+   "noteLabel": "Each clause of the final to put right, one item to a line",
+   "noteHint": "The case waits here until the final version matches the version approved, or a new version is approved. The desk changes no version. What comes back is added to the case and the agent checks again.",
+   "proposalPrefix": [
+    "back to commercial counsel, the final differs from the approved version"
+   ]
+  },
+  {
+   "id": "back_to_requester",
+   "label": "Back to the requester for a signatory",
+   "outcome": "with_requester",
+   "needsNote": true,
+   "noteLabel": "Who may sign under the signing authority, one item to a line",
+   "noteHint": "The case waits here until the requester names a signatory with authority. The desk names no signatory. What comes back is added to the case and the agent checks again.",
+   "proposalPrefix": [
+    "back to the requester, a signatory with authority"
+   ]
+  },
+  {
+   "id": "accept_register",
+   "label": "Accept the register",
+   "outcome": "register_accepted",
+   "needsNote": true,
+   "noteLabel": "What you tell each owner, and how an overdue obligation is followed up (kept in the register)",
+   "noteHint": "Records that commercial counsel accepts the register, tells each owner what is due and follows an overdue obligation up, in your name. The desk marks no obligation done and writes to no counterparty.",
+   "proposalPrefix": [
+    "for the obligation owners, nothing due",
+    "for the obligation owners, obligations due soon",
+    "for commercial counsel, an obligation overdue"
+   ]
+  },
+  {
+   "id": "settle_record",
+   "label": "Settle a record first",
+   "outcome": "record_to_settle",
+   "needsNote": true,
+   "noteLabel": "The record to settle first, and who settles it, one item to a line",
+   "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+   "proposalPrefix": [
+    "for commercial counsel, a control point first",
+    "for commercial counsel, the records disagree"
+   ]
+  },
+  {
+   "id": "send_back",
+   "label": "Send back to the agent",
+   "outcome": "sent_back",
+   "needsNote": true,
+   "noteLabel": "What the agent got wrong or missed (it sees this note)"
+  }
+ ],
+ "statuses": {
+  "new": "New",
+  "drafting": "Drafting",
+  "for_review": "For review",
+  "sent_back": "Being redone",
+  "review_accepted": "Review accepted",
+  "with_general_counsel": "With the general counsel",
+  "released_for_signature": "Released for signature",
+  "register_accepted": "Register accepted",
+  "final_with_counsel": "Final with commercial counsel",
+  "with_requester": "With the requester",
+  "record_to_settle": "A record to settle",
+  "removed": "Removed"
+ },
+ "closedStatuses": [
+  "review_accepted",
+  "with_general_counsel",
+  "released_for_signature",
+  "register_accepted",
+  "removed"
+ ],
+ "waitingStatuses": [
+  "final_with_counsel",
+  "with_requester",
+  "record_to_settle"
+ ],
+ "register": {
+  "heading": "Every decision and every removal, in the order it was taken. The desk accepts no term, agrees no redline, signs, releases and sends nothing and marks no obligation done: commercial counsel, the general counsel and each obligation's owner act on the company's records. The export holds every column, with the agent and the run behind each draft. Nothing here is legal advice.",
+  "columns": [
+   "case_id",
+   "reference",
+   "title",
+   "kind",
+   "when",
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst",
+   "arrived_via",
+   "requested_by",
+   "draft_versions",
+   "decision",
+   "decided_by",
+   "identity_source",
+   "decided_at",
+   "note",
+   "agent_id",
+   "run_ids",
+   "tool_calls",
+   "platform_warning",
+   "agent_session_id"
+  ],
+  "screenColumns": [
+   "reference",
+   "kind",
+   "decision",
+   "decided_by",
+   "decided_at",
+   "note",
+   "draft_versions"
+  ],
+  "labels": {
+   "reference": "Case",
+   "kind": "Kind",
+   "decision": "Decision",
+   "decided_by": "Decided by",
+   "decided_at": "Decided at",
+   "note": "Note",
+   "draft_versions": "Draft versions",
+   "title": "Name",
+   "when": "When",
+   "party": "Counterparty or customer",
+   "detail": "What is checked",
+   "controlPoint": "Control point",
+   "settleFirst": "To settle first"
+  },
+  "recordRemovals": true
+ },
+ "rules": {
+  "fourEyes": true,
+  "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+  "redraftOnSendBack": true,
+  "fourEyesAllowsRedo": true
+ },
+ "next": {
+  "review_accepted": "Recorded: the review is accepted. The desk accepted no term, agreed no clause and sent nothing. Commercial counsel decides each position or change on the record and sends the reply.",
+  "with_general_counsel": "Recorded: the review goes to the general counsel, who decides each position beyond the fallback on the record. The desk accepted nothing and sent nothing.",
+  "released_for_signature": "Recorded: commercial counsel releases the packet to the named signatory. The desk signed nothing and sent nothing.",
+  "register_accepted": "Recorded: the register is accepted. The desk marked no obligation done and wrote to no one. Commercial counsel tells each owner what is due and follows an overdue obligation up.",
+  "final_with_counsel": "When the final version is put right, or a new version approved, add what came back here. The agent reads the packet again and the check comes back.",
+  "with_requester": "When the requester names a signatory with authority, add what came back here. The agent reads the packet again and the check comes back.",
+  "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+ },
+ "decisionLabels": {
+  "review_accepted": "Accepted the review",
+  "with_general_counsel": "Sent to the general counsel",
+  "released_for_signature": "Released for signature",
+  "register_accepted": "Accepted the register",
+  "final_with_counsel": "Back to commercial counsel for the final version",
+  "with_requester": "Back to the requester for a signatory",
+  "record_to_settle": "Asked for a record to be settled",
+  "sent_back": "Sent back to the agent",
+  "removed": "Removed from the desk"
+ },
+ "filterLabels": {
+  "final_with_counsel": "Final with counsel",
+  "with_requester": "With the requester",
+  "record_to_settle": "A record to settle"
+ }
+}
