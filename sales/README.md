@@ -31,10 +31,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 7 | Deal Approval Pack | Sets out the discount, the approver the matrix names, the margin and the terms, and drafts the approval pack; the approver approves before it is recorded | Workflow, event-triggered, with an approval | Deal desk | Designed |
 | 8 | Order Form Check | Checks a returned order form against the accepted quote, the signatory, the date signed, the deal approval and the countersignature | Workflow, event-triggered | Deal desk | Designed |
 | | **Pipeline, forecast and renewals** ([spec](spec/03-pipeline-forecast-and-renewals.md)) | | | | |
-| 9 | Stalled Deal List | For an owner, each open opportunity with its days since the last activity against the stage's limit and its close date | Workflow, scheduled | Pipeline desk | Designed |
-| 10 | Forecast Preparation | For an owner and a quarter, the quota, closed won, commit, best case, the forecast and gap, and the owner's call against it | Workflow, scheduled | Pipeline desk | Designed |
-| 11 | Renewal Preparation | For a maintenance subscription, the notice date, the usage, the price after the capped uplift and the open support cases | Workflow, scheduled | Pipeline desk | Designed |
-| 12 | Product and Policy Q&A | Answers a question from the numbered sections of the sales policy, with the section cited | Conversational, answering | Chat | Designed |
+| 9 | [Stalled Deal List](agents/stalled-deal-list/) | For an owner, each open opportunity with its days since the last activity against the stage's limit and its close date | Workflow, scheduled | Pipeline desk | Written. Not yet built on a cluster |
+| 10 | [Forecast Preparation](agents/forecast-preparation/) | For an owner and a quarter, the quota, closed won, commit, best case, the forecast and gap, and the owner's call against it | Workflow, scheduled | Pipeline desk | Written. Not yet built on a cluster |
+| 11 | [Renewal Preparation](agents/renewal-preparation/) | For a maintenance subscription, the notice date, the usage, the price after the capped uplift and the open support cases | Workflow, scheduled | Pipeline desk | Written. Not yet built on a cluster |
+| 12 | [Product and Policy Q&A](agents/product-and-policy-qa/) | Answers a question from the numbered sections of the sales policy, with the section cited | Conversational, answering | Chat | Written. Not yet built on a cluster |
 
 ## Invented data
 
