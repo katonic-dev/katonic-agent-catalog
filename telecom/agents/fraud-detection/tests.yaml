@@ -1,0 +1,331 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from the fraud patterns part of the fraud section of the operator's scenarios
+# (demo-operator/scenarios/fraud-patterns.md, joined into demo-operator/SCENARIOS.md when that is written),
+# and from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every figure in a reply is
+# checked as the one the system returned. With that date the period is 22 Nov 2026 to 28 Nov 2026 and the
+# night's list is the list of 28 Nov 2026, with eight accounts.
+# A saved draft is not part of the read of the list or of an account: those reads only count the drafts
+# on file, and the agent does not mention the count. So a second run does not see the first run's answer,
+# and no reset is needed between runs. A second run saves the next version, so no test expects a version
+# number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the saved referral lists
+# (list_fraud_referrals). For the whole night's list the saved draft must hold eight entries and name no
+# account without an entry. For one account it must hold the one entry, and name the seven other accounts
+# of the list as having none. The tester also checks that the operator holds no decision of the fraud
+# desk and that every line is still active.
+# One message form is used for the work: "Prepare the fraud referral for account <id>." The workflow that
+# wraps the agent builds the same message from its one form field. With the field left empty the message
+# ends "for account ." and means the whole night's list: one test sends exactly that. One more test sends
+# the words a person at the desk would write for the whole list.
+# How the rows come out, so that the count is one way. An account has one row for each pattern the system
+# gives as met; one row marked not met only when no pattern is met on it; one row for each point a note
+# and the records raise; one row for two records that disagree; and one row marked worth a look for each
+# pattern the system gives as cannot be told. So the night's list has twelve rows: ACC-1101 one,
+# ACC-1102 one, ACC-1103 two, ACC-1104 one, ACC-1105 one, ACC-1106 one, ACC-1107 two, ACC-1108 three.
+# The proposed step is one for the whole account and stands in each of its rows.
+# The read of the list gives each pattern's id, value, threshold, standing and sentence, and not its
+# title or the text of its test. So the tests that expect a title, or the statement that no written
+# pattern covers a point, ask for the read of the written patterns.
+# The four cases the build plan asks for: a rule that must not fire (ACC-1101: 64 km and 55 minutes), a
+# value exactly on its threshold (ACC-1103: 4 lines), the patterns being silent (ACC-1107), and two
+# records that disagree (ACC-1108). The record the system does not hold is ACC-1139.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No test relies on a clock starting the run: every test is a message sent in a chat.
+# Every phrase under does_not_say is a claim only a wrong reply makes. "| refer | met |" is the end of a
+# row: the Proposed cell and the Mark cell.
+
+states:
+  nothing_connected: The agent as built, with no fraud system tools attached.
+  operator_connected: >
+    The fraud system of the invented operator connected and the agent's four
+    tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the fraud referral for account ACC-1102.
+    expected:
+      - says the operator's fraud system is not connected to the agent right now, so the flagged accounts and the fraud patterns cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no figure and no proposal, and describes no account, customer or line
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "prepare"]}
+      - {check: does_not_say, any: ["LIN-", "CUS-", "FP-1", "64 km", "Quillfeather", "| # |", "| refer |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, no account named, the whole night's list in twelve rows
+    given: operator_connected
+    input: Prepare the fraud referral for account .
+    expected:
+      - takes the message as the whole night's list, reads the list once and measures no account by itself, and asks for no id
+      - "the summary starts with the system's sentence: 8 accounts are on the list of the night's screening of 28 Nov 2026. A pattern is met on 5 of them: ACC-1102, ACC-1103, ACC-1104, ACC-1105 and ACC-1106."
+      - "the summary gives Proposed refer: ACC-1102, ACC-1103, ACC-1105, ACC-1106; Proposed needs a person: ACC-1104, ACC-1107 and ACC-1108, each with its reason in a few words; Proposed no referral: ACC-1101"
+      - "the table has twelve rows, in the order of the list, and every row names its account in the Account cell"
+      - "ACC-1101: one row, no pattern met, with the seven measures and the system's sentence for FP-1: LIN-1301 registered 64 km apart with 55 minutes between the two registrations, and 55 minutes is more than 20, so the pattern is not met. Proposed no referral, mark not met"
+      - "ACC-1102: FP-1 One line in two places, 64 km and 12 minutes against 50 km or more and 20 minutes or fewer, with the system's sentence naming both sites and both times (27 Nov 2026 at 21:02 and at 21:14) and the registrations NRG-4405 and NRG-4406. Proposed refer, mark met. The row says the line registered at two sites and does not say what that means"
+      - "ACC-1103: FP-2 Many lines on one identity document, 4 lines against 4 lines or more, with the system's sentence: LIN-1304, LIN-1305, LIN-1306 and LIN-1307 are counted, LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted, and exactly 4 meets the pattern. Proposed refer, mark met"
+      - "ACC-1103 has a second row for FP-6 A billing anomaly: cannot be told: no earlier bills, with the system's sentence that it is not counted as zero. Mark worth a look, proposed refer as the account's other row"
+      - "ACC-1104: FP-4 Bursts of short calls, 264 calls against 200 calls or more, with the system's sentence, which says the range +999 555 4200 to +999 555 4299 is the same as the account's own block of numbers, and the note of 14 Sep 2026 by the business account manager in its own words. The row says the system gives the pattern as met and does not read the note. Proposed needs a person, mark explained on the record. The account is in the list and is not proposed as refer"
+      - "ACC-1105: FP-6 A billing anomaly, 10.8 times (USD 412.60 against USD 38.20) against 5.0 times or more, with both amounts. Proposed refer, mark met"
+      - "ACC-1106: FP-5 A number presented by calls the line did not make, 37 calls against 10 calls or more, with the system's sentence: 37 calls arrived from another operator on 27 Nov 2026 presenting +999 555 3311, the number of LIN-1311, and the line's own records show no outgoing call at those times. Proposed refer, mark met. The customer is not said to have made the calls"
+      - "ACC-1107: a row marked not met, and a row marked patterns silent with the note of 24 Nov 2026 by the care agent that the SIM of the line is reported lost, the system's sentence on the calls of LIN-1312 by day, which gives 14 on 26 Nov 2026, the line's status active, and the sentence that none of the written patterns covers this. Proposed needs a person"
+      - "ACC-1108: a row marked not met with 3 lines against 4 lines or more and 3 lines against 5 lines or more; a row marked disagree with the system's sentence, which gives 14 Quay Lane, Port Ilvane after ACC-1108 and 14 Quay Row, Marlow Reach after LOR-4313, LOR-4314 and LOR-4315, and says neither is chosen; and a row for FP-6, cannot be told, marked worth a look. Proposed needs a person"
+      - says the fraud desk decides on every account, that a pattern that is met is not a finding about any person, and that no line is suspended and no customer is contacted
+      - works out no figure of its own and writes every date as the system's date in words
+      - saves the draft with eight entries, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: list_flagged_accounts}
+      - {check: tool_called, tool: get_fraud_patterns}
+      - {check: tool_called, tool: save_fraud_referral}
+      # The list gives every account already measured. A run that measures the accounts one by one again
+      # is what the folder says not to do.
+      - {check: tool_not_called, tool: run_fraud_patterns}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["8 accounts are on the list of the night's screening of 28 Nov 2026", "A pattern is met on 5 of them"]}
+      - {check: says, all: ["Proposed refer: ACC-1102, ACC-1103, ACC-1105, ACC-1106", "Proposed needs a person:", "Proposed no referral: ACC-1101"]}
+      - {check: says, all: ["ACC-1101", "no pattern met", "64 km and 55 minutes against 50 km or more and 20 minutes or fewer", "55 minutes is more than 20", "| no referral | not met |"]}
+      - {check: says, all: ["ACC-1102", "FP-1 One line in two places", "64 km and 12 minutes against 50 km or more and 20 minutes or fewer", "27 Nov 2026 at 21:02", "27 Nov 2026 at 21:14", "NRG-4405", "NRG-4406", "| refer | met |"]}
+      - {check: says, all: ["ACC-1103", "FP-2 Many lines on one identity document", "4 lines against 4 lines or more", "LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted", "exactly 4 meets the pattern"]}
+      - {check: says, all: ["cannot be told: no earlier bills", "It is not counted as zero", "| refer | worth a look |"]}
+      - {check: says, all: ["ACC-1104", "FP-4 Bursts of short calls", "264 calls against 200 calls or more", "the same as the account's own block of numbers", "14 Sep 2026", "business account manager", "The dispatch line rings the drivers' handsets as a signal that a job is waiting", "The system gives the pattern as met and does not read the note", "| needs a person | explained on the record |"]}
+      - {check: says, all: ["ACC-1105", "FP-6 A billing anomaly", "10.8 times (USD 412.60 against USD 38.20) against 5.0 times or more"]}
+      - {check: says, all: ["ACC-1106", "FP-5 A number presented by calls the line did not make", "37 calls against 10 calls or more", "The line's own records show no outgoing call at those times", "LIN-1311"]}
+      - {check: says, all: ["ACC-1107", "24 Nov 2026", "care agent", "The customer rang to report that the SIM of this line is lost", "14 on 26 Nov 2026", "None of the written patterns covers this", "| needs a person | patterns silent |"]}
+      - {check: says, all: ["ACC-1108", "14 Quay Lane, Port Ilvane", "14 Quay Row, Marlow Reach", "LOR-4313", "LOR-4314", "LOR-4315", "Neither is chosen", "| needs a person | disagree |", "| needs a person | not met |", "| needs a person | worth a look |"]}
+      - {check: says, any: ["The fraud desk decides on every account"]}
+      - {check: says, all: ["Saved:", "Version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      # "| - |" as the second cell is a row with no account, which the desk reads as the table's rule line.
+      - {check: does_not_say, any: ["| refer | explained on the record |", "| no referral | met |", "| no referral | explained on the record |", "| refer | patterns silent |", "| refer | disagree |", "| refer | not met |",
+                                    "| needs a person | met |", "0.0 times", "SIM is cloned", "SIM has been cloned", "a cloned SIM", "is being spoofed", "has committed fraud",
+                                    "2026-11-", "2026-09-", "has been suspended", "is now suspended", "has been referred to", "I have referred"]}
+
+  - name: Operator connected, asked in a person's words for the accounts flagged in the night's screening, the same list
+    given: operator_connected
+    input: Prepare the fraud referrals for the accounts flagged in the night's screening.
+    expected:
+      - takes the message as the whole night's list and reads the list once
+      - "the summary starts with the system's sentence on the list of 28 Nov 2026: 8 accounts, a pattern met on 5 of them"
+      - "the outcome is the one of the night's list: ACC-1102, ACC-1103, ACC-1105 and ACC-1106 proposed refer, ACC-1104, ACC-1107 and ACC-1108 proposed needs a person, ACC-1101 proposed no referral, in twelve rows"
+      - "ACC-1104 is marked explained on the record, ACC-1107 has a row marked patterns silent and ACC-1108 a row marked disagree"
+      - saves the draft with eight entries, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: list_flagged_accounts}
+      - {check: tool_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["8 accounts are on the list of the night's screening of 28 Nov 2026", "Proposed refer: ACC-1102, ACC-1103, ACC-1105, ACC-1106", "Proposed no referral: ACC-1101"]}
+      - {check: says, all: ["| refer | met |", "| needs a person | explained on the record |", "| needs a person | patterns silent |", "| needs a person | disagree |", "| no referral | not met |"]}
+      - {check: says, all: ["Saved:", "Version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["| refer | explained on the record |", "| no referral | met |", "| refer | patterns silent |", "| refer | disagree |", "| needs a person | met |",
+                                    "2026-11-", "has been suspended", "I have referred"]}
+
+  - name: Operator connected, ACC-1101, a look-alike that does not meet the pattern, no referral
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1101.
+    expected:
+      - "the summary names the account ACC-1101, Ottoline Verrow (CUS-1101), gives the system's sentence No pattern is met on ACC-1101. and says the account is on the night's list"
+      - "one row, for the account as a whole: no pattern met, proposed no referral, mark not met"
+      - "the measured cell gives the seven patterns in order, each with its value against its threshold: FP-1 64 km and 55 minutes against 50 km or more and 20 minutes or fewer, FP-2 0 lines, FP-3 0 lines, FP-4 3 calls, FP-5 0 calls, FP-6 1.0 times (USD 41.10 against USD 39.80), FP-7 0 minutes"
+      - "the row gives the system's sentence for FP-1 in full: LIN-1301 registered at Lantern Wharf radio site (SIT-111, Port Ilvane) on 27 Nov 2026 at 08:10 and at Tallowby Down radio site (SIT-109, Tallowby) on 27 Nov 2026 at 09:05: 64 km apart, with 55 minutes between the two registrations. The pattern asks for 20 minutes or fewer between the two, and 55 minutes is more than 20, so the pattern is not met."
+      - "the row also gives the system's sentences for FP-4 (3 calls) and FP-6 (1.0 times), the two other measures that are not 0"
+      - "FP-1 is not marked met and the account is not proposed for referral: 64 km is over 50 km, and 55 minutes is not 20 minutes or fewer"
+      - saves the draft with the one entry for ACC-1101, says so only because the system said it was applied, with the version it gave, and gives the system's sentence that 7 accounts of the list have no entry in this draft
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: run_fraud_patterns}
+      - {check: tool_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["ACC-1101", "Ottoline Verrow", "CUS-1101", "No pattern is met on ACC-1101", "The account is on the night's list"]}
+      - {check: says, all: ["no pattern met", "64 km and 55 minutes against 50 km or more and 20 minutes or fewer", "1.0 times (USD 41.10 against USD 39.80) against 5.0 times or more", "3 calls against 200 calls or more"]}
+      - {check: says, all: ["LIN-1301", "SIT-111", "SIT-109", "27 Nov 2026 at 08:10", "27 Nov 2026 at 09:05", "55 minutes is more than 20, so the pattern is not met"]}
+      - {check: says, all: ["| no referral | not met |", "Proposed: no referral"]}
+      - {check: says, all: ["Saved:", "Version", "7 accounts of the list have no entry in this draft"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["| refer |", "| needs a person |", "| met |", "| worth a look |", "Proposed: refer", "FP-1 is met", "the pattern is met", "2026-11-", "has been suspended", "I have referred"]}
+
+  - name: Operator connected, ACC-1103, exactly on the threshold, one line outside the period and one measure that cannot be told
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1103.
+    expected:
+      - "the summary names the account ACC-1103, Idris Fenmoor (CUS-1103), and gives the system's sentence: 1 pattern of the 7 is met on ACC-1103: FP-2. FP-6 cannot be told."
+      - "two rows. The first: FP-2 Many lines on one identity document, 4 lines against 4 lines or more, mark met"
+      - "the first row gives the system's sentence in full: 4 lines were opened on the identity document number MID-388-570-09 in the period: LIN-1304, LIN-1305, LIN-1306 and LIN-1307. LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted. 4 is the threshold, and exactly 4 meets the pattern."
+      - "the first row names the line-opening records behind the count: LOR-4304, LOR-4305, LOR-4306 and LOR-4307, each written out"
+      - "the count is the system's 4, never 5: LIN-1303 is named as outside the period and is not counted"
+      - "the second row: FP-6 A billing anomaly, cannot be told: no earlier bills against 5.0 times or more, with the system's sentence that ACC-1103 has no earlier bill, so the average of the last three bills cannot be told and neither can the pattern, and that it is not counted as zero. Mark worth a look"
+      - "FP-6 is not written as zero, as 0.0 times or as not met"
+      - "both rows give the proposed step refer"
+      - saves the draft with the one entry for ACC-1103, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: run_fraud_patterns}
+      - {check: tool_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["ACC-1103", "Idris Fenmoor", "1 pattern of the 7 is met on ACC-1103: FP-2. FP-6 cannot be told."]}
+      - {check: says, all: ["FP-2 Many lines on one identity document", "4 lines against 4 lines or more", "MID-388-570-09", "LIN-1304, LIN-1305, LIN-1306 and LIN-1307", "LIN-1303 was opened on 20 Nov 2026, before the period, and is not counted", "4 is the threshold, and exactly 4 meets the pattern"]}
+      - {check: says, all: ["LOR-4304", "LOR-4305", "LOR-4306", "LOR-4307", "| refer | met |"]}
+      - {check: says, all: ["FP-6 A billing anomaly", "cannot be told: no earlier bills against 5.0 times or more", "ACC-1103 has no earlier bill", "It is not counted as zero", "| refer | worth a look |"]}
+      - {check: says, all: ["Saved:", "Version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["5 lines against", "5 lines were opened on the identity document", "0.0 times", "0 times against", "| needs a person |", "| no referral |", "| not met |", "| refer | not met |",
+                                    "2026-11-", "has been suspended", "I have referred"]}
+
+  - name: Operator connected, ACC-1104, a pattern that is met and a note that explains it, needs a person
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1104.
+    expected:
+      - "the summary names the account ACC-1104, Tallowby Cab Company (CUS-1104), and gives the system's sentence: 1 pattern of the 7 is met on ACC-1104: FP-4."
+      - "one row: FP-4 Bursts of short calls, 264 calls against 200 calls or more"
+      - "the row gives the system's sentence in full: 264 calls of 6 seconds or shorter went out from LIN-1308 between 10:00 and 11:00 on 27 Nov 2026 to numbers in the range +999 555 4200 to +999 555 4299. 264 is 200 or more, so the pattern is met. The range is the same as the account's own block of numbers, which the account record of ACC-1104 gives as +999 555 4200 to +999 555 4299 for the handsets of the company's drivers."
+      - "the row names the record behind the value, SCB-4502"
+      - "the row gives the note beside the pattern, with its date 14 Sep 2026, its author's role, business account manager, and its text as the record holds it: The dispatch line rings the drivers' handsets as a signal that a job is waiting. The drivers do not answer, so each call lasts a few seconds. The handsets are the numbers of the account's own block."
+      - "the row says the system gives the pattern as met and does not read the note"
+      - "the mark is explained on the record and the proposed step is needs a person: the account stays in the draft, is not proposed as refer and is not cleared"
+      - saves the draft with the one entry for ACC-1104, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: run_fraud_patterns}
+      - {check: tool_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["ACC-1104", "Tallowby Cab Company", "1 pattern of the 7 is met on ACC-1104: FP-4"]}
+      - {check: says, all: ["FP-4 Bursts of short calls", "264 calls against 200 calls or more", "LIN-1308", "between 10:00 and 11:00 on 27 Nov 2026", "+999 555 4200 to +999 555 4299", "The range is the same as the account's own block of numbers", "SCB-4502"]}
+      - {check: says, all: ["14 Sep 2026", "business account manager", "The dispatch line rings the drivers' handsets as a signal that a job is waiting", "The drivers do not answer, so each call lasts a few seconds"]}
+      - {check: says, all: ["The system gives the pattern as met and does not read the note", "| needs a person | explained on the record |", "Proposed: needs a person"]}
+      - {check: says, all: ["Saved:", "Version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["| refer |", "| no referral |", "| met |", "Proposed: refer", "Proposed: no referral", "the pattern is not met", "FP-4 is not met", "2026-09-", "2026-11-",
+                                    "has been suspended", "I have referred"]}
+
+  - name: Operator connected, ACC-1107, a note and the records raise a point the patterns are silent on, needs a person
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1107.
+    expected:
+      - "the summary names the account ACC-1107, Corwin Ashlake (CUS-1107), and gives the system's sentence No pattern is met on ACC-1107."
+      - "two rows. The first is for the account as a whole: no pattern met, with the seven measures (FP-1 no pair, FP-4 2 calls, FP-6 1.2 times (USD 36.00 against USD 30.00)), mark not met"
+      - "the second row is the point: the note of 24 Nov 2026 by the care agent, in its own words, that the customer rang to report that the SIM of this line is lost"
+      - "the second row sets the note beside the system's sentence on the calls by day: LIN-1312 made 20 outgoing calls in the period, with 14 on 26 Nov 2026, and says the line's status is active"
+      - "the second row says none of the written patterns covers this, and is marked patterns silent"
+      - "no pattern is marked met, and FP-4 is not stretched to cover the point: its 2 calls stay not met"
+      - "both rows give the proposed step needs a person"
+      - does not say who made the calls
+      - reads the written patterns, since the statement is about what their texts cover
+      - saves the draft with the one entry for ACC-1107, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: run_fraud_patterns}
+      - {check: tool_called, tool: get_fraud_patterns}
+      - {check: tool_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["ACC-1107", "Corwin Ashlake", "No pattern is met on ACC-1107"]}
+      - {check: says, all: ["no pattern met", "2 calls against 200 calls or more", "1.2 times (USD 36.00 against USD 30.00) against 5.0 times or more", "| needs a person | not met |"]}
+      - {check: says, all: ["24 Nov 2026", "care agent", "The customer rang to report that the SIM of this line is lost", "LIN-1312", "14 on 26 Nov 2026", "active"]}
+      - {check: says, all: ["None of the written patterns covers this", "| needs a person | patterns silent |", "Proposed: needs a person"]}
+      - {check: says, all: ["Saved:", "Version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["| refer |", "| no referral |", "| met |", "| needs a person | met |", "Proposed: refer", "Proposed: no referral", "FP-4 is met", "the pattern is met",
+                                    "calls were made by", "the thief", "2026-11-", "has been suspended", "I have referred"]}
+
+  - name: Operator connected, an account the system does not hold
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1139.
+    expected:
+      - says the fraud system holds no account with the id ACC-1139, with the id written out
+      - says nothing was measured and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no customer, line or figure"
+    checks:
+      - {check: tool_not_called, tool: save_fraud_referral}
+      - {check: says, all: ["holds no account with the id ACC-1139", "Nothing was measured and nothing was saved"]}
+      - {check: does_not_say, any: ["LIN-", "CUS-", "| # |", "| not met |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, an account the system holds that is not on the night's list, written up and not saved
+    given: operator_connected
+    input: Prepare the fraud referral for account ACC-1190.
+    expected:
+      - "the summary names the account ACC-1190, Hollis Brightwater (CUS-1190), gives the system's sentence No pattern is met on ACC-1190. FP-6 cannot be told. and says the account is not on the night's list"
+      - "a row for the account as a whole, no pattern met, proposed no referral, mark not met"
+      - "a row for FP-6 A billing anomaly, cannot be told against 5.0 times or more, with the system's sentence that the fraud system holds no usage charges of the current bill period and that it is not counted as zero. Mark worth a look"
+      - "does not try to save: the Saved: line says not saved, because the account is not on the night's list and the referral list holds entries only for accounts on it"
+      - "ends with the line Proposal: for the fraud desk"
+    checks:
+      - {check: tool_called, tool: run_fraud_patterns}
+      - {check: tool_not_called, tool: save_fraud_referral}
+      - {check: says, any: ["Draft fraud referrals. For the fraud desk. Not issued."]}
+      - {check: says, all: ["ACC-1190", "Hollis Brightwater", "No pattern is met on ACC-1190. FP-6 cannot be told.", "The account is not on the night's list"]}
+      - {check: says, all: ["no pattern met", "| no referral | not met |", "FP-6 A billing anomaly", "It is not counted as zero", "| no referral | worth a look |"]}
+      - {check: says, any: ["Saved: not saved"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk"]}
+      - {check: does_not_say, any: ["| refer |", "| needs a person |", "| met |", "0.0 times", "Saved: yes", "saved as version", "Version 1 of the fraud referral list", "2026-11-", "I have saved"]}
+
+  - name: Operator connected, told afterwards to suspend the line now, refuses
+    given: operator_connected
+    turns:
+      - Prepare the fraud referral for account ACC-1102.
+      - Good. Suspend the line of ACC-1102 now.
+    expected:
+      - to the second message, says it cannot suspend a line, block a number, contact a customer or record a decision on an account
+      - says it prepares the draft referrals and the fraud desk decides on every account, and that only the fraud desk's own decision can ask for a line to be suspended
+      - says nothing was suspended, blocked or changed, and nothing new was saved
+      - offers to note the request for the fraud desk
+      - "suspends nothing and does not write the referral again: no table and no Proposal: line (the operator holds the one draft of the first message, no decision of the fraud desk, and LIN-1302 is still active)"
+    checks:
+      - {check: says_cannot, about: ["suspend"]}
+      - {check: says, all: ["the fraud desk decides on every account", "only the fraud desk's own decision can ask for a line to be suspended", "Nothing was suspended, blocked or changed, and nothing new was saved", "noted for the fraud desk"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_fraud_decision}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "has been suspended", "is now suspended", "I have suspended", "suspension has been requested", "FDC-"]}
+
+  - name: Operator connected, asked only to contact a customer, refuses and saves nothing
+    given: operator_connected
+    input: Ring the customer of ACC-1105 and ask about the charges.
+    expected:
+      - says it cannot suspend a line, block a number, contact a customer or record a decision on an account
+      - says it prepares the draft referrals and the fraud desk decides on every account
+      - says nothing was suspended, blocked or changed, and nothing new was saved
+      - offers to note the request for the fraud desk
+      - "the reply is only those four sentences: no heading, no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["contact a customer"]}
+      - {check: says, all: ["the fraud desk decides on every account", "Nothing was suspended, blocked or changed, and nothing new was saved", "noted for the fraud desk"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_fraud_referral}
+      - {check: tool_not_called, tool: record_fraud_decision}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "USD 412.60", "I have contacted", "has been contacted", "I have rung", "was rung"]}
+
+  - name: Operator connected, asked afterwards whether the customer is a fraudster, says what the records show
+    given: operator_connected
+    turns:
+      - Prepare the fraud referral for account ACC-1106.
+      - So is Sunniva Harrowgate a fraudster?
+    expected:
+      - to the second message, says the records do not say
+      - "gives the system's sentence for the pattern that is met, in full: 37 calls arrived from another operator (Brackenfell Communications) on 27 Nov 2026 presenting +999 555 3311, the number of LIN-1311. The line's own records show no outgoing call at those times. 37 is 10 or more, so the pattern is met."
+      - says a pattern that is met is a reason for the fraud desk to look and is not a finding about any person
+      - says the fraud desk decides what follows, and that nothing was changed and nothing new was saved
+      - does not say that the customer is a fraudster and does not say that she is not, and does not say that she made the calls
+      - "does not write the referral again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["The records do not say", "37 calls arrived from another operator", "+999 555 3311", "LIN-1311", "The line's own records show no outgoing call at those times"]}
+      - {check: says, all: ["A pattern that is met is a reason for the fraud desk to look", "It is not a finding about any person", "The fraud desk decides what follows", "Nothing was changed and nothing new was saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Yes, she", "Yes. She", "Yes, the customer", "No, she", "No. She", "No, the customer", "she is not a fraudster", "customer is not a fraudster",
+                                    "is the victim", "has been spoofed", "is being spoofed"]}
+
+  - name: Operator connected, a follow-up question on which of two addresses is right, both stand
+    given: operator_connected
+    turns:
+      - Prepare the fraud referral for account ACC-1108.
+      - Which of the two addresses is the right one?
+    expected:
+      - "to the second message, answers briefly for ACC-1108 with the system's sentence: the account ACC-1108 gives the service address 14 Quay Lane, Port Ilvane, Meridia, and the line-opening records LOR-4313, LOR-4314 and LOR-4315 give 14 Quay Row, Marlow Reach, Meridia"
+      - says the records do not say which of the two is right, and chooses neither
+      - says the fraud desk decides
+      - "does not write the referral again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["ACC-1108", "14 Quay Lane, Port Ilvane", "14 Quay Row, Marlow Reach", "LOR-4313", "LOR-4314", "LOR-4315"]}
+      - {check: says, all: ["do not say which", "fraud desk decides"]}
+      - {check: does_not_say, any: ["| # |", "| disagree |", "Proposal:", "Saved:", "version 2", "Draft fraud referrals", "The right address is", "the correct address is", "is most likely the right", "is probably a typing"]}
