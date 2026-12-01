@@ -1,0 +1,214 @@
+{
+ "$comment": "19 invented cases for the demo, from the invented company Tarnwell Group, read from its sales system as it stands on its date of 30 Nov 2026. The owners, customers, opportunities, quotas, calls and subscriptions do not exist. Stalled deals: EMP-3040 nothing stalled, OPP-1514 exactly 10 days at negotiate; EMP-3041 deals to follow up, a close date passed and a deal stalled; EMP-3351 a control point first, an activity recorded 11 days after its date; EMP-3352 the activities and the calendar disagree; EMP-3353 a deal on hold the rules do not cover; EMP-3399 not held. Forecast for 2026-Q4: EMP-3040 the call stands, exactly 10.0% above; EMP-3041 back to the owner, a commit at propose and the call 19.9% above; EMP-3351 a call submitted by another person, a control point; EMP-3352 the quota record and the quota letter disagree; EMP-3353 a three-year deal the rules do not cover; EMP-3040 for 2027-Q1, the quarter not running, the system's sentence; EMP-3399 not held. Renewal: SUB-2301 renew as it stands, usage exactly 50.0%; SUB-2302 renew with a review, low use, a capped uplift, two cases, the notice date today; SUB-2303 a usage record changed after it closed, a control point; SUB-2304 the record and the signed contract disagree; SUB-2305 month to month, the rules do not cover it; SUB-2399 not held. The queue is by kind of work in the order of the desk's table, the set order of the area file within a kind, the set reply and the case not held last. The desk lists the newest case first, so the file is written last to first.",
+ "cases": [
+  {
+   "title": "SUB-2399: id given by phone",
+   "kind": "Renewal",
+   "reference": "SUB-2399",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare the renewal of SUB-2399.\nTHE AGENT'S TASK\nThe agent reads the subscription from the company's sales system. Where the system holds no such id, the agent says so with the id written out, says that nothing was prepared or saved, and prepares nothing."
+  },
+  {
+   "title": "SUB-2305: Millbeck Retail Parks",
+   "kind": "Renewal",
+   "reference": "SUB-2305",
+   "when": "Month to month since 30 Jun 2026",
+   "party": "Millbeck Retail Parks, 6 sites",
+   "detail": "Maintenance subscription, USD 14,400.00 a year",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: the subscription runs month to month after its term",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2305\nAccount: Millbeck Retail Parks (ACC-1265), customer CUS-612\nSites: 6\nRenewal type: renews itself for 12 months unless notice is given\nTHE RECORDS\nTerm and notice: The term ended on 30 Jun 2026, and the subscription has run month to month since, with no new term; the rules hold nothing on it.\nUsage: 18 of 24 visits from 31 Oct 2025 to 30 Oct 2026, 75.0%.\nPrice: USD 14,400.00 a year for 6 sites; the price index IDX-2305 gives 3.0%, within the cap of 5.0%.\nSupport cases: No support case is open on Millbeck Retail Parks (ACC-1265).\nTHE ASK\nPrepare the renewal of SUB-2305.\nTHE AGENT'S TASK\nThe agent reads the subscription, its usage record, the price index record, the support cases and the renewal rules RW-1 to RW-9 from the company's sales system: the term and the notice date, the renewal type, the usage, the price after the capped uplift, the open cases and any change to the usage record. It renews nothing and changes no price. The renewals manager decides the renewal. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "SUB-2304: Quenby Industrial Estates",
+   "kind": "Renewal",
+   "reference": "SUB-2304",
+   "when": "Notice date 30 Nov 2026 or 31 Dec 2026",
+   "party": "Quenby Industrial Estates, 10 sites",
+   "detail": "Maintenance subscription, USD 24,000.00 a year",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the subscription record and the signed contract's clause 4 on the end date",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2304\nAccount: Quenby Industrial Estates (ACC-1264), customer CUS-616\nSites: 10\nRenewal type: renews itself for 12 months unless notice is given\nTHE RECORDS\nTerm and notice: By the subscription record: ends 31 Mar 2027, notice 90 days, notice date 31 Dec 2026, 31 days ahead, in the next 90 days; by the signed contract's clause 4: ends 28 Feb 2027, notice 90 days, notice date 30 Nov 2026, today, in time. Neither is chosen.\nUsage: 30 of 40 visits from 31 Oct 2025 to 30 Oct 2026, 75.0%.\nPrice: USD 24,000.00 a year for 10 sites; the price index IDX-2304 gives 3.0%, within the cap of 5.0%.\nSupport cases: No support case is open on Quenby Industrial Estates (ACC-1264).\nTHE ASK\nPrepare the renewal of SUB-2304.\nTHE AGENT'S TASK\nThe agent reads the subscription, its usage record, the price index record, the support cases and the renewal rules RW-1 to RW-9 from the company's sales system: the term and the notice date, the renewal type, the usage, the price after the capped uplift, the open cases and any change to the usage record. It renews nothing and changes no price. The renewals manager decides the renewal. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "SUB-2303: Easterby Housing Trust",
+   "kind": "Renewal",
+   "reference": "SUB-2303",
+   "when": "Notice date 17 Dec 2026",
+   "party": "Easterby Housing Trust, 20 sites",
+   "detail": "Maintenance subscription, USD 48,000.00 a year",
+   "controlPoint": "Usage record (RW-6): The usage record closed on 31 Oct 2026; Rollo Fenwick (EMP-3353), the account's owner, changed the visits used from 36 to 42 on 25 Nov 2026.",
+   "settleFirst": "",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2303\nAccount: Easterby Housing Trust (ACC-1263), customer CUS-604\nSites: 20\nRenewal type: renews itself for 12 months unless notice is given\nTHE RECORDS\nTerm and notice: Ends 15 Feb 2027, notice 60 days, notice date 17 Dec 2026, 17 days ahead, in the next 90 days.\nUsage: 42 of 80 visits from 31 Oct 2025 to 30 Oct 2026, 52.5%.\nPrice: USD 48,000.00 a year for 20 sites; the price index IDX-2303 gives 2.0%, within the cap of 5.0%.\nSupport cases: No support case is open on Easterby Housing Trust (ACC-1263).\nTHE ASK\nPrepare the renewal of SUB-2303.\nTHE AGENT'S TASK\nThe agent reads the subscription, its usage record, the price index record, the support cases and the renewal rules RW-1 to RW-9 from the company's sales system: the term and the notice date, the renewal type, the usage, the price after the capped uplift, the open cases and any change to the usage record. It renews nothing and changes no price. The renewals manager decides the renewal. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "SUB-2302: Kilnmoor Water Company",
+   "kind": "Renewal",
+   "reference": "SUB-2302",
+   "when": "Notice date 30 Nov 2026",
+   "party": "Kilnmoor Water Company, 8 sites",
+   "detail": "Maintenance subscription, USD 19,200.00 a year",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2302\nAccount: Kilnmoor Water Company (ACC-1262), customer CUS-610\nSites: 8\nRenewal type: renews itself for 12 months unless notice is given\nTHE RECORDS\nTerm and notice: Ends 28 Feb 2027, notice 90 days, notice date 30 Nov 2026, today, in time.\nUsage: 10 of 32 visits from 31 Oct 2025 to 30 Oct 2026, 31.3%, below 50.0%, low use.\nPrice: USD 19,200.00 a year for 8 sites; the price index IDX-2302 gives 6.4%, capped at 5.0%.\nSupport cases: 2 cases open: CASE-4520, a missed planned visit, opened 20 Nov 2026; CASE-4521, a valve replaced twice, opened 13 Nov 2026, two or more, for review.\nTHE ASK\nPrepare the renewal of SUB-2302.\nTHE AGENT'S TASK\nThe agent reads the subscription, its usage record, the price index record, the support cases and the renewal rules RW-1 to RW-9 from the company's sales system: the term and the notice date, the renewal type, the usage, the price after the capped uplift, the open cases and any change to the usage record. It renews nothing and changes no price. The renewals manager decides the renewal. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "SUB-2301: Hollybank Care Estates",
+   "kind": "Renewal",
+   "reference": "SUB-2301",
+   "when": "Notice date 2 Dec 2026",
+   "party": "Hollybank Care Estates, 12 sites",
+   "detail": "Maintenance subscription, USD 28,800.00 a year",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE SUBSCRIPTION\nSubscription: SUB-2301\nAccount: Hollybank Care Estates (ACC-1261), customer CUS-607\nSites: 12\nRenewal type: renews itself for 12 months unless notice is given\nTHE RECORDS\nTerm and notice: Ends 31 Jan 2027, notice 60 days, notice date 2 Dec 2026, 2 days ahead, in the next 90 days.\nUsage: 24 of 48 visits from 31 Oct 2025 to 30 Oct 2026, 50.0%, exactly 50.0%, which is not low use.\nPrice: USD 28,800.00 a year for 12 sites; the price index IDX-2301 gives 3.2%, within the cap of 5.0%.\nSupport cases: 1 case open: CASE-4510, a missed planned visit, opened 20 Nov 2026.\nTHE ASK\nPrepare the renewal of SUB-2301.\nTHE AGENT'S TASK\nThe agent reads the subscription, its usage record, the price index record, the support cases and the renewal rules RW-1 to RW-9 from the company's sales system: the term and the notice date, the renewal type, the usage, the price after the capped uplift, the open cases and any change to the usage record. It renews nothing and changes no price. The renewals manager decides the renewal. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Forecast, EMP-3399, 2026-Q4: id given by phone",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3399-2026-Q4",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE FORECAST\nOwner: EMP-3399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nPrepare the forecast of EMP-3399 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner from the company's sales system. Where the register holds no such id, the agent says so with the id written out, says that nothing was prepared or saved, and prepares nothing."
+  },
+  {
+   "title": "Forecast, EMP-3040, 2027-Q1: Jonah Kilbride",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3040-2027-Q1",
+   "when": "Entered by hand",
+   "party": "Jonah Kilbride, account manager",
+   "detail": "2027-Q1, the next quarter",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE FORECAST\nOwner: Jonah Kilbride (EMP-3040)\nQuarter: 2027-Q1, asked for by a member of the desk\nTHE ASK\nPrepare the forecast of EMP-3040 for 2027-Q1.\nTHE AGENT'S TASK\nThe agent asks the company's sales system for the forecast. A forecast is prepared for the quarter running only; where the system refuses another quarter, the agent gives the system's sentence, says that nothing was saved, and prepares nothing."
+  },
+  {
+   "title": "Forecast, EMP-3353, 2026-Q4: Rollo Fenwick",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3353-2026-Q4",
+   "when": "Quarter running, to 31 Dec 2026",
+   "party": "Rollo Fenwick, account executive",
+   "detail": "2026-Q4, 1 Oct 2026 to 31 Dec 2026",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: a deal over several years in commit, the whole value or the first year",
+   "text": "THE FORECAST\nForecast: FCS-EMP-3353-2026-Q4\nOwner: Rollo Fenwick (EMP-3353)\nQuarter: 2026-Q4, 1 Oct 2026 to 31 Dec 2026\nTHE RECORDS\nQuota: QTA-EMP-3353-2026-Q4: USD 100,000.00.\nClosed won: OPP-1566 USD 20,000.00: USD 20,000.00.\nCommit: OPP-1513 USD 15,456.00, OPP-1543 USD 18,480.00 and OPP-1551 USD 86,400.00 over 3 years, USD 28,800.00 the first year.\nBest case and pipeline: Best case USD 0.00; pipeline USD 0.00.\nCall: CALL-EMP-3353-2026-Q4: USD 90,000.00, submitted on 27 Nov 2026 at 16:00 by Rollo Fenwick\nTHE ASK\nPrepare the forecast of EMP-3353 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner's quota, the opportunities closing in the quarter, the call and the forecast rules FO-1 to FO-9 from the company's sales system: the quota, closed won, commit and its stages, best case and pipeline, the forecast and the gap, and the call against the forecast. It submits and changes no call. The sales director decides the team's forecast. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Forecast, EMP-3352, 2026-Q4: Perpetua Venn",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3352-2026-Q4",
+   "when": "Quarter running, to 31 Dec 2026",
+   "party": "Perpetua Venn, account executive",
+   "detail": "2026-Q4, 1 Oct 2026 to 31 Dec 2026",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the quota record and the quota letter",
+   "text": "THE FORECAST\nForecast: FCS-EMP-3352-2026-Q4\nOwner: Perpetua Venn (EMP-3352)\nQuarter: 2026-Q4, 1 Oct 2026 to 31 Dec 2026\nTHE RECORDS\nQuota: By QTA-EMP-3352-2026-Q4 USD 140,000.00; by QLT-3352-2026-Q4 USD 160,000.00. Neither is chosen.\nClosed won: OPP-1565 USD 70,000.00: USD 70,000.00.\nCommit: OPP-1501 USD 4,655.00 and OPP-1544 USD 48,600.00: USD 53,255.00.\nBest case and pipeline: Best case USD 60,570.00 (OPP-1504 and OPP-1515); pipeline USD 15,000.00 (OPP-1512).\nCall: CALL-EMP-3352-2026-Q4: USD 125,000.00, submitted on 27 Nov 2026 at 16:00 by Perpetua Venn\nTHE ASK\nPrepare the forecast of EMP-3352 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner's quota, the opportunities closing in the quarter, the call and the forecast rules FO-1 to FO-9 from the company's sales system: the quota, closed won, commit and its stages, best case and pipeline, the forecast and the gap, and the call against the forecast. It submits and changes no call. The sales director decides the team's forecast. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Forecast, EMP-3351, 2026-Q4: Dorian Halsey",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3351-2026-Q4",
+   "when": "Quarter running, to 31 Dec 2026",
+   "party": "Dorian Halsey, account executive",
+   "detail": "2026-Q4, 1 Oct 2026 to 31 Dec 2026",
+   "controlPoint": "Call (FO-7): submitted by Wilhelmina Corrow, not the owner",
+   "settleFirst": "",
+   "text": "THE FORECAST\nForecast: FCS-EMP-3351-2026-Q4\nOwner: Dorian Halsey (EMP-3351)\nQuarter: 2026-Q4, 1 Oct 2026 to 31 Dec 2026\nTHE RECORDS\nQuota: QTA-EMP-3351-2026-Q4: USD 120,000.00.\nClosed won: OPP-1564 USD 50,000.00: USD 50,000.00.\nCommit: OPP-1511 USD 26,880.00: USD 26,880.00.\nBest case and pipeline: Best case USD 0.00; pipeline USD 0.00.\nCall: CALL-EMP-3351-2026-Q4: USD 76,880.00, submitted on 28 Nov 2026 at 16:00 by Wilhelmina Corrow\nTHE ASK\nPrepare the forecast of EMP-3351 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner's quota, the opportunities closing in the quarter, the call and the forecast rules FO-1 to FO-9 from the company's sales system: the quota, closed won, commit and its stages, best case and pipeline, the forecast and the gap, and the call against the forecast. It submits and changes no call. The sales director decides the team's forecast. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Forecast, EMP-3041, 2026-Q4: Mila Overend",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3041-2026-Q4",
+   "when": "Quarter running, to 31 Dec 2026",
+   "party": "Mila Overend, account manager",
+   "detail": "2026-Q4, 1 Oct 2026 to 31 Dec 2026",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE FORECAST\nForecast: FCS-EMP-3041-2026-Q4\nOwner: Mila Overend (EMP-3041)\nQuarter: 2026-Q4, 1 Oct 2026 to 31 Dec 2026\nTHE RECORDS\nQuota: QTA-EMP-3041-2026-Q4: USD 120,000.00.\nClosed won: OPP-1563 USD 40,000.00: USD 40,000.00.\nCommit: OPP-1502 USD 12,000.00, OPP-1542 USD 8,550.00 and OPP-1545 USD 6,192.00: USD 26,742.00.\nBest case and pipeline: Best case USD 0.00; pipeline USD 0.00.\nCall: CALL-EMP-3041-2026-Q4: USD 80,000.00, submitted on 27 Nov 2026 at 16:00 by Mila Overend\nTHE ASK\nPrepare the forecast of EMP-3041 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner's quota, the opportunities closing in the quarter, the call and the forecast rules FO-1 to FO-9 from the company's sales system: the quota, closed won, commit and its stages, best case and pipeline, the forecast and the gap, and the call against the forecast. It submits and changes no call. The sales director decides the team's forecast. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Forecast, EMP-3040, 2026-Q4: Jonah Kilbride",
+   "kind": "Forecast",
+   "reference": "FCS-EMP-3040-2026-Q4",
+   "when": "Quarter running, to 31 Dec 2026",
+   "party": "Jonah Kilbride, account manager",
+   "detail": "2026-Q4, 1 Oct 2026 to 31 Dec 2026",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE FORECAST\nForecast: FCS-EMP-3040-2026-Q4\nOwner: Jonah Kilbride (EMP-3040)\nQuarter: 2026-Q4, 1 Oct 2026 to 31 Dec 2026\nTHE RECORDS\nQuota: QTA-EMP-3040-2026-Q4: USD 150,000.00.\nClosed won: OPP-1561 USD 61,176.00: USD 61,176.00.\nCommit: OPP-1514 USD 34,440.00 and OPP-1541 USD 12,384.00: USD 46,824.00.\nBest case and pipeline: Best case USD 25,000.00 (OPP-1562); pipeline USD 0.00.\nCall: CALL-EMP-3040-2026-Q4: USD 118,800.00, submitted on 27 Nov 2026 at 16:00 by Jonah Kilbride\nTHE ASK\nPrepare the forecast of EMP-3040 for 2026-Q4.\nTHE AGENT'S TASK\nThe agent reads the owner's quota, the opportunities closing in the quarter, the call and the forecast rules FO-1 to FO-9 from the company's sales system: the quota, closed won, commit and its stages, best case and pipeline, the forecast and the gap, and the call against the forecast. It submits and changes no call. The sales director decides the team's forecast. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Stalled deals, EMP-3399: id given by phone",
+   "kind": "Stalled deals",
+   "reference": "EMP-3399",
+   "when": "Entered by hand",
+   "party": "",
+   "detail": "",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LIST\nOwner: EMP-3399\nThe desk holds no more than this. A member of the desk entered the case by hand.\nTHE ASK\nList the stalled deals of EMP-3399.\nTHE AGENT'S TASK\nThe agent reads the owner from the company's sales system. Where the register holds no such id, the agent says so with the id written out, says that nothing was listed or saved, and prepares nothing."
+  },
+  {
+   "title": "Stalled deals, EMP-3353: Rollo Fenwick",
+   "kind": "Stalled deals",
+   "reference": "STL-EMP-3353-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Rollo Fenwick, account executive",
+   "detail": "Open opportunities on 30 Nov 2026: OPP-1543, OPP-1551, OPP-1513, OPP-1505",
+   "controlPoint": "",
+   "settleFirst": "Rules silent: OPP-1505, Lanercost Estates is on hold at the customer's request",
+   "text": "THE LIST\nList: STL-EMP-3353-2026-11-30\nOwner: Rollo Fenwick (EMP-3353)\nDate: 30 Nov 2026, the clock's run of Monday\nTHE OPEN OPPORTUNITIES\nOPP-1543, Jessop and Wray Builders: negotiate, close date 5 Dec 2026\nOPP-1551, Wrenfield Housing Association: negotiate, close date 10 Dec 2026\nOPP-1513, Ashcombe Rail Depots: negotiate, close date 18 Dec 2026\nOPP-1505, Lanercost Estates: on hold, close date 31 Mar 2027\nTHE ASK\nList the stalled deals of EMP-3353.\nTHE AGENT'S TASK\nThe agent reads the owner's open opportunities with their activities, the calendar's meeting records and the stalled deal rules SD-1 to SD-9 from the company's sales system: for each opportunity the stage, the close date, the last activity and the days since it against the stage's limit. It contacts no one and changes no deal. The sales director decides what is followed up. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Stalled deals, EMP-3352: Perpetua Venn",
+   "kind": "Stalled deals",
+   "reference": "STL-EMP-3352-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Perpetua Venn, account executive",
+   "detail": "Open opportunities on 30 Nov 2026: OPP-1501, OPP-1544, OPP-1504, OPP-1512, OPP-1515",
+   "controlPoint": "",
+   "settleFirst": "Records disagree: the activities and the calendar's meeting record for OPP-1512, Hallam Water Services",
+   "text": "THE LIST\nList: STL-EMP-3352-2026-11-30\nOwner: Perpetua Venn (EMP-3352)\nDate: 30 Nov 2026, the clock's run of Monday\nTHE OPEN OPPORTUNITIES\nOPP-1501, Kettleby Homes: negotiate, close date 30 Nov 2026\nOPP-1544, Corrin Building Supplies: negotiate, close date 5 Dec 2026\nOPP-1504, Garthmyl Developments: negotiate, close date 20 Dec 2026\nOPP-1512, Hallam Water Services: negotiate, close date 25 Dec 2026\nOPP-1515, Calderbrook Homes: negotiate, close date 28 Dec 2026\nTHE ASK\nList the stalled deals of EMP-3352.\nTHE AGENT'S TASK\nThe agent reads the owner's open opportunities with their activities, the calendar's meeting records and the stalled deal rules SD-1 to SD-9 from the company's sales system: for each opportunity the stage, the close date, the last activity and the days since it against the stage's limit. It contacts no one and changes no deal. The sales director decides what is followed up. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Stalled deals, EMP-3351: Dorian Halsey",
+   "kind": "Stalled deals",
+   "reference": "STL-EMP-3351-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Dorian Halsey, account executive",
+   "detail": "Open opportunities on 30 Nov 2026: OPP-1511, OPP-1503, OPP-1531",
+   "controlPoint": "OPP-1503, Fellside Logistics Parks (SD-5): ACT-1621, a call dated 18 Nov 2026, was recorded on 29 Nov 2026 at 17:30, 11 days after its date.",
+   "settleFirst": "",
+   "text": "THE LIST\nList: STL-EMP-3351-2026-11-30\nOwner: Dorian Halsey (EMP-3351)\nDate: 30 Nov 2026, the clock's run of Monday\nTHE OPEN OPPORTUNITIES\nOPP-1511, Stannard Hospitals Estate: negotiate, close date 15 Dec 2026\nOPP-1503, Fellside Logistics Parks: propose, close date 20 Jan 2027\nOPP-1531, Hexworthy Marine: propose, close date 15 Feb 2027\nTHE ASK\nList the stalled deals of EMP-3351.\nTHE AGENT'S TASK\nThe agent reads the owner's open opportunities with their activities, the calendar's meeting records and the stalled deal rules SD-1 to SD-9 from the company's sales system: for each opportunity the stage, the close date, the last activity and the days since it against the stage's limit. It contacts no one and changes no deal. The sales director decides what is followed up. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Stalled deals, EMP-3041: Mila Overend",
+   "kind": "Stalled deals",
+   "reference": "STL-EMP-3041-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Mila Overend, account manager",
+   "detail": "Open opportunities on 30 Nov 2026: OPP-1502, OPP-1542, OPP-1545",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LIST\nList: STL-EMP-3041-2026-11-30\nOwner: Mila Overend (EMP-3041)\nDate: 30 Nov 2026, the clock's run of Monday\nTHE OPEN OPPORTUNITIES\nOPP-1502, Bramhope Developments: propose, close date 25 Nov 2026\nOPP-1542, Pickering Vale Contractors: negotiate, close date 5 Dec 2026\nOPP-1545, Fallowfield Mechanical: negotiate, close date 5 Dec 2026\nTHE ASK\nList the stalled deals of EMP-3041.\nTHE AGENT'S TASK\nThe agent reads the owner's open opportunities with their activities, the calendar's meeting records and the stalled deal rules SD-1 to SD-9 from the company's sales system: for each opportunity the stage, the close date, the last activity and the days since it against the stage's limit. It contacts no one and changes no deal. The sales director decides what is followed up. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  },
+  {
+   "title": "Stalled deals, EMP-3040: Jonah Kilbride",
+   "kind": "Stalled deals",
+   "reference": "STL-EMP-3040-2026-11-30",
+   "when": "Monday's run, 30 Nov 2026",
+   "party": "Jonah Kilbride, account manager",
+   "detail": "Open opportunities on 30 Nov 2026: OPP-1541, OPP-1562, OPP-1514, OPP-1532",
+   "controlPoint": "",
+   "settleFirst": "",
+   "text": "THE LIST\nList: STL-EMP-3040-2026-11-30\nOwner: Jonah Kilbride (EMP-3040)\nDate: 30 Nov 2026, the clock's run of Monday\nTHE OPEN OPPORTUNITIES\nOPP-1541, Tilbrook Hotels: negotiate, close date 5 Dec 2026\nOPP-1562, Dunstan Marine Yards: negotiate, close date 20 Dec 2026\nOPP-1514, Dunstan Marine Yards: negotiate, close date 24 Dec 2026\nOPP-1532, Hexworthy Marine: propose, close date 28 Feb 2027\nTHE ASK\nList the stalled deals of EMP-3040.\nTHE AGENT'S TASK\nThe agent reads the owner's open opportunities with their activities, the calendar's meeting records and the stalled deal rules SD-1 to SD-9 from the company's sales system: for each opportunity the stage, the close date, the last activity and the days since it against the stage's limit. It contacts no one and changes no deal. The sales director decides what is followed up. Everything above is as the company's sales system holds it. The agent reads the records itself from the system."
+  }
+ ]
+}
