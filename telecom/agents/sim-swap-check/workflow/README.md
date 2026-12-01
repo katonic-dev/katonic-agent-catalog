@@ -20,6 +20,7 @@ What code guarantees, when the steps are wired as written:
 - **Every document is judged once, and the reason once.** A document missing, given twice or made up, a mark outside the list, words that the document or the request does not hold letter for letter, words that say nothing of a photograph, of an appointment or of a lost or stolen SIM, or a name, a date of birth or a number that the document's text does not hold, stops the run before the save.
 - **No row and no line of the summary shows a word with an underscore**, a date as digits or a status code. Dates are written as 27 Nov 2026 and times as 10:15. A status of `received` is written "waiting for a member of staff to decide".
 - **A reason that says lost or stolen is read as one.** Where the reason's own words hold "lost", "stolen" or "theft", code takes it as a lost or stolen SIM whatever the model answered, so ID-7 asks for the loss report. That is the stricter reading.
+- **A paper that appoints is given by its whole sentence.** The row gives the whole sentence of the document that holds the words quoted, so it reads the same whichever part of the sentence was quoted.
 - **A refused answer saves nothing.** The run stops with one sentence that names each fault.
 - **The reply matches the draft.** It is written only when the system said the check was applied and the saved check holds the rows, the proposal, the summary and the author that were checked.
 
