@@ -1,0 +1,59 @@
+id: fault-diagnosis
+name: Fault Diagnosis
+pack: telecom
+area: Service assurance and field
+summary: >
+  Reads a customer's fault on a home broadband line against the operator's
+  diagnosis procedure, one row for each step, and says which step comes next
+  and why. Where the step is met in full it asks for the line test or the visit
+  the step calls for, and that request waits for the support engineer's
+  approval. It runs nothing, books nothing and names no cause.
+
+type: conversational
+form: acting
+started_by: A support engineer handing over a customer's fault, through the network operations desk or in a chat
+
+meets_people_through: application
+application: Network operations desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or a support engineer in a chat, sends one message with the
+# service's id. One read gives the whole fault: the service and its path, the
+# customer from the fault report, the open tickets with the time of handover,
+# the open outages, the last test of each kind with the system's hours, whether
+# the last line test is in time, the fault report and the requests that wait.
+# The two requests are the one place in the pack where an agent holds a change.
+# Each waits twice: on the platform, by a rule that sets the tool to wait for
+# approval, and in the operator, where a call only creates a request that waits
+# and nothing runs until a named support engineer approves.
+needs:
+  - id: assurance-system
+    kind: api
+    required: true
+    label: The operator's assurance system, to read a service's fault view and the diagnosis procedure, to save a draft diagnosis, and to ask for a line test or a visit that waits for approval
+    operations:
+      - get_service_fault_view
+      - get_diagnosis_procedure
+      - save_fault_diagnosis
+      - run_intrusive_line_test
+      - request_field_visit
+
+demo_operator_systems: [assurance]
+
+stops_for_a_person:
+  - The support engineer decides every step. A line test interrupts the customer's service and waits for the support engineer's approval, and so does a visit. The agent never says a test was run or a visit booked.
+  - The agent asks for a test or a visit only where the procedure's step is met in full, never while an outage is open, and never a second one while one waits.
+  - Where the customer's report and a test of the same hours disagree, the agent shows both and chooses neither. The support engineer speaks to the customer first.
+  - Where the procedure does not cover the fault, the agent says so and asks for nothing. The support engineer decides.
+  - The agent raises nothing to network operations, changes no ticket and speaks to no customer.
+
+# Saving a diagnosis is a draft kept with its author, a time and a version
+# number. The two requests are changes: each creates a request that waits for a
+# named support engineer, who approves it through an operation no agent holds.
+changes:
+  - {tool: save_fault_diagnosis, waits_for_approval: false}
+  - {tool: run_intrusive_line_test, waits_for_approval: true}
+  - {tool: request_field_visit, waits_for_approval: true}

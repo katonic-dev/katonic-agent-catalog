@@ -5,14 +5,15 @@ Every time is a day counted back from the operator date and a time of day. The a
 order they were raised, so the oldest alarm is ALM-5001. Six tickets are the cases (TT-6001 to TT-6006), the
 rest are plain or closed tickets around them. Four incidents are closed and each has one outage.
 
-Id ranges left free for what later groups add to this system: ALM-57xx, TT-67xx, OUT-77xx.
+Id ranges left free for what later groups add to this system: ALM-57xx, TT-67xx, OUT-77xx. The business customers area
+adds TT-6801 to TT-6808 and OUT-7801 to OUT-7807 in seed_assurance_contracts.py.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from . import seed_assurance_security
+from . import seed_assurance_contracts, seed_assurance_security, seed_assurance_tests
 from .seed_common import at, clock, long_date, long_time, minutes_between
 
 OPEN_STATUSES = ("acknowledged", "pending", "held", "inProgress")
@@ -434,15 +435,16 @@ def _review_format() -> dict:
 
 def build_assurance(today: date) -> dict:
     alarms, ids = _alarms(today)
-    return {
+    return seed_assurance_tests.add_to({
         "as_alarms": alarms,
-        "as_tickets": _tickets(today),
-        "as_outages": _outages(today, ids),
+        "as_tickets": {**_tickets(today), **seed_assurance_contracts.tickets(today)},
+        "as_outages": {**_outages(today, ids), **seed_assurance_contracts.outages(today)},
         "as_incidents": _incidents(today, ids),
         "as_alarm_reference": _alarm_reference(),
         "as_review_format": _review_format(),
         **seed_assurance_security.build_part(today),
-    }
+        **seed_assurance_tests.build_part(today),
+    }, today)
 
 
 def counts(d: dict) -> dict:
@@ -453,6 +455,7 @@ def counts(d: dict) -> dict:
         "outages": len(d.get("as_outages", {})),
         "incidents": len(d.get("as_incidents", {})),
         **seed_assurance_security.counts(d),
+        **seed_assurance_tests.counts(d),
     }
 
 

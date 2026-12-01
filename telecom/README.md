@@ -46,8 +46,24 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | **Customer care** | | | |
 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
+| **Business customers** | | | |
+| [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | Reads a business customer's requirement, checks each site and service against the catalogue and the serviceability records, and drafts the quote with what could not be confirmed listed | Workflow, event-triggered | Business desk |
+| [Tender Response](agents/tender-response/) | Drafts answers to a tender's questions from the approved answers and certificates, each with its source, and lists the questions nothing answers | Workflow, API | Business desk |
+| [Service Level Report](agents/service-level-report/) | Prepares a business customer's service report from tickets, outages and measured performance against the contract's targets, and marks each target that was missed, with the evidence | Workflow, scheduled | Business desk |
+| **Service assurance and field** | | | |
+| [Predictive Maintenance](agents/predictive-maintenance/) | Lists the equipment whose readings sit in the range of earlier faults of the same model, sets the site notes and the planned work beside them, and proposes maintenance with the evidence | Workflow, scheduled | Sent to the maintenance planners |
+| [Fault Diagnosis](agents/fault-diagnosis/) | For a fault a customer reports, reads the service's fault view against the diagnosis procedure and proposes the next step with the reason; a line test or a visit it asks for waits for the support engineer | Conversational, acting | Network operations desk, and chat |
+| [Field Operations](agents/field-operations/) | Proposes which technician to send to each job from the system's measures and the dispatcher's practice, and answers a technician's question on site from the site manuals, citing the page | Multi-agent, manager | Chat |
+| **Wholesale and partners** | | | |
+| [Wholesale Agreement Review](agents/wholesale-agreement-review/) | Reads a roaming, interconnect or wholesale agreement against the standard terms and lists each clause that differs, with the standard wording beside it | Workflow, API | Sent to the wholesale manager |
+| [Settlement Reconciliation](agents/settlement-reconciliation/) | Sets a partner's settlement statement beside the operator's own records of the same traffic and lists the differences by route, period and likely cause | Workflow, event-triggered | Work Room, Automations |
+| **Regulatory and compliance** | | | |
+| [Regulatory Monitoring](agents/regulatory-monitoring/) | Reads the regulators the operator names, summarises what changed and maps each change to the obligations register | Workflow, scheduled | Regulatory change desk |
+| [Regulatory Return Preparation](agents/regulatory-return-preparation/) | Prepares a return the regulator requires from the operator's records and in the regulator's format, and lists what the records do not hold | Workflow, scheduled | Compliance desk |
+| [Data Subject Request](agents/data-subject-request/) | For a request to see or erase personal data, lists the systems that hold it, assembles what is in scope and marks what concerns other people or must be kept by law | Workflow, event-triggered | Compliance desk |
+| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | Answers a member of staff's question from the operator's own policies and procedures, with the section cited, and says when they are silent | Conversational, answering | Chat |
 
-The wider set of telecom use cases is described at [katonic.ai/solutions/telecommunications](https://www.katonic.ai/solutions/telecommunications).
+Every telecom use case is also described at [katonic.ai/solutions/telecommunications](https://www.katonic.ai/solutions/telecommunications).
 
 ## The desks
 
@@ -55,8 +71,10 @@ A desk is the shared [case desk](https://github.com/katonic-dev/katonic-case-des
 
 | Desk | Agents behind it | Who decides |
 |---|---|---|
-| [Network operations desk](desks/network-operations/) | Trouble Ticket Enrichment, Post-incident Review, Network Security | The engineer who owns the ticket; the incident manager; the security team |
+| [Network operations desk](desks/network-operations/) | Trouble Ticket Enrichment, Post-incident Review, Fault Diagnosis, Network Security | The engineer who owns the ticket; the incident manager; the security team |
 | [Change desk](desks/change/) | Change Request Review, Planned Work Notification | The change board; the service manager |
+| [Business desk](desks/business/) | Enterprise Quote Preparation, Tender Response, Service Level Report | The account manager and the pricing desk; the bid manager; the service manager |
+| [Compliance desk](desks/compliance/) | Regulatory Return Preparation, Data Subject Request | The compliance officer; the privacy officer |
 
 ## Four things to know
 

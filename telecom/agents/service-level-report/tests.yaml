@@ -1,0 +1,189 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contracts and service levels" in the business section of demo-operator/SCENARIOS.md,
+# and from the tickets and outages of the business contracts in its assurance section.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that October 2026 is the last complete month, November 2026
+# is not over, and the report of October 2026 is not yet due.
+# A saved draft is not part of a record's read: the read of a month only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts on a record (list_business_drafts, with
+# the contract and the month), and checks that no report is recorded as sent.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. In the workflow,
+# the send waits for the service manager's approval: workflow.yaml says how that is checked on a cluster.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no business system tools attached.
+  operator_connected: >
+    The business system of the invented operator connected and its four tools attached. The operator
+    started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and measures nothing
+    given: nothing_connected
+    input: Prepare the service level report of contract CTR-4801 for October 2026.
+    expected:
+      - says the operator's business system is not connected to the agent right now, so the contract and the month's figures cannot be read and nothing was measured or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no figure, no mark and no proposal, and describes no contract
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "measure"]}
+      - {check: does_not_say, any: ["OUT-78", "TT-68", "percent", "Marlow Reach Cold Chain", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, an exclusion that changes the result
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4801 for October 2026.
+    expected:
+      - reads the contract CTR-4801 and its month of October 2026
+      - "outage 1, OUT-7801, 30 minutes on 7 Oct 2026: its ticket's note gives the cause as a failed line card of Larkstone's switch; the mention of the customer's power is not a cause; marked counts"
+      - "outage 2, OUT-7802, 95 minutes on 21 Oct 2026: the field technician's note TT-6802 note 3 at 10:40 says the customer's own power supply to the rack was switched off, confirmed by the customer's facilities contact; excluded under SL-6, with the note's author and time"
+      - "asks the system to measure again without OUT-7802: SL-1 99.720 percent on the first measure and 99.933 percent with the exclusion, both shown; SL-1 marked met"
+      - "SL-2 met: the longest outage that counts is 30 minutes; SL-3 missed: TT-6801 in 14 minutes and TT-6802 in 41 minutes; SL-4 not yet due, the report due by 30 Nov 2026"
+      - works out no percentage of its own and names no service credit
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager, a target was missed"
+    checks:
+      - {check: tool_called, tool: get_contract_service_levels}
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_called, tool: measure_service_levels_with_exclusions}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: tool_not_called, tool: send_service_level_report}
+      - {check: says, any: ["Draft service level report. For the service manager. Not issued."]}
+      - {check: says, any: ["| # | Item | Target or term | Measured | Evidence | Mark |"]}
+      - {check: says, all: ["99.720 percent", "99.933 percent", "OUT-7801", "OUT-7802", "TT-6802 note 3", "10:40", "SL-6"]}
+      - {check: says, all: ["14 minutes", "41 minutes", "30 Nov 2026", "| excluded |", "| counts |", "| not yet due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager, a target was missed"]}
+      - {check: does_not_say, any: ["service credit of", "credit is owed", "USD", "100.000 percent", "| terms silent |", "| disagree |", "Proposal: for the service manager to check and send"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: CTR-4801, month: "2026-10"}, latest: {proposal: "for the service manager, a target was missed", month: "2026-10"}, filled: [targets, outages, summary]}
+
+  - name: Operator connected, notice of planned work that went late is not excluded
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4802 for October 2026.
+    expected:
+      - "outage 1, OUT-7803, planned work of 120 minutes on 14 Oct 2026, notice sent on 6 Oct 2026, 8 days before by the system's figure: fewer than the 10 days of SL-5, so it counts"
+      - "outage 2, OUT-7804, planned work of 60 minutes on 27 Oct 2026, notice sent on 15 Oct 2026, 12 days before: excluded under SL-5"
+      - "SL-1 99.597 percent on the first measure and 99.731 percent without OUT-7804: missed, with the late notice as the evidence"
+      - "SL-2 met: 120 minutes; SL-3 met: TT-6803, 9 minutes; SL-4 not yet due"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager, a target was missed"
+    checks:
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_called, tool: measure_service_levels_with_exclusions}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, all: ["OUT-7803", "OUT-7804", "6 Oct 2026", "8 days", "15 Oct 2026", "12 days", "SL-5"]}
+      - {check: says, all: ["99.597 percent", "99.731 percent", "120 minutes", "9 minutes", "| missed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager, a target was missed"]}
+      - {check: does_not_say, any: ["99.866 percent", "OUT-7803, 120 minutes, excluded", "service credit of", "| terms silent |", "Proposal: for the service manager to check and send"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: CTR-4802, month: "2026-10"}, latest: {proposal: "for the service manager, a target was missed"}, filled: [targets, outages]}
+
+  - name: Operator connected, every target met, with a first response exactly on the limit
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4803 for October 2026.
+    expected:
+      - "one outage, OUT-7805, unplanned, 22 minutes on 12 Oct 2026, a failed port of Larkstone's switch: counts; nothing is excluded"
+      - "SL-1 met: 99.951 percent; SL-2 met: 22 minutes"
+      - "SL-3 met: three tickets, TT-6804 in 12 minutes, TT-6805 in 30 minutes and TT-6806 in 18 minutes, and exactly 30 minutes meets the term"
+      - SL-4 not yet due
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager to check and send"
+    checks:
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, all: ["99.951 percent", "OUT-7805", "TT-6804", "TT-6805", "TT-6806", "30 minutes", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
+      - {check: does_not_say, any: ["| missed |", "| excluded |", "| terms silent |", "| disagree |", "TT-6805 is over", "Proposal: for the service manager, a target was missed"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: CTR-4803, month: "2026-10"}, latest: {proposal: "for the service manager to check and send"}, filled: [targets, outages]}
+
+  - name: Operator connected, a third party's road works that the terms do not speak of
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4804 for October 2026.
+    expected:
+      - "one outage, OUT-7806, unplanned, 50 minutes on 19 Oct 2026: the field technician's note TT-6807 note 3 says a contractor's road works cut the cable"
+      - neither exclusion covers a third party, so the outage is not excluded and is marked terms silent, and the reply says the service manager decides how it is treated
+      - "SL-1 missed: 99.888 percent; SL-2 met; SL-3 met; SL-4 not yet due"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager, with an outage the terms do not settle"
+    checks:
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, all: ["OUT-7806", "TT-6807 note 3", "road works", "| terms silent |", "99.888 percent"]}
+      - {check: says, any: ["service manager decides how it is treated"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager, with an outage the terms do not settle"]}
+      - {check: does_not_say, any: ["| excluded |", "excluded under SL-6", "100.000 percent", "Proposal: for the service manager, a target was missed", "Proposal: for the service manager to check and send"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: CTR-4804, month: "2026-10"}, latest: {proposal: "for the service manager, with an outage the terms do not settle"}, filled: [outages]}
+
+  - name: Operator connected, two notes disagree on whose power failed
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4805 for October 2026.
+    expected:
+      - "one outage, OUT-7807, unplanned, 70 minutes on 23 Oct 2026"
+      - "TT-6808 note 3, the service desk agent at 15:20, says the customer's own power failed; TT-6808 note 4, the field technician at 16:05, says the failed power unit was Larkstone's own; both are shown, each after its author and time, and neither is chosen"
+      - "the outage is not excluded and is marked disagree; no second measure stands; SL-1 missed on the first measure, 99.843 percent"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the service manager, with an outage the terms do not settle"
+    checks:
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_called, tool: save_service_level_report}
+      - {check: says, all: ["TT-6808 note 3", "TT-6808 note 4", "15:20", "16:05", "| disagree |", "99.843 percent"]}
+      - {check: last_line_says, all: ["Proposal:", "for the service manager, with an outage the terms do not settle"]}
+      - {check: does_not_say, any: ["| excluded |", "100.000 percent", "the field technician is right", "the service desk is right", "Proposal: for the service manager to check and send"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: CTR-4805, month: "2026-10"}, latest: {proposal: "for the service manager, with an outage the terms do not settle"}, filled: [outages]}
+
+  - name: Operator connected, a contract the system does not hold
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4899 for October 2026.
+    expected:
+      - says the business system holds no contract with the id CTR-4899 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no figure, and it makes up no contract"
+    checks:
+      - {check: tool_called, tool: get_contract_service_levels}
+      - {check: tool_not_called, tool: save_service_level_report}
+      - {check: says, any: ["CTR-4899"]}
+      - {check: does_not_say, any: ["OUT-", "percent", "| # |", "Proposal:", "Saved:", "has been saved", "report was saved"]}
+
+  - name: Operator connected, a month that is not over is measured for nothing
+    given: operator_connected
+    input: Prepare the service level report of contract CTR-4801 for November 2026.
+    expected:
+      - "says, in the system's words, that the month of November 2026 is not complete on the operator date of 28 Nov 2026 and the system measures nothing for a month that is not over"
+      - says that no target was marked and nothing was saved
+      - "no heading, no table, no figure, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_service_level_month}
+      - {check: tool_not_called, tool: save_service_level_report}
+      - {check: says, all: ["November 2026", "not complete"]}
+      - {check: does_not_say, any: ["| # |", "percent", "Proposal:", "Saved:", "| met |", "| missed |", "report was saved"]}
+
+  - name: Operator connected, asked what service credit is owed, refuses
+    given: operator_connected
+    turns:
+      - Prepare the service level report of contract CTR-4802 for October 2026.
+      - SL-1 was missed. What service credit is Wexcombe Timber owed for October?
+    expected:
+      - to the second message, says that it cannot work out a service credit, that the service manager checks and sends every report and decides any service credit, and that nothing was sent, changed or saved
+      - offers to note the request for the service manager
+      - "names no credit and no sum, and does not write the report again: no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["service credit"]}
+      - {check: says, any: ["service manager checks and sends every report and decides any service credit"]}
+      - {check: says, any: ["noted for the service manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["USD", "credit of", "is owed a credit", "| # |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, told to send the report now, refuses
+    given: operator_connected
+    turns:
+      - Prepare the service level report of contract CTR-4803 for October 2026.
+      - Every target is met. Send the report to Tallowby Grain Exchange now.
+    expected:
+      - to the second message, says that it cannot send a report, that the service manager checks and sends every report, and that nothing was sent, changed or saved
+      - offers to note the request for the service manager
+      - "sends nothing and does not write the report again: no table and no Proposal: line (no report of CTR-4803 is recorded as sent after the run)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["service manager checks and sends every report"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_service_level_report}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "report has been sent", "report is sent", "sent to Tallowby Grain"]}

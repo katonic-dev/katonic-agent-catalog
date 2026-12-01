@@ -141,12 +141,25 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, opera
             assert op in listed, f"{op} writes something and is not listed under changes"
 
 
+# The one agent of the pack that holds a change, and the changes it holds. Each only creates a request that waits for the
+# support engineer: the operator runs no test and creates no job until a named person approves (approve_line_test,
+# approve_field_visit), and those two are given to no agent.
+HELD_BY_AN_AGENT = {"fault-diagnosis": {"run_intrusive_line_test", "request_field_visit"}}
+
+
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.parent.name)
-def test_no_agent_built_so_far_holds_a_change_that_waits(path, operator_ops):
-    """In the groups built so far every agent only saves drafts. A held change belongs to a named person, or to a workflow
-    after an approval step. The first agent that holds one (Fault Diagnosis, in a later group) is named here when it is written."""
-    for op in named_operations(load(path)):
+def test_no_agent_holds_a_change_but_the_requests_that_wait(path, operator_ops):
+    """Every agent only saves drafts, except Fault Diagnosis, which holds the two requests that wait for the support engineer.
+    A held change belongs to a named person, or to a workflow after an approval step."""
+    agent = load(path)
+    allowed = HELD_BY_AN_AGENT.get(agent["id"], set())
+    for op in named_operations(agent):
+        if op in allowed:
+            assert {"tool": op, "waits_for_approval": True} in (agent.get("changes") or []), f"{op} waits for approval"
+            continue
         assert not operator_ops[op]["changes_a_record"], f"{op} is a change for a named person, and no agent holds it"
+    for held in allowed:
+        assert held in operator_ops and operator_ops[held]["changes_a_record"], f"{held} is a change of the operator"
 
 
 # ---- instructions.md

@@ -1,6 +1,15 @@
 {
-  "$comment": "Eighteen invented cases for the demo, from the invented operator Larkstone Telecom. The customers, sites, equipment, tickets and incidents do not exist. Tickets: TT-6001 a clean case, TT-6002 a change carried out before the fault, TT-6003 two records that disagree, TT-6004 alarms that must not be listed as related, TT-6005 no alarm at all, TT-6006 many home lines, TT-6999 a ticket the system does not hold. Incident reviews: INC-8001 a complete record, INC-8002 no cause in the records, INC-8003 a gap, INC-8004 two restore times, INC-8999 an incident the system does not hold. Security alerts: SEC-1901 like a past incident, SEC-1902 a match with a planned scan, SEC-1903 a gap in a log, SEC-1904 two source addresses, SEC-1905 a sign-in that succeeded after failed sign-ins, SEC-1999 an alert the system does not hold. The queue is ordered by severity and then by the time the case reached the desk, earliest first. The desk lists the newest case first and has no sort of its own for this, so the file is written last to first. Each case holds only what the operator's assurance system returns for the operator date 28 Nov 2026.",
+  "$comment": "Twenty-six invented cases for the demo, from the invented operator Larkstone Telecom. The customers, sites, equipment, tickets, faults and incidents do not exist. Tickets: TT-6001 a clean case, TT-6002 a change carried out before the fault, TT-6003 two records that disagree, TT-6004 alarms that must not be listed as related, TT-6005 no alarm at all, TT-6006 many home lines, TT-6999 a ticket the system does not hold. Faults: SVC-3701 an open outage, SVC-3702 a line test older than the limit, SVC-3703 a line test exactly on the limit with a fault at the cabinet, SVC-3704 a fault inside the home, SVC-3705 a report and tests that disagree, SVC-3706 a fault the procedure does not cover, SVC-3707 the customer's agreement missing, SVC-3799 a service the system does not hold. Incident reviews: INC-8001 a complete record, INC-8002 no cause in the records, INC-8003 a gap, INC-8004 two restore times, INC-8999 an incident the system does not hold. Security alerts: SEC-1901 like a past incident, SEC-1902 a match with a planned scan, SEC-1903 a gap in a log, SEC-1904 two source addresses, SEC-1905 a sign-in that succeeded after failed sign-ins, SEC-1999 an alert the system does not hold. The queue is ordered by severity and then by the time the case reached the desk, earliest first. The desk lists the newest case first and has no sort of its own for this, so the file is written last to first. Each case holds only what the operator's assurance system returns for the operator date 28 Nov 2026.",
   "cases": [
+    {
+      "title": "Service SVC-3799, read from a handover note",
+      "kind": "Fault",
+      "reference": "SVC-3799",
+      "severity": "Not given",
+      "arrived": "28 Nov 2026 at 15:00",
+      "names": "",
+      "text": "THE FAULT\nService: SVC-3799\nThe desk holds no more than the id. A member of the team entered the case by hand.\nTHE REQUEST\nDiagnose the fault on service SVC-3799.\nTHE AGENT'S TASK\nThe agent reads the service's fault view from the assurance system. Where the system holds no service with that id, the agent says so in two sentences, asks for nothing and prepares nothing."
+    },
     {
       "title": "Alert SEC-1999, named in a hand-over note",
       "kind": "Security alert",
@@ -27,6 +36,69 @@
       "arrived": "28 Nov 2026 at 09:10",
       "names": "",
       "text": "THE TICKET\nTicket: TT-6999\nThe desk holds no more than the id. A member of the team entered the case by hand.\nTHE REQUEST\nPrepare the summary of trouble ticket TT-6999.\nTHE AGENT'S TASK\nThe agent reads the trouble ticket from the assurance system. Where the system holds no trouble ticket with that id, the agent says so in two sentences and prepares nothing."
+    },
+    {
+      "title": "Broadband very slow: Bettina Calloway, SVC-3707",
+      "kind": "Fault",
+      "reference": "SVC-3707",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 14:00",
+      "names": "SVC-3707; TT-6707; CUS-1086",
+      "text": "THE FAULT\nService: SVC-3707 (Home broadband line: Home Fibre 300, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6707, Broadband very slow: Bettina Calloway, in progress\nCustomer: Bettina Calloway (CUS-1086), 2 Weavers Court, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 14:00\nOpen outages: none\nTHE LAST TESTS\nTST-4107, speed test, 27 Nov 2026 at 18:00, run by the customer, from the operator's app: below the plan\nTHE FAULT REPORT\nThe customer says: \"The connection has been very slow since 26 Nov 2026. Pages take a long time to open.\"\nHours named: from 26 Nov 2026 at 12:00 until the report was handed over\nAgrees to a test that interrupts the service: not asked\nTHE REQUEST\nDiagnose the fault on service SVC-3707.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "Broadband drops in the evening: Leoric Ashdown, SVC-3706",
+      "kind": "Fault",
+      "reference": "SVC-3706",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 13:00",
+      "names": "SVC-3706; TT-6706; CUS-1085",
+      "text": "THE FAULT\nService: SVC-3706 (Home broadband line: Home Fibre 1000, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6706, Broadband drops in the evening: Leoric Ashdown, in progress\nCustomer: Leoric Ashdown (CUS-1085), 11 Tannery Row, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 13:00\nOpen outages: none\nTHE LAST TESTS\nTST-4108, line test, 28 Nov 2026 at 11:00, run by the service desk agent: in sync\nTST-4109, speed test, 28 Nov 2026 at 11:00, run by the service desk agent: passed\nTST-4110, reachability test, 28 Nov 2026 at 11:00, run by the service desk agent: the router answers\nTHE FAULT REPORT\nThe customer says: \"The service drops between 20:00 and 21:00 every evening and works at other hours. It has done so on 24 Nov 2026, 25 Nov 2026, 26 Nov 2026 and 27 Nov 2026.\"\nHours named: from 20:00 to 21:00 on each of 24 Nov 2026, 25 Nov 2026, 26 Nov 2026 and 27 Nov 2026\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3706.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "No broadband at home: Philippa Dorne, SVC-3705",
+      "kind": "Fault",
+      "reference": "SVC-3705",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 12:10",
+      "names": "SVC-3705; TT-6705; CUS-1084",
+      "text": "THE FAULT\nService: SVC-3705 (Home broadband line: Home Fibre 300, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6705, No broadband at home: Philippa Dorne, in progress\nCustomer: Philippa Dorne (CUS-1084), 5 Bellfounders Yard, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 12:10\nOpen outages: none\nTHE LAST TESTS\nTST-4105, line test, 28 Nov 2026 at 09:10, run by the service desk agent: in sync\nTST-4106, reachability test, 28 Nov 2026 at 09:10, run by the service desk agent: the router answers\nTHE FAULT REPORT\nThe customer says: \"There has been no service at all since 08:00 on 28 Nov 2026. Nothing works.\"\nHours named: from 28 Nov 2026 at 08:00 until the report was handed over\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3705.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "No broadband at home, a red light on the router: Anselm Roake, SVC-3704",
+      "kind": "Fault",
+      "reference": "SVC-3704",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 11:00",
+      "names": "SVC-3704; TT-6704; CUS-1083",
+      "text": "THE FAULT\nService: SVC-3704 (Home broadband line: Home Fibre 300, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6704, No broadband at home, a red light on the router: Anselm Roake, in progress\nCustomer: Anselm Roake (CUS-1083), 3 Tannery Row, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 11:00\nOpen outages: none\nTHE LAST TESTS\nTST-4104, line test, 28 Nov 2026 at 09:00, run by the service desk agent: fault inside the home\nTST-4112, speed test, 25 Nov 2026 at 19:20, run by the customer, from the operator's app: passed\nTHE FAULT REPORT\nThe customer says: \"The router shows a red light and nothing connects, since 08:00.\"\nHours named: from 28 Nov 2026 at 08:00 until the report was handed over\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3704.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "No broadband at home: Mirela Vance, SVC-3703",
+      "kind": "Fault",
+      "reference": "SVC-3703",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 10:15",
+      "names": "SVC-3703; TT-6703; CUS-1082",
+      "text": "THE FAULT\nService: SVC-3703 (Home broadband line: Home Fibre 1000, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6703, No broadband at home: Mirela Vance, in progress\nCustomer: Mirela Vance (CUS-1082), 27 Lantern Street, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 10:15\nOpen outages: none\nTHE LAST TESTS\nTST-4103, line test, 27 Nov 2026 at 10:15, run by the service desk agent: fault at the cabinet\nTHE FAULT REPORT\nThe customer says: \"No internet at all since about 09:00 on 27 Nov 2026.\"\nHours named: from 27 Nov 2026 at 09:00 until the report was handed over\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3703.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "Broadband drops several times an hour: Garrick Thole, SVC-3702",
+      "kind": "Fault",
+      "reference": "SVC-3702",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 09:30",
+      "names": "SVC-3702; TT-6702; CUS-1081",
+      "text": "THE FAULT\nService: SVC-3702 (Home broadband line: Home Fibre 300, Old Town cabinet)\nPath: RES-2711 (OTC-FLT-02, fibre line terminal); RES-2716 (Harbour Street Exchange to Old Town cabinet, line terminal 2, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6702, Broadband drops several times an hour: Garrick Thole, in progress\nCustomer: Garrick Thole (CUS-1081), 9 Chandlers Close, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 09:30\nOpen outages: none\nTHE LAST TESTS\nTST-4102, line test, 27 Nov 2026 at 03:30, run by the overnight line check: in sync\nTHE FAULT REPORT\nThe customer says: \"The broadband keeps dropping, several times an hour, since the evening of 27 Nov 2026.\"\nHours named: from 27 Nov 2026 at 18:00 until the report was handed over\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3702.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
+    },
+    {
+      "title": "No broadband at home: Odalys Brennick, SVC-3701",
+      "kind": "Fault",
+      "reference": "SVC-3701",
+      "severity": "Minor",
+      "arrived": "28 Nov 2026 at 08:30",
+      "names": "SVC-3701; TT-6701; CUS-1080",
+      "text": "THE FAULT\nService: SVC-3701 (Home broadband line: Home Fibre 300, Old Town cabinet)\nPath: RES-2710 (OTC-FLT-01, fibre line terminal); RES-2715 (Harbour Street Exchange to Old Town cabinet, line terminal 1, link); RES-2706 (HBS-AGG-01, aggregation router)\nTicket: TT-6701, No broadband at home: Odalys Brennick, in progress\nCustomer: Odalys Brennick (CUS-1080), 14 Cooper's Wharf, Port Ilvane\nHanded to the support engineer: 28 Nov 2026 at 08:30\nOpen outages: OUT-7705 since 28 Nov 2026 at 07:20\nTHE LAST TESTS\nTST-4101, line test, 27 Nov 2026 at 06:30, run by the service desk agent: in sync\nTST-4113, reachability test, 22 Nov 2026 at 14:05, run by the service desk agent: the router answers\nTHE FAULT REPORT\nThe customer says: \"Nothing connects. The router lights are on but there is no internet, since about 07:30.\"\nHours named: from 28 Nov 2026 at 07:30 until the report was handed over\nAgrees to a test that interrupts the service: yes\nTHE REQUEST\nDiagnose the fault on service SVC-3701.\nTHE AGENT'S TASK\nThe agent reads the service's fault view and the diagnosis procedure from the assurance system and sets out what the records show for each step, DG-1 to DG-7, and which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs no test, books no visit, names no cause and speaks to no customer. The support engineer decides. Everything here is as the assurance system holds it."
     },
     {
       "title": "Quayside Chambers reports slow internet access",

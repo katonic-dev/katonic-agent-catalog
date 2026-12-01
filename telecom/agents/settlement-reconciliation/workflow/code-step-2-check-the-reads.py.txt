@@ -1,0 +1,67 @@
+# Settlement Reconciliation, Code step 2: check the statement and the measure that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was reconciled or saved."
+STATEMENT_KEYS = ("id", "partner_name", "agreement_id", "period", "status", "cover_note", "rows", "stated_total", "sentence")
+MEASURE_KEYS = ("statement_id", "rows", "totals", "standing")
+ROW_KEYS = ("row", "route", "statement", "own_records", "difference", "same_on_both_sides", "within_tolerance", "tolerance_sentence",
+            "rates_sentence", "statement_rate_is_an_earlier_rate_of_the_period", "days_at_the_edges", "edge_sentence",
+            "declared_twice_with", "declared_twice_sentence", "counted_under_row", "operator_holds_records_of_the_route")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def checked_reads(statement, measure, asked_for=""):
+    """The two reads as Python values, or a stop: the statement must be the one asked for, the measure must be of that
+    statement, and each must hold every part the reply is written from."""
+    statement, measure = _loaded(statement), _loaded(measure)
+    if not isinstance(statement, dict) or not statement.get("id"):
+        raise SystemExit("The settlement statement was not read. %s" % NOTHING)
+    if asked_for and statement["id"] != asked_for:
+        raise SystemExit("The message names %s and the statement that was read is %s. %s" % (asked_for, statement["id"], NOTHING))
+    missing = [key for key in STATEMENT_KEYS if key not in statement]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the differences cannot be written from it. %s"
+                         % (statement["id"], ", ".join(missing), NOTHING))
+    if not isinstance(measure, dict) or measure.get("statement_id") != statement["id"]:
+        raise SystemExit("The measure that was read is not the measure of %s. %s" % (statement["id"], NOTHING))
+    missing = [key for key in MEASURE_KEYS if key not in measure]
+    if missing:
+        raise SystemExit("The measure of %s does not hold %s. %s" % (statement["id"], ", ".join(missing), NOTHING))
+    rows = [r.get("row") for r in statement["rows"]]
+    measured = [r.get("row") for r in measure["rows"]]
+    if rows != measured:
+        raise SystemExit("The measure of %s gives rows %s and the statement has rows %s. %s"
+                         % (statement["id"], _listed(measured), _listed(rows), NOTHING))
+    for r in measure["rows"]:
+        lacking = [key for key in ROW_KEYS if key not in r]
+        if lacking:
+            raise SystemExit("The measure of row %s of %s does not hold %s. %s" % (r.get("row"), statement["id"], ", ".join(lacking), NOTHING))
+    return statement, measure
+
+
+def prepare(statement, measure, asked_for=""):
+    """Check the reads, then build what the model is given: the statement's id and the partner's cover note. Nothing else:
+    every row is marked and written by code from the system's measure."""
+    statement, measure = checked_reads(statement, measure, asked_for)
+    return {"statement_id": statement["id"], "partner": statement["partner_name"], "cover_note": _plain(statement["cover_note"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+statement = {{n_get_settlement_statement}}
+measure = {{n_measure_statement_against_own_records}}
+print(json.dumps(prepare(statement, measure, "$n_find_the_statement.result")), end="")

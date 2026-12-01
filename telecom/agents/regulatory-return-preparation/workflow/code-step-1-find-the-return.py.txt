@@ -1,0 +1,18 @@
+# Regulatory Return Preparation, Code step 1: the one return id in the message. The same text as find_return_id in step.py.
+import re
+
+RETURN_ID = r"\bRET-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_return_id(message):
+    """The one return id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(RETURN_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one return by its id, for example RET-5501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_return_id(message), end="")

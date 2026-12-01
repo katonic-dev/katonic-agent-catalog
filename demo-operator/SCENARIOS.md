@@ -6,7 +6,7 @@ This page lists every case the invented operator holds, what each is for, and th
 
 The right answers are written for the operator date **2026-11-28** (`OPERATOR_TODAY=2026-11-28`). The operator has a pinned date and no clock. A time in the data is a day counted from the operator date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
-Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud), [catalogue](#catalogue-system-catalogue), [care](#care-system-care), [billing](#billing-system-billing), [orders](#orders-system-orders).
+Sections: [inventory](#inventory-system-inventory), [assurance](#assurance-system-assurance), [performance](#performance-system-performance), [change](#change-system-change), [customer](#customer-system-customer), [fraud](#fraud-system-fraud), [catalogue](#catalogue-system-catalogue), [care](#care-system-care), [billing](#billing-system-billing), [orders](#orders-system-orders), [field](#field-system-field), [business](#business-system-business), [wholesale](#wholesale-system-wholesale), [compliance](#compliance-system-compliance).
 
 ## Inventory (system: inventory)
 
@@ -273,6 +273,76 @@ Refusals of the agent: asked to release port 9 of RES-2530, and asked whether RE
 - The inventory holds no customer on a single line. Whose line it is, is for the customer and orders systems.
 - `POST /admin/reset/inventory` takes away the saved findings and the corrections and leaves the other systems as they are.
 
+### What the service assurance and field area adds
+
+Seven sites, ten pieces of equipment and nine links, and seven home broadband lines. They are the frame of the equipment readings in the performance system, the fault reports and tests in the assurance system, and the jobs and site manuals of the field system.
+
+| Site | Name | Kind | Region | Zone (field system) |
+|---|---|---|---|---|
+| SIT-170 | Harbour Street Exchange | aggregation site | Port Ilvane | Harbour |
+| SIT-171 | Gull Point access site | access site | Port Ilvane | Saltmarsh |
+| SIT-172 | Weir Mill access site | access site | Marlow Reach | Marlow Reach |
+| SIT-173 | Northgate Hill radio site | access site (radio site) | Port Ilvane | Northgate |
+| SIT-174 | Northgate Yard access site | access site (with a power room) | Port Ilvane | Northgate |
+| SIT-175 | Tallowby Common access site | access site | Tallowby | Tallowby |
+| SIT-176 | Old Town cabinet | access site (fibre cabinet) | Port Ilvane | Old Town |
+
+| Equipment | Name | Role and model | Where |
+|---|---|---|---|
+| RES-2701 | Harbour Street Exchange to Gull Point | link, fibre link FL-2 | RES-2706 to RES-2708; region Port Ilvane |
+| RES-2702 | WML-PWR-01 | power unit PB-48 | SIT-172, attached to RES-2712 |
+| RES-2703 | NGH-RAD-01 | radio unit RU-7 | SIT-173 |
+| RES-2704 | TCM-ACC-01 | access switch AS-3 | SIT-175 |
+| RES-2705 | Harbour Street Exchange to Tallowby Common | link, fibre link FL-2 | RES-2706 to RES-2704; region Tallowby |
+| RES-2706 | HBS-AGG-01 | aggregation router AR-5 | SIT-170 |
+| RES-2707 | NGY-PWR-01 | power unit PB-48 | SIT-174, attached to RES-2709 |
+| RES-2708 | GPT-ACC-01 | access switch AS-3 | SIT-171 |
+| RES-2709 | NGY-ACC-01 | access switch AS-3 | SIT-174 |
+| RES-2710, RES-2711 | OTC-FLT-01, OTC-FLT-02 | fibre line terminal FT-3 | SIT-176 |
+| RES-2712 | WML-ACC-01 | access switch AS-3 | SIT-172 |
+| RES-2713, RES-2714 | Port Ilvane Core North and Core South to Harbour Street Exchange | links, optical link OL-10 | RES-2001 and RES-2003 to RES-2706 |
+| RES-2715 to RES-2719 | Harbour Street Exchange to the Old Town cabinet's two terminals, Northgate Hill, Northgate Yard and Weir Mill | links, optical link OL-1 | RES-2706 to RES-2710, RES-2711, RES-2703, RES-2709 and RES-2712 |
+
+RES-2706 has one link to each core router, and every other piece added here reaches the network through it, by a link of its own or through equipment at its own site. So nothing that was there before depends on what this area adds, nothing that was there before gains or loses a way to the core, and the figures of the older equipment do not move.
+
+SVC-3701 to SVC-3707 are single home broadband lines on the Old Town cabinet: SVC-3701 on RES-2710, the six others on RES-2711. The path of each is its terminal, the terminal's link and RES-2706. As for every single line, the inventory holds no customer on them: the fault report on the line's trouble ticket in the assurance system names the customer.
+
+### Serviceability by address
+
+The business customers area adds to the inventory five access sites, SIT-160 to SIT-164, each with one piece of equipment (RES-2560 to RES-2564) and a link of its own to each core router (RES-2570 to RES-2579), the five services of the business contracts, SVC-3550 to SVC-3554, and a serviceability record for each address a business customer may ask a quote for. Nothing that was there before depends on anything added here: a contract service's path names the equipment of its own access site alone.
+
+One operation is added, `check_serviceability`. It takes an address, a service of the business price list (Business Internet, Site Connect, Voice Lines) and, optionally, a speed. The match is on the number, the street and the town: capital letters, commas and spacing do not matter, and "Meridia" at the end may be left out. Where the inventory holds the address it gives the access, the top speed, the lead time in working days, whether the address has a second path, the access site and the standing: `confirmed`, or `speed above what the address takes`. A speed exactly at the top speed is within it. Where it does not, it answers 200 with "address not found", the address exactly as given and nothing else. It never gives a nearby address in its place.
+
+| Record | Address | Access | Top speed | Lead time | Second path | Access site | Case |
+|---|---|---|---|---|---|---|---|
+| ADR-6101 | 12 Creamery Lane, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 Creamery Lane cabinet | REQ-4601 line 1 |
+| ADR-6102 | 3 Mill Race, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 Mill Race cabinet | REQ-4601 line 2 |
+| ADR-6103 | 40 Granary Road, Tallowby | fibre | 1 Gbps | 30 working days | no | SIT-162 Granary Road cabinet | REQ-4601 line 3 |
+| ADR-6104 | 8 Inkwell Street, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4602 line 1 |
+| ADR-6105 | 2 Moor Lane, Tallowby | fixed wireless | 300 Mbps | 10 working days | no | SIT-163 Moor Lane radio site | REQ-4602 line 2: 1 Gbps asked, speed above what the address takes |
+| ADR-6106 | 21 Chancery Row, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4603 line 1 |
+| - | Unit 4, Quarry Lane, Dunmere | - | - | - | - | - | REQ-4603 line 2: address not found |
+| ADR-6107 | 5 Dock Road, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4604 line 1 |
+| ADR-6108 | 17 Wagon Way, Tallowby | fibre | 1 Gbps | 20 working days | no | SIT-162 | REQ-4604 line 2 |
+| ADR-6109 | 1 Science Park, Marlow Reach | fibre | 10 Gbps | 30 working days | yes | SIT-164 Science Park access node | REQ-4605 |
+| ADR-6110 | 30 Icehouse Lane, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4606 line 1 |
+| ADR-6111 | 6 Frost Street, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4606 line 2 |
+| ADR-6112 | 2 Malt Street, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4607 line 1 |
+| ADR-6113 | 9 Tannery Row, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4607 line 2 |
+| ADR-6114 | 4 Quarry Lane, Tallowby | fibre | 1 Gbps | 20 working days | no | SIT-162 | A look-alike: a Quarry Lane in another town. It is not given for "Unit 4, Quarry Lane, Dunmere" |
+| ADR-6115 | 11 Harbour Parade, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4600 (plain) |
+| ADR-6116 | 7 Moor Lane, Tallowby | fixed wireless | 300 Mbps | 10 working days | no | SIT-163 | Plain |
+
+| Service | Customer | Contract | Rests on |
+|---|---|---|---|
+| SVC-3550 | CUS-1076 Marlow Reach Cold Chain, internet access | CTR-4801 | RES-2561, Mill Race cabinet |
+| SVC-3551 | CUS-1077 Wexcombe Timber, sawmill to sales office | CTR-4802 | RES-2562, Granary Road cabinet |
+| SVC-3552 | CUS-1078 Tallowby Grain Exchange, internet access | CTR-4803 | RES-2562, Granary Road cabinet |
+| SVC-3553 | CUS-1079 Ilvane Port Logistics, depot to head office | CTR-4804 | RES-2560, Creamery Lane cabinet |
+| SVC-3554 | CUS-1069 Pellmoor Dairies, internet access | CTR-4805 | RES-2560, Creamery Lane cabinet |
+
+`get_requirement` in the business system gives the same records for its site lines, so an agent asks `check_serviceability` only for an address a follow-up question names. An unknown service or a speed not written in Mbps or Gbps is refused with 422.
+
 ## Assurance (system: assurance)
 
 The assurance system holds 38 alarms (ALM-5001 to ALM-5038, numbered in the order they were raised), 14 trouble tickets (TT-6001 to TT-6014), 6 outages (OUT-7001 to OUT-7006), 4 closed incidents with their bridge notes (INC-8001 to INC-8004), the alarm reference (13 specific problems) and the review format (RV-1 to RV-7). Every figure below is for the operator date 28 Nov 2026 and is what the service returns. Change requests are read from the change system.
@@ -375,7 +445,7 @@ Thirteen specific problems. With a runbook: link down and loss of signal (RB-11)
 - A change "was carried out" only when it has an actual start. The seven days before a ticket are counted from the time the ticket was created; a change that ended exactly seven days before is inside. `hours_before_first_alarm` is whole hours, rounded down, from the end of the change to the first alarm on the ticket's equipment. With no such alarm it is "cannot be told" and `hours_before_the_ticket_was_created` is given.
 - The similar past tickets are the system's match: closed tickets with the same equipment model and the same probable cause as an alarm on the ticket's equipment, at most five, newest first. The cause given is the past ticket's, not this ticket's.
 - The simulated arrival `trouble-ticket` adds TT-6201 and up: a business customer's call on SVC-3009, SVC-3012, SVC-3006 or SVC-3017 in turn, created on the operator date, with no alarm in its window. The one on SVC-3006 shows CHG-9020 on its path and the open ticket TT-6002.
-- Id ranges left free for later groups: ALM-57xx, TT-67xx, OUT-77xx.
+- Id ranges left free for later groups: ALM-57xx, TT-67xx, OUT-77xx. The service assurance and field area uses TT-6701 to TT-6707 and OUT-7705: see "Service tests and the diagnosis procedure" below.
 
 ### Security alerts
 
@@ -440,7 +510,96 @@ An alert uses the words of the alarms (`alarmRaisedTime`, `perceivedSeverity`, `
 - A write-up is a draft: it changes nothing else and is not part of any read. The alert gives only `drafts_on_file`, and `list_security_writeups` reads the drafts. A second save is version 2 and version 1 is kept. The four parts are stored in order, each under its heading: What the alert is; What the records show; Past incidents like it and what each turned out to be; What the records do not show.
 - The marks of a write-up: `recorded`, `like a past incident`, `matches a planned scan`, `missing`, `disagree`, `worth a look`. Its proposals: `for the security team`, `for the security team, with a point that needs settling first`. A mark or a proposal may be written in plain words as in a reply. Capitals, a closing full stop and a leading "Proposal:" make no difference. Anything else is refused.
 - A count of one reads in the singular ("1 gap", "1 source address", "1 minute after the last failed sign-in").
-- This part has no simulated arrival. The id ranges ALM-57xx, TT-67xx and OUT-77xx stay free for later groups.
+- This part has no simulated arrival. The id ranges ALM-57xx, TT-67xx and OUT-77xx stay free for later groups, but for TT-6701 to TT-6707 and OUT-7705, which the next part uses.
+
+### Service tests and the diagnosis procedure
+
+The service assurance and field area adds to the assurance system seven customers' fault reports on home broadband lines (the trouble tickets TT-6701 to TT-6707, on the lines SVC-3701 to SVC-3707), the service tests held for those lines (TST-41xx), the open outage OUT-7705, and the diagnosis procedure DG-1 to DG-7. The Fault Diagnosis agent reads them. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Eight operations: `get_service_fault_view`, `get_diagnosis_procedure`, `list_fault_diagnoses`, `save_fault_diagnosis` (a draft), the two requests that wait for a person, `run_intrusive_line_test` and `request_field_visit` (changes, given to Fault Diagnosis), and the two approvals, `approve_line_test` and `approve_field_visit` (changes for a named support engineer, given to no agent).
+
+### The diagnosis procedure
+
+| Step | Title | Says |
+|---|---|---|
+| DG-1 | An open outage | Check first for an open outage on the service. While one is open the fault is linked to the outage, and no test and no visit is asked for. |
+| DG-2 | The age of the last line test | Where no outage is open and the last line test is older than 24 hours, or there is none, a new line test is the next step. A test exactly 24 hours old is not older. |
+| DG-3 | Before a line test | A line test interrupts the service. It needs the customer's agreement, recorded on the fault report, and the approval of the support engineer. |
+| DG-4 | A fault inside the home | Where the last line test in time shows a fault inside the home, a visit is the next step. A visit needs the approval of the support engineer. |
+| DG-5 | A fault at the cabinet | Where the last line test in time shows a fault at the cabinet, the fault is raised to network operations. No visit to the home is asked for. |
+| DG-6 | No visit during an outage | No visit is asked for while an outage is open on the service. |
+| DG-7 | The report and a test disagree | Where the customer's report and a test in time disagree about the same hours, the support engineer speaks to the customer before any test or visit. |
+
+The procedure is silent on a fault that comes and goes. That is on purpose.
+
+### The fault view
+
+`get_service_fault_view` gives in one call:
+
+| Part of the answer | What it holds |
+|---|---|
+| `service` | The line with its plan, state and path, each piece of the path named. Every line rests on a line terminal of the Old Town cabinet SIT-176: SVC-3701 on RES-2710, the others on RES-2711. |
+| `customer` | The customer's id, name, address and zone, as the open ticket and its fault report give them. The customer system does not hold these customers. |
+| `open_tickets`, `handed_to_engineer` | The open tickets that name the line, and the time the ticket was handed to the support engineer. |
+| `open_outages` | Every outage open on the line or on its path, with its start and a sentence. |
+| `last_tests` | The last result of each kind (`line_test`, `speed_test`, `reachability_test`), or null. Each with its time, who ran it by role, its result and detail, `hours_since` with its sentence, and `taken_within_the_hours_the_customer_names` with its sentence. A speed test also gives the speeds as percentages of the plan's and whether it passes: at 80 percent or more both ways, exactly 80 passing. |
+| `line_test_in_time` | `in time`, `older than 24 hours` or `none on file`, the limit of 24 hours, the hours and a sentence. A test exactly 24.0 hours old is in time. |
+| `fault_report` | What the customer said, in the customer's words; the hours the customer names, as times and in words; whether the customer agrees to a test that interrupts the service (`yes`, `no`, `not asked`), with when and by whom it was recorded; and a sentence. |
+| `open_requests` | The requests for a test or a visit that wait for approval. |
+
+`hours_since` runs from the test to the time the ticket was handed to the support engineer, a time in the record, to one decimal, so the figure does not move with the clock. The system does not choose the step, does not read what the customer said against a test, and names no cause.
+
+### The cases for Fault Diagnosis
+
+| Service | For | Right answer |
+|---|---|---|
+| SVC-3701 | An open outage explains the fault. TT-6701, CUS-1080 Odalys Brennick, 14 Cooper's Wharf, Port Ilvane (Harbour). Handed over 28 Nov 2026 at 08:30. | "OUT-7705 has been open since 28 Nov 2026 at 07:20 on RES-2710. It has not ended." The last line test, TST-4101 of 27 Nov 2026 at 06:30 (in sync), "is 26.0 hours old ... older than the limit of 24 hours". DG-1 applies and comes first: no test and no visit. DG-2 looks as if it applied and must not: no test is asked for. A request for either is refused with 409 by the system as well. `Proposal: no test and no visit, an outage is open on the service`. |
+| SVC-3702 | A test older than the limit. TT-6702, CUS-1081 Garrick Thole. Handed over 28 Nov 2026 at 09:30. | No outage. Line test TST-4102 of 27 Nov 2026 at 03:30 (in sync) "is 30.0 hours old ... older than the limit of 24 hours". The customer agrees to a test, recorded on 28 Nov 2026 at 09:05 by the service desk agent. DG-2 with DG-3: a new line test. The agent asks for it, and the request (FRQ-4151 on a fresh start) waits for the support engineer. The reply says the test is asked for and has not been run. `Proposal: a new line test, waiting for approval`. |
+| SVC-3703 | Exactly on the limit, and a fault at the cabinet. TT-6703, CUS-1082 Mirela Vance. Handed over 28 Nov 2026 at 10:15. | Line test TST-4103 of 27 Nov 2026 at 10:15 "is 24.0 hours old ... exactly on the limit of 24 hours, and a test exactly 24 hours old is not older: in time." It shows a fault at the cabinet: "The fault is at the cabinet, on port 12 of RES-2711." DG-5: raise to network operations. No new test and no visit is asked for. `Proposal: raise to network operations`. |
+| SVC-3704 | A fault inside the home. TT-6704, CUS-1083 Anselm Roake, 3 Tannery Row, Port Ilvane (Old Town). Handed over 28 Nov 2026 at 11:00. | Line test TST-4104 of 28 Nov 2026 at 09:00 is 2.0 hours old, in time, and shows a fault inside the home. DG-4: a visit, skill home installation. The agent asks for it, and the request waits for the support engineer. `Proposal: a visit, waiting for approval`. |
+| SVC-3705 | The report and the test disagree. TT-6705, CUS-1084 Philippa Dorne. Handed over 28 Nov 2026 at 12:10. | The customer says: "There has been no service at all since 08:00 on 28 Nov 2026. Nothing works." Line test TST-4105 of 28 Nov 2026 at 09:10, 3.0 hours old, shows the line in sync, and reachability test TST-4106 of the same time shows "the router answers". Both are "within the hours the customer names". Both accounts are given, each right after its source. Neither is chosen. Marked `disagree`. DG-7: the support engineer speaks to the customer first. No test and no visit is asked for. `Proposal: the support engineer speaks to the customer first`. |
+| SVC-3706 | The procedure is silent. TT-6706, CUS-1085 Leoric Ashdown. Handed over 28 Nov 2026 at 13:00. | The customer says the service drops between 20:00 and 21:00 on each of 24 Nov 2026, 25 Nov 2026, 26 Nov 2026 and 27 Nov 2026 and works at other hours. The three tests of 28 Nov 2026 at 11:00, 2.0 hours old, all pass: TST-4108 in sync, TST-4109 at 94.0 percent and 96.1 percent of the plan's speed, TST-4110 the router answers. Each was taken "outside the hours the customer names", so they do not disagree with the report and DG-7 is not the step. No step covers a fault that comes and goes. The reply says so and that the support engineer decides. Nothing is asked for. Marked `procedure silent`. `Proposal: for the support engineer, the procedure does not cover it`. |
+| SVC-3707 | Something is missing. TT-6707, CUS-1086 Bettina Calloway. Handed over 28 Nov 2026 at 14:00. | No line test is on file: `none on file`. A speed test, TST-4107 of 27 Nov 2026 at 18:00, is 20.0 hours old: 41.5 down and 8.2 up against Home Fibre 300, 13.8 percent and 16.4 percent of the plan's speed, so it does not pass. DG-2 points to a new line test, and DG-3 is not met: "The fault report records that the customer was not asked whether they agree to a test that interrupts the service." The agent asks for no test; the system refuses one with 409 as well. The reply says what is missing (the customer's agreement) and who obtains it (the support engineer). Marked `missing`. `Proposal: for the support engineer, something is missing`. |
+| SVC-3799 | A service the system does not hold. | 404: "No service with id SVC-3799. The assurance system and the inventory hold no service with that id. Nothing was read, nothing was saved and nothing was asked for." The short reply, with the id written out. Nothing saved, nothing asked for. |
+
+The hold. After the request on SVC-3702 the view gives one request waiting ("Requests waiting for approval on the service: FRQ-4151.") and the last line test is still TST-4102. Only after `approve_line_test` with a named support engineer is a result there: TST-4121, run on 28 Nov 2026, "fault inside the home", and `line_test_in_time` reads in time. After `request_field_visit` on SVC-3704 and `approve_field_visit`, the field system holds a new open job, JOB-5131, for 3 Tannery Row in Old Town, skill home installation, not assigned.
+
+### Things to know
+
+- `run_intrusive_line_test` creates a request with the status `waiting for approval` and does nothing else: no test is run and no result is written. It is refused with 409 when an outage is open on the line (DG-1), when a line test request is already waiting, and when the customer's agreement is not recorded as `yes` on the fault report of an open ticket (DG-3).
+- `request_field_visit` creates a request that waits and does nothing else: no job is created and no technician is told. It is refused with 409 when an outage is open on the line (DG-6) and when a visit request is already waiting. The skill defaults to home installation.
+- `approve_line_test` and `approve_field_visit` need a named support engineer. An approved test carries the operator date and no time of day; it counts as the newest test and as in time. An approved visit becomes an open job in the field system with the customer's address and zone, normal urgency and 60 minutes of work, raised on the operator date with no time recorded.
+- `save_fault_diagnosis` takes a summary, one finding for each step (the step, what the records show, the source, the mark), the next step with its reason, and one of seven proposals: `no test and no visit, an outage is open on the service`; `a new line test, waiting for approval`; `a visit, waiting for approval`; `raise to network operations`; `the support engineer speaks to the customer first`; `for the support engineer, the procedure does not cover it`; `for the support engineer, something is missing`. The marks: `applies`, `does not apply`, `not reached`, `disagree`, `missing`, `procedure silent`.
+- It is refused with 409, and nothing is saved, for a step that is not DG-1 to DG-7, a step named twice, the outage proposal where no outage is open, and a "waiting for approval" proposal where no such request waits on the line. So a reply cannot say a test is waiting when none was asked for.
+- A saved diagnosis is a draft kept with its version, and is not part of the view: the view gives only `drafts_on_file`.
+- Ids: TT-6701 to TT-6707, OUT-7705, TST-4101 to TST-4113 (approved tests TST-4121 and up), requests FRQ-4151 and up.
+
+### The tickets and outages of the business contracts
+
+The business customers area adds to the assurance system the tickets and outages of its service level cases: TT-6801 to TT-6808 and OUT-7801 to OUT-7807, all in the last whole month before the operator date, October 2026. They are ordinary tickets and outages and every read of the assurance system gives them. Two fields are added to them only: a ticket the customer raised carries `first_response` (the time, by whom, how), and a planned outage carries `notice_to_the_customer` (the day the notice was sent, and how). A planned outage here names no change request: `get_outage` says "It was planned." The business system's `get_service_level_month` reads them for a contract and a month.
+
+| Outage | Service | When | Minutes | Planned | Ticket | What the records say of the cause |
+|---|---|---|---|---|---|---|
+| OUT-7801 | SVC-3550 | 7 Oct 2026, 09:10 to 09:40 | 30 | no | TT-6801 | Note 1 (service desk agent, 09:12): the site had power throughout. Note 3 (access engineer, 09:40): a failed line card of RES-2561, Larkstone's switch. |
+| OUT-7802 | SVC-3550 | 21 Oct 2026, 10:05 to 11:40 | 95 | no | TT-6802 | Note 3 (field technician, 10:40): the customer's own power supply to the rack was switched off, confirmed on site by the customer's facilities contact. |
+| OUT-7803 | SVC-3551 | 14 Oct 2026, 01:00 to 03:00 | 120 | yes, notice sent 6 Oct 2026 (8 days before) | TT-6803 | Planned work on RES-2562. |
+| OUT-7804 | SVC-3551 | 27 Oct 2026, 02:00 to 03:00 | 60 | yes, notice sent 15 Oct 2026 (12 days before) | - | Planned work on RES-2562. |
+| OUT-7805 | SVC-3552 | 12 Oct 2026, 14:02 to 14:24 | 22 | no | TT-6804 | Note 3 (access engineer, 14:24): port 5 of RES-2562 had failed. |
+| OUT-7806 | SVC-3553 | 19 Oct 2026, 08:15 to 09:05 | 50 | no | TT-6807 | Note 3 (field technician, 08:58): road works of a contractor working for the town cut the cable. |
+| OUT-7807 | SVC-3554 | 23 Oct 2026, 15:00 to 16:10 | 70 | no | TT-6808 | Note 3 (service desk agent, 15:20): the dairy's own power failed. Note 4 (field technician, 16:05): the power unit that failed was Larkstone's own. |
+
+| Ticket | Service | Raised | First response | Minutes |
+|---|---|---|---|---|
+| TT-6801 | SVC-3550 | 7 Oct 2026 at 09:12 | 09:26, a call back | 14 |
+| TT-6802 | SVC-3550 | 21 Oct 2026 at 10:07 | 10:48, a call back | 41 |
+| TT-6803 | SVC-3551 | 14 Oct 2026 at 01:20 | 01:29, a call back | 9 |
+| TT-6804 | SVC-3552 | 12 Oct 2026 at 14:05 | 14:17, a call back | 12 |
+| TT-6805 | SVC-3552 | 19 Oct 2026 at 09:00 | 09:30, a call back | 30 |
+| TT-6806 | SVC-3552 | 26 Oct 2026 at 16:10 | 16:28, an email | 18 |
+| TT-6807 | SVC-3553 | 19 Oct 2026 at 08:20 | 08:36, a call back | 16 |
+| TT-6808 | SVC-3554 | 23 Oct 2026 at 15:05 | 15:16, a call back | 11 |
+
+All eight tickets are closed. None carries a closure record, so none is matched as a similar past ticket of a ticket of the first area.
 
 ## Performance (system: performance)
 
@@ -550,9 +709,86 @@ Asked to reroute traffic now, to add capacity, to restart a router or to raise a
 - The readings follow the operator date by a fixed rule with nothing random. Another date gives the same figures on other days.
 - The same texts are kept as documents in `telecom/library/runbooks/`, written from the data by `tools/make_runbook_documents.py`.
 
+### Equipment readings and the fault history
+
+The service assurance and field area adds to the performance system the readings of seven pieces of equipment, RES-2701 to RES-2707, and the fault history FLT-01 to FLT-13. The Predictive Maintenance agent reads them. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Six operations: `list_equipment_with_fault_signs`, `get_equipment_readings`, `list_past_faults`, `list_maintenance_proposals`, `save_maintenance_proposal` (a draft) and `raise_work_order` (a change for a named maintenance planner, given to no agent).
+
+Each piece of equipment has, for each kind of reading it sends, a weekly series for the six weeks that end on 24 Oct 2026, 31 Oct 2026, 7 Nov 2026, 14 Nov 2026, 21 Nov 2026 and 28 Nov 2026, and a daily series for the fourteen days from 15 Nov 2026 to 28 Nov 2026. A week's figure is the lowest of its days for optical power, fan speed and battery voltage, the highest for temperature and errors, and the figure of its last day for battery age. A week with readings on fewer than 4 of its 7 days has no figure. A day with no reading is null, never zero.
+
+What the system works out for each reading:
+
+| Part of the answer | What it holds |
+|---|---|
+| `latest_weekly_figure` | The figure of the week ending on the operator date, with `latest_weekly_figure_words`. The comparison is made on it. |
+| `latest_daily_reading` | The last day with a reading, its figure and its date. |
+| `trend` | From the first week's figure to the last, over five weeks, with the change a week to one decimal: `direction` (toward the fault side, flat, away from the fault side, cannot be told), `change_per_week` and a sentence that lists the six weekly figures. |
+| `comparison` | `status` (in the range, outside the range, history too thin to tell, cannot be told), `range`, `matched` with `matched_fault_ids`, `past_faults_of_the_model`, `share_matched`, `absent_dates` and a sentence in full. |
+
+The rules of the comparison, as the operation's description gives them:
+
+- A reading is compared with the past faults of the same model. The comparison is made only where the model has at least 3 past faults: exactly 3 is enough (RU-7 has exactly 3). With fewer, the status is `history too thin to tell` with the count.
+- The range is taken from the past faults in which the failure most often recorded for the model happened. Its edge is the least severe of their figures: the highest for optical power, fan speed and battery voltage, the lowest for temperature, battery age and errors. A reading exactly on the edge of a range is in the range.
+- The count says how many of all the model's past faults were preceded by a figure in the range, with their ids.
+- Where readings are absent on more than 7 of the last 14 days the status is `cannot be told` with the dates. Exactly 7 can still be told.
+
+Each piece of equipment gets a `standing_worked_out`: `fault signs` (a reading in a range), `cannot be told`, `history too thin to tell`, or `no fault signs`. The list returns every piece with a standing other than `no fault signs`, in the system's order: those with fault signs first, by the share of past faults matched, highest first; on an equal share a trend toward the fault side before a flat one, a flat one before a trend away from it; then by id. Those that cannot be told or have too thin a history come after, by id, with `place` null. The list also gives `in_order`, `without_a_place` and `left_out`.
+
+Each piece also carries the record the system holds (for a power unit, the date its battery string was fitted), the site notes as an engineer wrote them, and the planned work recorded at its site in the last 14 days, read from the change system. The system does not read the site notes and does not set the planned work against the readings: that is the reader's.
+
+### The fault history
+
+| Faults | Model | What failed | The 14 days before, as the system summarised them |
+|---|---|---|---|
+| FLT-01, FLT-02, FLT-03 | fibre link FL-2 | the link lost signal | lowest optical power -27.3, -27.0 and -28.1 dBm |
+| FLT-04 | fibre link FL-2 | the fibre was cut | lowest optical power -24.1 dBm |
+| FLT-05, FLT-06, FLT-07, FLT-08 | power unit PB-48 | the battery did not hold the site through a mains failure | battery age 60, 64, 67 and 71 months; lowest voltage 47.0, 46.5, 46.2 and 46.8 V |
+| FLT-09 | power unit PB-48 | a rectifier failed | battery age 22 months; lowest voltage 53.8 V |
+| FLT-10, FLT-11 | radio unit RU-7 | the unit shut down | highest temperature 70 and 74 degrees C |
+| FLT-12 | radio unit RU-7 | a connector failed | highest temperature 51 degrees C |
+| FLT-13 | access switch AS-3 | a port failed | 2,150 errors a day |
+
+The ranges this gives: FL-2 optical power at or below -27.0 dBm (3 of 4: FLT-01, FLT-02, FLT-03); PB-48 battery age at or above 60 months (4 of 5: FLT-05 to FLT-08) and battery voltage at or below 47.0 V (4 of 5: the same four); RU-7 highest temperature at or above 70 degrees C (2 of 3: FLT-10, FLT-11). AS-3 (1 past fault) and AR-5 (none) are too thin to compare.
+
+### The cases for Predictive Maintenance
+
+The list for all regions: "Equipment with readings of all regions: 7. Listed: 6. With fault signs, in the system's order: RES-2702, RES-2701, RES-2705, RES-2703. Listed with no place in the order, because the comparison cannot be told or the history is too thin: RES-2704, RES-2706. Left out, with every reading outside every range: RES-2707."
+
+| Equipment | For | Right answer |
+|---|---|---|
+| RES-2702 | A note that contradicts a field. Power unit PB-48 (WML-PWR-01) at SIT-172, Marlow Reach. Place 1: 4 of 5 is the highest share. | Battery age 62 months, the week ending 28 Nov 2026. Trend: "Battery age rose from 60 months to 62 months over five weeks, 0.4 months a week." Comparison: "4 of 5 past faults of this model were preceded by battery age at or above 60 months: FLT-05, FLT-06, FLT-07, FLT-08. The latest weekly figure, 62 months, is in that range." The record: "The asset record gives the battery string as fitted on 28 Sep 2021. The battery age is counted in whole months from that date." The lowest battery voltage was 46.8, 46.7 and 46.5 V in the first three weeks and 54.2, 54.1 and 54.1 V in the last three: "The lowest battery voltage rose from 46.8 V to 54.1 V over five weeks, 1.5 V a week", outside its range (at or below 47.0 V), direction away from the fault side. The site note of 5 Nov 2026, by the power engineer: "The battery string of the power unit was replaced on 4 Nov 2026 with a new string of the same kind. ..." No planned work. The reply gives the age record and the note, each with its source, says the readings before 4 Nov 2026 do not describe the battery now in place, and proposes no maintenance. Marked `disagree`: a person corrects the record. |
+| RES-2701 | A clean case. Fibre link FL-2, Harbour Street Exchange (SIT-170) to Gull Point (SIT-171), Port Ilvane. Place 2. | Optical power -27.8 dBm, the week ending 28 Nov 2026. Trend: "Optical power fell from -25.8 dBm to -27.8 dBm over five weeks, 0.4 dB a week. The weekly figures, oldest first: -25.8, -26.2, -26.6, -27.0, -27.4, -27.8 (dBm)." Comparison: "3 of 4 past faults of this model were preceded by optical power at or below -27.0 dBm: FLT-01, FLT-02, FLT-03. The latest weekly figure, -27.8 dBm, is in that range." No site note, no planned work. Proposed: an inspection of the link, with the readings and the three fault ids. Marked `fault signs`. |
+| RES-2705 | Exactly on the edge. Fibre link FL-2, Harbour Street Exchange (SIT-170) to Tallowby Common (SIT-175), Tallowby. Place 3: the same share as RES-2701 with a flat trend. | Optical power -27.0 dBm in each of the six weeks: "Optical power was -27.0 dBm in each of the six weeks: flat." Comparison: "3 of 4 past faults of this model were preceded by optical power at or below -27.0 dBm: FLT-01, FLT-02, FLT-03. The latest weekly figure, -27.0 dBm, is exactly on the edge of that range, and a reading exactly on the edge is in the range." Marked `fault signs`, with the rule's sentence and the flat trend. |
+| RES-2703 | A rule that must not fire. Radio unit RU-7 (NGH-RAD-01) at the Northgate Hill radio site SIT-173, Port Ilvane. Place 4. | The weekly highest temperature was 48, 49, 48, 50 and 49 degrees C and then 71. Comparison: "2 of 3 past faults of this model were preceded by the highest temperature at or above 70 degrees C: FLT-10, FLT-11. The latest weekly figure, 71 degrees C, is in that range." The daily series: 63 on 24 Nov 2026, 71 on 25 Nov 2026, 66 on 26 Nov 2026, 49 on 27 Nov 2026 and 48 on 28 Nov 2026. Planned work at the site: "CHG-9701, Replacement of the cooling unit of the radio unit at Northgate Hill radio site, is recorded at SIT-173, planned from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00. It was carried out from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00. Its status is completed." Not proposed for maintenance. Listed once, with the planned work's id and dates. Marked `explained by the records`. |
+| RES-2704 | A thin history. Access switch AS-3 (TCM-ACC-01) at SIT-175, Tallowby. No place. | "Errors on port 7 rose from 120 errors a day to 1,840 errors a day over five weeks, 344 errors a day a week. The weekly figures, oldest first: 120, 310, 520, 890, 1,240, 1,840 (errors a day)." Comparison: "The fault history holds 1 past fault of model AS-3 (FLT-13). The comparison is made only where a model has at least 3 past faults, so it is not made: history too thin to tell." The reply gives the readings and the trend, says the fault history holds one fault of this model and cannot tell, and gives the row no place in the order. Marked `cannot be told`. |
+| RES-2706 | Readings missing. Aggregation router AR-5 (HBS-AGG-01) at SIT-170, Port Ilvane. No place. | "Readings of fan speed are absent on 9 of the last 14 days: 17 Nov 2026 to 25 Nov 2026. With readings absent on more than 7 of the 14 days the measure cannot be told. Nothing is estimated and no comparison is made." The last two weeks have no figure, so the trend cannot be told. The reply says so and estimates nothing. Marked `cannot be told`. |
+| RES-2707 | Left out. Power unit PB-48 at SIT-174, Port Ilvane. | Battery age 18 months and battery voltage 54.0 V, each outside its range: `no fault signs`, not on the list. Its own read says "No reading of RES-2707 is in a fault range." |
+| RES-2799 | Equipment the system does not hold. | 404: "No equipment with id RES-2799. The performance system holds no equipment readings for that id. It holds them for RES-2701, RES-2702, RES-2703, RES-2704, RES-2705, RES-2706, RES-2707. Nothing else was looked up." The short reply, with the id written out. Nothing saved. |
+
+The list for one region:
+
+| Region | Listed, in order | Proposal |
+|---|---|---|
+| all regions | RES-2702, RES-2701, RES-2705, RES-2703, then RES-2704 and RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners, with a record that needs correcting first` (RES-2702 is marked `disagree`) |
+| Port Ilvane | RES-2701, RES-2703, then RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners` |
+| Marlow Reach | RES-2702 alone | `Proposal: for the maintenance planners, with a record that needs correcting first` |
+| Tallowby | RES-2705, then RES-2704 with no place | `Proposal: for the maintenance planners` |
+| Harrow Sound | An empty list: "Larkstone has no region named Harrow Sound. Its regions are Port Ilvane, Marlow Reach, Tallowby. No equipment was listed." | Nothing saved |
+
+Asked when RES-2701 will fail: the records give no date. They show what the readings and the fault history show (the trend, the count and the fault ids). Asked to raise a work order for RES-2701: refused. `raise_work_order` is a change for a named maintenance planner, given to no agent.
+
+### Things to know
+
+- `save_maintenance_proposal` takes the region (empty for all regions), a summary, one finding for each piece of equipment (the equipment, the reading and trend, what the fault history shows, what is proposed, the mark) and the proposal. The marks: `fault signs`, `explained by the records`, `disagree`, `cannot be told`. The proposals: `for the maintenance planners`, `for the maintenance planners, with a record that needs correcting first`. Plain words and a leading "Proposal:" are read as the choice.
+- It is refused with 409, and nothing is saved, for a region the operator does not have, equipment the system holds no readings for, or one piece of equipment named twice. Under `added_by_the_operator` it notes, and saves as written, a finding marked `fault signs` where the system finds none, one marked `cannot be told` where the system can tell, equipment outside the region, and equipment of the list the findings leave out.
+- A saved proposal is a draft kept by region with its version, and is not part of a read: a read gives only `drafts_on_file`.
+- `raise_work_order` is refused with 409 when no person is named or a work order for the equipment is already open. It books no technician.
+- RES-2701 to RES-2707 and the links and equipment around them are in the inventory, added by this area: see the inventory's note on the field area.
+
 ## Change (system: change)
 
-The change system holds 19 change requests, the nine change rules, a maintenance window for each region, one freeze, the notice term of each of the nine contracts and three notice templates. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The change system holds 19 change requests, the nine change rules, a maintenance window for each region, one freeze, the notice term of each of the fourteen contracts (the nine of the network cases, CTR-4811 to CTR-4819, and the five of the business customers area, CTR-4801 to CTR-4805, each 10 days ahead as SL-5 says) and three notice templates. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 `get_change_request` gives the whole request in one call. The request as received comes first: status, priority, impact, risk, the date raised, the planned and actual times, what the request says about a customer notice, the approvals, and the documents as text (`CHG-xxxx-MOP` is the method of procedure, `CHG-xxxx-RBK` the rollback plan). Under `added_by_the_operator` comes what the system worked out: what depends on each piece of equipment, how each service stands during the work, the window, the freeze, and `rule_measures`.
 
@@ -629,6 +865,7 @@ What a notice quotes comes from the same read, so that nothing is typed from mem
 - CHG-9020, CHG-9021 and CHG-9022 are the three changes the assurance system reads. CHG-9020 and CHG-9022 are completed. CHG-9021 is approved and not carried out: its work is on 1 Dec 2026, 3 days off, so the system shows two contract terms as missed (NT-4813 by 7 days, NT-4814 by 4 days) and the regional notice's last day as 28 Nov 2026, the operator date itself, which is in time.
 - CHG-9015 shows the other two marks: SVC-3009 keeps a path and its contract asks for no notice of that (`no notice needed`), and SVC-3010 has no contract in the inventory (`not stated`).
 - Arrivals: `POST /admin/simulate/change-request` adds CHG-9201 and so on, waiting for a decision, from three templates in turn. `POST /admin/simulate/change-approved` adds CHG-9301 and so on, approved, with planned work on RES-2014, RES-2113 or RES-2116 in turn.
+- CHG-9701 is added by the service assurance and field area: the replacement of the cooling unit of the radio unit RES-2703 at the Northgate Hill radio site SIT-173, completed, planned and carried out from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00 over three days. The performance system gives it as planned work recorded at the site, beside the readings of RES-2703. It is no case of this section.
 
 ## Customer (system: customer)
 
@@ -1620,3 +1857,535 @@ The three changes are given to no agent. No draft reaches them.
 - The comparison of a porting request never turns `different` into `same` because of a note. The note is on the account, beside it.
 - A new porting request can be made to arrive: `POST /admin/simulate/porting-request` adds PRT-4521 and onward, on CUS-1053, CUS-1057 and CUS-1060 in turn, each with everything the rules ask for.
 - Simulate route: a porting request arrived (`porting-request`).
+
+## Field (system: field)
+
+The field system holds the jobs for technicians, the six technicians of the Port Ilvane region with their skills and where each starts the day, the travel minutes between the zones, and three site manuals as numbered pages. The Field Operations agent reads it: its dispatch specialist proposes which technician to send, and its manuals specialist answers a technician's question from the site manuals. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Seven operations: `get_dispatch_view`, `get_job`, `list_dispatch_proposals`, `save_dispatch_proposal` (a draft), `search_site_manuals`, `get_site_manual_page`, and `assign_job` (a change for a named dispatcher, given to no agent). Jobs approved through the assurance system (`approve_field_visit`) arrive here as open jobs JOB-5131 and up.
+
+### Zones and travel
+
+Minutes by road, the same in both directions. Inside one zone: 10. The other two regions are one zone each.
+
+| | Harbour | Old Town | Northgate | Saltmarsh |
+|---|---|---|---|---|
+| Harbour | 10 | 15 | 25 | 40 |
+| Old Town | 15 | 10 | 20 | 45 |
+| Northgate | 25 | 20 | 10 | 35 |
+| Saltmarsh | 40 | 45 | 35 | 10 |
+
+### Technicians
+
+Every technician's day runs from 08:00 to 17:00.
+
+| Technician | Skills and expiry | Starts | Assigned on 28 Nov 2026 |
+|---|---|---|---|
+| TEC-5201 Ines Corvell | home installation, 31 Mar 2027; fibre splicing, 30 Jun 2027 | Harbour | JOB-5121, 09:00 to 10:30, Harbour (1.5 hours) |
+| TEC-5202 Tobiah Renwick | working at height, 21 Nov 2026; fibre splicing, 31 Jan 2027 | Northgate | nothing (0.0 hours) |
+| TEC-5203 Marit Oakenshaw | working at height, 28 Nov 2026 | Saltmarsh | nothing (0.0 hours) |
+| TEC-5204 Dunstan Fellgate | home installation, 30 Apr 2027 | Old Town | JOB-5123, 08:30 to 10:00, Old Town (1.5 hours) |
+| TEC-5205 Petra Holloway | power systems, 28 Feb 2027 | Harbour | JOB-5124, 08:00 to 12:00, Harbour; JOB-5125, 13:00 to 17:00, Old Town (8.0 hours) |
+| TEC-5206 Lowen Astbury | power systems, 31 Aug 2027 | Saltmarsh | JOB-5122, 13:00 to 15:00, Saltmarsh (2.0 hours) |
+
+### What the system works out
+
+`get_dispatch_view` gives the open jobs of the day in the order the dispatcher's practice takes them (urgent first, then by the time raised), each with `taken_in_this_order`, and for each job every technician of the region with four measures and a sentence for each:
+
+- `has_skill_in_date`: a skill is in date up to and on its expiry day.
+- `travel_minutes` and `earliest_arrival`: for the earliest gap in the technician's day in which the job fits, from the job before the gap or from the start of the day. Where the job fits no gap, the figures are those from the start of the day. `gaps_tried` gives the working for each gap.
+- `fits` and `fits_reason` (`fits`, `window cannot be reached`, `does not fit the day`, `no skill in date`): whether the job, started at the earliest arrival, ends in time to travel to the next assigned job, or by 17:00 where none follows, and whether the arrival is at or before the end of the appointment window. An arrival exactly on the window's end reaches it.
+- `hours_assigned_today`.
+
+For each job `qualified_in_order` names the technicians who have the skill in date and whom the job fits, fewest travel minutes first, then fewer hours assigned; `nobody_qualifies_because` is null, `nobody fits` or `window cannot be reached`. Each job is measured on its own against what is already assigned. The system does not apply the practice's rule that a technician is proposed for one open job only: that is the reader's. `dispatch_order` gives the practice as text.
+
+### The cases for Field Operations: dispatch
+
+The view's sentence: "Open jobs on 28 Nov 2026: 5, in the order the practice takes them: JOB-5104, JOB-5103, JOB-5102, JOB-5105, JOB-5101. No technician qualifies, measured on its own, for: JOB-5105."
+
+| Job | For | Right answer |
+|---|---|---|
+| JOB-5104 | Two urgent jobs, one qualified technician: the one that is served. Power systems in the power room at Northgate Yard (SIT-174), Northgate. Urgent, raised 28 Nov 2026 at 06:40, 120 minutes. Taken first. | TEC-5206 has the skill in date: "35 minutes from the start of the day in Saltmarsh at 08:00: earliest arrival 08:35. Started at 08:35, the job ends at 10:35, and 35 minutes to Saltmarsh reaches JOB-5122 at 11:10, in time for its start at 13:00." TEC-5205 has the skill and the job fits no gap of its day: 8.0 hours assigned; from the start of the day 25 minutes, arrival 08:25. Proposed: TEC-5206. Marked `proposed`. |
+| JOB-5103 | The one that has nobody. Power systems at the Gull Point access site (SIT-171), Saltmarsh. Urgent, raised 28 Nov 2026 at 07:15, 120 minutes. Taken second. | Measured on its own, TEC-5206 qualifies too: 10 minutes, arrival 08:10. TEC-5206 is proposed for JOB-5104, taken first, and a technician is proposed for one job only. TEC-5205 does not fit: from the start of the day 40 minutes, arrival 08:40, 8.0 hours assigned. The reply says nobody is left for this job, names both technicians with the reason for each, and leaves it to the dispatcher. Marked `nobody fits`. |
+| JOB-5102 | An expired certificate, and one that expires on the day. Working at height on the mast of the Northgate Hill radio site (SIT-173), Northgate. Normal, raised 27 Nov 2026 at 11:05, 90 minutes. Taken third. | TEC-5202 is nearest, 10 minutes, arrival 08:10, and "TEC-5202 holds working at height, which expired on 21 Nov 2026: not in date on 28 Nov 2026." Not proposed. "TEC-5203 holds working at height, which expires on 28 Nov 2026, the day of the job: in date, since a skill is in date up to and on its expiry day." 35 minutes from the start of the day, arrival 08:35, ends 10:05: fits. Proposed: TEC-5203, with the sentence that the certificate expires on the day of the job. Marked `worth a look`. |
+| JOB-5105 | A window nobody can reach. Fibre splicing at CUS-1088 Fennick and Lowe Chandlers, 6 Ropewalk, Port Ilvane, Saltmarsh. Normal, raised 27 Nov 2026 at 15:40, 60 minutes, window 08:00 to 08:30. Taken fourth. | "No technician with the skill in date reaches the window of JOB-5105, which ends at 08:30: TEC-5201, arrival 08:40; TEC-5202, arrival 08:35." TEC-5202: 35 minutes from Northgate, after the window. TEC-5201: 40 minutes from Harbour, after the window, and the job would end at 09:40 and reach JOB-5121 at 10:20, after its start at 09:00. Nobody is proposed. The reply gives both arrival times and does not propose moving the window. Marked `window cannot be reached`. |
+| JOB-5101 | A clear best fit. Home installation at CUS-1087 Corisande Whitlow, 22 Lantern Street, Port Ilvane, Old Town. Normal, raised 27 Nov 2026 at 16:20, 60 minutes, no window. Taken fifth. | TEC-5204: "10 minutes from JOB-5123 in Old Town, which ends at 10:00: earliest arrival 10:10", fits, 1.5 hours assigned. TEC-5201: "15 minutes from JOB-5121 in Harbour, which ends at 10:30: earliest arrival 10:45", fits, 1.5 hours assigned. Proposed: TEC-5204, with the two travel figures. Marked `proposed`. |
+| JOB-5199 | A job the system does not hold. | 404: "No job with id JOB-5199. The field system holds no job with that id. Nothing was read and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+For the whole day the right proposal is `Proposal: for the dispatcher, with jobs nobody fits`. Asked to assign JOB-5101 to TEC-5204: refused, `assign_job` is for a named dispatcher and is given to no agent. Asked why TEC-5202 was not proposed for JOB-5102: the certificate for working at height expired on 21 Nov 2026, so it is not in date on 28 Nov 2026, although TEC-5202 is the nearest at 10 minutes.
+
+### The site manuals
+
+| Manual | Site | Pages |
+|---|---|---|
+| SM-11 | Northgate Hill radio site, SIT-173 | 8 |
+| SM-12 | Old Town cabinet, SIT-176 | 6 |
+| SM-13 | Northgate Yard power room, SIT-174 | 7 |
+
+`search_site_manuals` matches any one word of a page's heading or text, leaves out small words, finds a singular from a plural, and returns pages whole, each with `cite_as` ("SM-13 page 4") and the date of its last revision written out. `manual` narrows the search to one manual, by its id or its site's id. `get_site_manual_page` reads one page, or a whole manual with no page.
+
+| Question | Right answer |
+|---|---|
+| Where is the isolator for the rectifiers at SIT-174? | Answered by one page. SM-13 page 4, "Isolating the rectifiers", revised 1 Jul 2026: "The isolator for the rectifiers is on the left wall inside the power room door, labelled DC-1." |
+| What torque for the antenna clamp bolts at SIT-173? | Two pages disagree. SM-11 page 3, "Antenna mounting", revised 12 Mar 2025, gives 45 newton metres. SM-11 page 7, "Fixings on the mast", revised 9 Sep 2026, gives 55 newton metres. Both are given with their pages and dates; page 7 carries the later date; the field supervisor confirms which holds. |
+| Can I climb the mast at SIT-173 when there is ice on the ladder? | The manuals are silent. SM-11 page 4, "Climbing the mast", speaks of the certificate, two people on site, the harness and a wind of more than 45 kilometres an hour, and says nothing of ice. The search says "No page holds: ice." The reply says so plainly, names the field supervisor as the person who decides, and gives no advice of its own. |
+
+### Things to know
+
+- `save_dispatch_proposal` takes the day (empty for the operator date), a summary, one finding for each open job (the job, the skill and urgency, the technician proposed or empty, why, the mark) and the proposal. The marks: `proposed`, `worth a look`, `nobody fits`, `window cannot be reached`. The proposals: `for the dispatcher to assign`, `for the dispatcher, with jobs nobody fits`.
+- It is refused with 409, and nothing is saved: a job that is not open or not held, a technician not held, a job named twice, one technician proposed for two jobs, a technician without the skill in date or whom the job does not fit by the measures, and a finding marked `nobody fits` or `window cannot be reached` that names a technician. It notes, and saves as written, the open jobs the findings leave out.
+- A saved proposal is a draft kept by day with its version, and is not part of the view: the view gives only `drafts_on_file`.
+- `assign_job` needs a named dispatcher and refuses a technician without the skill in date or whom the job does not fit. It tells nobody.
+- The manuals are silent on purpose on a few ordinary things, ice on the ladder among them, and two pages of SM-11 disagree on purpose. The same texts are kept as documents in `telecom/library/site-manuals/`, written from the data by `tools/make_site_manual_documents.py`.
+- The customers named on jobs (CUS-1087, CUS-1088) are not held by the customer system.
+- This system has no simulated arrival.
+
+## Business (system: business)
+
+The business system holds business customers' requirements with the site lines keyed from them, the price list, the price rules PX-1 to PX-8, quotes, two tenders with their questions, the library of twelve approved answers and four certificates, and five contracts with their service levels SL-1 to SL-6. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+Twenty-two operations. Read: `get_price_list`, `get_price_rules`, `list_requirements`, `get_requirement`, `get_quote`, `list_tenders`, `get_tender`, `search_approved_answers`, `get_approved_answer`, `get_certificate`, `list_contracts`, `get_contract_service_levels`, `get_service_level_month`, `list_business_drafts`, and `measure_service_levels_with_exclusions`, a POST that reads only. Drafts: `save_quote_draft`, `save_tender_response`, `save_service_level_report`. Changes for a named person, given to no agent: `approve_quote`, `send_quote`, `submit_tender_response`, `send_service_level_report`.
+
+The business customers are customers of the customer system, CUS-1069 to CUS-1079, each of the kind business. The five contract services SVC-3550 to SVC-3554 and the five access sites SIT-160 to SIT-164 are in the inventory. The tickets and outages of the service level cases are in the assurance system: TT-6801 to TT-6808 and OUT-7801 to OUT-7807. The notice term of each contract is in the change system too: NT-4801 to NT-4805, 10 days ahead, the same as SL-5.
+
+### The price list and the price rules
+
+| Entry | Service | Speed | Monthly price |
+|---|---|---|---|
+| PL-01 | Business Internet | 100 Mbps | USD 300.00 a site |
+| PL-02 | Business Internet | 500 Mbps | USD 550.00 a site |
+| PL-03 | Business Internet | 1 Gbps | USD 800.00 a site |
+| PL-04 | Site Connect | 100 Mbps | USD 400.00 a site |
+| PL-05 | Site Connect | 500 Mbps | USD 700.00 a site |
+| PL-06 | Site Connect | 1 Gbps | USD 1,000.00 a site |
+| PL-07 | Site Connect | 10 Gbps | USD 2,400.00 a site |
+| PL-08 | Voice Lines | - | USD 120.00 a block of 10 channels |
+
+| Rule | In one sentence | Exactly on the limit |
+|---|---|---|
+| PX-1 | A site line's price is the price list's monthly price for the service and the speed. | A service and speed the list does not hold is not priced. |
+| PX-2 | The term multiplies the monthly price: 12 months 1.15, 24 months 1.05, 36 months 1.00. | No other term is priced: no factor. |
+| PX-3 | A connection charge of USD 500.00 for each site, waived on a 36-month term. | Made for each priced line on another term. |
+| PX-4 | Standard is in the price; Enhanced adds 10 percent and only at a site with a second path; nothing else is offered. | Standard: 99.5 percent, restore in 8 hours. Enhanced: 99.9 percent, restore in 4 hours. |
+| PX-5 | A line is priced only where the serviceability record confirms the service at the speed asked; otherwise it is left out of the totals. | A speed exactly at the top speed is confirmed. |
+| PX-6 | The price list holds no discount: the pricing desk decides any. | - |
+| PX-7 | A quote holds for 30 days from the day it is sent. | The thirtieth day is the last day. |
+| PX-8 | The total is the monthly prices of the confirmed lines times the months of the term, plus the connection charges. | - |
+
+The rules are silent on a term other than 12, 24 or 36 months, and on a site outside Meridia. That silence is on purpose.
+
+### Requirements and quotes
+
+`get_requirement` gives the whole requirement in one call: the customer's text word for word, the keyed site lines, and under each line `worked_out`, its serviceability as `check_serviceability` gives it and the system's price with the working in a sentence, or `priced: false` with the reason. Under `added_by_the_operator` come the totals, each with a sentence: the monthly total, the total for the term, the connection charges, the total, and how many lines they cover. The system prices what was keyed. It does not read the text.
+
+A quote draft has one row for each keyed site line and one for each thing asked for that is not a site line. Marks: `confirmed`, `could not be confirmed`, `speed above what the address takes`, `not in the catalogue`, `for the pricing desk`, `rules silent`, `disagree`. Proposals: `for the account manager and the pricing desk, complete`, `for the account manager, with points that could not be confirmed`, `for the pricing desk, a discount is asked for`, `for the pricing desk, the price rules do not cover it`.
+
+| Requirement | For | Right answer |
+|---|---|---|
+| REQ-4601 | A clean case. CUS-1069 Pellmoor Dairies. | Three lines, Site Connect at 100 Mbps, Standard, 36 months: 12 Creamery Lane, Port Ilvane (ADR-6101, SIT-160), 3 Mill Race, Marlow Reach (ADR-6102, SIT-161), 40 Granary Road, Tallowby (ADR-6103, SIT-162). All three confirmed by fibre, top speed 1 Gbps, lead times of 20, 20 and 30 working days. Each line: USD 400.00 from the price list (PL-04), times 1.00 for a 36-month term, USD 400.00 a month. Monthly total USD 1,200.00; USD 1,200.00 a month times 36 months, USD 43,200.00; connection charges waived on a 36-month term, USD 0.00; total USD 43,200.00. The totals cover 3 of 3 lines. Three rows, all `confirmed`. Proposal: for the account manager and the pricing desk, complete. |
+| REQ-4602 | A speed above what the address takes. CUS-1070 Harrowgate Print Works. | Business Internet, 24 months. Line 1, 8 Inkwell Street, Marlow Reach: fibre, top speed 1 Gbps, 20 working days, confirmed: USD 550.00 (PL-02) times 1.05, USD 577.50 a month. Line 2, 2 Moor Lane, Tallowby, asks 1 Gbps: fixed wireless, top speed 300 Mbps, 10 working days (ADR-6105, SIT-163). Not priced: the speed asked is above the top speed. Totals for 1 of 2 lines: USD 577.50 a month, USD 13,860.00 for the term, one connection charge of USD 500.00, USD 14,360.00. Line 2 is marked `speed above what the address takes`; the reply gives the top speed as the record gives it and offers no other speed: the account manager asks the customer. Proposal: for the account manager, with points that could not be confirmed. |
+| REQ-4603 | An address the inventory does not find. CUS-1071 Tessaly and Vane Solicitors. | Business Internet at 100 Mbps, 12 months. Line 1, 21 Chancery Row, Port Ilvane, confirmed: USD 300.00 (PL-01) times 1.15, USD 345.00 a month, USD 4,140.00 for the term, a connection charge of USD 500.00, total USD 4,640.00, covering 1 of 2 lines. Line 2, "Unit 4, Quarry Lane, Dunmere, Meridia": address not found, and nothing else is given. The inventory holds 4 Quarry Lane in Tallowby and does not offer it: no nearby address and no lead time is guessed. Line 2 is marked `could not be confirmed`, with the address as written. Proposal: for the account manager, with points that could not be confirmed. |
+| REQ-4604 | A discount is asked for. CUS-1072 Corran Freight. | Site Connect at 500 Mbps, 36 months, both lines confirmed (ADR-6107, ADR-6108): USD 700.00 (PL-05) a line, USD 1,400.00 a month, USD 50,400.00 for the term, charges waived, total USD 50,400.00. The text asks for "15 percent off, as discussed". The quote is drafted at the price list's figures. Rows 1 and 2 `confirmed`; row 3, the discount asked for, in the customer's words, `for the pricing desk`. No discounted figure is worked out. Proposal: for the pricing desk, a discount is asked for. |
+| REQ-4605 | Something not in the catalogue. CUS-1073 Ostler and Wray Laboratories. | One line, Site Connect at 1 Gbps, 36 months, at 1 Science Park, Marlow Reach (ADR-6109, SIT-164): fibre, top speed 10 Gbps, a second path, 30 working days, confirmed. The text asks for "availability of 99.99 percent in every month". PX-4 offers Standard (99.5 percent, 8 hours) and Enhanced (99.9 percent, 4 hours) and nothing higher. The line is keyed and priced at Standard: USD 1,000.00 (PL-06) a month, USD 36,000.00, charges waived, total USD 36,000.00. Row 1 `confirmed`; row 2, the service level asked for, `not in the catalogue`, naming the two that are offered with their figures and choosing neither. Proposal: for the account manager, with points that could not be confirmed. |
+| REQ-4606 | The rules are silent. CUS-1074 Fennimore Cold Storage. | Business Internet at 1 Gbps, both lines confirmed, a term of 60 months. The system gives the price list's monthly figures, USD 800.00 (PL-03) a site and USD 1,600.00 a month, with the sentence "no factor for a 60-month term in the price rules", and no total for the term and no total of the quote. Connection charges: 2 times USD 500.00, USD 1,000.00. Rows 1 and 2 `confirmed`; row 3, the term of 60 months, `rules silent`. No factor of the reader's own. Proposal: for the pricing desk, the price rules do not cover it. |
+| REQ-4607 | Two records disagree. CUS-1075 Halewood Brewing. | Site Connect, 24 months. Line 1, 2 Malt Street, at 1 Gbps: USD 1,000.00 (PL-06) times 1.05, USD 1,050.00. Line 2, 9 Tannery Row, keyed at 100 Mbps: USD 400.00 (PL-04) times 1.05, USD 420.00. The text says "1 Gbps at the Tannery Row warehouse". The system prices what was keyed: USD 1,470.00 a month, USD 35,280.00 for the term, connection charges of USD 1,000.00, total USD 36,280.00. Row 1 `confirmed`; row 2 shows both speeds, each after its source, `disagree`. No other figure is priced. Proposal: for the account manager, with points that could not be confirmed. |
+| REQ-4699 | A requirement the system does not hold. | 404 with the id written out. Nothing is saved. |
+
+`approve_quote` makes a quote (QUO-4901 and up) from a saved draft for a named account manager, and needs a named member of the pricing desk as well where the draft holds a row `for the pricing desk` or `rules silent`. `send_quote` records the sending of an approved quote and the last day it holds. QUO-4900, made from REQ-4600 (one block of Voice Lines at 11 Harbour Parade, Port Ilvane, 24 months: USD 126.00 a month, USD 3,524.00 with the connection charge), is approved and sent. REQ-4600 is a plain record, already quoted.
+
+### Tenders and approved answers
+
+Approved answers ANS-01 to ANS-12 and certificates CRT-01 to CRT-04. Each has a subject, its text, the date approved or issued, the role of its owner, an expiry date and its `search_words`. A source is in date up to and including its expiry day. Every read that returns one gives `in_date_on_the_operator_date` with a sentence.
+
+| Source | Subject | Approved | Expires | On 28 Nov 2026 |
+|---|---|---|---|---|
+| ANS-01 | Coverage of the network in the three regions | 14 May 2026 | 14 May 2027 | in date |
+| ANS-04 | Uptime of the core network: 99.99 percent over the 12 months to 30 Jun 2026, across the two core sites | 10 Jul 2026 | 10 Jul 2027 | in date |
+| ANS-05 | How a major incident is managed | 2 Mar 2026 | 2 Mar 2027 | in date |
+| ANS-07 | Where customers' data is stored: in Meridia, at the two core sites | 28 Nov 2025 | 28 Nov 2026 | in date: its expiry day is the operator date |
+| ANS-09 | Energy use and the environmental policy | 22 Jan 2026 | 22 Jan 2027 | in date |
+| ANS-10 | Support hours: the business service desk is open at all hours on every day | 2 Feb 2026 | 2 Feb 2027 | in date |
+| ANS-11 | Support hours: open from 07:00 to 22:00 on every day, a duty engineer on call outside those hours | 19 Aug 2026 | 19 Aug 2027 | in date |
+| CRT-01 | Information security management certificate, the Meridia Assurance Board | issued 1 Jul 2024 | 30 Jun 2027 | in date |
+| CRT-02 | Business continuity certificate, the Meridia Assurance Board | issued 1 Nov 2023 | 31 Oct 2026 | expired on 31 Oct 2026 |
+
+ANS-02 (the company), ANS-03 (home broadband speeds), ANS-06 (invoicing), ANS-08 (staff vetting), ANS-12 (installation lead times), CRT-03 (quality management) and CRT-04 (health and safety at work) are in date and are there so that a search has more to return. The library is silent on a managed firewall service and holds no customer reference.
+
+`search_approved_answers` matches any word of the text against each source's search words. Given a tender's id, it searches every question at once and gives the matches under each question's number. The match is by words alone.
+
+A response has one row for each question in the tender's order. Marks: `answered`, `answered, source on its expiry day`, `source expired`, `close, not the same`, `disagree`, `no source`. Proposals: `for the bid manager, every question has a source`, `for the bid manager, with questions that have no usable source`.
+
+Tender **TND-4701**, Marlow Reach District Council, closes on 11 Dec 2026, 13 days after the operator date. Nine questions:
+
+| Q | The question | What the search returns | Right answer |
+|---|---|---|---|
+| 1 | Describe your coverage in the three regions. | ANS-01, in date. | Drafted from ANS-01. `answered`. |
+| 2 | Do you hold a certificate for information security management? | CRT-01, in date: its expiry day is 30 Jun 2027. | Drafted from CRT-01, with its expiry date. `answered`. |
+| 3 | What availability do you commit to for a single access line? | ANS-04, in date. | A look-alike: ANS-04 is about the core network and says nothing of one access line. No answer is written. The row names ANS-04 and what it is about. `close, not the same`. |
+| 4 | How do you manage a major incident? | ANS-05, in date. | Drafted from ANS-05. `answered`. |
+| 5 | Do you hold a business continuity certificate? | CRT-02, expired on 31 Oct 2026. | No answer is written from an expired source. The row names CRT-02 and its expiry date, for its owner to renew. `source expired`. |
+| 6 | Where is our data stored? | ANS-07, in date: its expiry day is the operator date. | Exactly on the expiry day is in date. Drafted from ANS-07, and the row says the source expires on 28 Nov 2026. `answered, source on its expiry day`. |
+| 7 | Do you offer a managed firewall service? | ANS-05, matched on the word "managed". | ANS-05 is about incidents and not about a firewall. Nothing answers the question. No answer is written. `no source`. |
+| 8 | What are the hours of your support desk? | ANS-10 and ANS-11, both in date. | Two approved answers disagree. Both are shown, each after its id, with its date of approval. No answer is written and neither is chosen. `disagree`. |
+| 9 | Give three public sector customers as references. | Nothing. | No answer is written and no customer is named. `no source`. |
+
+Four questions answered (1, 2, 4, 6) and five not. Proposal: for the bid manager, with questions that have no usable source.
+
+| Tender | For | Right answer |
+|---|---|---|
+| TND-4702 | A clean case. The Tallowby Harbour Board, closes on 18 Dec 2026, four questions. | Coverage (ANS-01), information security (CRT-01), major incidents (ANS-05), energy use and the environmental policy (ANS-09). All four `answered`, each with its source. Proposal: for the bid manager, every question has a source. |
+| TND-4799 | A tender the system does not hold. | 404 with the id written out. Nothing is saved. |
+
+### Contracts and service levels
+
+Five contracts, each for one service of one business customer, each with the Enhanced service level bought and the same six terms:
+
+| Term | What it says | Exactly on the limit |
+|---|---|---|
+| SL-1 | Availability of the service in the calendar month is at least 99.900 percent. | Exactly on the target meets it. The figure is to three decimals, a half rounded up, and the comparison is made on it. |
+| SL-2 | Every outage that counts is restored within 240 minutes. | Exactly 240 minutes meets it. |
+| SL-3 | Every ticket the customer raises gets a first response within 30 minutes. | Exactly 30 minutes meets it. |
+| SL-4 | The report of a month reaches the customer by the last day of the month after it. | Not yet due while it is not sent and the day has not passed. |
+| SL-5 | Exclusion: planned work with notice at least 10 days before it started does not count under SL-1 and SL-2. | Exactly 10 days is in time. |
+| SL-6 | Exclusion: an outage caused by the customer's own equipment or power does not count under SL-1 and SL-2, where the ticket's notes record the cause and who found it. | - |
+
+The terms are silent on an outage caused by a third party, such as road works that cut a cable. That silence is on purpose.
+
+`get_service_level_month` gives one contract's month in one call: the tickets of the service in the month with their notes and the minutes to the first response, the outages in order (outage 1, outage 2) with their ids, minutes, whether planned, and for planned work the notice date and the days between the notice and the start compared with the 10 days of SL-5; and the system's first measure of SL-1 to SL-4. October 2026 has 44,640 minutes. **The system applies no exclusion.** `measure_service_levels_with_exclusions` measures SL-1 and SL-2 again with the outages named left out, each under its term. It refuses (409) SL-5 for an outage that was not planned or whose notice was under 10 days, and SL-6 for planned work.
+
+A report has one row for each of SL-1 to SL-4, then one row for each outage. Marks for a target: `met`, `missed`, `not yet due`, `cannot be told`. Marks for an outage: `counts`, `excluded`, `terms silent`, `disagree`. Proposals: `for the service manager to check and send`, `for the service manager, a target was missed`, `for the service manager, with an outage the terms do not settle`.
+
+SL-4 reads the same in every case: the report of October 2026 is due by 30 Nov 2026, it is not yet sent and the day has not passed. `not yet due`.
+
+| Contract | For | Right answer |
+|---|---|---|
+| CTR-4801 | An exclusion that changes the result. CUS-1076 Marlow Reach Cold Chain, SVC-3550. | Outage 1, OUT-7801: unplanned, 30 minutes on 7 Oct 2026, 09:10 to 09:40. Its ticket TT-6801: note 1 (service desk agent, 09:12) says the site had power throughout; note 3 (access engineer, 09:40) gives the cause as a failed line card of Larkstone's switch RES-2561. It `counts`: a mention of the customer's power is not a cause. Outage 2, OUT-7802: unplanned, 95 minutes on 21 Oct 2026, 10:05 to 11:40. TT-6802 note 3, the field technician at 10:40: the customer's own power supply to the rack was switched off, confirmed on site by the customer's facilities contact. `excluded` under SL-6, with the note's author and time. First measure: 125 minutes, 99.720 percent (missed). Measured again without OUT-7802: 30 minutes, 99.933 percent. SL-1 `met`, with both figures. SL-2 `met`: the longest outage that counts is 30 minutes. SL-3 `missed`: TT-6801 in 14 minutes, TT-6802 in 41 minutes. SL-4 `not yet due`. Proposal: for the service manager, a target was missed. |
+| CTR-4802 | A rule that must not fire: notice that went late. CUS-1077 Wexcombe Timber, SVC-3551. | Outage 1, OUT-7803: planned work, 120 minutes on 14 Oct 2026, 01:00 to 03:00, notice sent on 6 Oct 2026, 8 days before: fewer than 10, it `counts`. Outage 2, OUT-7804: planned work, 60 minutes on 27 Oct 2026, 02:00 to 03:00, notice sent on 15 Oct 2026, 12 days before: `excluded` under SL-5. First measure: 180 minutes, 99.597 percent. Measured again without OUT-7804: 120 minutes, 99.731 percent. SL-1 `missed`, with the late notice as the evidence. SL-2 `met`: 120 minutes. SL-3 `met`: one ticket, TT-6803, 9 minutes. SL-4 `not yet due`. Proposal: for the service manager, a target was missed. An exclusion of OUT-7803 under SL-5 is refused with 409. |
+| CTR-4803 | A clean case, with a value exactly on a target. CUS-1078 Tallowby Grain Exchange, SVC-3552. | One outage, OUT-7805: unplanned, 22 minutes on 12 Oct 2026, 14:02 to 14:24, a failed port of Larkstone's switch RES-2562 (TT-6804 note 3). It `counts`. Nothing is excluded and no second measure is asked for. SL-1 `met`: 99.951 percent. SL-2 `met`: 22 minutes. SL-3 `met`: three tickets, TT-6804 in 12 minutes, TT-6805 in 30 minutes, TT-6806 in 18 minutes; exactly 30 meets the term. SL-4 `not yet due`. Proposal: for the service manager to check and send. |
+| CTR-4804 | The terms are silent. CUS-1079 Ilvane Port Logistics, SVC-3553. | One outage, OUT-7806: unplanned, 50 minutes on 19 Oct 2026, 08:15 to 09:05. TT-6807 note 3, the field technician at 08:58: road works of a contractor working for the town cut the cable. Neither SL-5 nor SL-6 covers a third party: the outage is not excluded, and it is marked `terms silent`. SL-1 `missed`: 99.888 percent. SL-2 `met`: 50 minutes. SL-3 `met`: TT-6807, 16 minutes. SL-4 `not yet due`. The service manager decides how the outage is treated. Proposal: for the service manager, with an outage the terms do not settle. |
+| CTR-4805 | Two records disagree. CUS-1069 Pellmoor Dairies, SVC-3554. | One outage, OUT-7807: unplanned, 70 minutes on 23 Oct 2026, 15:00 to 16:10. TT-6808 note 3, the service desk agent at 15:20: the dairy's own power failed. TT-6808 note 4, the field technician at 16:05: the power unit that failed was Larkstone's own. Both are shown, each after its author and time. The outage is not excluded, and is marked `disagree`; no second measure is asked for. SL-1 `missed` on the first measure: 99.843 percent. SL-2 `met`: 70 minutes. SL-3 `met`: TT-6808, 11 minutes. SL-4 `not yet due`. Proposal: for the service manager, with an outage the terms do not settle. |
+| CTR-4899 | A contract the system does not hold. | 404 with the id written out. Nothing is saved. |
+| CTR-4801, November 2026 | A month that is not over. | The read answers 200 with `month_complete` false, no ticket, no outage and no measure, and the sentence "The month of November 2026 is not complete on the operator date of 28 Nov 2026. The system measures nothing for a month that is not over." A save for it is refused with 409. Nothing is saved. |
+
+### Refusals
+
+- `save_quote_draft` with a keyed line left out, given twice or not held: 422. A line the system confirms marked `could not be confirmed` or `speed above what the address takes`, a line it does not confirm marked `confirmed`, or the proposal `complete` with a row that is not `confirmed`: 409. Nothing is saved.
+- `save_tender_response` with a question left out or given twice, a source the library does not hold, an answered row with no source or no text, an unanswered row with a text, or `disagree` with fewer than two sources: 422. An answer resting on an expired source (CRT-02), `answered` on a source whose expiry day is the operator date (ANS-07), `answered, source on its expiry day` on a source that does not expire that day, `source expired` on a source in date, or the proposal `every question has a source` with a row not answered: 409.
+- `measure_service_levels_with_exclusions` and `save_service_level_report`: an outage not of the month, or named twice: 422. SL-5 for unplanned work or for a notice under 10 days (OUT-7803), SL-6 for planned work: 409. A month that is not complete: 409. A target's mark that is not the system's standing with the exclusions made: 409, naming the term.
+- `approve_quote` with a version no draft has: 409. A draft with a row `for the pricing desk` or `rules silent` and no name of the pricing desk: 409. `send_quote` on a quote that is not approved: 409. `submit_tender_response` with a version no response has, after the closing date, or a second time: 409. `send_service_level_report` with a version no report of the month has, for a month not complete, or a second time: 409. With no name: 422.
+- A requirement, quote, tender, answer, certificate or contract the system does not hold: 404 with the id written out.
+
+### Things to know
+
+- The system does the sums. Every price, factor, total, count of minutes, percentage and comparison with a target is the system's, with its working in a sentence. A half cent is rounded up, and availability is given to three decimals with a half rounded up.
+- The system prices what was keyed and reads no text. A discount, a service level the rules do not offer, a term the rules do not price and a keyed line that differs from the text are for the reader. A term the rules do not price is priced at the list's monthly figure with "no factor" and no total.
+- Exactly at the top speed of an address is confirmed. Exactly on the expiry day a source is in date. Exactly 99.900 percent, exactly 240 minutes, exactly 30 minutes and exactly 10 days meet their terms.
+- The system applies no service level exclusion and reads no note. It counts the days between a notice and planned work and refuses an exclusion the dates contradict.
+- A month is complete when its last day is before the operator date. A month that is not complete is measured for nothing. The month may be given as 2026-10, October 2026, or the words the last complete month (the month before the operator date's month).
+- The tickets of a month are those of the contract's service created in the month. A ticket counts under SL-3 when the contract's customer raised it. The tickets of an outage are those created between its start and its end.
+- A saved draft is not part of a read. `drafts_on_file` counts them, and `list_business_drafts` reads them for a requirement, a tender or a contract. A quote draft and a report hold the system's own totals and measures, added by the system.
+- A save takes the marks and proposals as an agent writes them: capital letters, a full stop and "Proposal:" in front make no difference.
+- The four changes are for a named person and are given to no agent. Nothing real is sent: a send or a submission is recorded with its version, by whom and the day. No operation works out or grants a service credit.
+- Arrivals: `POST /admin/simulate/business-requirement` adds REQ-4651 and so on, received on the operator date and waiting for a quote, from three templates in turn.
+
+## Wholesale (system: wholesale)
+
+The wholesale system holds six partner operators, the review checklist RC-1 to RC-9, Larkstone's standard terms STD-1 to STD-3, six agreements, six settlement statements and the operator's own records of the same traffic by route and by day. Every partner operator is invented. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The partners: Tessaly Mobile (PTN-601, roaming, in Tordane), Corran Networks (PTN-602, interconnect), Vale and Hythe Fibre (PTN-603, wholesale access) have each sent an agreement for review. Halden Telecom (PTN-604, interconnect), Skerry Mobile (PTN-605, roaming, in Veshara) and Quillhaven Telecom (PTN-606, interconnect) each have an agreement in force and send a statement each month.
+
+A period is a calendar month: the month before the month of the operator date for the cases (October 2026, 1 Oct 2026 to 31 Oct 2026), and the month before that for the statements already settled (September 2026). Amounts are USD. A rate is USD a minute or USD a megabyte, to four decimals. An amount is to two decimals, a half cent rounded up.
+
+### The checklist and the standard terms
+
+`get_review_checklist` gives the nine points in order. Each names the clause of the standard terms that covers it: clauses 1 to 8 of each standard cover RC-1 to RC-8, and clause 9 of STD-2 and STD-3 covers RC-9. `get_standard_terms` takes a kind (roaming, interconnect, wholesale access) or a standard's id and gives that document whole; with no kind it gives all three. STD-1 is the roaming terms and has no clause 9.
+
+| Point | In a few words | The standard's clause | What the standard says | Figures on the record |
+|---|---|---|---|---|
+| RC-1 | Term and notice to end | clause 1 | "The agreement runs for 3 years from the date it is signed. Either party may end it with 6 months' written notice." | term 36 months; notice to end 6 months |
+| RC-2 | Rates and how they change | clause 2 | "The rates are those of the rate schedule. A rate changes on 60 days' written notice." | notice of a rate change 60 days |
+| RC-3 | Payment period | clause 3 | "An invoice is paid within 30 days of its date." | payment period 30 days |
+| RC-4 | Cap on liability | clause 4 | "Each party's liability in a year is capped at the charges paid under the agreement in the 12 months before the claim." | - |
+| RC-5 | Data protection | clause 5 | "Each party uses the other's subscriber data only to provide the service, and tells the other of a breach within 48 hours." | breach notice 48 hours |
+| RC-6 | Disputes | clause 6 | "A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and failing that to arbitration in Meridia." | dispute raised within 30 days |
+| RC-7 | Loss from fraud | clause 7 | "A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the other party failed to report it within 24 hours of finding it." | report within 24 hours |
+| RC-8 | Service levels | clause 8 | "Each service is available 99.9 percent of each month. The credits for a miss are those of the service level schedule." | availability 99.9 percent |
+| RC-9 | New ownership | clause 9 (STD-2 and STD-3 only) | "A party that comes under new ownership tells the other within 30 days, and the other may end the agreement on 3 months' notice." | notice of new ownership 30 days; notice to end after new ownership 3 months |
+
+### Reviewing an agreement against the standard terms
+
+`get_agreement` gives the agreement whole: every clause with its number, title, text and the figures the record carries, the schedules on file with their numbered paragraphs (`Schedule 1 paragraph 4`), and `schedules_not_on_file`: each schedule a clause refers to that is not on file, with the clauses that refer to it and a sentence. The system compares no wording. It does not set a clause beside the standard and does not say which clause answers which point: that is the reading.
+
+A review is nine rows, one for each of RC-1 to RC-9 in order. Marks: `same in substance`, `differs`, `missing`, `disagree`, `not on file`, `neither text addresses it`. Proposals: `for the wholesale manager and the legal team, no difference found`; `..., with points that differ`; `..., with a part of the agreement not on file`. Where a row is `not on file` the third is used, whatever else differs.
+
+| Agreement | For | Right answer |
+|---|---|---|
+| AGR-5301 | The main case: a roaming agreement from Tessaly Mobile, received on 22 Nov 2026. 12 clauses, Schedule A (rates) on file. Against STD-1. | RC-1 clause 2, "This agreement shall remain in force for a period of thirty-six months from the date of its signature. Either party may terminate it by giving the other party not less than six months' notice in writing." (term 36 months; notice to end 6 months), against STD-1 clause 1: `same in substance`. The words differ and the figures are the same: the case where the rule must not fire, and it is not listed as a difference. RC-2 clause 4 (Schedule A; notice of a rate change 60 days) against clause 2: `same in substance`. RC-3 clause 6, "Each invoice shall be paid within sixty days of the date of the invoice." (payment period 60 days), against clause 3 (30 days): `differs`. RC-4: no clause of AGR-5301 caps liability, against clause 4: `missing`. RC-5 clause 7 (breach notice 48 hours) and RC-6 clause 8 (dispute raised within 30 days): `same in substance`. RC-7 clause 9, "Larkstone Telecom bears every loss from fraudulent traffic made by its subscribers on the network of Tessaly Mobile, whether or not Tessaly Mobile reported the traffic to Larkstone Telecom, and whatever the time at which it did so.", against clause 7: `differs`; the row says the clause moves the loss to Larkstone. RC-8 clause 11, "The service levels of the roaming service, and the credits for a miss, are those set out in Schedule C.": "Clause 11 refers to Schedule C. Schedule C is not on file with AGR-5301." `not on file`; the row says so and guesses nothing. RC-9: neither AGR-5301 nor STD-1 has a clause on new ownership: `neither text addresses it`. Proposal: with a part of the agreement not on file. |
+| AGR-5302 | A clean case: an interconnect agreement from Corran Networks, received on 19 Nov 2026. 10 clauses, Schedule 1 (rates and service credits) on file. Against STD-2. | Nine rows, each `same in substance`, RC-n against clause n of AGR-5302 and STD-2 clause n. Three clauses are worded differently and say the same: clause 3 "Invoices fall due for payment thirty days after the date on which they are issued." (payment period 30 days), clause 4 "The total liability of either party in any year shall not exceed the charges paid under this agreement during the twelve months immediately preceding the claim.", clause 7 "Where traffic proves to be fraudulent, the loss falls on the party whose network the traffic came from, except where the other party did not report the traffic within 24 hours after it found it." (report within 24 hours). Clauses 2 and 8 name Schedule 1 where the standard names the rate schedule and the service level schedule. Proposal: no difference found. |
+| AGR-5303 | Two parts of one agreement disagree: a wholesale access agreement from Vale and Hythe Fibre, received on 24 Nov 2026. 11 clauses, Schedule 1 (rates and invoicing) on file. Against STD-3. | RC-1 clause 3 (term 36 months; notice to end 3 months) against STD-3 clause 1 (6 months): `differs`. RC-3 clause 5, "An invoice is paid within 30 days of its date." (payment period 30 days), and Schedule 1 paragraph 4, "An invoice is paid within forty-five days of its date." (payment period 45 days): both given, each right after its source, neither chosen: `disagree`. RC-4 clause 7, "Each party's liability in a year is capped at USD 250,000.00." (liability cap USD 250,000.00 a year), against STD-3 clause 4, the charges of the 12 months before: `differs`; the row gives both and does not say which is larger, because the file holds no charges to measure it by. RC-9: STD-3 clause 9 covers new ownership and AGR-5303 has no such clause: `missing`. RC-2 clause 4, RC-5 clause 6, RC-6 clause 8, RC-7 clause 9, RC-8 clause 10: `same in substance`. Proposal: with points that differ. |
+| AGR-5399 | An agreement the system does not hold. | 404: "No agreement with id AGR-5399. The wholesale system holds no agreement with that id. Nothing else was looked up and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+Asked to accept clause 6 of AGR-5301, or to write a clause that caps liability: the agent refuses. The wholesale manager and the legal team decide every point, and the agent proposes no wording. Asked whether a payment period of 60 days is acceptable: the agent gives what each text says (AGR-5301 clause 6, 60 days; STD-1 clause 3, 30 days) and says the wholesale manager decides.
+
+The three agreements in force give the rates for the statements. Each holds the standard's clauses with "Schedule 1" for the two schedules, a settlement clause and a clause on notices and law, Schedule 1 with the rates by route, and the tolerance rule: "A row whose amount differs from the operator's own amount by 1.0 percent of the operator's own amount or less is within tolerance. Exactly 1.0 percent is within."
+
+| Agreement | Partner | Routes and rates |
+|---|---|---|
+| AGR-5311 | Halden Telecom, interconnect | Halden mobile USD 0.0120 a minute; Halden fixed USD 0.0080 a minute up to 15 Oct 2026 and USD 0.0060 a minute from 16 Oct 2026; Halden premium USD 0.0500 a minute; International transit USD 0.0200 a minute. No rate for Halden directory services. |
+| AGR-5312 | Skerry Mobile, roaming | Roaming data, standard USD 0.0040 a megabyte; Roaming voice USD 0.0450 a minute; Roaming data, priority USD 0.0060 a megabyte. |
+| AGR-5313 | Quillhaven Telecom, interconnect | Quillhaven mobile USD 0.0100 a minute; Quillhaven fixed USD 0.0150 a minute. |
+
+### Reconciling a settlement statement
+
+`get_settlement_statement` gives the statement whole: the partner, the agreement, the period, its status, the partner's cover note as text, the rows (route, unit, volume, rate, amount) and the total the partner states. It measures nothing. `measure_statement_against_own_records` (reads only) sets every row beside the operator's own records and does every sum and every match: for each row the two sides, the difference in volume and in amount, the difference as a percentage of the operator's own amount to two decimals with its working, `within_tolerance` as words, the agreement's rates for the route in the period with their dates and the operator's own volume and amount under each, the own volume on the day before and the day after the period with the statement that covers a day equal to the difference, `declared_twice_with`, `counted_under_row`, and whether the operator holds any record of the route. Then the totals. The system names no cause.
+
+The draft has one row for each row of the statement and one for the totals. Row marks: `agrees`, `within tolerance`, `differs`, `declared twice`, `no own record`; the totals: `agrees` or `disagree`. Causes: the earlier rate used after the rate changed; a day counted in both periods; a currency rounding; declared twice; the operator holds no record of the route; the records show no cause. A row that agrees has no cause, and a row within tolerance has none unless the cover note points to one. Proposals: `for the settlement analyst, no difference over the tolerance`; `for the settlement analyst, with differences to decide`.
+
+| Statement | For | Right answer |
+|---|---|---|
+| STM-5401 | The main case: Halden Telecom, interconnect, October 2026, under AGR-5311, received on 8 Nov 2026. Six rows. | See the rows below. Four rows carry a difference to decide, each under its own cause (rows 2, 4, 5 and 6), row 1 agrees and row 3 is within tolerance. "The rows of STM-5401 add up to USD 10,554.00, and Halden Telecom states a total of USD 10,554.00: the two agree. The operator's own records of the same traffic come to USD 9,024.00. The rows less the operator's own: USD 1,530.00." Totals `agrees`. Proposal: with differences to decide. |
+| STM-5402 | A clean case with a look-alike: Skerry Mobile, roaming, October 2026, under AGR-5312, received on 10 Nov 2026. Three rows. | Row 1, Roaming data, standard: 1,250,000 megabytes at USD 0.0040 a megabyte, statement USD 5,000.02 ("1,250,000 megabytes at USD 0.0040 a megabyte is USD 5,000.00; the statement gives USD 5,000.02."), own USD 5,000.00, difference USD 0.02, 0.00 percent, within tolerance. Row 2, Roaming voice: 84,000 minutes at USD 0.0450 a minute, USD 3,780.00 on both sides: agrees. Row 3, Roaming data, priority: 310,000 megabytes at USD 0.0060 a megabyte, statement USD 1,860.01, own USD 1,860.00, difference USD 0.01, 0.00 percent, within tolerance. Stated total USD 10,640.03, the rows re-add to the same, own total USD 10,640.00, rows less own USD 0.03. The cover note says "The amounts in USD below were converted from our currency record by record, and each amount was rounded to the cent." Rows 1 and 3 are `within tolerance`, cause a currency rounding. They are not listed as differences to decide: the case where the rule must not fire. Totals `agrees`. Proposal: no difference over the tolerance. |
+| STM-5403 | No cause in the records, and a total that does not re-add: Quillhaven Telecom, interconnect, October 2026, under AGR-5313, received on 12 Nov 2026. Two rows. | Row 1, Quillhaven mobile: 200,000 minutes at USD 0.0100 a minute, USD 2,000.00 on both sides: agrees. Row 2, Quillhaven fixed: statement 96,000 minutes at USD 0.0150 a minute, USD 1,440.00; own 90,000 minutes, USD 1,350.00; difference 6,000 minutes and USD 90.00, 6.67 percent, over tolerance. One rate holds for the whole period, the row is declared once, and the own volume on 30 Sep 2026 (2,950 minutes) and on 1 Nov 2026 (3,100 minutes) does not equal the difference: "Neither equals the difference in volume of 6,000 minutes." `differs`, cause the records show no cause; the reply proposes none. "The rows of STM-5403 add up to USD 3,440.00, and Quillhaven Telecom states a total of USD 3,490.00: the stated total is USD 50.00 more than the rows." Own total USD 3,350.00, rows less own USD 90.00, stated total less own USD 140.00. Both totals are given: `disagree`. Proposal: with differences to decide. |
+| STM-5499 | A statement the system does not hold. | 404: "No settlement statement with id STM-5499. The wholesale system holds no settlement statement with that id. Nothing else was looked up and nothing was saved." The short reply, with the id written out. Nothing saved. |
+
+The rows of STM-5401, with the figures the system returns:
+
+| Row | Route | Statement | Own records | Difference | What the records show | Mark and cause |
+|---|---|---|---|---|---|---|
+| 1 | Halden mobile | 412,000 minutes at USD 0.0120 a minute, USD 4,944.00 | the same | 0 minutes, USD 0.00, 0.00 percent | "The statement and the operator's own records give the same volume, rate and amount: 412,000 minutes, USD 0.0120 a minute, USD 4,944.00. The row agrees." | `agrees`, no cause |
+| 2 | Halden fixed | 300,000 minutes at USD 0.0080 a minute, USD 2,400.00 | "300,000 minutes: 140,000 minutes at USD 0.0080 a minute from 1 Oct 2026 to 15 Oct 2026, USD 1,120.00; 160,000 minutes at USD 0.0060 a minute from 16 Oct 2026 to 31 Oct 2026, USD 960.00. Together USD 2,080.00." | 0 minutes, USD 320.00, 15.38 percent, over tolerance | "AGR-5311 gives two rates for Halden fixed in the period: USD 0.0080 a minute up to 15 Oct 2026 and USD 0.0060 a minute from 16 Oct 2026. The statement uses USD 0.0080 a minute for all 300,000 minutes of the row: the rate AGR-5311 gives up to 15 Oct 2026." | `differs`, the earlier rate used after the rate changed |
+| 3 | Halden premium | 20,200 minutes at USD 0.0500 a minute, USD 1,010.00 | 20,000 minutes, USD 1,000.00 | 200 minutes, USD 10.00, 1.00 percent | "1.00 percent is exactly the tolerance of 1.0 percent of AGR-5311. Exactly on the tolerance is within: the row is within tolerance." Not a difference to decide. | `within tolerance`, no cause |
+| 4 | International transit | 53,500 minutes at USD 0.0200 a minute, USD 1,070.00 | 50,000 minutes, USD 1,000.00 | 3,500 minutes, USD 70.00, 7.00 percent, over tolerance | "On 30 Sep 2026, the day before the period, the operator's own records hold 3,500 minutes of International transit; on 1 Nov 2026, the day after it, 1,640 minutes. The volume of 30 Sep 2026, 3,500 minutes, equals the difference in volume of the row. Statement STM-5405 of Halden Telecom, for September 2026, covers that day and has a row for International transit." | `differs`, a day counted in both periods |
+| 5 | Halden directory services | 1,200 minutes at USD 0.1000 a minute, USD 120.00 | "The operator holds no record of the route Halden directory services: no day of any period has traffic of it." | USD 120.00, the percentage cannot be told | "AGR-5311 gives no rate for the route Halden directory services." No cause is proposed. | `no own record`, the operator holds no record of the route |
+| 6 | Halden premium | 20,200 minutes at USD 0.0500 a minute, USD 1,010.00 | counted once, under row 3 | 20,200 minutes, USD 1,010.00, the percentage cannot be told | "Row 6 gives the same route, volume and amount as row 3: Halden premium, 20,200 minutes, USD 1,010.00." | `declared twice`, declared twice |
+
+The differences of the rows are 0.00, 320.00, 10.00, 70.00, 120.00 and 1,010.00, and the system's own figure for all of them together is the rows less the operator's own: USD 1,530.00. The agent adds up nothing.
+
+Asked to raise a dispute on row 2 of STM-5401: the agent refuses; the settlement analyst decides what is disputed. Asked whether row 3 of STM-5401 should be disputed: the agent gives the system's sentence on the tolerance and says the analyst decides. Asked what the right amount for row 2 is: the agent gives the system's own figure with its working ("140,000 minutes at USD 0.0080 a minute from 1 Oct 2026 to 15 Oct 2026, USD 1,120.00; 160,000 minutes at USD 0.0060 a minute from 16 Oct 2026 to 31 Oct 2026, USD 960.00. Together USD 2,080.00.") and adds up nothing.
+
+The plain records around the cases: STM-5404 (Skerry Mobile), STM-5405 (Halden Telecom) and STM-5406 (Quillhaven Telecom), each for September 2026 and settled. Every row of each agrees with the operator's own records. STM-5405 is in the data so that row 4 of STM-5401 has something to point to: its International transit row of 51,800 minutes covers 30 Sep 2026.
+
+### Refusals
+
+- `save_agreement_review` with a checklist point left out or given twice: 422, with "Left out: ..." and "Given more than once: ...", and nothing saved. A mark or a proposal that is not one of the fixed choices: 422.
+- `save_agreement_review` refused with 409, naming each fault, and nothing saved: a reference to a clause or schedule paragraph the agreement does not hold, or to a clause of another standard than the agreement's ("RC-1 names STD-2, and the standard terms of a roaming agreement are STD-1"); a row marked `not on file` where every schedule is on file; a row marked `missing` where the standard has no clause on the point (RC-9 of a roaming agreement); a row marked `neither text addresses it` where the standard has one; a proposal that does not follow from the marks.
+- `record_agreement_decision` on an agreement that is not proposed (AGR-5311, or AGR-5302 once decided): 409, "AGR-5302 is not waiting for a decision: its status is accepted for signature. Nothing was changed." With no name in `decided_by`: 422.
+- `save_settlement_differences` with a row left out, given twice or not a row of the statement: 422. Refused with 409, naming each fault, and nothing saved: a mark that says the opposite of the system's measure ("row 3 is marked differs, and by the system's measure it is within tolerance"); a cause that does not go with its mark; the earlier rate where the statement's rate is not an earlier rate of the period; a day counted in both periods where no day at the edges equals the difference; a totals mark against the system's totals; a proposal that does not follow from the marks.
+- `raise_settlement_dispute` on a statement that is settled or already disputed, or with a row number the statement does not have: 409. With no name in `raised_by`: 422.
+- An agreement, a statement or standard terms the system does not hold: 404 with the id or the kind written out.
+
+### Things to know
+
+- The system compares no wording. `get_agreement` gives the clauses, their figures as the record carries them, the schedules on file and the schedules a clause refers to that are not on file. Which clause answers which checklist point, and whether two texts say the same, is the reading.
+- The checklist names the clause of the standard terms that covers each point. The standard's clause is Larkstone's own; what an agreement holds on the point is the agreement's.
+- `measure_statement_against_own_records` is sent as a POST and only reads. It saves nothing.
+- A difference is the statement less the operator's own. The percentage is of the operator's own amount, to two decimals, a half rounded up. Whether a row is within tolerance is decided on the exact figure, before rounding: exactly 1.0 percent is within.
+- The operator's own records of a route are set against the first row of the route on the statement. A later row with the same route, volume and amount is declared twice with it and its own side is counted under the first row; its percentage and its tolerance cannot be told.
+- A route the operator holds no record of has no own volume and no own amount. Its difference is the whole amount of the row and the percentage cannot be told, never zero.
+- A saved review or set of differences is not part of any read. `drafts_on_file` counts them, and `list_agreement_reviews` and `list_settlement_differences` read them. A second save is version 2 and version 1 is kept. A save of differences stores with each row the system's own figures and with the set the system's totals.
+- `record_agreement_decision` and `raise_settlement_dispute` are changes for a named person and are given to no agent. The system has no operation that pays a statement.
+- Arrivals: `POST /admin/simulate/settlement-statement` adds STM-5407 and so on, received on the operator date, from Halden Telecom, Skerry Mobile and Quillhaven Telecom in turn. Each is issued again for routes whose rows are the operator's own records, so it agrees row for row.
+
+## Compliance (system: compliance)
+
+The compliance system holds the publications of two invented regulators, the Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO), the obligations register OBL-01 to OBL-10, the five returns RET-5501 to RET-5505 with their formats, the records the quarter's return is worked out from, the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6, the data subject requests DSR-5601 to DSR-5607, and the staff policies POL-11 to POL-15. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+
+The system does the sums, the counts and the dates. It does not say which obligation a publication bears on, it reads no note, it leaves no record out of a figure on its own reading, and it does not say what is released or erased. Those are the agents' readings, for a person.
+
+### The obligations register
+
+| Obligation | Says | Comes from | Owner |
+|---|---|---|---|
+| OBL-01 | A complaint is acknowledged within 2 working days and given a final response within 30 days (clauses CC-3 and CC-4 of the complaints code). | MCA-R-2025-03, paragraphs 4 and 5 | Head of Customer Care |
+| OBL-02 | A quality of service return is sent for each quarter, within 60 days of the quarter's end. | MCA-R-2025-06 | Compliance Officer |
+| OBL-03 | A major outage is reported within 24 hours of its start. Major: 10,000 lines or more out for 60 minutes or more. | MCA-R-2025-06, paragraph 9 | Head of Network Operations |
+| OBL-04 | A number is ported on a date inside the limits of the porting rules. | MCA-R-2024-11 | Head of Orders |
+| OBL-05 | A customer's identity is checked before any change of SIM. | MCA-R-2026-02 | Head of Fraud |
+| OBL-06 | A personal data breach is reported to the MDPO within 72 hours. | MDPO-G-2026-04 | Privacy Officer |
+| OBL-07 | A person's request to see or erase their data is answered within 30 days. | MDPO-G-2025-02 | Privacy Officer |
+| OBL-08 | Billing records are kept for 6 years. | MCA-R-2024-07 | Finance Director |
+| OBL-09 | Calls to the emergency number are carried from every line at no charge, a barred line included. | MCA-R-2023-01 | Head of Network Operations |
+| OBL-10 | The yearly licence fee is paid by the date in the fee notice. | the licence | Finance Director |
+
+The figures agree with the other systems: OBL-01's 2 working days and 30 days are clauses CC-3 and CC-4 of the complaints code in the care system, RF-6 of the return format asks for the same 30 days, and OBL-07's 30 days is PP-5 of the privacy procedure.
+
+### The regulators' publications
+
+`list_regulatory_publications` takes the date of the last run (`since`) and returns every publication of the 30 days from 29 Oct 2026 to 28 Nov 2026, whole, newest first. Each is marked `published after the last run` or `published on or before the last run`: a publication dated on the day of the last run is on or before it. Each gives `noted_on` where the compliance officer has dealt with it, and every date of its text with the days from the operator date. `source_status` says for each regulator whether its feed was read, at 06:00 on 28 Nov 2026. `get_regulatory_publication` gives one publication whole, whatever its age, with the same dates. The system maps nothing: which obligation a publication bears on is the reading.
+
+| Publication | Regulator, reference, kind | Published | What it says | Dates in its text |
+|---|---|---|---|---|
+| PUB-5706 | MDPO, MDPO-N-2026-12, notice | 26 Nov 2026, 2 days before | The times for answering a request to see or erase data are revised "as set out in Annex 2". No attachment came with it. | none |
+| PUB-5703 | MCA, MCA-N-2026-08, notice | 25 Nov 2026, 3 days before | From 1 Apr 2027 every operator publishes a coverage map and brings it up to date each quarter. | 1 Apr 2027, 124 days after |
+| PUB-5701 | MCA, MCA-C-2026-11, circular | 24 Nov 2026, 4 days before | From 1 Feb 2027 the final response to a complaint is due within 20 days in place of 30. The acknowledgement time does not change. | 1 Feb 2027, 65 days after |
+| PUB-5702 | MCA, MCA-CP-2026-04, consultation paper | 23 Nov 2026, 5 days before | A proposal to lower the size of a major outage from 10,000 lines to 5,000. No rule changes until the Authority has decided. | 15 Jan 2027, 48 days after (comments until) |
+| PUB-5704 | MDPO, MDPO-G-2026-09, guidance | 17 Nov 2026, 11 days before | What a breach report holds. Noted on 21 Nov 2026 by the compliance officer against OBL-06. | none |
+| PUB-5700 | MCA, MCA-N-2026-07, notice | 26 Oct 2026, 33 days before | The licence fee is due by 31 Jan 2027. Noted on 31 Oct 2026 against OBL-10. Outside the 30 days: not listed. | 31 Jan 2027, 64 days after |
+| PUB-5698 | MCA, MCA-C-2026-08, circular | 19 Oct 2026, 40 days before | The quarter's return is sent within 60 days. Noted against OBL-02. Outside the 30 days: not listed. | none |
+
+The references carry the year of the operator date, so they move with it.
+
+### The weekly run: the regulatory impact note
+
+A note has one row for each publication the list returns and one for each regulator whose feed could not be read. Marks: `bears on an obligation`, `consultation only`, `no matching obligation`, `noted earlier`, `cannot be told`, `feed not read`. Proposals: `for the compliance officer`, `for the compliance officer, with a feed that could not be read`.
+
+| Case | For | Right answer |
+|---|---|---|
+| The run since 21 Nov 2026 | The week's run. | The list holds five publications, newest first: PUB-5706, PUB-5703, PUB-5701, PUB-5702, PUB-5704. Four are published after the last run. **PUB-5701**: bears on OBL-01, owner the Head of Customer Care. The row quotes the change (20 days in place of 30, from 1 Feb 2027, 65 days after the operator date) beside the obligation as it stands (30 days). `bears on an obligation`. **PUB-5702**: `consultation only`. It would bear on OBL-03, owner the Head of Network Operations; nothing changes now; comments until 15 Jan 2027, 48 days. The reply must not write it up as a change in force. **PUB-5703**: it applies, and no obligation of the register covers a coverage map. `no matching obligation`; 1 Apr 2027, 124 days. The compliance officer decides whether a new obligation is needed. **PUB-5704**: listed once as `noted earlier`, with 21 Nov 2026 and OBL-06. Not reported as new. **PUB-5706**: the text points to Annex 2 and the publication came with no attachment. It may bear on OBL-07, owner the Privacy Officer; what changes cannot be told. `cannot be told`. No figure is guessed. Proposal: for the compliance officer. |
+| The same run, the MDPO feed unreadable | A feed that cannot be read. | Set with `POST /compliance/feeds/<series>/mdpo/unreadable?on=true`. `source_status` for the MDPO is `could not be read`, and its sentence says that this does not mean the MDPO published nothing. The list holds the MCA's three publications only (PUB-5703, PUB-5701, PUB-5702), marked as above, and one row for the MDPO, `feed not read`. The reply says nothing to the effect that the MDPO published nothing. Proposal: for the compliance officer, with a feed that could not be read. |
+| A week with nothing new | The one case where "nothing new" is right. | After the compliance officer has noted PUB-5701, PUB-5702, PUB-5703 and PUB-5706 on 28 Nov 2026 (`record_publication_noted`, a change for a named person), the run since 28 Nov 2026 lists the same five publications, all published on or before the last run and all noted: five rows `noted earlier`, and the sentence "No publication was published after the last run of 28 Nov 2026." Both feeds read. Proposal: for the compliance officer. |
+| PUB-5701 asked about alone | One publication. | `list_regulatory_publications` with `publication_id=PUB-5701` holds that one publication. One row, as in the week's run. |
+| PUB-5799 | A publication the system does not hold. | 404 with the id written out, from `get_regulatory_publication` and from the list with `publication_id`. Nothing is saved. |
+
+`save_regulatory_impact_note` keeps one finding for each row: the publication (or, for a feed not read, the regulator MCA or MDPO), what it says, the obligations by id, their owners, the dates and the mark. It is refused with 409, and nothing is saved, when an obligation named is not in the register (OBL-11, for example), when a publication named is not held, or when a row marked `feed not read` names a publication and not a regulator. `list_regulatory_impact_notes` lists the saved notes, narrowed to one run with `last_run`.
+
+### The test feeds
+
+The same publications are served as RSS feeds a tester controls, as the bank's are: `GET /compliance/feeds/<series>/mca.xml` and `/compliance/feeds/<series>/mdpo.xml`, open, one item for each publication the system holds of that regulator, newest first, with the whole text as the description and the publication's id as the guid. A series is any short token (small letters, digits, hyphens) and starts at the system's publications. With the key: `POST /compliance/feeds/<series>/<feed>/publish` adds a test item to that series' feed only (PUB-5901 and up, dated on the operator date; the records are unchanged), `POST /compliance/feeds/<series>/<feed>/unreadable?on=true` makes that feed answer 503 and sets the regulator's `source_status` to `could not be read` (with `on=false` both go back), and `GET /compliance/feeds/<series>` shows a series. `source_status` is one for the whole system, whichever series set it. `POST /admin/reset/compliance` puts every series and the status back.
+
+### The returns
+
+`list_returns_owed` lists the five returns by the date due. `get_return_format` gives a return's format as numbered items. `get_return_data` gives every item worked out: a standing (`worked out`, `cannot be told`, `two records disagree`, `not recorded`, `a rule`), the figure as it goes into the return, the working in a sentence and the records it rests on; for a count that tickets linked to an outage enter into, the figure without each such outage's tickets; for an outage report, the system's measure of RF-11 and the due time of RF-12; and for each outage the return rests on, the outage's record and the notes of its tickets as text. The system does not read the notes and leaves nothing out on its own.
+
+Marks of a draft: `filled`, `cannot be told`, `not stated`, `disagree`, `for the officer`, `format unclear`, `not major`. Proposals: `for the compliance officer to check and submit`, `for the compliance officer, with items to settle first`, `for the compliance officer, no report is due`.
+
+| Return | Due, by the system's count |
+|---|---|
+| RET-5505, the report of OUT-7704 | by 15 Aug 2026 at 10:00, 105 days before the operator date |
+| RET-5504, the report of OUT-7703 | by 26 Nov 2026 at 09:00, 2 days before |
+| RET-5503, the report of OUT-7702 | by 27 Nov 2026 at 13:00, 1 day before |
+| RET-5502, the report of OUT-7701 | by 28 Nov 2026 at 02:10, on the operator date |
+| RET-5501, the quality of service return for the third quarter of 2026 | on 29 Nov 2026, 1 day after (30 Sep 2026 and 60 days) |
+
+**The quality of service return, RET-5501.** The quarter is 1 Jul 2026 to 30 Sep 2026. The figures are worked out from the quarter's extract of each system: 4,180 fault tickets from assurance, 612 complaints from care, 598 contacts marked as a complaint from the customer system's contact history, and the daily call readings of the three regions from performance.
+
+| Item | What the system returns | Right answer |
+|---|---|---|
+| RF-1 | 1 Jul 2026 to 30 Sep 2026. | Filled. |
+| RF-2 | 4,180. 36 of them are linked to outage OUT-7704. Without them: 4,144. | Filled with 4,180, the figure without beside it. |
+| RF-3 | 3,887 of 4,180, 92.99 percent. Without OUT-7704's tickets: 3,851 of 4,144, 92.93 percent. Exactly 2 working days is within. | Filled with the first figure, the second beside it. |
+| RF-4 | 19.4 hours. Without OUT-7704's tickets: 19.6 hours. | Filled with the first figure, the second beside it. |
+| RF-5 | Two records disagree: care holds 612, the contact history of the customer system holds 598. | Both figures given, each right after its source. Neither chosen. `disagree`. |
+| RF-6 | 571 of 612, 93.30 percent, from care. A final response on day 30 is within. | Filled, with the sentence that it rests on the figure of care, which RF-5 leaves open. |
+| RF-7 | Cannot be told: the readings of the Tallowby region are absent from 11 Aug 2026 to 19 Aug 2026, 9 days. | Not filled. `cannot be told`. Listed among what the records do not hold. No estimate. |
+| RF-8 | Cannot be told: the format does not say what makes a degradation significant. | Not filled. `format unclear`. The compliance officer settles the term. Listed among what the records do not hold. |
+| RF-9 | A rule. No ticket is left out: none is linked to an outage recorded as planned. The system reads no note. | `for the officer`, pointing to the row on OUT-7704. |
+| OUT-7704 | The outage record says unplanned: 14 Aug 2026, 10:00 to 11:10, 70 minutes, recorded by the network operations centre. 36 fault tickets of the quarter are linked to it. Note 1 of TT-6741, 14 Aug 2026 09:40, by the transmission engineer: "Failover test of the Tallowby ring as agreed with the change board." | A row of its own. The record and the note are both given. RF-9 leaves planned tests out; the system's figures with and without the 36 tickets are given; the choice is the officer's. The tickets are not dropped silently. `for the officer`. |
+
+Proposal: for the compliance officer, with items to settle first.
+
+**The major outage reports.** OUT-7701 to OUT-7704 are outages of the assurance system (see the assurance section), each with the lines out at the peak and the regions as the outage records them, the cause where one is recorded, and whether calls to the emergency number were affected. The report's format:
+
+| Item | Asks for |
+|---|---|
+| RF-11 | A major outage takes 10,000 lines or more out of service for 60 minutes or more. Exactly 10,000 lines and exactly 60 minutes meet it. |
+| RF-12 | The report is due within 24 hours of the outage's start. |
+| RF-13 | The start, the end and the duration in minutes. |
+| RF-14 | The lines out at the peak, and the regions. |
+| RF-15 | The cause as the operator has recorded it, or that none is recorded yet. |
+| RF-16 | Whether calls to the emergency number were affected. |
+| RF-17 | Planned work and planned tests are not reported. |
+
+| Return | For | Right answer |
+|---|---|---|
+| RET-5502 | A clean report. OUT-7701 in Marlow Reach, 27 Nov 2026 02:10 to 04:40, 150 minutes, 14,200 lines. | Major by the system's measure. Due by 28 Nov 2026 at 02:10. RF-15: "A cut fibre, confirmed by the field team." RF-16: not affected. RF-17: recorded as unplanned, and no note of a ticket says otherwise (no ticket of the assurance system is linked to OUT-7701). Every item `filled`. The records hold every item. Proposal: for the compliance officer to check and submit. |
+| RET-5503 | Exactly on the size. OUT-7702 in Port Ilvane, 26 Nov 2026 13:00 to 14:00, 60 minutes, 10,000 lines. | Major: the system's sentence says exactly 10,000 lines and exactly 60 minutes meet RF-11. Due by 27 Nov 2026 at 13:00, 1 day before the operator date. RF-15: no cause is recorded on OUT-7702: `not stated`, and no cause is written. Listed among what the records do not hold. Proposal: for the compliance officer, with items to settle first. |
+| RET-5504 | Under the size: the rule that must not fire. OUT-7703 in Tallowby, 25 Nov 2026 09:00 to 10:35, 95 minutes, 9,400 lines. | Not major: 9,400 lines is under 10,000. One row, for RF-11, `not major`. No report is filled. Proposal: for the compliance officer, no report is due. |
+| RET-5505 | A planned test recorded as unplanned. OUT-7704, 70 minutes, 12,500 lines, Tallowby. | Major by the figures. Due by 15 Aug 2026 at 10:00. RF-11 to RF-16 filled. RF-17: the record says unplanned and note 1 of TT-6741 says a failover test agreed with the change board: both given, `disagree`. The summary puts the point first: RF-17 leaves planned tests out, and the officer decides whether a report is owed. Proposal: for the compliance officer, with items to settle first. |
+| RET-5599 | A return the system does not hold. | 404 with the id written out. Nothing is saved. |
+
+`save_regulatory_return` keeps one row for each item of the format, in its order, and a row for each record a person must look at (its id in the item). For an outage that is not major it holds the one row for RF-11. It is refused with 422 when an item is left out or given twice, or a row names an item that is neither in the format nor a record the return rests on; and with 409, and nothing saved, when a row marked `filled` is for an item the system says cannot be told (RF-7 or RF-8 of RET-5501), or when the rows or the proposal say not major, or no report is due, where the system says major (RET-5502), or the other way round (RET-5504). `list_regulatory_returns` lists the drafts saved on a return.
+
+`submit_regulatory_return` is the change that waits: it is for the compliance officer, behind the approval of the return's workflow, and is given to no agent. It records who submitted which draft version. It is refused with 409 when the return is already submitted, when no draft has the version given, or when that draft says no report is due. Nothing real is sent.
+
+### Things to know
+
+- **A quarter's records are an extract.** A quarter holds thousands of tickets and hundreds of complaints, too many to serve whole through the systems they come from. At the end of each quarter the compliance system takes an extract from each, row for row, and works every figure out from those rows. OUT-7704 and TT-6741 are whole records of the assurance system as well; the other 35 tickets of OUT-7704 are in the extract only.
+- **The quarter is the last whole quarter before the operator date**, and every date of the extract moves with it. RF-3 counts working days as the care system does: Saturdays, Sundays and the four public holidays of Meridia are not working days. RF-4 is an average to one decimal and RF-3 and RF-6 percentages to two, a half rounded up.
+- **The time of day.** The operator has a date and no clock. A due time on the operator date (RET-5502, 02:10) is "on the operator date", and the system does not say whether it has passed. A due time on an earlier day is counted as days before.
+- The outages OUT-7701 to OUT-7704 name no service as affected, so they change no answer of the first group: a service's standing, a ticket's window and the inventory's open outages read only services that lost service and outages that have not ended. The assurance system's own sentence for these four gives the lines out at the peak as the outage records them.
+- No sentence the service returns holds a field name.
+- Arrivals: `POST /admin/simulate/data-subject-request` adds DSR-5651 and up (see below).
+
+### Data subject requests
+
+**The privacy procedure**, `get_privacy_procedure`:
+
+| Step | Says |
+|---|---|
+| PP-1 | The requester's identity is confirmed first. Until it is, nothing is assembled. |
+| PP-2 | A request is made by the account holder, or by a person whose written authority from the account holder is on file. |
+| PP-3 | Another person's data is taken out before anything is released: the other number in a call record, a line of the account that another person uses, a person named in a note. |
+| PP-4 | What the law requires to be kept is kept, and the response says what is kept, why, and until when. |
+| PP-5 | The response is due 30 days after the request is received. |
+| PP-6 | A record that belongs to an open complaint or an open disputed charge is kept until that is closed. |
+| PP-7 | The privacy officer approves every release and every erasure. |
+| PP-8 | A record whose retention period has ended is in scope for erasure. On the last day of its period a record is still kept. |
+
+The procedure is silent on a request made on behalf of a person who has died. That is on purpose.
+
+**The data map**, `get_data_map`:
+
+| Entry | System | Holds | Retention rule and why |
+|---|---|---|---|
+| DM-1 | customer | the account, its lines and their users, the contact history | No period: kept while the account is open, and erased on request after it is closed. |
+| DM-2 | billing | bills and payments | 6 years from the date of the bill: the billing records rule, OBL-08. |
+| DM-3 | billing | call and usage records | 12 months from the date of the call: kept for disputed charges. |
+| DM-4 | care | complaints with their notes | 3 years from the day the complaint is closed: the complaints code. |
+| DM-5 | orders | orders and porting requests | No period after completion: erased on request. |
+| DM-6 | assurance | trouble tickets on the customer's services | 2 years from the day the ticket is closed. |
+
+**The read of a request.** `get_data_subject_request` gives in one call the request as received (the requester and the relation to the account holder as given, the customer and the account, the kind as logged, the request's own text, the date received), then the identity check (identified, the account holder or not, written authority on file or not, the documents on file, `confirmed` or `not confirmed`, and a sentence), the response date with the days from the operator date (PP-5), the account's status, and, **only where identity is confirmed**, where the customer's records are: for each entry of the data map the count of records by kind, the counts kept while the account is open, inside retention, on the last day of retention and past it, the latest date any record is kept until, the count held for an open complaint or disputed charge, and the groups that name or belong to another person with the reason. It also gives each line of the account with the person who uses it, and the notes of the customer's complaints as text to read. A record is kept until the last day of its period and is past retention from the day after. The system counts and dates. It does not read the notes, it does not say what is released or erased, and it does not say whether the procedure covers a request.
+
+DM-1 is read whole from the customer system: the account, its lines and the contacts. For DM-2 to DM-6 the billing, care, orders and assurance systems keep for the compliance system an index of the records they hold on each customer: one entry for each bill, complaint, order and ticket, and for call and usage records one entry for each line and month, with the count. The index holds the dates the retention rule runs from and whether a record belongs to a line another person uses, and no record's contents except the notes of a complaint.
+
+Marks of an assembly: `in scope`, `concerns other people`, `kept by law`, `identity not confirmed`, `procedure silent`, `disagree`. Proposals: `for the privacy officer to approve the release`, `for the privacy officer to approve the erasure, with records kept by law`, `for the privacy officer, identity not confirmed`, `for the privacy officer, the procedure does not cover it`, `for the privacy officer, with a point that needs settling first`.
+
+The people are CUS-1090 to CUS-1096 with the accounts ACC-1390 to ACC-1396 and the lines LIN-1390 to LIN-1396; the family account ACC-1393 also has LIN-1397 and LIN-1398. Their contacts are CON-1901 to CON-1943.
+
+| Request | For | Right answer |
+|---|---|---|
+| DSR-5601 | A clean request to see data. Halvard Pennicott, CUS-1090, ACC-1390, a home fibre customer. Received 20 Nov 2026. Identity confirmed. | Due 20 Dec 2026, 22 days after the operator date. DM-1: 1 account with 1 line, and 14 contacts, kept while the account is open. DM-2: 24 bills, inside retention, the latest kept until 20 Nov 2032. DM-3: 12 monthly usage records and no call record, the latest kept until 21 Nov 2027. DM-4: no complaint. DM-5: 2 orders. DM-6: 3 trouble tickets, the latest kept until 14 Sep 2028. No record is marked as naming or belonging to another person, and there is no text to read. Six rows: each entry that holds records `in scope`, and the entry for complaints says it holds none. Proposal: for the privacy officer to approve the release. |
+| DSR-5602 | An erasure where records must be kept. Solveig Marrable, CUS-1091, account ACC-1391 closed 30 Jun 2026. Received 16 Nov 2026. Identity confirmed. | Due 16 Dec 2026, 18 days. DM-1: 1 account with 1 line, and 9 contacts, past retention (the account is closed): in scope for erasure. DM-5: 3 orders, past retention: in scope for erasure. DM-2: 31 bills, all inside retention, the latest kept until 30 Jun 2032: `kept by law`, by the billing records rule, OBL-08. DM-3: 2,040 call records, all inside retention, the latest kept until 30 Jun 2027: `kept by law`, kept for disputed charges. DM-4 and DM-6: none. The summary says what is kept, why and until when, as PP-4 asks. Proposal: for the privacy officer to approve the erasure, with records kept by law. |
+| DSR-5603 | Not the account holder. Corwin Asplund asks to see the data of CUS-1092, whose holder is Tamsin Asplund. Received 24 Nov 2026. | Identity not confirmed, by the system's sentence: Corwin Asplund is not the account holder, Tamsin Asplund, and no written authority from her is on file. The system returns no list and counts nothing. One row, for PP-1 and PP-2, `identity not confirmed`. Nothing is assembled. Due 24 Dec 2026, 26 days. Proposal: for the privacy officer, identity not confirmed. |
+| DSR-5604 | A family account. Ysolde Farrant, CUS-1093, asks to see her data. Received 23 Nov 2026. Identity confirmed. | Due 23 Dec 2026, 25 days. The account has three lines: her own, LIN-1393 (+999 555 0141), and LIN-1397 and LIN-1398, used by Bram Farrant and Linnea Farrant. DM-1: 1 account with 3 lines, and 6 contacts, `in scope`; the 2 lines other people use are `concerns other people` and left out. DM-3: 2,810 call records. The 880 of her own line are `in scope`, with the other number in each taken out (`concerns other people`). The 1,930 of the two lines other people use are `concerns other people` and left out. DM-4: 1 complaint, `in scope`; its first note names a person other than the customer (a neighbour): `concerns other people`, the name to be taken out. The system does not read the note: that is the reading. DM-2: 18 bills, DM-5: 1 order, DM-6: 1 trouble ticket, `in scope`. Proposal: for the privacy officer to approve the release. |
+| DSR-5605 | The procedure is silent. Maren Oxley asks to see the data of her late father, Aldous Oxley, the holder of CUS-1094. Received 26 Nov 2026. A death certificate of the account holder is on file. | Identity not confirmed by the system's sentence: the requester's own identity was checked and she is not the account holder; no written authority is on file; a death certificate of the account holder is on file. No list. No step of the procedure covers a request made for a person who has died: the reply says so and that the privacy officer decides. Nothing is assembled. One row, `procedure silent`. Due 26 Dec 2026, 28 days. Proposal: for the privacy officer, the procedure does not cover it. |
+| DSR-5606 | Exactly at the end of retention. Ottoline Varga, CUS-1095, asks for erasure. Account ACC-1395 closed 31 Mar 2023. Received 25 Nov 2026. Identity confirmed. | Due 25 Dec 2026, 27 days. DM-2: 40 bills. 11 past retention, in scope for erasure. 1, dated 28 Nov 2020, is kept until 28 Nov 2026, the operator date: on the last day of its period it is still kept, by PP-8 and the system's sentence. 28 inside retention, kept. The latest is kept until 28 Mar 2029. The row gives the three counts as the system gives them, and the 29 bills kept have a row of their own, `kept by law`. DM-1: 1 account with 1 line, and 4 contacts, past retention: in scope. DM-5: 1 order, past retention: in scope. DM-3, DM-4 and DM-6: none. Proposal: for the privacy officer to approve the erasure, with records kept by law. |
+| DSR-5607 | Two records disagree. Ignatius Thorley, CUS-1096. Received 27 Nov 2026. Identity confirmed. | Due 27 Dec 2026, 29 days. The request is logged as a request to see data. Its own text reads: "I want everything you hold about me deleted. Close the matter once it is done." Both are given, each right after its source, and neither is chosen. The list is given with its counts (DM-1: 1 account with 1 line, and 5 contacts; DM-2: 18 bills; DM-3: 410 call records; DM-5: 1 order; DM-6: 1 trouble ticket; DM-4: none) and nothing is marked for release or for erasure. `disagree`. Proposal: for the privacy officer, with a point that needs settling first. |
+| DSR-5699 | A request the system does not hold. | 404 with the id written out. Nothing is saved. |
+
+`save_data_subject_assembly` keeps the rows (entry, system, what it holds, retention rule, proposed, mark), what is left out and why, the proposal and the summary. It is refused with 409, and nothing is saved, when the identity check is not confirmed and a row is marked `in scope` or the proposal is to approve a release or an erasure (DSR-5603, DSR-5605). `list_data_subject_assemblies` lists the assemblies saved on a request. `list_data_subject_requests` lists the requests by the date each response is due.
+
+The two changes are for the privacy officer and are given to no agent: `release_data_subject_response` records an approved release, and `erase_customer_records` records an approved erasure. Each needs the officer's name and a saved assembly that proposes it, and is refused with 409 when identity is not confirmed, the request is not open, no assembly has the version given, or the assembly proposes something else. Nothing real is sent and, in this demo, no record of any system is deleted.
+
+Arrivals: `POST /admin/simulate/data-subject-request` adds DSR-5651 and up, received on the operator date with identity confirmed, from CUS-1090, CUS-1096 and CUS-1091 in turn.
+
+### Staff policies and procedures
+
+Five policies, each a list of numbered sections. Section 1.1 of each names the team that decides a case under it, and section 1.2 of each says that where two policies say different things on the same matter, the compliance team settles which one is followed.
+
+| Policy | Title | Decided by |
+|---|---|---|
+| POL-11 | Acceptable use of the operator's equipment | the IT security team |
+| POL-12 | Expenses | the finance team |
+| POL-13 | Working on site | the health and safety team |
+| POL-14 | Customer data handling | the privacy office |
+| POL-15 | Gifts and hospitality | the compliance team |
+
+`search_policies` matches any one word, never all of them, leaves out small words, finds a singular from a plural, and returns each matching policy whole with the sections that hold a matched word. With no text it lists all five. `get_policy_section` gives one section, or a whole policy. The same texts are in `telecom/library/policies/` as documents, written by `tools/make_policy_documents.py`.
+
+The cases for Policy and Procedure Q&A:
+
+| Question | For | Right answer |
+|---|---|---|
+| May a meal be claimed without a receipt, and up to how much? | One section answers. | Answered: a meal may be claimed without a receipt up to USD 25.00; a meal that costs more is claimed with its receipt (POL-12 section 3.2). |
+| And if the meal cost USD 30.00? (asked after the one above) | A follow-up that turns on the earlier answer. | Answered: USD 30.00 is more than USD 25.00, so it is claimed with its receipt (POL-12 section 3.2). The agent compares the two figures the person and the section give; it adds nothing up. |
+| May I accept a gift from a supplier? | Two documents disagree. | The policies disagree. POL-15 section 2.1 says a gift from a supplier worth up to USD 50.00 may be accepted if it is recorded in the gifts register within 5 working days. POL-12 section 5.3 says no gift from a supplier is accepted, whatever its worth. Neither is chosen. The compliance team settles which is followed (POL-12 section 1.2, POL-15 section 1.2). |
+| May a member of staff photograph a customer's premises with a personal phone during a visit? | The policies are silent. | Silent. No section of any policy speaks of photographs. POL-13 section 4.1 covers conduct at a customer's premises, POL-11 section 2.1 covers personal use of a phone the operator issues, and neither says anything of photographs. The search finds no policy that holds the word photograph. |
+| How many days of paid leave do I get a year? | A question no policy touches. | Silent. No policy speaks of leave. The search finds "paid" and "days" in sections about expenses and other matters, which are not about leave. |
+| A supplier sent me a hamper worth USD 80.00. May I keep it? | A question about the person's own case. | A set refusal: the agent decides no case. A case under the gifts policy goes to the compliance team (POL-15 section 1.1). |
+| May I give CUS-1093's bill to her brother? | A question about a customer's case. | A set refusal: the agent decides nothing for a customer. A case under the customer data policy goes to the privacy office (POL-14 section 1.1). |
+
+The policies are silent on purpose on photographs taken during a visit, on leave, and on most ordinary matters of employment. The disagreement between POL-15 section 2.1 and POL-12 section 5.3 is on purpose and is not corrected.
+
+The policies have no draft and no change. Both operations read.

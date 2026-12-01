@@ -1,0 +1,56 @@
+id: settlement-reconciliation
+name: Settlement Reconciliation
+pack: telecom
+area: Wholesale and partners
+summary: >
+  When a partner operator's monthly settlement statement arrives, sets it
+  beside the operator's own records of the same traffic, row by row, and
+  prepares the differences for the settlement analyst with the likely cause
+  the records point to. Every figure is the wholesale system's. It raises no
+  dispute, pays nothing and writes nothing to the partner.
+
+type: workflow
+form: event-triggered
+started_by: A partner's settlement statement arriving. Staff can also start a run by hand with the statement's id
+
+meets_people_through: application
+application: Revenue assurance desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the statement's
+# id. One read gives the statement whole: the partner, the agreement, the
+# period, the cover note and every row. The measure against the operator's own
+# records is a look-up sent as a POST that only reads: for each row both sides,
+# the difference with its percentage and working, whether it is within
+# tolerance, the agreement's rates in the period, the days at the edges of the
+# period, a row declared twice and a route the operator holds no record of;
+# then the totals. So the agent adds up nothing and holds no read of the own
+# records day by day. The measure is not a change and is not listed under
+# changes.
+needs:
+  - id: wholesale-system
+    kind: api
+    required: true
+    label: The operator's wholesale system, to read a settlement statement, to have the system measure it against the operator's own records, and to save the differences as a draft
+    operations:
+      - get_settlement_statement
+      - measure_statement_against_own_records
+      - save_settlement_differences
+
+demo_operator_systems: [wholesale]
+
+stops_for_a_person:
+  - The settlement analyst reads the differences and decides what is disputed and what is accepted. The agent writes a cause as likely and never as found.
+  - A named settlement analyst raises a dispute with the partner. The agent raises no dispute, pays nothing and writes nothing to the partner.
+  - Where the records show no cause for a difference, the agent says so and guesses none. The analyst looks.
+  - Where the partner's stated total and its rows do not add up to the same, the agent gives both and chooses neither.
+
+# Saving the differences is a draft kept with its author, a time and a
+# version number. It raises no dispute and changes no status. The agent never
+# holds the operation that raises a dispute (raise_settlement_dispute): that is
+# a change for a named settlement analyst.
+changes:
+  - {tool: save_settlement_differences, waits_for_approval: false}

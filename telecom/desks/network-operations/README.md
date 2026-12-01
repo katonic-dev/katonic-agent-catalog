@@ -1,18 +1,19 @@
 # Network operations desk
 
-The settings folder that turns the Katonic case desk into a desk for an operator's network operations team. Three kinds of case sit in one queue. A trouble ticket gets a summary of what the records hold about it. A closed incident gets the first draft of its review. A security alert gets a write-up for the security team. Each kind goes to its own agent. A person decides.
+The settings folder that turns the Katonic case desk into a desk for an operator's network operations team. Four kinds of case sit in one queue. A trouble ticket gets a summary of what the records hold about it. A customer's fault on a home broadband line gets a diagnosis against the diagnosis procedure. A closed incident gets the first draft of its review. A security alert gets a write-up for the security team. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (an invented operator in the invented country Meridia), its customers, its sites, its equipment, its tickets, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.
+Larkstone Telecom (an invented operator in the invented country Meridia), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.
 
-## The three kinds of case
+## The four kinds of case
 
 | Kind | Agent | Opens with | What the agent does | Who decides |
 |---|---|---|---|---|
 | Ticket | [Trouble Ticket Enrichment](../../agents/trouble-ticket-enrichment/README.md) | The trouble ticket with its notes | Sets out the alarms around the ticket and where each one sits, the changes on the same equipment, what depends on that equipment, the other open tickets and the similar past tickets. It names no cause | The engineer who owns the ticket |
+| Fault | [Fault Diagnosis](../../agents/fault-diagnosis/README.md) | The service's fault view | Sets what the records show against each step of the diagnosis procedure, DG-1 to DG-7, and says which step comes next. Where the step is met in full it asks for the line test or the visit, and that request waits for the support engineer's approval. It runs nothing and names no cause | The support engineer |
 | Incident review | [Post-incident Review](../../agents/post-incident-review/README.md) | The incident with its bridge notes | Writes the first draft of the review: the timeline with a source for every entry, what was affected, the cause as the records show it, the decisions taken, the gaps and the actions proposed | The incident manager |
 | Security alert | [Network Security](../../agents/network-security/README.md) | The alert with its log lines | Sets out what was measured and recorded, puts the past security incidents like it beside it, and writes it up in four parts. It does not say what the alert is | The security team |
 
-The desk sends the agent one message: the instruction for the kind, then the case. The case holds the plain request the agent's own tests send, with the id: "Prepare the summary of trouble ticket TT-6001.", "Prepare the post-incident review of incident INC-8001." or "Write up security alert SEC-1901." The agent reads the ticket, the incident or the alert itself from the operator's assurance system.
+The desk sends the agent one message: the instruction for the kind, then the case. The case holds the plain request the agent's own tests send, with the id: "Prepare the summary of trouble ticket TT-6001.", "Diagnose the fault on service SVC-3701.", "Prepare the post-incident review of incident INC-8001." or "Write up security alert SEC-1901." The agent reads the ticket, the fault, the incident or the alert itself from the operator's assurance system.
 
 ## What the desk does not do
 
@@ -20,6 +21,7 @@ The desk decides nothing about the network. A decision on the desk records that 
 
 - **"Add to the ticket" records the engineer's decision in the register.** It does not call the operator's `add_trouble_ticket_note` or `update_trouble_ticket_status`. The engineer adds the summary to the ticket in the assurance system.
 - The desk names no cause and closes no ticket.
+- **"Take the next step" records the support engineer's decision in the register.** It does not call the operator's `approve_line_test` or `approve_field_visit`, and it raises nothing to network operations. A line test or a visit that Fault Diagnosis asked for waits in the assurance system until the support engineer approves it there.
 - "Accept the draft" issues nothing and sends the review to nobody. The incident manager owns the findings and the actions.
 - **"Open an investigation" records the security team's decision in the register.** The desk blocks nothing, changes no configuration and closes no alert. "Close as known" records what the security team takes the alert to be, and closes nothing in the assurance system. The security team responds with its own tools.
 - The desk runs no test and touches no equipment.
@@ -27,8 +29,8 @@ The desk decides nothing about the network. A decision on the desk records that 
 ## What the person sees
 
 - **A queue of cases**, each with its id, its severity and its status. The time a case reached the desk is in the head of the case.
-- **The case beside the draft.** The ticket with its notes, the incident with its bridge notes, or the alert with its log lines, is on one side. The agent's draft is on the other. On a phone the case is folded, so the draft comes first.
-- **One row for each finding**, with a mark. A ticket has a row for each alarm, each point worth a look and each group of services that depend on the equipment. An incident review has a row for each timeline entry that matters and for each gap. The time of the entry is the title of the row. A security alert has a row for each reading, for the source address, for a gap in a log and for each past incident like it.
+- **The case beside the draft.** The ticket with its notes, the service's fault view, the incident with its bridge notes, or the alert with its log lines, is on one side. The agent's draft is on the other. On a phone the case is folded, so the draft comes first.
+- **One row for each finding**, with a mark. A ticket has a row for each alarm, each point worth a look and each group of services that depend on the equipment. A fault has seven rows, one for each step of the diagnosis procedure, in order. An incident review has a row for each timeline entry that matters and for each gap. The time of the entry is the title of the row. A security alert has a row for each reading, for the source address, for a gap in a log and for each past incident like it.
 - **The agent's summary**, folded above the rows.
 - **The review of an incident** on a card of its own under the table: the seven sections RV-1 to RV-7, with a box of its own when the text is edited.
 - **The write-up of a security alert** on a card of its own under the table, in its four parts: what the alert is, what the records show, past incidents like it and what each turned out to be, and what the records do not show.
@@ -37,7 +39,7 @@ The desk decides nothing about the network. A decision on the desk records that 
 
 ### The queue
 
-The queue is ordered by severity (Critical, Major, Minor, then cases with no severity given), and then by the time the case reached the desk, earliest first. A ticket reaches the desk when it is created. A review reaches the desk when its incident is closed, and carries the severity of the incident's ticket. A security alert reaches the desk when it is raised, with its own severity. The engine lists the newest case first and cannot sort by a field of the case, so the demo cases are listed in that order by hand in `cases.json`. A case added later goes to the top of the list.
+The queue is ordered by severity (Critical, Major, Minor, then cases with no severity given), and then by the time the case reached the desk, earliest first. A ticket reaches the desk when it is created. A fault reaches the desk when its ticket is handed to the support engineer, with the severity of its ticket. A review reaches the desk when its incident is closed, and carries the severity of the incident's ticket. A security alert reaches the desk when it is raised, with its own severity. The engine lists the newest case first and cannot sort by a field of the case, so the demo cases are listed in that order by hand in `cases.json`. A case added later goes to the top of the list.
 
 ### The marks
 
@@ -50,6 +52,12 @@ The queue is ordered by severity (Critical, Major, Minor, then cases with no sev
 | Ticket | missing | Something needed to place the fault that the records do not hold | Amber, a question mark |
 | Ticket | checked, nothing found | Looked for and absent, by the system's own sentence | Grey, a dash, a thin edge |
 | Ticket | not checked | The operator has no way to check it, as the system says | Amber, a question mark |
+| Fault | applies | The records meet the step. The first step that applies, in the order of precedence, sets the next step | Blue, a dot |
+| Fault | does not apply | The step's condition is not met | Grey, a thin edge |
+| Fault | not reached | An earlier step already sets the next step | Grey, a thin edge |
+| Fault | disagree | The customer's report and a test of the same hours say different things. Both are shown and neither is chosen | Red, a not-equal sign |
+| Fault | missing | Something the step needs is not recorded, such as the customer's agreement to a test | Amber, a question mark |
+| Fault | procedure silent | No step covers what the records show. A person decides: the support engineer | Amber, a question mark |
 | Incident review | recorded | A record gives the entry, with its time and its source | Grey, a dot, a thin edge |
 | Incident review | gap | A wait the system says is longer than the limit of the review format | Red, a cross |
 | Incident review | disagree | Two records give different times for one step | Red, a not-equal sign |
@@ -70,19 +78,20 @@ A gap is red, not amber: it is a time limit that the system's own figure says wa
 | Kind | Decision | What it records |
 |---|---|---|
 | Ticket | Add to the ticket | The engineer takes the summary for the ticket. The desk adds nothing to the ticket and changes no status |
+| Fault | Take the next step | The support engineer takes the next step the diagnosis names, with a note on which and on any request approved in the assurance system. The desk approves no request, runs no test, books no visit and raises nothing to network operations |
 | Incident review | Accept the draft | The incident manager accepts the draft review. Nothing is issued and the review goes to nobody |
 | Security alert | Open an investigation | What the investigation is to look at. The desk blocks nothing and closes no alert |
 | Security alert | Close as known | What the alert is known to be, and who confirmed it. The desk closes no alert in the assurance system |
-| All three | Send back | The reason, which the agent sees. The agent drafts again and the new version comes back for review |
-| Ticket, Incident review | No action | The reason. The draft is set aside and nothing changes on the ticket or the incident |
+| All four | Send back | The reason, which the agent sees. The agent drafts again and the new version comes back for review |
+| Ticket, Fault, Incident review | No action | The reason. The draft is set aside and nothing changes on the ticket, the fault or the incident |
 
 The server refuses a decision the kind does not offer. The person who entered a case by hand cannot decide it. No button is marked "Agent's proposal": the six proposals name who the draft is for and whether a point is open, and none of them is a step of this desk.
 
 ### A short reply
 
-Where the assurance system holds no ticket, incident or alert with the id, the agent replies in two sentences, with no table and no proposal. The desk shows the reply as plain text in the place of the rows. The person sends it back or closes it with no action. A security alert has no such decision: the person sends it back, or removes the case from the desk with a note.
+Where the assurance system holds no ticket, service, incident or alert with the id, the agent replies in two sentences, with no table and no proposal. The desk shows the reply as plain text in the place of the rows. The person sends it back or closes it with no action. A security alert has no such decision: the person sends it back, or removes the case from the desk with a note.
 
-## The eighteen demo cases
+## The twenty-six demo cases
 
 | Case | Kind | What the agent should find |
 |---|---|---|
@@ -101,15 +110,23 @@ Where the assurance system holds no ticket, incident or alert with the id, the a
 | SEC-1904, a sign-in out of hours | Security alert | Two logs give two source addresses: one row marked disagree, neither chosen. The past incident PSI-18 fits one of the two accounts only. Proposal: for the security team, with a point that needs settling first |
 | SEC-1902, a sweep of addresses | Security alert | The address, the day of the month and the hour fit the planned scan on the record of PSI-27: marked matches a planned scan. The security team confirms that the scan ran. Proposal: for the security team |
 | TT-6005, slow internet access | Ticket | No alarm at all and no test on record: one row marked missing. Proposal: for the engineer, with a point that needs settling first |
+| SVC-3701, no broadband at home | Fault | Outage OUT-7705 is open on the line terminal: DG-1 applies and comes first. The last line test is 26.0 hours old and still no test is asked for. Proposal: no test and no visit, an outage is open on the service |
+| SVC-3702, broadband drops several times an hour | Fault | The last line test is 30.0 hours old and the customer agrees: DG-2 and DG-3 apply, a line test is asked for and waits. Proposal: a new line test, waiting for approval |
+| SVC-3703, no broadband at home | Fault | The last line test is exactly 24.0 hours old, in time, and shows a fault at the cabinet on port 12 of RES-2711: DG-5. Proposal: raise to network operations |
+| SVC-3704, a red light on the router | Fault | A fault inside the home, 2.0 hours old: DG-4, a visit is asked for and waits. Proposal: a visit, waiting for approval |
+| SVC-3705, no broadband at home | Fault | The customer says no service since 08:00; two tests of 09:10 show the line in sync and the router answering: DG-7 marked disagree, neither chosen. Proposal: the support engineer speaks to the customer first |
+| SVC-3706, broadband drops in the evening | Fault | Drops between 20:00 and 21:00 on four evenings; three tests at 11:00 pass, outside those hours: procedure silent. Proposal: for the support engineer, the procedure does not cover it |
+| SVC-3707, broadband very slow | Fault | No line test on file and the customer was not asked about a test: DG-3 marked missing. Proposal: for the support engineer, something is missing |
 | TT-6999 | Ticket | A short reply: the system holds no such ticket |
 | INC-8999 | Incident review | A short reply: the system holds no such incident |
 | SEC-1999 | Security alert | A short reply: the system holds no such alert |
+| SVC-3799 | Fault | A short reply: the system holds no such service. Nothing is asked for |
 
-Between them: a case that goes straight through (TT-6001, INC-8001, SEC-1901), one that goes back (any case, with a reason), one where the records name no cause or do not hold what is needed (INC-8002, SEC-1903) and one the system does not hold (TT-6999, INC-8999, SEC-1999).
+Between them: a case that goes straight through (TT-6001, SVC-3703, INC-8001, SEC-1901), one that goes back (any case, with a reason), one where the records name no cause, do not hold what is needed or the procedure is silent (INC-8002, SEC-1903, SVC-3706, SVC-3707) and one the system does not hold (TT-6999, SVC-3799, INC-8999, SEC-1999).
 
 ## Which engine it needs
 
-It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later, the change that reads a table by its own header row. All three tables here have five columns with the mark in the fifth. The settings use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the review card and the write-up card, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` for the severity, `case.foldOnPhone` and `desk.documentLinkLabel`.
+It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later, the change that reads a table by its own header row. All four tables here have five columns with the mark in the fifth. The settings use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the review card and the write-up card, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags` for the severity, `case.foldOnPhone` and `desk.documentLinkLabel`.
 
 What the engine cannot do for this desk:
 
@@ -117,7 +134,7 @@ What the engine cannot do for this desk:
 - It cannot sort the queue by severity, so the demo cases are listed in order by hand.
 - Its register does not keep the agent's proposal, so the register has no proposal column. The proposal stays on the case, which the register row names.
 - It has one approving decision for a desk. "Add to the ticket" and "Accept the draft" are two decisions with two outcomes, so a ticket that was taken closes with a grey notice and an accepted review with a green one, and only an accepted review can be downloaded as a document.
-- It draws a filled button only for the one approving decision, and takes every other decision with a note. So a security alert shows two outline buttons, "Open an investigation" asks for a note on what to look at, and no line under the buttons says what the decision does until one is chosen.
+- It draws a filled button only for the one approving decision, and takes every other decision with a note. "Take the next step" on a fault is such a decision: an outline button that asks for a note. So a security alert shows two outline buttons, "Open an investigation" asks for a note on what to look at, and no line under the buttons says what the decision does until one is chosen.
 - Without `draft.rowLabels.citation` it breaks a row's text into columns at every id. The setting is given here for that reason alone: no row has such a line.
 
 ## Run it
@@ -130,9 +147,10 @@ DESK_CONFIG=../katonic-agent-catalog/telecom/desks/network-operations/desk.confi
 KATONIC_BASE_URL=<the platform's agent API address> \
 KATONIC_API_KEY=<a key with the Chat scope> \
 TICKET_AGENT_ID=<id of Trouble Ticket Enrichment> \
+FAULT_AGENT_ID=<id of Fault Diagnosis> \
 REVIEW_AGENT_ID=<id of Post-incident Review> \
 SECURITY_AGENT_ID=<id of Network Security> \
-KATONIC_AGENT_ID=<any one of the three, for a case of an unknown kind> \
+KATONIC_AGENT_ID=<any one of the four, for a case of an unknown kind> \
 SEED_DEMO=true \
 npm start
 ```
@@ -142,16 +160,17 @@ npm start
 | `DESK_CONFIG` | This folder's `desk.config.json`. Without it the engine is the regulatory change desk |
 | `KATONIC_BASE_URL`, `KATONIC_API_KEY` | The platform's agent API, and a key with the Chat scope |
 | `TICKET_AGENT_ID` | The agent for cases of the kind Ticket. If it is empty, drafting such a case fails and says which variable to set |
+| `FAULT_AGENT_ID` | The same, for Fault |
 | `REVIEW_AGENT_ID` | The same, for Incident review |
 | `SECURITY_AGENT_ID` | The same, for Security alert |
-| `KATONIC_AGENT_ID` | The agent for a case whose kind is none of the three. The desk asks it only to say that the kind is not recognised. `DESK_AGENT_ID` does the same and wins over it |
-| `SEED_DEMO` | `true` loads the eighteen demo cases on the first start |
+| `KATONIC_AGENT_ID` | The agent for a case whose kind is none of the four. The desk asks it only to say that the kind is not recognised. `DESK_AGENT_ID` does the same and wins over it |
+| `SEED_DEMO` | `true` loads the twenty-six demo cases on the first start |
 | `DATA_DIR` | A folder for the desk's records, so they outlive a restart |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: the agents read the operator's assurance system |
 
-The kind of a case is the value of its "Kind of work" field, matched without regard to case: `Ticket`, `Incident review` or `Security alert`.
+The kind of a case is the value of its "Kind of work" field, matched without regard to case: `Ticket`, `Fault`, `Incident review` or `Security alert`.
 
-Build the three agents from [`trouble-ticket-enrichment`](../../agents/trouble-ticket-enrichment/README.md), [`post-incident-review`](../../agents/post-incident-review/README.md) and [`network-security`](../../agents/network-security/README.md). Each folder's `instructions.md` and the matching `routing` instruction in `desk.config.json` ask for the same reply, and must be changed together.
+Build the four agents from [`trouble-ticket-enrichment`](../../agents/trouble-ticket-enrichment/README.md), [`fault-diagnosis`](../../agents/fault-diagnosis/README.md), [`post-incident-review`](../../agents/post-incident-review/README.md) and [`network-security`](../../agents/network-security/README.md). Each folder's `instructions.md` and the matching `routing` instruction in `desk.config.json` ask for the same reply, and must be changed together. Fault Diagnosis holds the two requests that wait (`run_intrusive_line_test`, `request_field_visit`): its README says which approval rules a person creates before it runs behind this desk.
 
 ## Without a platform
 
@@ -165,7 +184,7 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the demo platform, any v
 
 ## How a case reaches the desk
 
-A member of the network operations team enters it, or the operator's assurance system sends it to `POST /api/intake` with the intake token: when a trouble ticket is opened, when an incident is closed, or when a security alert is raised. The assurance system's own events carry an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
+A member of the network operations team enters it, or the operator's assurance system sends it to `POST /api/intake` with the intake token: when a trouble ticket is opened, when a customer's fault is handed to the support engineer, when an incident is closed, or when a security alert is raised. The assurance system's own events carry an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
 ## Check it
 
@@ -184,6 +203,6 @@ Against real agents, each case should give what the "What the agent should find"
 
 | File | What it is |
 |---|---|
-| `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
-| `cases.json` | The eighteen demo cases. The desk lists the newest case first, so the file is written last to first |
+| `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
+| `cases.json` | The twenty-six demo cases. The desk lists the newest case first, so the file is written last to first |
 | `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |
