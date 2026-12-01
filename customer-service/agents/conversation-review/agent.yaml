@@ -1,0 +1,69 @@
+id: conversation-review
+name: Conversation Review
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  Each Monday reviews the week's sample of calls and chats, or one call or
+  chat when a person asks, against the quality checklist QR-1 to QR-9 as the
+  support system works it out: the identity check before the first account
+  detail, the wrap-up code, each help article sent and whether it is current,
+  each commitment and its follow-up, a refund promised and its record, each
+  hold, the ticket's id given, the wrap-up code against the ticket and a
+  request not to keep the conversation. For a week it gives the gaps by step
+  and topic. It names no adviser and scores no one, and it prepares the
+  review for the quality and training lead.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 09:00 for the week just ended, or a member of the customer service team by hand, for one call or chat or for a week
+
+meets_people_through: application
+application: Quality and knowledge desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a call or chat id, or with a
+# week, and reads the reply. One read gives the whole review: the conversation
+# without its adviser (channel, customer, topic, wrap-up code, the ticket linked,
+# the transcript and the events), then under what the company worked out one row
+# for each step of the checklist with a rule, a standing and a sentence, a
+# sentence that lists the rows by standing, then the proposal the rules give. The
+# read of a week gives the sample's conversations, one row for each step with its
+# gaps and their topics, the gaps by topic, and a row of its own for each
+# conversation at a control point, with records that disagree or one the rules
+# do not cover. The rules read is for a follow-up question on a step's wording.
+# So the agent reads no ticket, order or employee apart.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read one conversation or a week's sample with every step of the quality checklist worked out, to read the service rules, and to save a draft review
+    operations:
+      - get_conversation_review
+      - save_conversation_review
+      - get_review_sample
+      - save_review_sample
+      - list_support_rules
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The quality and training lead decides what is taught and to whom. The agent names no adviser, scores no one and ranks no one, and gives the gaps by step and topic only.
+  - Where the wrap-up code and the linked ticket give a different outcome, the agent shows both and chooses neither. The quality and training lead settles it.
+  - Where the customer asked that the conversation not be kept, the agent gives the system's sentence that the rules hold nothing on reviewing it, marks the row rules silent, and the customer service lead rules on it.
+  - A refund, credit or replacement promised with no record on the order is named as a control point in its row, with the words said and the order. The agent accuses no one and names no motive, and raises no refund.
+
+# Saving a review is a draft, kept on the conversation, or as SMP-<week> for a
+# week, with its author, a time and a version number. It shares nothing and
+# changes no conversation, ticket or order.
+changes:
+  - {tool: save_conversation_review, waits_for_approval: false}
+  - {tool: save_review_sample, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: "Written. Not yet built on a cluster. The workflow form in workflow/ (two workflows: one conversation, and a week's sample) is checked on a laptop only, against the invented company."
