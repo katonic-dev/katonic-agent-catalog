@@ -612,7 +612,7 @@ def test_readme_describes_the_platform_steps_and_the_new_operations():
     assert "development cluster" not in section, "the section keeps no record of our own runs"
     assert section.count("\n1. ") == 1 and "\n4. Attach the tools to an agent in Studio" in section
     assert "`demo-bank/main.py`" in section and "`<the app's address>/cards/openapi.json`" in section
-    assert "What was proven" not in section and "registering a system's MCP address" in section.lower()
+    assert "What was proven" not in section and "registering a system's mcp address" in section.lower()
     assert "BANK_API_KEY" in section and "`/health`" in section and "X-API-Key" in section
     assert "146 operations" in text and "141 operations" not in text and "`monitoring-alert`" in text
     assert re.search(r"\| aml \|[^\n]*\| 9 \|", text) and re.search(r"\| recon \|[^\n]*\| 9 \|", text)
