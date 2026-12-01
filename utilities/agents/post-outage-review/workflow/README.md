@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) was built with: see [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md) where it stands, or [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The outage system already does the whole of this job but the writing. One read of the timeline gives every timed event in time order, each with its time written out, what happened, its source and the system's mark (recorded or gap, with the gap as a sentence); the restoration steps with the minutes from the start and the customers back; the customer minutes interrupted, the system's sum, with a sentence; whether the customers back in all agree with the customers affected; the first notice with a sentence; each life-support or priority call with the minutes from the start; each estimate against the time the last customers were back, with a sentence; the gaps, each with its rule and figure; the cause in the system's sentence, as the crew recorded it or that the records name no cause, with the crew's report; and the review format with its eight sections. The telecom analogue, Post-incident Review, needs a model to read the notes for the cause. Here the cause is a field the crew filled in, and the system gives it in a sentence. That is why this workflow has no model step.
@@ -41,7 +39,7 @@ What still rests on a person: everything the review leads to. The network operat
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan wrote, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row and every section is a fixed pattern over the system's fields, so code writes it, and a row cannot be left out, a mark changed or a figure reworked.
 - **An outage the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -56,7 +54,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent is started by a call from the outage system when an outage is restored, or by the network operations manager by hand. The form has one field, the outage's id; a run started by the call fills it from the call. Step 2 takes the id by one pattern, `OUT-` and four digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster. The invented utility has no arrival for a restored outage, so no event of the utility starts this workflow.
+The agent is started by a call from the outage system when an outage is restored, or by the network operations manager by hand. The form has one field, the outage's id; a run started by the call fills it from the call. Step 2 takes the id by one pattern, `OUT-` and four digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The invented utility has no arrival for a restored outage, so no event of the utility starts this workflow.
 
 ## The tests it answers
 
@@ -78,8 +76,6 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the record of Outage Triage's workflow, built on a cluster on 1 December 2026. They have not been done for this workflow.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. Open YAML, put the text of [`../workflow.canvas.yaml`](../workflow.canvas.yaml) in place of what is there, and press Apply: 7 steps and 6 connections.
 3. Click the step "Read the timeline", choose "Browse & pick a tool", pick the utility's outage connection (imported from its OpenAPI file) and `get_outage_timeline`, and press Attach. Picking a tool sets the step's arguments to the tool's own parameters: check that they read `{"outage_id": "$n_find_the_outage.result"}`.
@@ -88,27 +84,8 @@ These steps follow the record of Outage Triage's workflow, built on a cluster on
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `OUT-7004` fifteen rows, two marked gap (the call to `UP-4117` at 17:30 and the 146 customers back at 19:40, each 70 minutes), customer minutes 57,130, the crew's cause at pole `PL-3307`, and "Proposal: for the network operations manager, ready for the review meeting"; `OUT-7007` nine rows all marked recorded, customer minutes 4,592, "The records name no cause." with the crew's report, and "Proposal: for the network operations manager, the records name no cause"; `OUT-7001` a stop at step 4 that says it is not restored; `OUT-7099` a stop at step 3.
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: OUT-7004 and OUT-7007 each passed five runs in a row through all seven steps, each saving its draft; OUT-7001, not restored, stopped five times at the build step with the system's sentence, and OUT-7099 five times at the read; nothing was saved in those. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_post_outage_review.py`](../../../../demo-utility/tests/test_workflow_steps_post_outage_review.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `OUT-7004` and `OUT-7007` each give a body the utility saves as a draft, read back with `list_post_outage_reviews` with its rows, review text and summary, and a reply that passes every check of the reply in that outage's test in [`../tests.yaml`](../tests.yaml). The outage is unchanged. A second run saves the next version and says so.
-- The rows are the system's timed events in its order with its marks, the review holds the eight sections in order, and the cause is the system's sentence.
-- The other restored outages, `OUT-7010`, the water outage `OUT-7011` and `OUT-7012`, are reviewed too.
-- `OUT-7001` stops before the save with the system's sentence, which passes the checks of its test, and nothing is saved. `OUT-7099` answers 404 with the system's words, which pass the checks of its test.
-- A message with no outage id or with two, a read of another outage than the one asked for, a read that lacks a part, a mark outside recorded and gap, and a format without the eight sections stop before the save. Counts that disagree give a row marked disagree, and a gap with no time a row with "-", in reads changed by hand, since the utility's data holds neither.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the review that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. No chat agent of this name was built on a cluster either.
 - There is no Branch step, so every stop is a failed run and not a plain reply: an outage the system does not hold (step 3), an outage that is not restored, or a read that is not the outage asked for or lacks a part (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to record a cause or close the review and a question about the cause are not its job.
 - The points for the review meeting are fixed questions over the gaps' sentences. A point of another kind, one a reader of the timeline would raise, is left to the network operations manager.

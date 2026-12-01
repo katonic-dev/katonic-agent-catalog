@@ -9,7 +9,6 @@ For a bill a customer says is too high, sets each change against the bill before
 | How people meet it | An application: the Customer care desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's customer system: one bill with the system's comparison in one read, which carries what the meter system holds for the bill, and the bill's tariff section |
 | Changes | Saves a draft explanation with the letter. The draft leaves the bill, its total and its reads as they were, and sends nothing |
-| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026 and published. Passes every test the workflow answers five runs in a row; not yet started from Automations or by its trigger |
 
 ## What it does
 
@@ -38,7 +37,7 @@ For a bill a customer says is too high, sets each change against the bill before
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 

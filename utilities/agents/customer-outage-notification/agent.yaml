@@ -52,10 +52,3 @@ stops_for_a_person:
 # workflow.yaml.
 changes:
   - {tool: save_outage_notices, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026, and published to Work Room for the team. The Approve step's own settings were set by hand (reviewer group demo-team, 24 hours, decline on timeout); the step hands on the decider's name as $n_approve.decided_by, which the send takes as sent_by. From the builder's Test tab, OUT-7001, OUT-7005, OUT-7006, OUT-7008 and OUT-7003 each passed five runs in a row up to the reply, each saving its draft; OUT-7002 and OUT-7004 stopped five times at the build step with the system's sentence, and OUT-7099 five times at the read; nothing was saved in those. The Test tab passes the Approve step at once: the send step then failed on the empty decided_by every time, so no test run sent anything. Started twice from Work Room, Automations (OUT-7001, OUT-7006): each saved its draft and waits at the Approve step. Not yet approved or declined by a person: whoever started a run cannot decide it, so an Admin or a member of demo-team other than the starter must approve one and decline one. Not yet started by its event. The tests that need a second message or nothing connected are not answered by a workflow.

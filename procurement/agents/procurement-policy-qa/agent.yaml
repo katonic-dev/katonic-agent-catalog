@@ -29,7 +29,7 @@ platform:
 # sections as a numbered record, so that the agent can be tried before any
 # document store is connected. The same texts are kept as documents in
 # procurement/library/policy/. The README says how the agent is also to be tried
-# with them, and that this has not been run.
+# with them.
 # The search matches any word and returns each matching section whole, with its
 # id, title and text and the rules of the systems it restates; with no words it
 # lists every section. The read of one section gives it by its id. The agent
@@ -54,9 +54,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. Both operations read.
 changes: []
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

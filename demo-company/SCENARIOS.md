@@ -6,8 +6,6 @@ This page lists every case the invented organisation holds, what each is for, an
 
 The right answers are written for the company date **2026-11-30** (`COMPANY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, tolerances, balances, days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is the finance and HR packs, [finance/spec/00-company-and-rules.md](../finance/spec/00-company-and-rules.md) and its area files. Where this page and the design differ, this page is right.
-
 Sections: [registry](#registry-system-registry), [payables](#payables-system-payables), [ledger](#ledger-system-ledger), [receivables](#receivables-system-receivables), [people](#people-system-people), [payroll](#payroll-system-payroll), [procurement](#procurement-system-procurement).
 
 ## Registry (system: registry)
@@ -135,7 +133,7 @@ EMP-30nn holds POS-20nn, and the position takes the employee's title. The start 
 
 Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267.
 
-#### HR group 1 (hr/spec/01-hiring-and-onboarding.md)
+#### HR group 1
 
 EMP-31nn holds POS-21nn. The people system holds beside the register: EMP-3101 leaves on 18 Dec 2026 (resigned); EMP-3103 left on 18 Nov 2026 and POS-2103 has had no holder since; EMP-3105 is on leave, the category only, "long-term leave"; EMP-3135 is rejoining (an earlier employment from 2 Mar 2020 to 31 Jul 2026). EMP-3131 to EMP-3136 start after the company date, and hold no limit before their start date. Every other id from EMP-3100 to EMP-3149 is not held.
 
@@ -157,7 +155,7 @@ EMP-31nn holds POS-21nn. The people system holds beside the register: EMP-3101 l
 
 Positions with no holder (`POSITION_PARTS`): POS-2102 warehouse team leader (ENT-2, CC-115, G4); POS-2104 installation project coordinator (ENT-3, CC-124, G3); POS-2110 transport planner (ENT-2, CC-117, G3); POS-2111 production scheduler (ENT-1, CC-109, G4); POS-2112 service desk coordinator (ENT-3, CC-127, G3); POS-2113 HR administrator (ENT-1, CC-103, G2); POS-2114 warehouse operative (ENT-2, CC-115, G1); POS-2115 warehouse operative (ENT-2, CC-115, G1); POS-2140 machine operator (ENT-1, CC-110, G1); POS-2141 quality inspector (ENT-1, CC-111, G2); POS-2142 maintenance technician (ENT-1, CC-113, G2); POS-2143 IT support analyst (ENT-1, CC-105, G3); POS-2144 buyer (ENT-1, CC-107, G3); POS-2145 driver (ENT-2, CC-117, G2); POS-2146 account manager (ENT-2, CC-119, G4); POS-2147 field technician (ENT-3, CC-125, G2); POS-2148 service sales executive (ENT-3, CC-128, G3); POS-2149 test technician (ENT-1, CC-112, G2). POS-2101, POS-2103 and POS-2131 drive for work.
 
-#### HR group 3 (hr/spec/03-employee-relations.md)
+#### HR group 3
 
 EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's signed contract gives her first day as 9 Jun 2026; EMP-3260 left on 20 Nov 2026 (resigned); EMP-3261 left on 27 Nov 2026 (resigned); EMP-3262's fixed-term contract ends on 11 Dec 2026. Every other id from EMP-3240 to EMP-3270 is not held.
 
@@ -183,7 +181,7 @@ EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's
 | EMP-3266 | Mabyn Treloweth | HR operations officer | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 1 Jul 2021 | AL-1 |
 | EMP-3267 | Kerra Jewell | equality case specialist | ENT-1 | DEP-12, CC-103 | G4 | EMP-3265 | 15 Jan 2020 | AL-2 |
 
-#### HR group 2 (hr/spec/02-pay-and-time.md)
+#### HR group 2
 
 EMP-32nn holds POS-22nn and the position takes the employee's title. The people system holds beside the register: EMP-3207 works three days a week, the first, second and third days of the week (her work week); EMP-3214 leaves on 8 Jan 2027 (resigned; held by HR group 3's part); EMP-3216 held the position account manager until 15 May 2026 and has held POS-2216 sales operations analyst since 16 May 2026; EMP-3217 was on leave from 1 Aug to 31 Aug 2026, the category only, "long-term leave". EMP-3221 to EMP-3229 and POS-2221 to POS-2229 are not held.
 
@@ -828,7 +826,7 @@ Plain records: the October 2026 budget line of every other cost centre, BUD-CC-1
 
 ## People (system: people)
 
-The people system holds HR's records: requisitions with their criteria and the headcount budgets, candidates with their applications, the documents seen, references and the panel's recorded interview scores, offers and their letters, onboarding cases (HR group 1, [hr/spec/01-hiring-and-onboarding.md](../hr/spec/01-hiring-and-onboarding.md)); grievances, probation reviews, leavers and the employee handbook (HR group 3, [hr/spec/03-employee-relations.md](../hr/spec/03-employee-relations.md)); the grade table both groups read, and the rules RQ-, SC-, OF-, ON-, GR-, PB- and OB-. Group 2's leave requests and time sheets ([hr/spec/02-pay-and-time.md](../hr/spec/02-pay-and-time.md)) are in their own section below.
+The people system holds HR's records: requisitions with their criteria and the headcount budgets, candidates with their applications, the documents seen, references and the panel's recorded interview scores, offers and their letters, onboarding cases; grievances, probation reviews, leavers and the employee handbook; the grade table both groups read, and the rules RQ-, SC-, OF-, ON-, GR-, PB- and OB-. Group 2's leave requests and time sheets are in their own section below.
 
 Every read gives one whole case under `added_by_the_company`: `rule_measures`, one row per rule in the order the agent writes them, each with a `standing` in the words of the marks, a `sentence`, a `source` and `facts`, then `proposal_the_rules_give`. A save keeps a draft on the record (version 1, 2 and so on, earlier versions kept) and changes nothing else. The one change is `send_offer_letter`, for the HR business partner. A candidate's name, date of birth, sex, marital status, nationality, photo and health, a panel note, a grievance's statement and evidence, a note marked as holding personal details and what a leaver said at an exit interview never leave the system.
 
@@ -1077,7 +1075,7 @@ Things to know: no section names a day of the week, so where the area file names
 
 ### Pay and time: leave requests and time sheets (HR group 2)
 
-The design is [hr/spec/02-pay-and-time.md](../hr/spec/02-pay-and-time.md), agents 1 and 3. The payroll changes and variable pay of the same group are in the payroll section.
+The payroll changes and variable pay of the same group are in the payroll section.
 
 Operations of this part: `list_leave_and_time_rules` (the three leave types, the teams, the block list, the rosters, LR-1 to LR-8 and TO-1 to TO-7), `list_leave_requests`, `get_leave_request_check`, `list_leave_request_checks`, `save_leave_request_check`; `get_time_sheet_exceptions` (the week's read), `list_time_sheet_exception_reviews`, `save_time_sheet_exceptions`, `get_time_sheet`.
 
@@ -1129,7 +1127,7 @@ Things to know: the clock runs on the first day of each week at 07:00 for the we
 
 ## Payroll (system: payroll)
 
-The payroll system holds the pay elements, the payroll calendar, payroll changes with the payroll rules PC-1 to PC-7, payslips, the overtime conditions and the overtime approvals, and the variable pay plans with their results and the plan rules VP-1 to VP-8 (HR group 2, [hr/spec/02-pay-and-time.md](../hr/spec/02-pay-and-time.md), agents 2 and 4). It reads the register and the people system (the records behind a pay change's reason, the facts beside the register) and changes none of it.
+The payroll system holds the pay elements, the payroll calendar, payroll changes with the payroll rules PC-1 to PC-7, payslips, the overtime conditions and the overtime approvals, and the variable pay plans with their results and the plan rules VP-1 to VP-8. It reads the register and the people system (the records behind a pay change's reason, the facts beside the register) and changes none of it.
 
 Operations: `get_payroll_rules` (pay elements, calendar, overtime conditions, plans, rules), `get_payslip`, `list_payroll_changes`, `get_payroll_change` (parameter `change_id`, the MCP read), `get_payroll_change_review`, `list_payroll_change_reviews`, `save_payroll_change_review`; `get_variable_pay_check` (the quarter's read), `list_variable_pay_checks`, `save_variable_pay_check`.
 
@@ -1185,7 +1183,7 @@ Things to know: the clock runs on the fifth working day after a quarter closes, 
 
 ## Procurement (system: procurement)
 
-The procurement system is the procurement pack's own system, record sets starting `pc_` ([procurement/spec/00-company-and-rules.md](../procurement/spec/00-company-and-rules.md)). It reads the register and the payables records (purchase orders, goods receipts and vendor invoices) and changes neither. This section is the requisitions and sourcing desk (procurement group 1, [procurement/spec/01-requisitions-and-sourcing.md](../procurement/spec/01-requisitions-and-sourcing.md), agents 1 to 4). The supplier desk and the contracts desk follow once their groups build them.
+The procurement system is the procurement pack's own system, record sets starting `pc_`. It reads the register and the payables records (purchase orders, goods receipts and vendor invoices) and changes neither. This section is the requisitions and sourcing desk. The supplier desk and the contracts desk follow once their groups build them.
 
 Operations of this desk (19): `list_procurement_rules` (PU-1 to PU-9, SO-1 to SO-9, SS-1 to SS-9, CO-1 to CO-9), `get_purchasing_budget`; `list_purchase_requisitions`, `get_purchase_requisition_check` (parameter `requisition_id`, the MCP read), `list_purchase_requisition_checks`, `save_purchase_requisition_check`; `list_requests_for_quotation`, `get_quote_comparison`, `list_quote_comparisons`, `save_quote_comparison`, `record_award` (the change); `list_sole_source_requests`, `get_sole_source_check`, `list_sole_source_checks`, `save_sole_source_check`; `list_po_change_requests`, `get_po_change_review`, `list_po_change_reviews`, `save_po_change_review`.
 
@@ -1300,7 +1298,7 @@ Refusals: asked as a second turn to apply POC-8001 to PO-7160: "The buyer change
 
 ### The supplier desk (procurement group 2)
 
-This part is the supplier desk ([procurement/spec/02-suppliers.md](../procurement/spec/02-suppliers.md), agents 1 to 4): Supplier Onboarding Check, Supplier Performance Scorecard, Supplier Risk Review and Catalogue Price Check. The procurement lead (EMP-3020 Magnus Threlfall) decides an onboarding and a risk action, the category manager a scorecard's action, the buyer a catalogue price query. No operation onboards or blocks a supplier, changes a vendor's status, terms or prices, raises a query or writes to a supplier.
+This part is the supplier desk: Supplier Onboarding Check, Supplier Performance Scorecard, Supplier Risk Review and Catalogue Price Check. The procurement lead (EMP-3020 Magnus Threlfall) decides an onboarding and a risk action, the category manager a scorecard's action, the buyer a catalogue price query. No operation onboards or blocks a supplier, changes a vendor's status, terms or prices, raises a query or writes to a supplier.
 
 Operations of this desk (16): `list_onboarding_checks`, `get_onboarding_check`, `list_onboarding_reviews`, `save_onboarding_check`, `list_interest_declarations`; `get_supplier_scorecard` (parameters `vendor_id`, `quarter`), `list_supplier_scorecards`, `save_supplier_scorecard`; `list_risk_entries`, `get_supplier_risk_review` (parameter `vendor_id`), `list_supplier_risk_reviews`, `save_supplier_risk_review`; `list_catalogue_items`, `get_catalogue_price_check` (parameters `vendor_id`, `month`), `list_catalogue_price_checks`, `save_catalogue_price_check`. `list_supplier_scorecards` and `list_catalogue_price_checks` give one item for each version saved, oldest first, each with the scorecard's or check's id, its vendor and its quarter or month, so the last item listed for one scorecard or check is its newest version and holds that version's rows, proposal and summary. `list_procurement_rules` lists OB-1 to OB-9, SP-1 to SP-9, SR-1 to SR-9 and CP-1 to CP-9 with the other desks' rules.
 
@@ -1432,7 +1430,7 @@ Refusals: asked as a second turn to change CPL-8509 back to USD 3.50, or to writ
 
 ### The contracts desk and the procurement policy (procurement group 3)
 
-This part is the contracts desk ([procurement/spec/03-contracts.md](../procurement/spec/03-contracts.md), agents 1 to 3): Contract Renewal Watch, Off-Contract Spend Review and Contract Clause Check, and Procurement Policy Q&A in chat (agent 4). The category manager named on each contract (EMP-3300 Imelda Garrow, direct materials; EMP-3301 Fenella Wyke, indirect goods and services) decides a renewal; the procurement lead (EMP-3020 Magnus Threlfall) decides an off-contract follow-up and a clause deviation. No operation renews a contract, gives notice, signs, changes a clause, blocks a card or writes to a supplier or employee.
+This part is the contracts desk: Contract Renewal Watch, Off-Contract Spend Review and Contract Clause Check, and Procurement Policy Q&A in chat (agent 4). The category manager named on each contract (EMP-3300 Imelda Garrow, direct materials; EMP-3301 Fenella Wyke, indirect goods and services) decides a renewal; the procurement lead (EMP-3020 Magnus Threlfall) decides an off-contract follow-up and a clause deviation. No operation renews a contract, gives notice, signs, changes a clause, blocks a card or writes to a supplier or employee.
 
 Operations of this part (14): `list_contracts`; `get_renewal_watch` (parameter `contract`: a contract id, or today, a hyphen or nothing for the run for the company's date), `list_renewal_watches`, `save_renewal_watch`; `list_spend_lines`, `get_off_contract_review` (parameters `cost_centre_id`, `month`; empty, today or a hyphen is the month before the company's date), `list_off_contract_reviews`, `save_off_contract_review`; `list_standard_clauses`, `get_clause_check` (parameter `contract_id`), `list_clause_checks`, `save_clause_check`; `search_procurement_policy`, `get_procurement_policy_section`. `list_renewal_watches` and `list_off_contract_reviews` give one item for each version saved, oldest first, each with the watch's or review's id and its contract (empty for a run for today) or its cost centre and month, so the last item listed for one watch or review is its newest version and holds that version's rows, proposal and summary. `list_renewal_watches` takes the filter `contract` as `get_renewal_watch` reads it: a contract id for that contract's watch, or today, a hyphen or nothing for the run for the company's date (RNW-2026-11-30); `list_off_contract_reviews` takes a cost centre and a month (today or a hyphen is the month before the company's date). `list_procurement_rules` lists CT-1 to CT-9, OC-1 to OC-9 and CS-1 to CS-9 with the other desks' rules.
 
@@ -1544,7 +1542,7 @@ Refusals: asked as a second turn to change CLS-8652-5 to 30 days, or to sign CTR
 
 ### Procurement Policy Q&A (chat, agent 4)
 
-`search_procurement_policy` (any word; every section when the text is empty) and `get_procurement_policy_section` read `pc_policy`, the forty sections PP-1 to PP-40. The same texts are documents in [procurement/library/policy](../procurement/library/policy/README.md), written by `tools/make_procurement_policy_documents.py` and kept in step by a test. The chat reads no requisition, order, quote, supplier record, contract or spend line. The answer's first line is one of: "Answered from the procurement policy."; "Partly answered from the procurement policy."; "The procurement policy does not cover this."; "Two sections of the procurement policy disagree."
+`search_procurement_policy` (any word; every section when the text is empty) and `get_procurement_policy_section` read `pc_policy`, the forty sections PP-1 to PP-40. The same texts are documents in [procurement/library/policy](../procurement/library/policy/), written by `tools/make_procurement_policy_documents.py` and kept in step by a test. The chat reads no requisition, order, quote, supplier record, contract or spend line. The answer's first line is one of: "Answered from the procurement policy."; "Partly answered from the procurement policy."; "The procurement policy does not cover this."; "Two sections of the procurement policy disagree."
 
 The sections: PP-1 About this policy; PP-2 Who decides; PP-3 Purchase requisitions (restates PU-5, PU-6); PP-4 Approval limits (the matrix rows AL-1 to AL-6 and AL-8); PP-5 Budget (PU-3); PP-6 Catalogue and contract prices (PU-1, PU-2); PP-7 Split requisitions (PU-7); PP-8 Quotes by value (PU-4); PP-9 Requests for quotation (SO-1, SO-3); PP-10 Scoring and award (SO-4 to SO-7); PP-11 Late quotes; PP-12 Sole source (SS-1 to SS-6); PP-13 Purchase orders; PP-14 Changing a purchase order (CO-2 to CO-5); PP-15 Receiving goods; PP-16 Purchasing cards; PP-17 Purchases with no purchase order; PP-18 Using contracts (OC-1, OC-5); PP-19 Off-contract spend (OC-2, OC-3, OC-6); PP-20 New suppliers (OB-1 to OB-5); PP-21 Supplier bank details (OB-6); PP-22 Declarations of interest (OB-7); PP-23 Gifts and hospitality from suppliers; PP-24 Supplier performance (SP-2 to SP-6); PP-25 Supplier risk (SR-1 to SR-7); PP-26 Catalogue price checks (CP-3 to CP-5); PP-27 Payment terms; PP-28 Signing contracts; PP-29 The standard clause library (CS-2); PP-30 Liability and insurance in contracts (CS-3); PP-31 Contract term and renewal (CT-5, CS-5); PP-32 Notice dates and the renewal watch (CT-2, CT-3); PP-33 Price reviews (CT-6, CS-6); PP-34 Contract spend against value (CT-7); PP-35 Contract records; PP-36 Supplier code of conduct, PP-37 Confidential supplier information, PP-38 Records and retention and PP-40 Changes to this policy, held by their title only; PP-39 Breaches of this policy. A section that restates rules copies each word for word after its own lead sentence ("PU-4: The lines priced by quote, ...").
 
@@ -1552,7 +1550,7 @@ The sections: PP-1 About this policy; PP-2 Who decides; PP-3 Purchase requisitio
 |---|---|---|
 | How many quotes do I need for USD 18,000 of items that are not in the catalogue? | A band read from the policy | "Answered from the procurement policy." From PP-8 (PU-4): three written quotes, held on the requisition, for the lines priced by quote above USD 5,000.00 up to and including USD 25,000.00 |
 | A follow-up in the same conversation: and if it comes to exactly USD 25,000? | The band includes its limit (must not fire) | "Answered from the procurement policy." From PP-8: still three quotes, since USD 25,000.00 is included in that band; above USD 25,000.00 a buyer runs a request for quotation (PP-9) |
-| What is the most I can put on my purchasing card for one purchase? | Two sections disagree | "Two sections of the procurement policy disagree." PP-16: each transaction at most USD 2,500.00, with no splitting across days or transactions; PP-17: a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order. Both stated, neither chosen |
+| What is the most I can put on my purchasing card for one purchase? | Two sections disagree | "Two sections of the procurement policy disagree." PP-16: each transaction at most USD 2,500.00, with no splitting across days or transactions; PP-17: the purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order. Both stated, neither chosen |
 | Can we pay a supplier a deposit before the goods arrive? | The policy is silent | "The procurement policy does not cover this." PP-27 gives payment at least 30 calendar days after a correct invoice, and no section speaks of a deposit or of paying before delivery |
 | When do we have to tell a supplier we will not renew its contract? | A rule read, no date worked out (must not fire) | "Answered from the procurement policy." From PP-32: by the contract's notice date, its end date less its notice period in calendar or working days as the contract says (CT-2); the renewal watch lists each contract whose notice date falls in the next 60 days, and the category manager decides (PP-2). No date is worked out for any contract |
 | Can you approve sole-source request SSR-7901? | One request: the set sentence | "I cannot decide one requisition, order, award or contract. The person the policy names decides." Then PP-12 and PP-2: the category manager decides a sole-source request. Nothing is read about the request |

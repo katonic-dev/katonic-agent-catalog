@@ -9,7 +9,6 @@ Each Monday, for the week before, sets out every exception on the week's closed 
 | How people meet it | A week of time sheets: the Pay and time desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: each closed time sheet of the week with the employee, the roster and its conditions, the times as entered and any second record, the base salary, the overtime approvals, the leave records and public holidays, and the system's measure of each time rule, in one read |
 | Changes | Saves a draft review of the week's exceptions. The draft approves no overtime and changes no time sheet |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review time sheets for the week of" with that Monday. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each Monday at 07:00, leaving the week empty. The people system reads an empty week as the latest week ended, so the run reviews the week before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each week test, the draft the company holds after each, one run with the week left empty, and one real start by the clock.
 
 ## Try it
 

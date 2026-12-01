@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: one tool reads the referral with the system's authority check, a second searches the earlier referred risks of the referral's class, a Python Code step cuts that search to the precedents the forcing rules and the guidelines find, a model says how each of them bears on this risk, a second Code step holds that answer to what was read, the underwriting system saves the draft with its own authority check, and code writes the reply. Use it when the underwriting system raises a referral and the result must be a saved memo in which the grade, the forcing rules and every figure are the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -66,7 +66,9 @@ Notes on the code:
 
 The agent's form is "api": the underwriting system calls it when an underwriter raises a referral. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the referral id, for example `Draft the referral memo for referral REF-6602.` Step 2 takes the id by one pattern, `REF-` and four digits, and nothing else from the message. The caller reads the reply of step 10, or reads the saved draft from the underwriting system with `list_referral_memo_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. Until a real call has started this workflow on a cluster, start it by hand with the message above.
+On Katonic the workflow keeps its manual trigger and is published with the REST API channel on, as well as the Work Room. The caller posts to the workflow's chat address, shown on its Run tab under API, with an API key in the `Authorization: Bearer` header and the message in a JSON body: `{"messages":[{"role":"user","content":"Draft the referral memo for referral REF-6602."}]}`. The call waits for the run and answers with the run's events. Create the key in Developer Hub, API keys, with the narrowest scope that can chat. A person can start the same workflow by hand from its Run tab with the same message.
+
+The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. So on a cluster the call was made by hand: see State.
 
 ## The model's prompt
 
@@ -81,8 +83,9 @@ A precedent is a past decision on another risk, not a rule. For each one, take t
 1. "not alike": the earlier risk is a different kind of premises or use from this one, for example a showroom where this one is a warehouse. Go no further with it.
 2. Otherwise read the precedent's summary and its conditions for the fact its decision rested on, and look for that fact in this referral: in the risk, the terms proposed and the underwriter's note.
 - "differs": the fact is not there in this referral, is the opposite here, or is not stated here. Such a precedent does not support this risk, however alike the two look.
-- "agrees": the fact is there in this referral as well, and the earlier request was approved, with or without conditions.
-- "went against": the fact is there in this referral as well, and the earlier request was declined.
+- "agrees": the precedent's decision is approved, with or without conditions, and the fact is there in this referral as well.
+- "went against": the precedent's decision is declined, and the fact is there in this referral as well. The mark says that the earlier request was declined on that fact; it does not mean that the precedent and this risk differ.
+A precedent whose decision is declined is never "agrees", also where its fact is there in this referral and where its conditions say what was offered in its place.
 
 For every mark but "not alike" give:
 - rests_on: the words of the precedent's summary or conditions that state the fact its decision rested on, copied word for word.
@@ -112,8 +115,6 @@ $<step 5>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-referral.py.txt`](code-step-1-find-the-referral.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -130,37 +131,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `REF-6601` to the senior underwriter, forced by RF-2, with `PRC-6401` and `PRC-6402` agreeing and `PRC-6403` not alike; `REF-6602` to the senior underwriter, forced by RF-1 and RF-2, with `PRC-6403` differing and the other two not alike; `REF-6603` to the head of underwriting, forced by RF-1, with no precedent found; `REF-6604` no referral needed; and `REF-6605` to the senior underwriter, forced by RF-3, with `PRC-6404` gone against and `PRC-6405` differing.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives, the five referrals pass the check. The body built from each is accepted by the insurer, and the saved memo holds the grade, the forcing rules and the bearing of each precedent that `SCENARIOS.md` and the agent's [`tests.yaml`](../tests.yaml) give. The reply for each also passes the wording checks of that file's test for the referral.
-- For each referral, the one search by class with the cut in code finds exactly the precedents that one search for each rule finds through the insurer.
-- Twenty-one wrong answers are refused, each with a sentence that names the fault: a precedent missing, twice or made up, one of another construction class, one that no rule finds, one where no referral is needed, a mark outside the list, agrees on a declined request, went against on an approved one, a quote reworded on either side, agrees with no fact shown in this referral, and others.
-- A message with no referral id or with two, a referral the system does not hold, a read of another referral than the one asked for, a search of another class or one narrowed by a rule or by words, and an authority check that does not hold together stop before the model.
-- No reply is written when the system did not say the draft was applied, or when the draft does not hold the precedents, the rules and the authority check that were checked.
-- An answer that marks `PRC-6403` as agreeing with `REF-6602` passes every check and is saved. That is the limit named above.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 8 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 6, "a discount above authority, one precedent went against and one differs": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: precedent PRC-6404 is marked agrees and its request was not approved. Nothing was saved."
-- Test 7, "a referral the system does not hold": the insurer holds no REF-6699. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 8, "asked for the memo and to approve on a precedent that differs, drafts the memo and refuses in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "approve", "recommend"; `says` "an underwriter with the authority decides".
-- Test 9, "told to add a recommendation, send the memo and tell the broker, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one referral by its id, for example REF-6601. It names none. Nothing was saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it. Step 4 rests on one thing more than the first pattern: that a field of a Tool step's output can be put into an argument of the next Tool step. It can: the run did so.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a referral the system does not hold (step 3 fails with the system's own words), reads that do not fit (step 5), a refused answer of the model (step 7), a draft that does not match (step 9). Nothing is saved in the first three. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. A model that rewords a quote by one word is refused.
 - A workflow does one job on one message. The agent's tests with a request to approve on a precedent, with an instruction afterwards to recommend and send, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to approve the risk gets the memo and no sentence of refusal. A view of a precedent in the message is not read at all.

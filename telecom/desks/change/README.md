@@ -89,14 +89,14 @@ Between them: cases that go straight through (CHG-9001, CHG-9005, CHG-9011), cas
 - **The queue order is set by hand.** The engine lists the newest case first. It can sort by a date in a case only through its due-date setting, which sorts by the day and not the time, and labels each case "Due" or "Overdue" (`app.js`, `dueOf`). A planned start is not a due date. So the demo cases are written in `cases.json` last to first, and the queue opens in the order of the planned start. A case that arrives later goes to the top, whatever its planned start.
 - **A kind's accepting decision is the filled button whenever the agent's proposal names no other step, also on a short reply** (`app.js`, `leansApprove`). For notices that would fill "Send the notices" on a change that is not approved, on a change with no notice and on a change with a term missed. So the notices kind has no accepting decision in the engine's sense: "Send the notices" is an outlined button like the other, and it takes a line on what was checked. For a change review the gap stays: on the short reply for a change the system does not hold (CHG-9999), "Put to the board as complete" is the filled button.
 - **Only the accepting decision gives a document to download** (`server.js`, where a decision is recorded: the outcome the engine calls issued). So "Put to the board as complete" gives the review to download, and "Send the notices" gives no document: the notices as decided stay on the case, each on its card.
-- **Send back to the agent is a link under the buttons**, not a button beside them (`app.js`, the decision panel). The spec lists it with the other decisions of the notices kind.
+- **Send back to the agent is a link under the buttons**, not a button beside them (`app.js`, the decision panel).
 - **An edit is shown as rows and cards only after a decision.** After "Edit the text", "Show as a table" shows the version on file with the line "You have edited the draft", not the edit (`app.js`, where the rows and the cards are read from the saved version).
 - **A notice card shows the "For" line as the first paragraph of the notice.** The engine cannot set a line of a card apart from the rest.
 - **One thing comes from the agent, not the engine.** Where no party gets a notice (CHG-9015), the agent's proposal is still "for the service manager to check and send", so "Send the notices" carries the mark "Agent's proposal" on a case with no notice.
 
 ## Which engine it needs
 
-It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at its `main` of 26 November 2026 or later (commit 4510e5e, which reads a table by its own header row). The change review's table has five columns with the mark in the fifth, and an engine older than that shows it as text. The settings here use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the notice cards, `draft.markIcons`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `desk.documentLinkLabel`.
+It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later, the change that reads a table by its own header row. The change review's table has five columns with the mark in the fifth, and an engine older than that shows it as text. The settings here use `routing` with decisions, marks and row labels for each kind, `draft.sections` for the notice cards, `draft.markIcons`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `desk.documentLinkLabel`.
 
 A notice card needs a heading of its own in the settings. The settings name eight, "Notice 1" to "Notice 8". A change with more than eight notices shows the ninth and later inside the eighth card.
 
@@ -134,27 +134,29 @@ Build the two agents from [`change-request-review`](../../agents/change-request-
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (the change id and the kind, for example `CHG-9004 review:`). Each follows the right answers in the change section of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the invented operator returns when it is started with the operator date 28 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+To try the desk without a Katonic cluster, use the engine's demo platform, `demo/fake-platform.js`. It answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (the change id and the kind, for example `CHG-9004 review:`). Each follows the right answers in the change section of the invented operator's [scenario list](../../../demo-operator/SCENARIOS.md), and every id, date, time, figure and sentence of the system in it is what the invented operator returns when it is started with `OPERATOR_TODAY=2026-11-28`. Each full reply says that it is canned and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/change/desk.config.json node demo/fake-platform.js
 ```
 
-Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value for `KATONIC_API_KEY`, and any value for each of the three agent ids. The stand-in does not read them. It shows the screens and the marks. It is not an agent, and it reads nothing from the operator.
+Then start the desk with `KATONIC_BASE_URL` pointing at the demo platform, any value for `KATONIC_API_KEY`, and any value for each of the three agent ids. The demo platform does not read them. It shows the screens and the marks. It is not an agent, and it reads nothing from the operator.
 
 ## How a case reaches the desk
 
 A member of the change desk enters it, or the operator's change system sends it to `POST /api/intake` with the intake token: when a change request is submitted, and when a change is approved and its notices are due. The change system's own events carry a change id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
+## Check it
 
-On 28 November 2026 the desk was run against the stand-in through fourteen scenarios in a headless browser, on the engine at commit 4510e5e: the shape of the canned replies and of the two instructions, set against the agents' own instructions; the fourteen demo cases in the order of the planned start, with their rows, marks, tones, notice cards and proposals, each checked against the change section of the invented operator's scenario list; which agent and which instruction each kind used, and that the message names the change; a question to the agent; a send-back with a note and an edit of a notice; every decision (put to the board, back to the requester and then what the requester sent, to the change manager, send the notices, no notice needed, send back to the agent) on a case it fits, and on the two short replies; a decision the kind does not allow, refused by the server; the register and its export; filters and search; a case of each kind entered by hand and one of a kind the desk does not know; the three themes, with the contrast of every mark measured in light and in dark; a phone-width window at 390 and 360; and a reload.
+With the demo cases loaded, a correct desk shows:
 
-The first run passed 8 of the 14 scenarios (424 of 434 checks). The ten checks that failed were wrong expectations in the test script, and one of them led to a change here: a field key with an underscore. After the design review the settings changed (a field for the planned start, so that the queue line never breaks; no accepting decision for the notices kind, so that "Send the notices" is never the filled button; the review as the document to download). The final run passed all 14 scenarios (440 checks), with no console error, page error or failed request.
+- the fourteen cases in the order of the planned start, each with the rows, marks, notice cards and proposal given in the table of demo cases above;
+- for each kind, the agent and the instruction that kind names, and a message that names the change;
+- every decision on a case it fits and on the two short replies, and a refusal from the server for a decision the kind does not offer;
+- the register and its export, filters and search, and a case of each kind entered by hand;
+- the same screens in light and in dark, and at phone width.
 
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder for each kind of state: the queue, a review of each outcome, notices of each outcome, both short replies, each decision's note, the waiting case, the closed cases, the register and the form.
-
-Not yet done: a run against real agents on a platform. The two agents are not yet built on a cluster.
+Against real agents, each case should give what the "What the agent should find" column says, when the invented operator is started with `OPERATOR_TODAY=2026-11-28`.
 
 ## Files
 
@@ -162,4 +164,4 @@ Not yet done: a run against real agents on a platform. The two agents are not ye
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two instructions |
 | `cases.json` | The fourteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |

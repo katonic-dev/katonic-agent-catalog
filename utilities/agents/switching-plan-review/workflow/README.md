@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and this pack's: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), built on a cluster on 1 December 2026, whose steps this workflow follows one for one.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The outage system already does the whole of this job but the writing. One read of a switching plan gives the plan as submitted, with its steps in order, its permit and its window, and what the system worked out: the window written out with its length in minutes, the isolation points that are devices in the network model, the transformers and the customers behind them as the model counts them, the usage points registered for life support that are off supply, and one measure for each of the eight switching rules SR-1 to SR-8, each with the rule's text, a standing (met, not met, not stated, disagree, rules silent), a sentence and the facts it turns on. The skills of the permit holder's crew are read by the system for SR-3, and a plan on the gas or water network stands as rules silent on every rule. That is why this workflow has no model step. The plan's own notes are free text, and the instructions say to take each standing as the system gives it also where the notes say something else, so nothing in them is read.
@@ -42,7 +40,7 @@ What still rests on a person: everything the review leads to. The control engine
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is the system's standing and sentence, so code writes it, and a rule cannot be left out, judged again or given a figure of its own.
 - **A plan the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -86,25 +84,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `SWP-8001` eight rows marked met, 88 customers behind SEC-1214 (TX-624), and "Proposal: for the control engineer, complete"; `SWP-8002` SR-1, SR-2 and SR-6 marked not met with UP-4112 named, and "Proposal: back to the planner"; `SWP-8003` eight rows marked rules silent and "Proposal: for the control manager, the rules do not cover it"; `SWP-8004` SR-5 marked disagree (45 and 61, differing by 16), SR-8 not met, and "Proposal: back to the planner".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: SWP-8001 to SWP-8004 each passed five runs in a row through all seven steps, each saving its draft; SWP-8099 stopped five times at the read and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_switching_plan_review.py`](../../../../demo-utility/tests/test_workflow_steps_switching_plan_review.py) against the invented utility at `UTILITY_TODAY=2026-11-30`, and by the general tests of [`test_workflow_steps.py`](../../../../demo-utility/tests/test_workflow_steps.py):
-
-- `SWP-8001`, `SWP-8002`, `SWP-8003` and `SWP-8004` each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows and summary, and the reply passes every check of the reply in that plan's test in [`../tests.yaml`](../tests.yaml). The plan is unchanged.
-- A plan that arrives by the event is reviewed too, with SR-7 not met. `SWP-8099` is refused by the read with the system's words.
-- A message with no plan id or with two, a read of another plan than the one asked for, a read with a part missing, a rule left out or out of order, a standing outside the five marks, a rule with no sentence, rules silent on part of a plan, rules silent on an electricity plan or not silent on a gas plan, a standing of SR-5 that its counts do not bear out, and a life-support customer the sentence of SR-6 does not name each stop before the save.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the review that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
 ## What this workflow does not do yet
 
-- It has not been built on a cluster. The chat agent of this name has not been built either, and is not to be.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a plan the system does not hold (step 3), a read that is not the plan asked for or does not agree with itself (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards and a request to approve the plan, issue the permit or operate a device are not its job.
 - A message from the desk that carries its own account of the plan is not compared with the read. Only the plan id is taken from the message. A message that holds three single quotes in a row breaks step 2.

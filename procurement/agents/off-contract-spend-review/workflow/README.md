@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: two Code steps take the cost centre and the month from the message, a tool reads the month with the procurement system's measure of every spend line, a Python Code step holds that review to the lines that were read and to the rules' order, the procurement system saves the draft review, and code writes the reply. It is the form the agent is built in since 30 November 2026. Use it when the clock, the desk or a person in Work Room starts the work with a cost centre and a month and the result must be a saved draft and a reply in which every amount, every share, every mark and the proposal are the system's. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md), and from the run on a cluster on 29 November 2026 that settled how a step's output reaches a Code step.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md).
 
 ## What this form guarantees, and what it does not
 
@@ -35,7 +35,7 @@ A person still reads the draft. The procurement lead decides any follow-up.
 | 3 | Find the month | Code | [`code-step-2-find-the-month.py.txt`](code-step-2-find-the-month.py.txt), with the message | One month as its name and year, as text. A message with no month, or with two different months, stops the run |
 | 4 | Read the month | Tool | `get_off_contract_review` (procurement connection), arguments `{"cost_centre_id": "$<step 2>.result", "month": "$<step 3>.result"}` | The month's spend lines with every off-contract rule measured, the proposal the rules give |
 | 5 | Check the read | Code | [`code-step-3-check-the-read.py.txt`](code-step-3-check-the-read.py.txt), with the output of step 4 and the results of steps 2 and 3 | The body of the save as one JSON object: the month, one row for each row the system gives, the proposal, the summary, the author. Any fault stops the run |
-| 6 | Save the review | Tool | `save_off_contract_review` (procurement connection), arguments `{"cost_centre_id": "$<step 2>.result", "body": "$<step 5>.json"}` | The system's answer: applied or not, and the draft with its version |
+| 6 | Save the review | Tool | `save_off_contract_review` (procurement connection), arguments `{"cost_centre_id": "$<step 2>.result", "month": "$<step 5>.json.month", "rows": "$<step 5>.json.rows", "proposal": "$<step 5>.json.proposal", "summary": "$<step 5>.json.summary", "drafted_by": "$<step 5>.json.drafted_by"}` | The system's answer: applied or not, and the draft with its version |
 | 7 | Write the reply | Code | [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with the outputs of steps 4 and 6 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
 | 8 | Result | Output | `$<step 7>.result` | What the caller reads |
 
@@ -76,7 +76,7 @@ These steps follow the insurance record. They have not been done for this form.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the procurement connection and `get_off_contract_review`, and type its arguments as JSON: `{"cost_centre_id": "$<step 2>.result", "month": "$<step 3>.result"}`.
 5. Run one test with a cost centre and a month, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
 6. Click the third Code step and paste [`code-step-3-check-the-read.py.txt`](code-step-3-check-the-read.py.txt). The names `{{n_get_off_contract_review}}`, `$n_find_the_cost_centre` and `$n_find_the_month` are placeholders: replace each with the id of your own step.
-7. Click the second Tool step, pick the procurement connection and `save_off_contract_review`, and put `{"cost_centre_id": "$<step 2>.result", "body": "$<step 5>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the procurement lead decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
+7. Click the second Tool step, pick the procurement connection and `save_off_contract_review`, and put `{"cost_centre_id": "$<step 2>.result", "month": "$<step 5>.json.month", "rows": "$<step 5>.json.rows", "proposal": "$<step 5>.json.proposal", "summary": "$<step 5>.json.summary", "drafted_by": "$<step 5>.json.drafted_by"}` in the Arguments box. Each argument names one field of the Code step's JSON (`.json.<field>`): on a cluster the MCP tool takes the body's fields one by one, and a single `body` argument is refused as unknown. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the procurement lead decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
 8. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of `{{n_get_off_contract_review}}` and `{{n_save_off_contract_review}}`.
 9. Set the Output step to the result of the last Code step.
 10. On the Test tab, type `Review off-contract spend for CC-115 for October 2026.` Then publish. A second run on the same month saves version 2. `POST /admin/reset/procurement` on the company puts the procurement system back.
@@ -87,24 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`CC-113`, `CC-115`, `CC-114`, `CC-125` and `CC-126` for October 2026), with the rules that must not fire (`CC-113`'s share exactly 10.0%, `CC-125`'s two card lines on one day), the records that disagree (`CC-125`) and the line the rules are silent on (`CC-126`); the cost centre the system does not hold (`CC-199`) and the month not ended (`CC-115`, November 2026), each as a failed read with the system's sentence and nothing saved; and the month with no line (`CC-101`, September 2026), as a stop at the check with the system's sentence. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the refusal to cancel a card, the refusal to stop a supplier, the question of motive, the question of which record is right, the follow-up question), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_procurement_contracts.py`](../../../../demo-company/tests/test_workflow_steps_procurement_contracts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five months pass the check, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a read of another cost centre. Nothing is saved.
-- A message with no cost centre, two cost centres, no month or two months stops before the read. A cost centre the system does not hold fails the read with 404, a month not ended with 409, and a month with no line stops at the check with the system's sentence.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock can start one run for each cost centre.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a cost centre the system does not hold or a month not ended (step 4 fails with the system's own words), a month with no line or a read that does not hang together (step 5). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to cancel a card or to stop a supplier, with a question of motive and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches two Code steps as source text. Only one narrow pattern is taken by each. A message that holds three single quotes in a row breaks steps 2 and 3.

@@ -9,7 +9,6 @@ For a complete document set, compares the commercial invoice, the packing list a
 | How people meet it | A document set: the Customs and trade desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's customs system: the set with the invoice, the packing list and each transport document, every field as printed, the consignee and the consignor, and the system's comparison of each field, in one read |
 | Changes | Saves a draft review, with the tolerance in force stored beside it. The draft corrects no document and sends nothing to the shipper |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review document set" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A call from the customs system when a document set is complete: an invoice, a packing list and at least one transport document of any status. On the invented operator, `POST /admin/simulate/document-set-complete` makes that call for the demo, adding a set from `DOC-6280`. One set agrees, one has a bill weight outside the tolerance, and one holds only a draft bill.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one start by the call.
 
 ## Try it
 

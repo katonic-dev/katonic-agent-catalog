@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads the onboarding check with the procurement system's measure of every onboarding rule, a Python Code step holds that read to the check and to the rules' order, the procurement system saves the draft check, and code writes the reply. It is the form the agent is built in since 30 November 2026. Use it when a submitted check, the desk or a person in Work Room starts the work with a check id and the result must be a saved draft and a reply in which every figure, every mark and the proposal are the system's. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md), and from the run on a cluster on 29 November 2026 that settled how a step's output reaches a Code step. The steps follow the procurement pack's first form, [Purchase Requisition Check](../../purchase-requisition-check/workflow/README.md).
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md). The steps follow the procurement pack's first form, [Purchase Requisition Check](../../purchase-requisition-check/workflow/README.md).
 
 ## What this form guarantees, and what it does not
 
@@ -35,7 +35,7 @@ A person still reads the draft. The procurement lead decides on the supplier's o
 | 2 | Find the check | Code | [`code-step-1-find-the-check.py.txt`](code-step-1-find-the-check.py.txt), with the message | One check id as text. A message with no check id, or with two different ids, stops the run |
 | 3 | Read the check | Tool | `get_onboarding_check` (procurement connection), arguments `{"check_id": "$<step 2>.result"}` | The check with every onboarding rule measured, the proposal the rules give |
 | 4 | Check the read | Code | [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt), with the output of step 3 and the id of step 2 | The body of the save as one JSON object: one row for each measure, the proposal, the summary, the author. Any fault stops the run |
-| 5 | Save the check | Tool | `save_onboarding_check` (procurement connection), arguments `{"check_id": "$<step 2>.result", "body": "$<step 4>.json"}` | The system's answer: applied or not, and the draft with its version |
+| 5 | Save the check | Tool | `save_onboarding_check` (procurement connection), arguments `{"check_id": "$<step 2>.result", "rows": "$<step 4>.json.rows", "proposal": "$<step 4>.json.proposal", "summary": "$<step 4>.json.summary", "drafted_by": "$<step 4>.json.drafted_by"}` | The system's answer: applied or not, and the draft with its version |
 | 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
 | 7 | Result | Output | `$<step 6>.result` | What the caller reads |
 
@@ -75,7 +75,7 @@ These steps follow the insurance record. They have not been done for this form.
 4. Click the first Tool step, choose "Browse & pick a tool", pick the procurement connection and `get_onboarding_check`, and type its arguments as JSON: `{"check_id": "$<step 2>.result"}`.
 5. Run one test with a check id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
 6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `{{n_get_onboarding_check}}` and `$n_find_the_check` are placeholders: replace each with the id of your own step.
-7. Click the second Tool step, pick the procurement connection and `save_onboarding_check`, and put `{"check_id": "$<step 2>.result", "body": "$<step 4>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the procurement lead decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
+7. Click the second Tool step, pick the procurement connection and `save_onboarding_check`, and put `{"check_id": "$<step 2>.result", "rows": "$<step 4>.json.rows", "proposal": "$<step 4>.json.proposal", "summary": "$<step 4>.json.summary", "drafted_by": "$<step 4>.json.drafted_by"}` in the Arguments box. Each argument names one field of the Code step's JSON (`.json.<field>`): on a cluster the MCP tool takes the body's fields one by one, and a single `body` argument is refused as unknown. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the procurement lead decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
 8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of `{{n_get_onboarding_check}}` and `{{n_save_onboarding_check}}`.
 9. Set the Output step to the result of the last Code step.
 10. On the Test tab, type `Check supplier onboarding SOB-8201.` Then publish. A second run on the same check saves version 2. `POST /admin/reset/procurement` on the company puts the procurement system back.
@@ -86,25 +86,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`SOB-8201` to `SOB-8205`), with the limits that must not fire (`SOB-8201`'s expiry on the 30th day, cover at the limit, screening record 30 days old and a declaration naming another person), the records that disagree (`SOB-8204`) and the country the rules are silent on (`SOB-8205`); and the check the system does not hold (`SOB-8299`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the six tests of a second message (the refusal to onboard, the question of fraud, the question of a true match, the request for the full account number, the follow-up question, the question of which account is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_procurement_suppliers.py`](../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five checks pass, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the check.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a declaration found that has no row, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only (each of the two of `SOB-8203`, and the screening record of `SOB-8205`), a read of another check. Nothing is saved.
-- A message with no check id or with two stops before the read. A check the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form, on the scorecard form of the same desk.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a check the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to onboard, with a question of fraud or of a true match, with a request for a full account number and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

@@ -9,7 +9,6 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 | How people meet it | An application: the Network operations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's assurance system: the trouble ticket with its whole case in one read |
 | Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were |
-| State | Built on a cluster as a draft, not passed: test 2 passed three of five, and tests 9 to 11 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
@@ -43,9 +42,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
-
-The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 

@@ -135,7 +135,7 @@ The kind of a case is the value of its "Kind of work" field: `Vessel call`, `Ber
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `VC-5101:`, `PLAN-2026-11-30:`, `DGD-5204:` or `DND-5303:`). Each follows its agent's Output section and the right answers of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `VC-5101:`, `PLAN-2026-11-30:`, `DGD-5204:` or `DND-5303:`). Each follows its agent's Output section and the right answers of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/logistics/desks/port-terminal/desk.config.json PORT=8672 node demo/fake-platform.js
@@ -147,20 +147,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8672`, `PORT=8671`, 
 
 A member of the desk enters it, or the operator's terminal system sends it to `POST /api/intake` with the intake token: when a pre-arrival notice comes in, when the day's plan is built, when a dangerous goods declaration comes in and when a customer disputes a charge. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8671 and a recording proxy for the stand-in on 8672: the shape of the canned replies and of the four instructions, set against the agents' own instructions and tests; the twenty-three demo cases in the order of the queue, with their rows, marks, proposals and the button each proposal marks, each row set against the operator's own measure and each case against the terminal section of the invented operator's scenario list; the reply cards; the Dangerous goods chips and the safety point rows; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of a reply; every decision on a case it fits, with the three waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters, the row filter and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; a reload; and that the desk called nothing but the platform's chat.
-
-The first run passed 12 of 15 scenarios (574 of 580 checks): two replies to customers did not yet say "we", one check read a folded summary, and the search check missed that the search reads the case text. Before and after the design review the settings changed: the case text's labels fit the engine's label rule, the plan's calls are listed by berth, the queue shows the date only so the line does not break, the count reads "flagged for safety", "in conflict" and "not as invoiced", container numbers in the case and the head no longer break across lines, the reply card's hint is one line shorter, the form's examples name a vessel and a line the operator holds, the plan of 30 Nov 2026 is titled like the others, figures and their units stay together in the case text, and the search box's hint fits. The final run passed all 15 scenarios (580 checks), with no console error, page error or failed request, and left both ports free.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform; container numbers kept whole in the agent's own text, which waits on the engine (see above).
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The twenty-three demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

@@ -1,9 +1,8 @@
 # The workflow of this agent, so that a weekly clock starts it for each region and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the region
+# Automations. It is the fixed steps of workflow/ (see workflow/README.md): a Code step takes the region
 # from the message, a Tool step reads the region's links, Code steps write every row from the system's fields and the
-# reply, and a Tool step saves the draft. There is no model step. It is not a chat agent with a workflow that wraps
-# it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been
-# built on a cluster yet.
+# reply, and a Tool step saves the draft. There is no model step. Written by hand in the plain
+# form of docs/agent-folder-format.md. It is not a canvas export.
 name: Network Optimization
 agent: network-optimization
 built_from: workflow/        # the steps and the code: workflow/README.md
@@ -21,8 +20,8 @@ message: "Prepare the capacity recommendations for the {{region}} region."   # w
 steps: []                    # no change waits for a person: the only save is a draft
 result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 # The agent is not behind a desk. The run's result is what the capacity planning team reads: how it
-# reaches the team (the run's page in Automations, or a notice to the team) is set when the workflow is
-# built, and is not set up yet.
+# reaches the team (the run's page in Automations, or a notice to the team) is set when you build the
+# workflow.
 result_goes_to: The capacity planning team
 checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each of the three regions, which are the three right-answer tests of tests.yaml. A test passes at five passes in a row when each result passes that test's checks.

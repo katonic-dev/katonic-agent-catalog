@@ -9,7 +9,6 @@ Sets out an exception raised on a shipment (late, damaged, held or short) agains
 | How people meet it | A shipment exception: the Freight and fleet desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's freight system: the shipment with its customer, carrier, lane, goods, container and every event with its classifier and record, the exception with its evidence, the customer's contract, the dangerous goods declaration for the container, the earlier exceptions on the lane and the system's measure of each rule, in one read |
 | Changes | Saves a draft triage. The draft reroutes nothing, opens no claim and tells the customer nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Triage shipment exception on" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When an exception is raised on a shipment, the arrival `shipment-exception` calls the workflow's webhook with the shipment's id. On the invented operator, `POST /admin/simulate/shipment-exception` makes one arrive, numbered from `SHP-7170`, with its times on the operator date after 06:00.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
 
 ## Try it
 

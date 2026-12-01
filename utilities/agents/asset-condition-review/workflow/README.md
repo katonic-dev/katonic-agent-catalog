@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and are the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) uses in this pack.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The assets system already does the whole of this job but the writing. One read of the inspection round gives each asset as the inspector found it and, for each, in the order of the round: its class and place, its age, the findings the index uses, the test its class needs with every result and whether they are rising, its failures from the outage records and its condition record counted over 36 months with the earlier ones not counted, its open work orders, its inspection with the due date and the days overdue, the health index from 1 to 5 or that it cannot be told, the one condition rule that applies with its standing, the rules set aside, and the usage points it serves that are registered for life support or as priority customers. Each part comes with the system's own sentence. Then the standing of every asset, a sentence that lists the assets by standing and a sentence on the records to settle. That is why this workflow has no model step.
@@ -37,7 +35,7 @@ What still rests on a person: everything the review leads to. The asset manager 
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan wrote, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields and sentences, so code writes it, and a row cannot be left out, a customer folded into an asset's row or a figure changed.
 - **A round the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -81,22 +79,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `INS-311` nine rows, the six assets in the order of the round (TX-622 replace under AC-1, PL-3307 monitor under AC-3, WM-804 replace under AC-4, GOV-902 inspection overdue under AC-5, TX-624 cannot be told under AC-6, TX-621 monitor under AC-3) with the rows of UP-4105, UP-4117 and UP-4121 each after its asset's row, and "Proposal: for the asset manager, a record to settle first"; `INS-312` three rows, each marked monitor under AC-3, and "Proposal: for the asset manager, the round is reviewed".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: INS-311 and INS-312 each passed five runs in a row through all seven steps, each saving its draft; INS-319 stopped five times at the read and saved nothing. **Published, 1 December 2026,** to Work Room for the owner team; not yet started from Work Room, Automations or by its trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_asset_condition_review.py`](../../../../demo-utility/tests/test_workflow_steps_asset_condition_review.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `INS-311` and `INS-312` each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows and summary filled in, and the reply passes every check of the reply in that round's test in [`../tests.yaml`](../tests.yaml). The round and the work orders are unchanged.
-- The saved draft holds one row for each asset of the round, in its order, with each customer carried in its asset's row; the reply's table gives each customer a row of its own right after its asset.
-- A round that closes by the event is reviewed too. A message with no round id or with two, a read of another round than the one asked for, and a read whose measures do not match the round stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the review that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
 ## What this workflow does not do yet
 
-- It is written and tested on a laptop only. It is not built on a cluster, not published and not started by the event.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a round the system does not hold (step 3), a read that is not the round asked for or does not match it (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to raise a work order or to change a mark, and a request to give an index are not its job.
 - A message from the desk that carries its own account of the round is not compared with the read. Only the round id is taken from the message. A message that holds three single quotes in a row breaks step 2.

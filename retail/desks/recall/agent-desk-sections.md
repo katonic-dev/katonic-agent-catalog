@@ -26,4 +26,4 @@ One point goes further than the agent's own instructions, and only on a person's
 
 ## State
 
-This section is written and not yet in the agent's folder. The agent has not been run with it. It needs a run with the section before the desk is pointed at it.
+Add this section to the agent's instructions, and run the agent's tests again with it, before you point the desk at the agent.

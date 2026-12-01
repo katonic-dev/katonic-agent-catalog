@@ -1,10 +1,9 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new change request can start
-# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the change request and
+# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the change request and
 # the change rules, code compares every id in the documents' steps with the ids the request names, one model step says
 # of each step code found whether it does work on the other equipment and reads the request's sentence on a customer
-# notice, Code steps check that answer, write every row from the system's fields and save the draft. It is not a chat
-# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export, and it has not been built on a cluster yet.
+# notice, Code steps check that answer, write every row from the system's fields and save the draft. Written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Change Request Review
 agent: change-request-review
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

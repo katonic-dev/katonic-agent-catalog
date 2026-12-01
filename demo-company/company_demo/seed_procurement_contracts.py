@@ -1,4 +1,4 @@
-"""Procurement, part 3 (group 3, procurement/spec/03-contracts.md): the contracts desk and the procurement policy.
+"""Procurement, part 3 (group 3): the contracts desk and the procurement policy.
 
 Active contracts CTR-8601 to CTR-8608 with the clauses of their signed text the cases name (CLS-8605-9, CLS-8607-2), the
 fields this desk adds to group 1's CTR-8640 and CTR-8641 (category, entities, category manager, first start, the term now
@@ -593,7 +593,7 @@ def policy_sections() -> list[tuple[str, str, str]]:
          "under the limit. The card is never used for personal spending, travel or cash; travel goes on the corporate card "
          "of finance's FP-11."),
         ("PP-17", "Purchases with no purchase order",
-         "A purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order. A supplier may also "
+         "The purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order. A supplier may also "
          "invoice with no purchase order for the supplies finance's FP-4 lists, or under a contract that allows call-off "
          "with no purchase order."),
         ("PP-18", "Using contracts",

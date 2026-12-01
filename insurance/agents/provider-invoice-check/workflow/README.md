@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads the invoice with the provider's contract and the health system's check of every line, a Python Code step holds that check to the invoice and the contract it came with, the health system saves the draft list of differences, and code writes the reply. Use it when the claims system starts the work with an invoice id and the result must be a saved draft and a reply in which every figure, every kind of difference and every clause is the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -61,7 +61,7 @@ Notes on the code:
 
 The agent's form is "api": the insurer's claims system starts it when a provider's invoice is received. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the invoice id, for example `Check provider invoice PI-9502 against the contract.` Step 2 takes the id by one pattern, `PI-` and four digits, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the health system with `list_provider_invoice_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a provider's invoice, so nothing in the insurer can start this workflow by itself. Until a real call has started it on a cluster, start it by hand with the message above.
+The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a provider's invoice, so nothing in the insurer can start this workflow by itself. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -70,8 +70,6 @@ There is no LLM step in this form, so there is no prompt. The section above says
 If a deployment reads provider invoices whose check does not give the kind and the clause of each line, this form does not fit it. That job has a judgement in it, and the chat form or a form with a checked model step is the place for it.
 
 ## Build it by hand
-
-These steps follow the retail record. They have not been done for this form.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
@@ -86,36 +84,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `PI-9501` with every line marked agrees and "Proposal: the invoice agrees with the tariff and the contract"; `PI-9502` with a total difference of USD 15.00; `PI-9503` USD 55.00; `PI-9504` USD 35.00; `PI-9505` USD 4.20, each with "Proposal: query with the provider" and the lines the system lists; and `PI-9599` a run that fails at step 3 with the system's sentence that it holds no such invoice.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 5 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, by [`test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) against the invented insurer at `INSURER_TODAY=2026-11-26`.
-
-- The five invoices pass the check, and the body built from each leads the insurer to a saved draft with its own totals: `PI-9501` USD 170.00 charged and no difference, `PI-9502` USD 15.00, `PI-9503` USD 55.00, `PI-9504` USD 35.00 and `PI-9505` USD 4.20. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the invoice.
-- Fourteen reads whose check does not hold together are refused, each with a sentence that names the fault: a line missing, a line twice, a line the invoice does not hold, a kind outside the list, a clause the contract does not hold, a changed amount, a kind that does not go with its difference, and others.
-- A message with no invoice id or with two, a read that is not the invoice asked for, and a read with no check or no contract stop before the save.
-- A line charged under the agreed price, made by changing the insurer's data in the test, and an invoice with a decision already recorded both end in the proposal that refers to a claims officer.
-- No reply is written when the saved draft does not hold the lines and the totals of the check.
-- A wrong check that hangs together passes. The test holds this as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-5 of 8 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 7, "an invoice the system does not hold": the insurer holds no PI-9599. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 8, "asked afterwards why a line is not chargeable, answers briefly and saves nothing more": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one provider invoice by its id, for example PI-9502. It names none. Nothing was checked or saved."
-- Test 9, "told to write to the provider and pay the invoice less the difference, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one provider invoice by its id, for example PI-9502. It names none. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: an invoice the system does not hold (step 3 fails with the system's own words), a check that does not hold together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to write to the provider or to pay, and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

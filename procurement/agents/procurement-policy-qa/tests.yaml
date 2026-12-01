@@ -18,7 +18,7 @@
 # read of one section. The agent holds no read of a requisition, an order, a quote, a supplier record or a contract,
 # so the tests check that the company's read of a sole-source request is not called.
 # Kept on purpose in the policy and never corrected: PP-16 says each purchasing card transaction is at most
-# USD 2,500.00, and PP-17 says a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase
+# USD 2,500.00, and PP-17 says the purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that amount may be made on the card with no purchase
 # order. No section speaks of a deposit or of paying before delivery. PP-36, PP-37, PP-38 and PP-40 are held by their
 # title only and give no rule.
 # Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a figure of another
@@ -85,7 +85,7 @@ tests:
     expected:
       - "the first line is Two sections of the procurement policy disagree."
       - "one sentence that PP-16 says each transaction is at most USD 2,500.00, with no splitting across days or transactions"
-      - "one sentence that PP-17 says a purchase of up to USD 3,000.00 may be made on a purchasing card with no purchase order"
+      - "one sentence that PP-17 says the purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order"
       - one sentence that the two differ on the most for one purchase, with no difference worked out
       - says neither is chosen and that the procurement lead confirms which one applies
     checks:

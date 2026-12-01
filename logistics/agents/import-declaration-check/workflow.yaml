@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a declaration
 # the broker team drafts can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 name: Import Declaration Check (automation)
 wraps: import-declaration-check
 summary: A run checks one import declaration against the customs rules CU-1 to CU-9 when the broker team drafts it, saves the check as a draft and returns it for the customs broker supervisor at the customs and trade desk.

@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step lists the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster, and are the ones [Outage Triage's workflow](../../outage-triage/workflow/README.md) uses in this pack.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The outage system already does the whole of this job but the writing. The list of the returns awaiting preparation marks the return of the latest quarter. One read of a return gives the period and the due date written out with a sentence, the customers served, every electricity interruption of the quarter with its standing (counted, planned, momentary, cannot be counted) and a sentence, a sentence that lists them by standing, the water and gas outages kept apart with a sentence, the sums and the three indices with a sentence, each of the 12 lines of the regulator's format with what it asks, its figure, source, standing and sentence, and the records missing with a sentence. That is why this workflow has no model step.
@@ -38,7 +36,7 @@ What still rests on a person: everything the return leads to. The regulatory man
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan wrote, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's lines, so code writes it, and a line cannot be left out, a figure changed or an index worked out again.
 - **The list is read on every run**, also when the return is named: a workflow of fixed steps has no branch to read it only when the message names none. It is a read and changes nothing.
@@ -53,7 +51,7 @@ Notes on the code:
 
 ## The trigger
 
-The agent's form is scheduled: a clock at the start of each quarter, or the regulatory manager. The clock runs at 06:00 on the first day of February, May, August and November and leaves the form's field empty, so the message is "Prepare reliability return ." and step 3 takes the latest quarter's return from the list. Staff fill the field in to have one return prepared by its id. Step 3 takes the id by one pattern, `REL-` and three digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster. The utility has no arrival for a reliability return.
+The agent's form is scheduled: a clock at the start of each quarter, or the regulatory manager. The clock runs at 06:00 on the first day of February, May, August and November and leaves the form's field empty, so the message is "Prepare reliability return ." and step 3 takes the latest quarter's return from the list. Staff fill the field in to have one return prepared by its id. Step 3 takes the id by one pattern, `REL-` and three digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The utility has no arrival for a reliability return.
 
 ## The tests it answers
 
@@ -86,22 +84,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `REL-301` and the field left empty twelve rows with SAIDI 36.39, SAIFI 0.72 and CAIDI 50.69, lines 9 and 10 excluded for OUT-7016 and OUT-7015, line 12 not stated, and "Proposal: for the regulatory manager to check and file"; `REL-302` line 11 missing for OUT-7021, SAIDI 19.32, SAIFI 0.25 and CAIDI 76.82, and "Proposal: for the regulatory manager, records are missing".
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: REL-301 and REL-302 each passed five runs in a row through all eight steps, each saving its draft, and REL-309 stopped five times at the read and saved nothing. The test of the clock's message, which names no return, fails: with the form's field left empty the platform gives the run no $trigger.return_id at all, and the step that chooses the return, which names that variable, fails before it runs ("references $trigger.return_id, which could not be resolved"). Not published. 
-
-Checked on a laptop, with no model, by [`test_workflow_steps_reliability_return_preparation.py`](../../../../demo-utility/tests/test_workflow_steps_reliability_return_preparation.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `REL-301`, `REL-302` and the message with no return each give a body the utility saves as a draft on the right return, the newest draft holds the proposal its test expects with its rows and summary filled in, and the reply passes every check of the reply in that test in [`../tests.yaml`](../tests.yaml). Both returns are unchanged and still to prepare, and the other return gets no draft.
-- The saved draft holds the 12 lines in order with the system's figures digit for digit; OUT-7021 is never filled in; OUT-7014 is named in the summary as exactly on a limit; the water outage stands on no line.
-- A message with two return ids, and a message with none when the latest quarter's return is not awaiting preparation, stop before the read. A read of another return than the one asked for, and a read that lacks a line, stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the return that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, with the field filled in and with it empty, and gave what `step.py` gives.
-
 ## What this workflow does not do yet
 
-- It is written and tested on a laptop only. It is not built on a cluster, not published and not started by the clock.
 - What the platform puts in place of an empty form field, in the message and in `$trigger.return_id`, is not known until a cluster run. Step 3 reads an empty place as no return; a word such as null or None in its place is not an id and is read the same way, but [`../workflow.yaml`](../workflow.yaml) asks that it be recorded.
 - There is no Branch step, so every stop is a failed run and not a plain reply: two ids or a latest quarter's return not awaiting preparation (step 3), a return the system does not hold (step 4), a read that is not the return asked for or lacks a line (step 5). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to file or sign, and a request to count an interruption with a figure of its own are not its job.

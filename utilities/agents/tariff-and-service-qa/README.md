@@ -9,7 +9,6 @@ Answers a question from a customer or a member of staff about the tariffs, the c
 | How people meet it | Chat |
 | Reads from | The utility's tariffs and service terms: fourteen numbered sections, TS-1 to TS-14 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Built as a chat agent on a development cluster on 1 December 2026 and published. Nine of eleven tests pass five runs in a row; the gas follow-up and life-support registration do not yet |
 
 ## Where the sections come from
 
@@ -41,8 +40,6 @@ A utility keeps its tariffs and service terms as documents, and this agent would
 
 ## Build it
 
-These steps were run on a development cluster on 1 December 2026. `state.notes` in [`agent.yaml`](agent.yaml) says which tests pass.
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the two tools above and no others. No knowledge source and no skills. Memory is the session's conversation only, which the follow-up tests need; nothing is kept across conversations.
 3. It holds no operation that writes, so there is no tool approval policy to set for it.
@@ -51,7 +48,7 @@ These steps were run on a development cluster on 1 December 2026. `state.notes` 
 
 ## Also tried with documents
 
-Not yet run. Once the eleven tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`utilities/library/tariffs/`](../../library/tariffs/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section and one PDF of all fourteen, written from the utility's data by `demo-utility/tools/make_tariff_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Four things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`utilities/library/tariffs/`](../../library/tariffs/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section and one PDF of all fourteen, written from the utility's data by `demo-utility/tools/make_tariff_documents.py`. The tester must be in the source's access group. Four things to look at in that run:
 
 - whether the late payment fee is still given two ways, TS-9 and TS-13, and not settled by whichever passage the search returned first;
 - whether the battery question stays not in the documents, now that the solar export passage is the one a search finds;

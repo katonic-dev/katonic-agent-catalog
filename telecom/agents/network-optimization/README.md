@@ -9,7 +9,6 @@ Each week, for one region, reads the traffic readings and the capacity record of
 | How people meet it | It is not behind a desk. The workflow sends the result to the capacity planning team. It also answers in a chat, which is how it is tested |
 | Reads from | The operator's performance system: the links of a region ranked by headroom, each with every measure worked out, its capacity record and the other path the record names |
 | Changes | Saves a draft capacity recommendation. The draft changes no reading and no capacity record, and no change request follows from it |
-| State | Built on a cluster as a draft, not passed: test 6 passed four of five, and tests 7 and 9 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
@@ -40,9 +39,7 @@ Each week, for one region, reads the traffic readings and the capacity record of
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
-
-The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 

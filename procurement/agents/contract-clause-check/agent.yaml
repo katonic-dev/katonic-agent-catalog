@@ -55,9 +55,3 @@ stops_for_a_person:
 # and a version number. It changes no clause and leaves the contract a draft.
 changes:
   - {tool: save_clause_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

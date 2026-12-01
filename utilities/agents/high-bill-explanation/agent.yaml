@@ -55,10 +55,3 @@ stops_for_a_person:
 # no letter.
 changes:
   - {tool: save_bill_explanation, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built once as a workflow of fixed steps with one model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: BIL-5101 to BIL-5104 each passed five runs in a row through every step, the model step on the Reasoning tier at temperature 0 with the README's prompt, each saving its draft; BIL-5199 stopped five times at the read, before the model, and saved nothing. Published to Work Room for the team. Not yet started from Work Room, Automations, nor by its trigger. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

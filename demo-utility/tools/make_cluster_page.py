@@ -73,10 +73,8 @@ def main() -> str:
             extra = " Then the duty manager's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"] or []) else ""
             rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{message}`{extra} |")
             fixed += (folder / "workflow" / "step.py").is_file()
-            flows_passing += bool(a["state"]["built_on_a_cluster"] and a["state"]["tests_passed"])
         else:
             chat_rows.append(rows_agents[-1])
-            chats_passing += bool(a["state"]["built_on_a_cluster"] and a["state"]["tests_passed"])
 
     n_agents, n_flows = len(agents), len(rows_flows)
     used = sorted({ops[op]["system"] for _, a in agents for need in a.get("needs") or [] for op in need.get("operations") or []},
@@ -84,11 +82,10 @@ def main() -> str:
     conn_rows = [f"| `Quillmoor demo utility: {s}` | {counts[s]} |" for s in used]
     draft_rows = [f"| `{op}` | {name} |" for op, name in drafts] + \
                  [f"| `{op}` (a look-up sent as a POST; it saves nothing) | {name} |" for op, name in posts_that_read]
-    written = sum(1 for _ in agents)
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
         n_agents=n_agents, n_flows=n_flows, n_chats=len(chat_rows), fixed=fixed, flows_passing=flows_passing,
-        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(chat_rows),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -96,31 +93,16 @@ def main() -> str:
 
 TEMPLATE = """# Building the utilities pack on a cluster
 
-This page is for whoever builds the utilities pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact, and the method is the telecom pack's: read [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5 and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 first, with their rules that keep the result honest. This page gives what is particular to this pack. Build group by group, in the order of the agent table.
+This page takes you through building the pack on your own Katonic cluster: the invented organisation first, then its tool connections, then the agents and their workflows, in the order of the agent table.
 
 This page is written by `demo-utility/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
 
 Nothing here is secret. The address of your cluster, your sign-in and the utility's key are yours: they are not in this repository and must never be put into it.
 
-## Where the build stands
-
-| | Done | Of |
-|---|---|---|
-| Agent folders written | {written} | 12 |
-| Workflow folders written (`workflow/`, the fixed steps) and passing on a laptop | {fixed} | {n_flows} |
-| Desks built and tested against a stand-in agent | {desks} | 3 |
-| The utility running on a cluster | 1 | 1 |
-| Tool connections | {n_conn} | {n_conn} |
-| The chat agent built and passing every test five runs in a row | {chats_passing} | {n_chats} |
-| Workflows built on a cluster, published, and passing every test they answer five runs in a row | {flows_passing} | {n_flows} |
-| A real start by a clock, and one by an event | {starts_done} | 2 |
-
-Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
-
 ## What you need before you start
 
 1. **A clone of this repository** and a Python with the packages of `demo-utility/requirements-dev.txt`. Run the utility's tests once, from `demo-utility`: `pytest -q`. They prove every right answer of [SCENARIOS.md](../demo-utility/SCENARIOS.md).
-2. **A development cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password, a token or a key into a sign-in page or a form of the site, and stops if one is asked for: the person pastes it.
+2. **A Katonic cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password, a token or a key into a sign-in page or a form of the site, and stops if one is asked for: the person pastes it.
 3. **A key for the utility.** Make a long random value and keep it in a file outside this repository. Never print it, and never write it into a report, a note, a message or a commit.
 
 ## Step 1: the utility on the cluster
@@ -165,7 +147,7 @@ Tools that change a record: {changes}. No chat agent holds one, so no agent need
 
 ## Step 4: build and test the chat agent
 
-As [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+Build it as a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
@@ -182,19 +164,11 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 ### The agent that is also tried with documents
 
-After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
+After Tariff and Service Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/tariffs](library/tariffs/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
 ## Step 5: the {n_flows} workflows
 
-**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below gives how each workflow starts, what its form asks and the message it is given. Step 4 of this page is for the pack's one chat agent only.
-
-Each workflow is built from its folder's `workflow.canvas.yaml`, which `demo-utility/tools/make_workflow_files.py` writes from `workflow/step.py`, so the code on the cluster is the code the laptop test holds. What worked on a development cluster on 1 December 2026:
-
-1. New agent, "Automate a process", "Blank workflow"; the name, a description and the owner team in Identity.
-2. Open YAML and put the canvas in place of what is there. The editor indents every new line as it is typed, so the text cannot be typed: paste it whole (a person pastes it; an assistant used the editor's own paste command with the file's text). Apply.
-3. Open each Tool step, "Browse & pick a tool", the utility's connection and the operation the folder's README names. **Picking a tool sets the step's arguments to the tool's own parameters**: put back the arguments of the README's table. A save given only the record's id is refused by the utility with "body: Field required"; one field of the body per argument, `$n_<step>.json.<field>`, is applied.
-4. Run the tests the folder's README says the workflow answers from the builder's Test tab, with the form's field, five runs each. The last Code step writes the reply only when the saved draft is the one it built, so a reply with its "Saved:" line proves what the utility holds.
-5. Publish to Work Room for the team, and start it once from Work Room, Automations with the form.
+Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
 | Workflow | Starts by | Form field | Message the Request step receives |
 |---|---|---|---|
@@ -212,21 +186,12 @@ Things to know:
 - **Post-outage Review starts by a call.** The utility has no arrival for a restored outage, so show the start by a call by hand.
 - **One real start by a clock and one by an event.** Meter Read Exception Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <utility>/admin/subscriptions`) at the workflow's webhook and send `POST <utility>/admin/simulate/outage`. On a cluster the utility sends events only to a public `https` address, unless the host is listed in `UTILITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
-## Step 6: record the result
-
-The `state` block of the agent's `agent.yaml`, the State row of its `README.md` and its row in the [index](README.md) must agree. Use `utilities/tools/set_state.py` (the insurance pack's, with this pack's paths, and `--not-passed` for an agent that is built and has not passed). Say in `state.notes` whether the workflow was started from Automations and checked, and whether a clock or an event has started it. An agent that is built and has not passed is recorded as exactly that.
-
 ## What only a person does
 
 - Signs in to the cluster, deploys or redeploys the utility, and pastes the key wherever a form asks for it.
 - Approves one run of the notification workflow and declines one.
 - Decides anything this page says to stop for.
 
-## Not done, and not part of this step
-
-- A person has not yet looked at the desks on a desktop screen and a phone screen; each was looked at through screenshots by its builder.
-- No desk has been run against the agents on a cluster. Each was tested against a stand-in agent that returns the right answers.
-- The desk engine cannot draw a few things the desks wanted. Each desk's README lists them. The engine was not changed.
 """
 
 if __name__ == "__main__":

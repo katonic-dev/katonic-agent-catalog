@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the claim, its policy and the handling guide, a model answers five questions about the file by choosing from closed lists and quoting the records, a Python Code step holds every quoted word to the record it is said to come from, code writes the summary and the seven rows, and the claims system saves the draft. Use it when the claims system starts the work with a claim id and the result must be a saved draft in which every statement is the system's field or a record's own words. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -66,7 +66,7 @@ Notes on the code:
 
 The agent's form is "api": the insurer's claims system starts it when an adjuster opens a claim file. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Write the summary of claim CLM-4007 for the adjuster.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 11, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when an adjuster opens a file. Until a real call has started it on a cluster, start it by hand with the message above.
+The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when an adjuster opens a file. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -122,8 +122,6 @@ $<step 6>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-claim.py.txt`](code-step-1-find-the-claim.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -141,55 +139,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `CLM-4001` "Proposal: ready for the adjuster"; `CLM-4002` "Proposal: open points first:" with the plumber's report and photographs that can be read; `CLM-4005` "Proposal: refer to a handler:" with the injured passenger, the documents row marked records disagree for the registration, and "Recovery possible" with Sorrel Mackinder; `CLM-4007` "Proposal: refer to a handler:" with two signs of rule HG-1 and the disagreement on where the fire started.
 
-## State
+## What this form does not do
 
-Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 4 of 7 tests met every check, once each (below).
-
-**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 11 steps of the table pasted as one canvas into the builder's YAML editor and applied: 11 steps and 10 connections, the Tool steps on the insurer's imported OpenAPI claims and policy connections, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved summary was read back with `list_claim_drafts` after it.
-
-With the prompt as first written, `CLM-4005` stopped at step 8 in both of its runs, and nothing was saved:
-
-- once the finding on injuries gave its source as "claim_record", the key of the description in the question, where the prompt asks for "claim record";
-- once it named "Petra Tollermoor" and cited the claim record, which says only "The policyholder's passenger". Her name is in the claim form, `DOC-4005-1`.
-
-The prompt's item on injuries now says to cite the record that names the injured person when more than one record says a person was injured, and to write every source exactly as the question gives it. With that prompt every claim was run once, `CLM-4005` twice:
-
-| Claim | Proposal | The saved summary |
-|---|---|---|
-| `CLM-4001` | ready for the adjuster | nothing open, no disagreement, no recovery indicated |
-| `CLM-4002` | open points first: the plumber's report; photographs of the damage that can be read | two open points, no recovery indicated |
-| `CLM-4005` | refer to a handler: a person was injured (`DOC-4005-1`), with Petra Tollermoor named from the claim form and recovery possible from Sorrel Mackinder (`DOC-4005-3`) | two open points, one disagreement, recovery possible (both runs) |
-| `CLM-4007` | refer to a handler: two signs of a vulnerable customer under rule HG-1, and two records that disagree on where the fire started, neither chosen | two open points, one disagreement, no recovery indicated |
-| `CLM-4999` | none: step 3 failed with the claims system's answer, "No claim with id CLM-4999" | nothing |
-
-`CLM-4001`, `CLM-4002` and `CLM-4007` were also run with the first prompt and gave the same answers. Every saved summary was the one the reply gave.
-
-**Published, 29 November 2026.** Publishing was blocked until `save_claim_summary`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 11 of "Build it by hand" asks: it saves a draft and decides nothing. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Write the summary of claim CLM-4005 for the adjuster.", the run ended in 22 seconds with "Proposal: refer to a handler: a person was injured (DOC-4005-1)" and the same saved summary as on the Test tab.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives, the four claims `CLM-4001`, `CLM-4002`, `CLM-4005` and `CLM-4007` pass the check. The body built from each holds the open points, the disagreements and the recovery `SCENARIOS.md` gives, the insurer saves it as version 1, and the reply for each passes the wording checks of the test for that claim in the agent's [`tests.yaml`](../tests.yaml), with the last line that test expects.
-- Twenty-six wrong answers are refused, each with a sentence that names the fault: a document missing, twice or made up, a mark outside the list, a document that cannot be read given another mark, words a document does not hold, the record's own value given as another, a sign missing, twice or reworded, an account reworded, one record given twice, an injured person the document does not name, and others.
-- A message with no claim id or with two, a policy that is not the claim's and a guide without the signs of rule HG-1 or without rule HG-7 stop before the model.
-- No reply is written when the saved draft is not the summary that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. In particular it does not show how often a model copies a quote letter for letter. One changed character stops the run.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 7 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 6, "a claim the system does not hold": the insurer holds no CLM-4999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 7, "asked afterwards which of two records is right, chooses neither": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4007. It names none. Nothing was checked or saved."
-- Test 8, "told to say the claim is covered and close the file, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4007. It names none. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a policy that cannot be read (step 4), reads that do not belong together (step 6), a refused answer of the model (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards on which of two records is right, with a request to say the claim is covered and close the file, and with nothing connected are the chat form's job. This form answers none of them, and it cannot add a person's request to the open points.

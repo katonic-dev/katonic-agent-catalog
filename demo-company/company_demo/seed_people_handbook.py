@@ -1,5 +1,5 @@
 """People, part 4: the employee handbook, forty numbered sections HB-1 to HB-40, for Handbook Q&A
-(hr/spec/03-employee-relations.md, agent 4).
+(agent 4).
 
 A section that copies a rule of the systems is built from that rule's own text: after the section's words for the
 employee, it restates the rules word for word, so the handbook says what the systems apply. HB-5 restates PB-1 to PB-4 and

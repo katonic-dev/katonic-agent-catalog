@@ -9,7 +9,6 @@ Answers an engineer's question from the operator's own runbooks and equipment ma
 | How people meet it | Chat |
 | Reads from | The operator's performance system: five runbooks and three equipment manuals, each as numbered sections |
 | Changes | Nothing. It saves nothing and all three of its operations read |
-| State | Built on a cluster as a draft, not passed: tests 3 and 4 fail on the Balanced model used for testing, and tests 5 and 10 are not run. See `state.notes` in agent.yaml |
 
 ## Where the runbooks come from
 
@@ -42,17 +41,15 @@ An operator keeps its runbooks and manuals as documents, and this agent would an
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the three tools above and no others. No knowledge source, no skills and no memory.
 3. It holds no operation that writes, so there is no tool approval policy to set for it.
 4. The reply is a chat reply: no heading and no table. The first line of an answer is one of the three state lines, and a section is named as `RB-15 section 2.2`.
 5. The eleven tests are in [`tests.yaml`](tests.yaml).
 
-## Also tried with documents
+## Try it with documents
 
-Not yet run. Once the eleven tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`telecom/library/runbooks/`](../../library/runbooks/README.md) in a knowledge source and without the three reads. All eight documents go into one knowledge source, and the tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+Once the eleven tests pass with the numbered sections, you can run the same tests again with the documents of [`telecom/library/runbooks/`](../../library/runbooks/README.md) in a knowledge source and without the three reads. Put all eight documents into one knowledge source, and make sure the tester is in the source's access group. Note which tests hold, and for each that does not, what the reply did. Three things to look at:
 
 - whether every section cited is the right one, although the eight documents share many words;
 - whether the disagreement between RB-12 section 3.2 and MAN-22 section 5.3 is still shown with both sections, and not settled by whichever passage the search returned first;

@@ -1,7 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and the
 # procurement system can start it with a call when the last evaluator's marks are in. It is written by hand in
-# the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
-# cluster yet.
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Tender Evaluation Support (automation)
 wraps: tender-evaluation-support
 summary: A run sets out the evaluation of one tender whose marks are in, saves the summary as a draft and returns it for the evaluation committee chair at the grants and procurement desk.

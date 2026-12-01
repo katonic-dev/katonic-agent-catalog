@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each working day of the close window and
 # the finance controller can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Month-End Close Checklist (automation)
 wraps: month-end-close-checklist
 summary: A run checks the close checklist of one month against the close rules CK-1 to CK-8, saves the review as a draft and returns it for the finance controller at the close and controls desk.

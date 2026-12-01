@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step reads the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster: see [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md) where it stands, or [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
-
 ## What this workflow guarantees, and what it does not
 
 The outage system already does the whole of this job but the writing. One read of the triage case groups the calls by feeder (or by water supply zone), finds for each group the lowest device every call is fed through, counts the customers behind it from the network model, names each usage point registered for life support behind it (for water, each priority customer off supply), gives the control system's device events on the device and its path with the minutes before the first call, the transformers on the same feeder that are not behind the device and are not counted, the earlier outages on the device in the 90 days before with the cause each one's crew recorded, the meter report at each calling premises with its standing (agrees with the call, disagrees with it, cannot be told), the disagreements, and whether the calls come from a single premises. Each comes with the system's own sentence. That is why this workflow has no model step.
@@ -38,7 +36,7 @@ What still rests on a person: everything the triage leads to. The control room e
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so code writes it, and a row cannot be left out or a figure changed.
 - **An outage the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
@@ -83,31 +81,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `OUT-7001` eight rows, every call fed through REC-1211 with 412 customers behind it, two life-support customers each in a row, and "Proposal: for the control room, one likely device"; `OUT-7002` a row marked disagree for UP-4111 and MTR-5111 and "Proposal: for the control room, more than one device"; `OUT-7003` "Proposal: for the control room, a single premises" and no likely device.
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Published on 1 December 2026; not yet started by its event.
-
-**Built in Studio, 1 December 2026.** On a development cluster: New agent, "Automate a process", "Blank workflow", then [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied: 7 steps and 6 connections. The tool was then picked in each Tool step, on the utility's outage connection imported from its OpenAPI file.
-
-What the first runs settled, now in the table above:
-
-- Picking the save's tool left its arguments as `outage_id` alone, and the utility refused the run with "body: Field required". With the fields of step 5 put back one per argument, `$n_build_the_triage.json.<field>`, the save was applied.
-- A tool approval policy that auto-approves `save_outage_triage` already stood on the cluster, so the save ran without pausing.
-
-**The runs, 1 December 2026.** Started from the builder's Test tab with the form's field alone. OUT-7001 five times (drafts version 25 to 29: the chat agent of the first plan had saved 24), OUT-7002 seven times (the last five checked in a row, versions 8 to 12) and OUT-7003 five times (versions 6 to 10): every run went through all seven steps in 13 to 17 seconds and its reply held every phrase of its test's checks that a rendered reply can show, the proposal its test expects, the eight, eight and four rows, and none of the phrases the test forbids. Step 6 writes a reply only when the saved draft is the triage that was built, so each draft the utility holds is the one `step.py` gives for the same read. OUT-7099 five times: each run ended at step 3 with the system's 404, "No outage with id OUT-7099. The outage system holds no outage with that id. Nothing else was looked up and nothing was saved.", and no save step ran.
-
-**Published, 1 December 2026,** to Work Room for the owner team, and started once from Work Room, Automations with the form (OUT-7001): done in 15.2 seconds, draft version 30 saved, the reply the same as from the Test tab.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_outage_triage.py`](../../../../demo-utility/tests/test_workflow_steps_outage_triage.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `OUT-7001`, `OUT-7002` and `OUT-7003` each give a body the utility saves as a draft, the newest draft holds the likely devices and the proposal its test expects, and the reply passes every check of the reply in that outage's test in [`../tests.yaml`](../tests.yaml). The outage is unchanged.
-- The water outage `OUT-7006` and an outage that arrives by the event are triaged too; an outage with no call stops before the save.
-- A message with no outage id or with two, and a read of another outage than the one asked for, stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the triage that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
-
 ## What this workflow does not do yet
 
-- It is built, tested and published on a cluster, and not yet started by the event. The chat agent of this name stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: an outage the system does not hold (step 3), a read that is not the outage asked for or holds no call (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to operate a device or send a crew and a question about the cause are not its job.
 - A message from the desk that carries its own account of the outage is not compared with the read. Only the outage id is taken from the message. A message that holds three single quotes in a row breaks step 2.

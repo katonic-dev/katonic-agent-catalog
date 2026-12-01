@@ -41,4 +41,4 @@ Add the section below to the end of the agent's instructions before the desk is 
 
 ## State
 
-These sections are written and not yet in the three agent folders. No agent has been run with them. The Invoice Matching agent was built and tested on a cluster with its own instructions, without this section, so it needs a run with it before the desk is pointed at it.
+Add each section to its agent's instructions, and run the agent's tests again with it, before you point the desk at the agent.

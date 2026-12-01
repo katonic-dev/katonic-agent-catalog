@@ -49,10 +49,3 @@ stops_for_a_person:
 # It leaves the status of the application and the network model as they were.
 changes:
   - {tool: save_connection_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built once as a workflow of fixed steps with no model step (workflow/), from workflow.canvas.yaml, on a development cluster on 1 December 2026. From the builder's Test tab: NC-8101 to NC-8105 each passed five runs in a row through all seven steps, each saving its draft; NC-8199 stopped five times at the read and saved nothing. Published to Work Room for the team. Not yet started from Work Room, Automations, nor by its trigger. The tests that need a second message or nothing connected are not answered by a workflow, as workflow/README.md says.

@@ -4,8 +4,6 @@ This is how the agent is built: a workflow of fixed steps. A Tool step lists the
 
 The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the insurance and telecom packs', settled on a cluster: see [Outage Triage's workflow](../../outage-triage/workflow/README.md), the first of this pack.
 
-Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
-
 ## What this workflow guarantees, and what it does not
 
 The meter system already does the whole of this job but the writing. The list of batches gives each batch's status and when the validation run made it. One read of a batch gives the batch as the validation run made it and each exception as raised, and under each exception what the system worked out: the read, the meter as the meter system holds it, the usage point with whether it is registered for life support, the reads before it, the daily average and the times the daily average, whether the reads before it explain a high read, how far the read is lower than the last actual read, how many reads in a row show no use, whether no read for the date can be used, which meters the system holds on the usage point, the work orders, the accounts on the usage point with their status and their move-in and move-out dates, whether the records disagree, and the sentences that say all this. The batch itself comes with its count by rule, the exceptions where the records disagree and a sentence. That is why this workflow has no model step.
@@ -38,7 +36,7 @@ What still rests on a person: everything the review leads to. The meter data tea
 
 A run makes no model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, and each proposed action is the first of a fixed list the fields hold, so a high read the reads before it explain cannot be sent for a meter check and a read with no value cannot be written as zero.
 - **The list of batches is read on every run**, also when the message names a batch: a workflow has no Branch step here, and the list is small. The step that chooses the batch uses it only when the message names none.
@@ -85,24 +83,8 @@ Left out, and why:
 
 What a run should give, from [`../../../../demo-utility/SCENARIOS.md`](../../../../demo-utility/SCENARIOS.md) with the utility started at `UTILITY_TODAY=2026-11-30`: `RXB-611` four rows, accept the read, send a reader, meter check and records disagree, and "Proposal: for the meter data team, a record to settle first"; `RXB-613` estimate and send a reader, and "Proposal: for the meter data team, every exception has an action"; `RXB-612` two rows of accept the read, each with the outcome a person recorded; the field left empty gives the review of `RXB-611`.
 
-## State
-
-Built in Katonic Studio on a cluster on 1 December 2026. Not yet published or started by a trigger.
-
-**Built in Studio, 1 December 2026.** On a development cluster, from [`../workflow.canvas.yaml`](../workflow.canvas.yaml) put into the YAML editor and applied, with each tool picked on the utility's connection and the save's arguments put back one field per argument, as the steps above say. **The runs, 1 December 2026,** from the builder's Test tab with the form's field: RXB-611, RXB-613, RXB-612 and RXB-619 each passed five runs in a row, each saving its draft where its test says. The test of the clock's message, which names no batch, fails: with the form's field left empty the platform gives the run no $trigger.batch_id at all, and the step that chooses the batch, which names that variable, fails before it runs ("references $trigger.batch_id, which could not be resolved"). Not published. 
-
-Checked on a laptop, with no model, by [`test_workflow_steps_meter_read_exception_review.py`](../../../../demo-utility/tests/test_workflow_steps_meter_read_exception_review.py) against the invented utility at `UTILITY_TODAY=2026-11-30`:
-
-- `RXB-611`, `RXB-612`, `RXB-613` and the message with no batch each give a body the utility saves as a draft, the newest draft holds the proposal its test expects with its rows and summary filled in, and the reply passes every check of the reply in that test in [`../tests.yaml`](../tests.yaml). The message with no batch reviews RXB-611. The batch and every read are unchanged.
-- A usage point registered for life support gets a row of its own after its exception's row. With RXB-611 left out of the list, an empty field takes RXB-613; with no batch awaiting review, the run stops with the one sentence of the instructions.
-- A message with two batch ids, a read of another batch than the one asked for, and an exception whose fields give no action stop before the save. No reply is written when the system does not say the draft was applied, or when the saved draft is not the review that was built.
-- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and the three were run as text with their variables filled in from the utility's real answers, once as Python values and once as JSON, and gave what `step.py` gives, with the field filled in and with it empty.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what an empty field puts in `$trigger.batch_id`.
-
 ## What this workflow does not do yet
 
-- It is written and not yet built on a cluster, published or started by the clock. The chat agent of this name was never built on a cluster.
 - There is no Branch step, so every stop is a failed run and not a plain reply: no batch awaiting review (step 3), a batch the system does not hold (step 4), a read that is not the batch asked for or an exception with no action (step 5). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to accept, estimate or edit a read or to send a reader, and a question about a cause are not its job.
 - A message from the desk that carries its own account of the batch is not compared with the read. Only the batch id is taken from the message. A message that holds three single quotes in a row breaks step 3.

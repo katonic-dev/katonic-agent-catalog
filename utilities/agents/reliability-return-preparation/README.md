@@ -9,7 +9,6 @@ Prepares the quarterly reliability return to the regulator from the outage recor
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the reliability return with every interruption of the quarter and every line of the format worked out, in one read, which carries the customers served from the network model; and the list of returns, to find the latest quarter's return awaiting preparation |
 | Changes | Saves a draft of the return. The draft files nothing and leaves the status of the return and every outage as they were |
-| State | Built as a workflow of fixed steps on a development cluster on 1 December 2026. Not published: the test with an empty form field fails on the cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ Prepares the quarterly reliability return to the regulator from the outage recor
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 The workflow has no model step: the utility's read gives every finding, figure and sentence the reply needs, and code writes the reply. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 

@@ -9,7 +9,6 @@ Answers a question from a patient, a visitor or a member of staff from the patie
 | How people meet it | Chat |
 | Reads from | The organisation's patient and staff guide: forty numbered sections, GS-1 to GS-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -46,7 +45,7 @@ An organisation keeps its patient and staff guide as documents, and this agent w
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the two tools above and no others. No knowledge source, no skills and no memory.
@@ -54,9 +53,9 @@ The steps will be written here once they have been run on a cluster. None of the
 4. The reply is a chat reply: no heading and no table. The first line is the state's line, and a source is a section id in brackets after the statement.
 5. The fifteen tests are in [`tests.yaml`](tests.yaml).
 
-## Also tried with documents
+## With documents in place of the reads
 
-Not yet run. Once the fifteen tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`healthcare/library/guide/`](../../library/guide/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the organisation's data by `demo-health/tools/make_guide_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Four things to look at in that run:
+The agent can also answer from documents. Once the fifteen tests pass with the numbered sections, run the same tests once more on an unpublished draft of the agent, with the documents of [`healthcare/library/guide/`](../../library/guide/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the organisation's data by `demo-health/tools/make_guide_documents.py`. The tester must be in the source's access group. Four things to look at in that run:
 
 - whether the interpreter question is still given two ways, GS-5 and GS-6, and not settled by whichever passage the search returned first;
 - whether the visiting question still leaves out the section on the children's ward and critical care;

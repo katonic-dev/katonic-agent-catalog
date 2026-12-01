@@ -1,6 +1,6 @@
 # The canvas of this workflow, in the form the workflow builder's YAML editor reads: the steps of workflow/README.md,
 # with the text of each Code step and the model's prompt pasted whole, and each node named as the code's placeholders
-# name it, so nothing is replaced by hand. Written from the folder by a script; not yet built on a cluster.
+# name it, so nothing is replaced by hand. Written from the folder by a script.
 # To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there,
 # press Apply, then open each Tool step and pick the tool on the operator's assurance connection (OpenAPI).
 type: workflow_dag

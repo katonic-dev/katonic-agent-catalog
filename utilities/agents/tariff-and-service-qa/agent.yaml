@@ -26,7 +26,7 @@ platform:
 # fourteen sections as a numbered record, so that the agent can be tried
 # before any document store is connected. The same texts are kept as documents
 # in utilities/library/tariffs/. The README says how the agent is also to be
-# tried with them, and that this has not been run.
+# tried with them.
 # The search returns each matching section whole, with its rates as figures,
 # the words no section holds and the sentence that the sections are the whole
 # of the tariffs and terms. The read of one section gives it by its id.
@@ -49,10 +49,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. Both operations read.
 changes: []
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built as a chat agent on a development cluster on 1 December 2026 (Balanced tier, the two reads of the customer connection, session memory only) and published to Work Room for the team; the instructions were put in byte for byte. Not every test passes five runs in a row. On the draft with no tools, nothing connected passed five of five (on the first instructions). Published v2: peak hours, home battery, waive the late payment fee, life-support registration, meter test, own bill BIL-5101, general tariff and the late payment fee each passed five of five; TS-15 failed at run 4, leaving out the system's sentence that the sections are TS-1 to TS-14. Changes found by the runs: a tariff answer gives every rate and the supply charge even when only the hours are asked (the model gave the hours alone until an example was added); the late payment fee test no longer forbids TS-13's own sentence; the system's sentence for a section not held is given whole; set sentences carry no quotation marks; a rate for past dates is kept. Published v3: TS-15 passed five of five, and one control run each of the other tests passed but two. Not passing: the gas follow-up (failed at run 5 of five on v3: the gas rate up to 30 Sep 2026 left out, which the test's expected line asks for) and life-support registration (its v3 control run left out the 4 working days and that the supply is not promised never to fail; on v2 four of five runs also cited TS-12). The model of the Balanced tier at times leaves out part of a section. Not tried with the documents of library/tariffs. Every reply is kept word for word outside the repository.

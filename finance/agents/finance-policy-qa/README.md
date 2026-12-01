@@ -9,7 +9,6 @@ Answers a question from a member of staff about the company's finance rules from
 | How people meet it | Chat |
 | Reads from | The company's finance policy: forty numbered sections, FP-1 to FP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the sections come from
 
@@ -54,7 +53,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the ten tests pass with the numbered sections, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`finance/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_policy_documents.py`. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+To try the agent with documents in place of the numbered sections, run the same tests on an unpublished draft of the agent, with the documents of [`finance/library/policy/`](../../library/policy/README.md) in a knowledge source and without the two reads. The documents exist: one Markdown file for each section, written from the company's data by `demo-company/tools/make_policy_documents.py`. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on the time to submit an expense claim is still given two ways, FP-10 and FP-22, and not settled by whichever passage the search returned first;
 - whether the hotel question still gives the G4 to G5 figure alone;

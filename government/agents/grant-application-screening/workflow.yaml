@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it when a round of the fund closes and
 # staff can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Grant Application Screening (automation)
 wraps: grant-application-screening
 summary: A run screens one grant application of a round that closed the working day before, saves the screening as a draft and returns it for the grants panel secretary at the grants and procurement desk.

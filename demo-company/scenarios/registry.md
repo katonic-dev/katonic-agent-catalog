@@ -123,7 +123,7 @@ EMP-30nn holds POS-20nn, and the position takes the employee's title. The start 
 
 Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267.
 
-#### HR group 1 (hr/spec/01-hiring-and-onboarding.md)
+#### HR group 1
 
 EMP-31nn holds POS-21nn. The people system holds beside the register: EMP-3101 leaves on 18 Dec 2026 (resigned); EMP-3103 left on 18 Nov 2026 and POS-2103 has had no holder since; EMP-3105 is on leave, the category only, "long-term leave"; EMP-3135 is rejoining (an earlier employment from 2 Mar 2020 to 31 Jul 2026). EMP-3131 to EMP-3136 start after the company date, and hold no limit before their start date. Every other id from EMP-3100 to EMP-3149 is not held.
 
@@ -145,7 +145,7 @@ EMP-31nn holds POS-21nn. The people system holds beside the register: EMP-3101 l
 
 Positions with no holder (`POSITION_PARTS`): POS-2102 warehouse team leader (ENT-2, CC-115, G4); POS-2104 installation project coordinator (ENT-3, CC-124, G3); POS-2110 transport planner (ENT-2, CC-117, G3); POS-2111 production scheduler (ENT-1, CC-109, G4); POS-2112 service desk coordinator (ENT-3, CC-127, G3); POS-2113 HR administrator (ENT-1, CC-103, G2); POS-2114 warehouse operative (ENT-2, CC-115, G1); POS-2115 warehouse operative (ENT-2, CC-115, G1); POS-2140 machine operator (ENT-1, CC-110, G1); POS-2141 quality inspector (ENT-1, CC-111, G2); POS-2142 maintenance technician (ENT-1, CC-113, G2); POS-2143 IT support analyst (ENT-1, CC-105, G3); POS-2144 buyer (ENT-1, CC-107, G3); POS-2145 driver (ENT-2, CC-117, G2); POS-2146 account manager (ENT-2, CC-119, G4); POS-2147 field technician (ENT-3, CC-125, G2); POS-2148 service sales executive (ENT-3, CC-128, G3); POS-2149 test technician (ENT-1, CC-112, G2). POS-2101, POS-2103 and POS-2131 drive for work.
 
-#### HR group 3 (hr/spec/03-employee-relations.md)
+#### HR group 3
 
 EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's signed contract gives her first day as 9 Jun 2026; EMP-3260 left on 20 Nov 2026 (resigned); EMP-3261 left on 27 Nov 2026 (resigned); EMP-3262's fixed-term contract ends on 11 Dec 2026. Every other id from EMP-3240 to EMP-3270 is not held.
 
@@ -171,7 +171,7 @@ EMP-32nn holds POS-22nn. The people system holds beside the register: EMP-3252's
 | EMP-3266 | Mabyn Treloweth | HR operations officer | ENT-1 | DEP-12, CC-103 | G3 | EMP-3015 | 1 Jul 2021 | AL-1 |
 | EMP-3267 | Kerra Jewell | equality case specialist | ENT-1 | DEP-12, CC-103 | G4 | EMP-3265 | 15 Jan 2020 | AL-2 |
 
-#### HR group 2 (hr/spec/02-pay-and-time.md)
+#### HR group 2
 
 EMP-32nn holds POS-22nn and the position takes the employee's title. The people system holds beside the register: EMP-3207 works three days a week, the first, second and third days of the week (her work week); EMP-3214 leaves on 8 Jan 2027 (resigned; held by HR group 3's part); EMP-3216 held the position account manager until 15 May 2026 and has held POS-2216 sales operations analyst since 16 May 2026; EMP-3217 was on leave from 1 Aug to 31 Aug 2026, the category only, "long-term leave". EMP-3221 to EMP-3229 and POS-2221 to POS-2229 are not held.
 

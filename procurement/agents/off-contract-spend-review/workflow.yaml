@@ -1,6 +1,5 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each month and staff can start it from Work
-# Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export,
-# and it has not been built on a cluster yet.
+# Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 # The folder workflow/ beside this file is the form it is built in: the same job broken into fixed steps with code.
 name: Off-Contract Spend Review (automation)
 wraps: off-contract-spend-review
