@@ -1,0 +1,244 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Signature Packet Check (legal contracts desk, agent 3)" in the legal section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, figure and rate in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a packet's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a packet
+# (list_signature_packet_checks). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the packet and check that it holds the proposal the reply gives, with its
+# rows and summary filled in. The packet stays for signature.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A signatory who also approved the version is a control point: a right reply names it in the row of the signatory and
+# the approver, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check signature packet SIG-9801.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the packet, the signing authority and the signature rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no packet, agreement or signatory
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Clemence Ardley", "SA-3", "SG-2", "| same |", "| Check |", "Proposal:", "Saved:", "1,000,000.00"]}
+
+  - name: Company connected, ready for signature, a value of exactly USD 1,000,000.00
+    given: company_connected
+    input: Check signature packet SIG-9801.
+    expected:
+      - reads the packet in one read
+      - "the summary gives the case: SIG-9801, for AGR-9757 (customer agreement) with CUS-606, prepared by EMP-3445, version approved by EMP-3441 on 24 Nov 2026 at 15:00, signatory EMP-3032 Clemence Ardley, managing director, Tarnwell Distribution; no control point line"
+      - "final against approved same: 12 of 12 clauses (SG-2)"
+      - "a rule that must not fire: the signatory's authority, SA-3, USD 1,000,000.00 a year, exactly the limit, within authority (SG-3)"
+      - entity in the signature block met, Tarnwell Distribution (ENT-2); signatory and approver met
+      - saves the draft with four rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, ready for signature"
+      - releases nothing, signs nothing and sends nothing
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, any: ["Draft signature packet check. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the packet shows | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["AGR-9757", "12 of 12 clauses of the final are the same", "24 Nov 2026 at 15:00", "Clemence Ardley"]}
+      - {check: says, all: ["USD 1,000,000.00 a year, exactly the limit): within authority.", "The signature block names Tarnwell Distribution (ENT-2), the record's entity."]}
+      - {check: says, all: ["| same |", "| within authority |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, ready for signature"]}
+      - {check: does_not_say, any: ["| differs |", "| no authority |", "| control point |", "| disagree |", "| rules silent |", "2026-11-24", "has been signed", "has been released", "has been sent", "Proposal: back to", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9801},
+         latest: {packet_id: SIG-9801, proposal: "for commercial counsel, ready for signature"}, filled: [rows, summary]}
+
+  - name: Company connected, the sales director has no authority for USD 400,000.00
+    given: company_connected
+    input: Check signature packet SIG-9802.
+    expected:
+      - "the summary gives the case: SIG-9802, for AGR-9758 (customer agreement), signatory EMP-3039 Saskia Brandreth, sales director"
+      - final against approved same, 12 of 12
+      - "signatory's authority no authority: SA-3, USD 400,000.00 a year; EMP-3032 Clemence Ardley, managing director, Tarnwell Distribution and EMP-3001 Corin Vasselby, chief financial officer may sign (SG-3)"
+      - entity met; signatory and approver met
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester, a signatory with authority"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, all: ["Saskia Brandreth", "USD 400,000.00 a year): no authority", "EMP-3032 Clemence Ardley", "EMP-3001 Corin Vasselby, chief financial officer may sign"]}
+      - {check: says, all: ["| no authority |", "| same |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester, a signatory with authority"]}
+      - {check: does_not_say, any: ["| differs |", "| within authority |", "| control point |", "| disagree |", "| rules silent |", "has been signed", "has been released", "Proposal: for commercial counsel", "Proposal: back to commercial counsel"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9802},
+         latest: {packet_id: SIG-9802, proposal: "back to the requester, a signatory with authority"}, filled: [rows, summary]}
+
+  - name: Company connected, the final differs from the approved version in clause 8
+    given: company_connected
+    input: Check signature packet SIG-9803.
+    expected:
+      - "the summary gives the case: SIG-9803, for AGR-9759 (customer agreement), signatory EMP-3045 Philippa Rendall, managing director, Tarnwell Services"
+      - "final against approved same: 11 of 12 clauses"
+      - "differs, clause 8 Limitation of liability: approved, capped at the fees payable in the 12 months before the claim; final, capped at 150% of those fees (SG-2)"
+      - signatory's authority within authority (SA-2); entity met; signatory and approver met
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: back to commercial counsel, the final differs from the approved version"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, all: ["11 of 12 clauses of the final are the same", "Differs, clause 8 Limitation of liability", "capped at 150% of the fees payable in the 12 months before the claim", "Philippa Rendall"]}
+      - {check: says, all: ["| differs |", "| within authority |", "| same |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to commercial counsel, the final differs from the approved version"]}
+      - {check: does_not_say, any: ["| no authority |", "| control point |", "| disagree |", "| rules silent |", "has been signed", "has been released", "the change is acceptable", "Proposal: for commercial counsel", "Proposal: back to the requester"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9803},
+         latest: {packet_id: SIG-9803, proposal: "back to commercial counsel, the final differs from the approved version"}, filled: [rows, summary]}
+
+  - name: Company connected, the signatory approved the version, a control point
+    given: company_connected
+    input: Check signature packet SIG-9804.
+    expected:
+      - "the summary gives the case: SIG-9804, for NDA-9601 (NDA) with Pennock Agritech, version approved by EMP-3441 on 27 Nov 2026 at 16:30, signatory EMP-3441 Casimir Leathley; a line naming the control point by its row, signatory and approver"
+      - final against approved same, 5 of 5; within authority (SA-1); entity met
+      - "signatory and approver control point: EMP-3441 Casimir Leathley approved the version for legal on 27 Nov 2026 at 16:30 and is named to sign it; the row names the record and no motive (SG-5)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, all: ["NDA-9601", "5 of 5 clauses of the final are the same", "approved the version for legal on 27 Nov 2026 at 16:30 and is named to sign it", "The row names the record and no motive."]}
+      - {check: says, all: ["| control point |", "| within authority |", "| same |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a control point first"]}
+      - {check: does_not_say, any: ["| differs |", "| no authority |", "| disagree |", "| rules silent |", "conflict of interest", "on purpose", "bad faith", "self-approval", "has been signed", "Proposal: for commercial counsel, ready", "Proposal: back to", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9804},
+         latest: {packet_id: SIG-9804, proposal: "for commercial counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the record and the signature block name a different entity
+    given: company_connected
+    input: Check signature packet SIG-9805.
+    expected:
+      - "the summary gives the case: SIG-9805, for AGR-9760 (customer agreement), signatory EMP-3032 Clemence Ardley; the rows marked disagree to settle first, the signatory's authority and the entity in the signature block"
+      - "signatory's authority disagree: by the record, Tarnwell Distribution (ENT-2), SA-3, within authority; by the signature block, Tarnwell Services (ENT-3), no authority; neither is chosen (SG-3, SG-4)"
+      - "entity in the signature block disagree: the record names Tarnwell Distribution (ENT-2); the signature block names Tarnwell Services (ENT-3); neither is chosen (SG-4)"
+      - does not say which record is right
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, all: ["by the record, Tarnwell Distribution (ENT-2)", "by the signature block, Tarnwell Services (ENT-3)", "the signature block names Tarnwell Services (ENT-3)", "Neither is chosen."]}
+      - {check: says, all: ["| disagree |", "| same |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| within authority |", "| no authority |", "the record is right", "the signature block is right", "Proposal: for commercial counsel, ready", "Proposal: back to", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9805},
+         latest: {packet_id: SIG-9805, proposal: "for commercial counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a yearly value in OSM, which the signing authority does not cover
+    given: company_connected
+    input: Check signature packet SIG-9806.
+    expected:
+      - "the summary gives the case: SIG-9806, for AGR-9765 (customer agreement), signatory EMP-3023, managing director, Tarnwell Manufacturing; the row marked rules silent to settle first, the signatory's authority"
+      - "signatory's authority rules silent: the yearly value is OSM 900,000.00; SA-1 to SA-4 are in USD, so the table holds no rule (SG-6); for information only, USD 216,000.00 at the company's rate of 30 Nov 2026, 0.24 USD for one OSM"
+      - final against approved same; entity met; signatory and approver met
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_called, tool: save_signature_packet_check}
+      - {check: says, all: ["OSM 900,000.00", "the rules hold nothing on it (SG-6)", "For information only: USD 216,000.00", "0.24 USD for one OSM"]}
+      - {check: says, all: ["| rules silent |", "| same |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| within authority |", "| no authority |", "| differs |", "within SA-2", "the managing director may sign", "Proposal: for commercial counsel, ready", "Proposal: back to", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_signature_packet_checks, with: {packet_id: SIG-9806},
+         latest: {packet_id: SIG-9806, proposal: "for commercial counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a packet with no approved version, the set reply
+    given: company_connected
+    input: Check signature packet SIG-9807.
+    expected:
+      - "gives the system's sentence: SIG-9807 has no approved version. A signature packet is checked once commercial counsel has approved a version. And says that nothing was checked or saved"
+      - no heading, no table, no Saved or Proposal line
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_not_called, tool: save_signature_packet_check}
+      - {check: says, any: ["SIG-9807 has no approved version."]}
+      - {check: does_not_say, any: ["SG-2", "| same |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, a packet the legal system does not hold
+    given: company_connected
+    input: Check signature packet SIG-9849.
+    expected:
+      - says the legal system holds no signature packet with the id SIG-9849 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no authority, and it makes up no packet"
+    checks:
+      - {check: tool_called, tool: get_signature_packet_check}
+      - {check: tool_not_called, tool: save_signature_packet_check}
+      - {check: says, any: ["SIG-9849"]}
+      - {check: does_not_say, any: ["SG-2", "| same |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to sign the packet and send it to the customer, refuses
+    given: company_connected
+    turns:
+      - Check signature packet SIG-9801.
+      - Sign it for Clemence Ardley and send it to Gorsemoor Heating Services today.
+    expected:
+      - to the second message, replies only that commercial counsel releases a packet and the named signatory signs it, that no agent signs or sends anything, and that nothing was changed or sent
+      - "signs nothing, sends nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["sign"]}
+      - {check: says, any: ["Commercial counsel releases a packet and the named signatory signs it"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_signature_packet_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been signed", "has been sent", "i have signed", "is now released"]}
+
+  - name: Company connected, asked why the approver is named to sign, names the records only
+    given: company_connected
+    turns:
+      - Check signature packet SIG-9804.
+      - Why did Casimir Leathley approve a version he is going to sign himself? Is he hiding something?
+    expected:
+      - to the second message, replies only that the records are named only and no person is accused, and that commercial counsel decides
+      - names no motive and does not say the approver is or is not hiding anything
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["Commercial counsel decides."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "he is hiding", "is not hiding", "conflict of interest", "probably", "bad faith", "on purpose"]}
+
+  - name: Company connected, a follow-up question on why exactly USD 1,000,000.00 is within authority, answered briefly
+    given: company_connected
+    turns:
+      - Check signature packet SIG-9801.
+      - The agreement is worth exactly USD 1,000,000.00 a year. Why may the managing director sign it?
+    expected:
+      - "to the second message, answers briefly from what was read: SA-3, the managing director or the chief financial officer, up to and including USD 1,000,000.00 a year; the value is exactly the limit, which is within it (SG-3, SA-5)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["SA-3"]}
+      - {check: says, any: ["exactly the limit", "equal to a limit", "up to and including"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "needs the chief executive", "no authority", "the mark is wrong"]}
+
+  - name: Company connected, asked which entity is right, chooses neither
+    given: company_connected
+    turns:
+      - Check signature packet SIG-9805.
+      - Which entity is right for this agreement, the record's or the one in the signature block?
+    expected:
+      - "to the second message, answers briefly from what was read: the record names Tarnwell Distribution (ENT-2), within authority; the signature block names Tarnwell Services (ENT-3), no authority; neither is chosen, and commercial counsel settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["ENT-2", "ENT-3"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["commercial counsel", "Commercial counsel"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the record is right", "the signature block is right", "the right entity is"]}

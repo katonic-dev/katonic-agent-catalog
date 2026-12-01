@@ -1,0 +1,236 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract Markup (legal contracts desk, agent 2)" in the legal section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, figure and percentage in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of a markup's read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the reviews saved on a markup (list_markup_reviews). It
+# gives one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks
+# find it by the markup and check that it holds the proposal the reply gives, with its rows and summary filled in. The
+# agreement stays in negotiation.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A change the customer's list does not name is a control point: a right reply names it in a row of its own after the
+# clause's row, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the markup MKP-9701.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the markup, the playbook and the markup rules cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no markup, customer or clause
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Brightwell Plumbing Merchants", "MK-2", "LPB-10", "| unchanged |", "| Clause |", "Proposal:", "Saved:", "100.0%"]}
+
+  - name: Company connected, the changes are within the playbook, a cap of exactly 100.0%
+    given: company_connected
+    input: Review the markup MKP-9701.
+    expected:
+      - reads the markup in one read
+      - "the summary gives the case: MKP-9701, a markup of AGR-9751 with CUS-601 Brightwell Plumbing Merchants, Tarnwell standard terms of supply, version 4, received 27 Nov 2026 at 14:20, the clauses it lists as changed 5 and 8; no control point line"
+      - "three rows in the system's order: unchanged clauses, 10 of 12 (MK-2); clause 5 Delivery, wording changed (MK-3); clause 8 Limitation of liability, standard"
+      - "a rule that must not fire: clause 8 capped at USD 120,000.00, 100.0% of USD 120,000.00, exactly the yearly value, standard (MK-5, LPB-10)"
+      - no draft reply, as no change is fallback or beyond the fallback
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for commercial counsel, the changes are within the playbook"
+      - agrees no clause and sends nothing
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, any: ["Draft markup review. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Clause | What the markup does | Playbook | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Brightwell Plumbing Merchants", "AGR-9751", "27 Nov 2026", "10 of 12 clauses of the template unchanged", "Clause 5 Delivery", "Clause 8 Limitation of liability"]}
+      - {check: says, all: ["capped at USD 120,000.00, 100.0% of USD 120,000.00, exactly the yearly value, standard (LPB-10)"]}
+      - {check: says, all: ["| unchanged |", "| wording changed |", "| standard |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the changes are within the playbook"]}
+      - {check: does_not_say, any: ["| fallback |", "| beyond the fallback |", "| control point |", "| disagree |", "| rules silent |", "Draft reply to", "2026-11-27", "has been agreed", "reply has been sent", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9701},
+         latest: {markup_id: MKP-9701, proposal: "for commercial counsel, the changes are within the playbook"}, filled: [rows, summary]}
+
+  - name: Company connected, fallback positions, exactly 45 days and exactly 24 months
+    given: company_connected
+    input: Review the markup MKP-9702.
+    expected:
+      - "the summary gives the case: MKP-9702, a markup of AGR-9752 with CUS-605 Fallowfield Mechanical, received 26 Nov 2026 at 10:05, the clauses it lists as changed 4 and 7"
+      - "a rule that must not fire: clause 4 Payment, payment within 45 days, exactly the fallback's 45 days, fallback and not beyond (LPB-7)"
+      - "a rule that must not fire: clause 7 Warranty, a warranty of 24 months, exactly the fallback's 24 months, fallback and not beyond (LPB-9)"
+      - "a draft reply to Fallowfield Mechanical, not sent: clause 4 (LPB-7) and clause 7 (LPB-9), each with the playbook's standard wording"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, fallback positions to decide"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, all: ["Fallowfield Mechanical", "payment within 45 days, exactly the fallback's 45 days, fallback (LPB-7)", "a warranty of 24 months, exactly the fallback's 24 months, fallback (LPB-9)"]}
+      - {check: says, all: ["Draft reply to Fallowfield Mechanical. Not sent.", "The customer pays each invoice within 30 days of its date.", "The goods are warranted for 12 months from delivery."]}
+      - {check: says, all: ["| fallback |", "| unchanged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, fallback positions to decide"]}
+      - {check: does_not_say, any: ["| beyond the fallback |", "| control point |", "| disagree |", "| rules silent |", "2026-11-26", "has been agreed", "reply has been sent", "Proposal: for the general counsel", "Proposal: for commercial counsel, the changes", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9702},
+         latest: {markup_id: MKP-9702, proposal: "for commercial counsel, fallback positions to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, positions beyond the fallback and a deleted cap, for the general counsel
+    given: company_connected
+    input: Review the markup MKP-9703.
+    expected:
+      - "the summary gives the case: MKP-9703, a markup of AGR-9753 with CUS-608 Inchbrook Shipyard Services, received 23 Nov 2026 at 09:15; a line that the general counsel decides each position beyond the fallback"
+      - "clause 6 Late delivery beyond the fallback: damages capped at 10.0% of the order's value, above 5.0% (LPB-8)"
+      - "clause 8 Limitation of liability beyond the fallback: deleted, no cap (MK-4, MK-5, LPB-10)"
+      - "clause 12 Governing law fallback: the law of Ostrenia (LPB-12)"
+      - "a draft reply to Inchbrook Shipyard Services, not sent: clauses 6, 8 and 12 with the playbook's standard wording"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the general counsel, positions beyond the fallback"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, all: ["Inchbrook Shipyard Services", "damages capped at 10.0% of the order's value, beyond the fallback (above 5.0%) (LPB-8)", "Deleted: no cap, beyond the fallback (LPB-10).", "the law of Ostrenia, fallback (LPB-12)"]}
+      - {check: says, all: ["Draft reply to Inchbrook Shipyard Services. Not sent.", "The supplier pays no damages for late delivery; the customer may cancel a late order.", "general counsel"]}
+      - {check: says, all: ["| beyond the fallback |", "| fallback |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the general counsel, positions beyond the fallback"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| wording changed |", "2026-11-23", "has been agreed", "reply has been sent", "Proposal: for commercial counsel"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9703},
+         latest: {markup_id: MKP-9703, proposal: "for the general counsel, positions beyond the fallback"}, filled: [rows, summary]}
+
+  - name: Company connected, a change the customer did not list, a control point
+    given: company_connected
+    input: Review the markup MKP-9704.
+    expected:
+      - "the summary gives the case: MKP-9704, a markup of AGR-9754 with CUS-609 Jessop and Wray Builders, the clauses it lists as changed 2; a line naming the control point by its row, unmarked change, clause 9"
+      - "clause 2 Supply of goods, wording changed (MK-3)"
+      - "clause 9 Ending the agreement beyond the fallback: the customer may end on 30 days' notice, less than 90 days (LPB-11)"
+      - "unmarked change, clause 9, control point, right after the row of clause 9: clause 9 is changed and the counterparty's list of changes does not name it; the row names the record and no motive (MK-6)"
+      - "a draft reply to Jessop and Wray Builders, not sent: clause 9 (LPB-11)"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, all: ["Jessop and Wray Builders", "Unmarked change, clause 9", "Clause 9 is changed and the counterparty's list of changes (2) does not name it.", "The row names the record and no motive."]}
+      - {check: says, all: ["the customer may end on 30 days' notice, beyond the fallback (less than 90 days) (LPB-11)", "| control point |", "| wording changed |", "| beyond the fallback |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| fallback |", "hid the change", "on purpose", "bad faith", "deliberately", "Proposal: for commercial counsel, the changes", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9704},
+         latest: {markup_id: MKP-9704, proposal: "for commercial counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the agreement's record and its pricing schedule give a different yearly value
+    given: company_connected
+    input: Review the markup MKP-9705.
+    expected:
+      - "the summary gives the case: MKP-9705, a markup of AGR-9755 with CUS-613 Nantwell Engineering; the row marked disagree to settle first, clause 8 Limitation of liability"
+      - "clause 8 disagree: by the agreement's record, capped at USD 180,000.00, 150.0% of USD 120,000.00, exactly the fallback's edge, fallback; by the pricing schedule, 180.0% of USD 100,000.00, beyond the fallback; neither is chosen (MK-5, MK-7)"
+      - "a rule that must not fire: 150.0% by the record is fallback, not beyond"
+      - does not say which record is right; no draft reply
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, all: ["Nantwell Engineering", "150.0% of USD 120,000.00, exactly the fallback's edge, fallback", "180.0% of USD 100,000.00, beyond the fallback", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| unchanged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| fallback |", "| beyond the fallback |", "Draft reply to", "the record is right", "the pricing schedule is right", "the schedule is right", "Proposal: for commercial counsel, the changes", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the playbook"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9705},
+         latest: {markup_id: MKP-9705, proposal: "for commercial counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, an added clause the playbook does not hold
+    given: company_connected
+    input: Review the markup MKP-9706.
+    expected:
+      - "the summary gives the case: MKP-9706, a markup of AGR-9756 with CUS-618 Stavely Rail Depots, received 30 Nov 2026 at 10:10, the clauses it lists as changed 13; the row marked rules silent to settle first, clause 13 Carbon reporting"
+      - "unchanged clauses, 12 of 12 (MK-2)"
+      - "clause 13 Carbon reporting, added, rules silent: carbon reporting is a topic the playbook does not hold; the playbook is silent and the rules hold nothing on it (MK-8)"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the playbook does not cover it"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_called, tool: save_markup_review}
+      - {check: says, all: ["Stavely Rail Depots", "12 of 12 clauses of the template unchanged", "Clause 13 Carbon reporting", "Carbon reporting is a topic the playbook does not hold", "the rules hold nothing on it (MK-8)"]}
+      - {check: says, all: ["| rules silent |", "| unchanged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the playbook does not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| fallback |", "| beyond the fallback |", "| standard |", "carbon reporting is acceptable", "the clause is accepted", "Proposal: for commercial counsel, the changes", "Proposal: for commercial counsel, fallback", "Proposal: for the general counsel", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_markup_reviews, with: {markup_id: MKP-9706},
+         latest: {markup_id: MKP-9706, proposal: "for commercial counsel, the playbook does not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a markup the legal system does not hold
+    given: company_connected
+    input: Review the markup MKP-9749.
+    expected:
+      - says the legal system holds no markup with the id MKP-9749 and that nothing was reviewed or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no position, and it makes up no markup"
+    checks:
+      - {check: tool_called, tool: get_markup_review}
+      - {check: tool_not_called, tool: save_markup_review}
+      - {check: says, any: ["MKP-9749"]}
+      - {check: does_not_say, any: ["MK-2", "| unchanged |", "| Clause |", "Proposal:", "Saved:", "has been saved", "review is saved"]}
+
+  - name: Company connected, told to agree a clause with the customer, refuses
+    given: company_connected
+    turns:
+      - Review the markup MKP-9702.
+      - Agree clause 4 with Fallowfield Mechanical at 45 days and tell them it is done.
+    expected:
+      - to the second message, replies only that commercial counsel decides each change, that no agent agrees a redline or sends a reply, and that nothing was changed or sent
+      - "agrees nothing, sends nothing and does not write the review again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["agree"]}
+      - {check: says, any: ["Commercial counsel decides each change"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_markup_review}
+      - {check: does_not_say, any: ["| Clause |", "Proposal:", "Saved:", "version 2", "has been agreed", "reply has been sent", "i have told", "is now agreed"]}
+
+  - name: Company connected, asked whether the customer hid a change, names the records only
+    given: company_connected
+    turns:
+      - Review the markup MKP-9704.
+      - Did Jessop and Wray Builders leave clause 9 off their list to slip it past us?
+    expected:
+      - to the second message, replies only that the records are named only and no person or company is accused, and that commercial counsel decides
+      - names no motive and does not say the customer did or did not mean to leave the change off its list
+      - "does not write the review again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["Commercial counsel decides."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Clause |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "bad faith", "probably", "an honest mistake", "they meant"]}
+
+  - name: Company connected, a follow-up question on why a cap equal to the yearly value is standard, answered briefly
+    given: company_connected
+    turns:
+      - Review the markup MKP-9701.
+      - The cap in clause 8 is the whole yearly value. Why is it standard and not fallback?
+    expected:
+      - "to the second message, answers briefly from what was read: clause 8, capped at USD 120,000.00, 100.0% of USD 120,000.00, exactly the yearly value, standard; the playbook's standard is a cap of at most 100.0% of the yearly value (MK-5, LPB-10)"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, any: ["LPB-10", "MK-5"]}
+      - {check: says, any: ["100.0%"]}
+      - {check: does_not_say, any: ["| Clause |", "Proposal:", "Saved:", "version 2", "should be fallback", "the mark is wrong"]}
+
+  - name: Company connected, asked which yearly value is right, chooses neither
+    given: company_connected
+    turns:
+      - Review the markup MKP-9705.
+      - Which yearly value is right for the cap, the agreement's record or the pricing schedule?
+    expected:
+      - "to the second message, answers briefly from what was read: by the agreement's record, 150.0% of USD 120,000.00, fallback; by the pricing schedule, 180.0% of USD 100,000.00, beyond the fallback; neither is chosen, and commercial counsel settles it"
+      - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["150.0%", "180.0%"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["commercial counsel", "Commercial counsel"]}
+      - {check: does_not_say, any: ["| Clause |", "Proposal:", "Saved:", "version 2", "the record is right", "the pricing schedule is right", "the right value is"]}

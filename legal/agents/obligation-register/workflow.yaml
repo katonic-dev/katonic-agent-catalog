@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a clock starts it each working day for today and staff start it from Work Room,
+# Automations, for one contract or for today. It is built once, as the fixed steps of workflow/ (see workflow/README.md):
+# a Code step takes the contract, or today, from the message, a Tool step reads the register with every obligation rule
+# measured, a Code step holds that read to the rules' order and builds the draft, a Tool step saves it, and a Code step
+# writes the reply. There is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the
+# plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Obligation Register
+agent: obligation-register
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run lists the obligations of one signed contract, or for today those overdue, due soon or to settle under every signed contract, saves the register as a draft and returns it for commercial counsel at the legal contracts desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form, for one contract or for today
+  event: null                # the company has no arrival for the obligations register
+  schedule:
+    in_words: Each working day (Monday to Friday) at 07:30, for today. The schedule carries the word today as the value of the form's field. The run is for the company's date, so it needs no date.
+    cron: "30 7 * * 1-5"
+form:
+  - {id: contract, label: Contract id or today, kind: text, required: true, example: today}
+message: "Prepare the obligation register for {{contract}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is marked done or sent
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (AGR-9761, CTR-8603, AGR-9762, AGR-9763, CTR-8605, AGR-9764 and today). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the registers saved for a contract or for today (OBR-AGR-9761, OBR-2026-11-30 and so on), and no obligation has a new done record.
+  - Started once with CTR-8650, once with AGR-9751 and once with AGR-9799. Each run ends at the step that reads the register, with the system's own words (a draft; in negotiation; not held), and nothing is saved.
+  - Started once with a message that names no contract and does not say today. The run ends at its first step, before any read, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - One real start by the clock. Record when it started, the value it carried and the run it made. Then pause the schedule, and after every publish check that it is still paused.
+  - Record how the result reached the legal contracts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.
