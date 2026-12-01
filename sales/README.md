@@ -21,10 +21,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Leads and accounts** ([spec](spec/01-leads-and-accounts.md)) | | | | |
-| 1 | Inbound Lead Check | Checks an inbound lead against the served list, the consent, the competitor list and the records held, with the fit score and its band | Workflow, event-triggered | Leads and accounts desk | Designed |
-| 2 | Lead Routing | Proposes the owner of a sales-ready lead by segment, territory, the account held and each owner's open leads | Workflow, event-triggered | Leads and accounts desk | Designed |
-| 3 | Duplicate Record Check | Sets out the accounts that may be the same company, the record that would survive and what a merge would move | Workflow, event-triggered | Leads and accounts desk | Designed |
-| 4 | Partner Deal Registration Check | Checks a partner's deal registration against its agreement, its tier's limit and the account's other records | Workflow, event-triggered | Leads and accounts desk | Designed |
+| 1 | [Inbound Lead Check](agents/inbound-lead-check/) | Checks an inbound lead against the served list, the consent, the competitor list and the records held, with the fit score and its band | Workflow, event-triggered | Leads and accounts desk | Written. Not yet built on a cluster |
+| 2 | [Lead Routing](agents/lead-routing/) | Proposes the owner of a sales-ready lead by segment, territory, the account held and each owner's open leads | Workflow, event-triggered | Leads and accounts desk | Written. Not yet built on a cluster |
+| 3 | [Duplicate Record Check](agents/duplicate-record-check/) | Sets out the accounts that may be the same company, the record that would survive and what a merge would move | Workflow, event-triggered | Leads and accounts desk | Written. Not yet built on a cluster |
+| 4 | [Partner Deal Registration Check](agents/partner-deal-registration-check/) | Checks a partner's deal registration against its agreement, its tier's limit and the account's other records | Workflow, event-triggered | Leads and accounts desk | Written. Not yet built on a cluster |
 | | **Deals and quotes** ([spec](spec/02-deals-and-quotes.md)) | | | | |
 | 5 | Record Check | Checks an opportunity's fields for its stage, its close date, amount, stage history, next step and close date moves | Workflow, event-triggered | Deal desk | Designed |
 | 6 | Quote Check | Checks each quote line against the price book, with the discount and who approves it, the margin, the validity and the terms | Workflow, event-triggered | Deal desk | Designed |
