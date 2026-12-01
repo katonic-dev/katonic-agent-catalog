@@ -130,8 +130,9 @@ def test_ssc_two_changes_inside_the_days_give_two_rows_with_their_contacts(clien
 def test_ssc_a_power_of_attorney_is_quoted_and_the_procedure_is_silent(client):
     *_, body, saved, reply = ssc_run(client, "SWP-1708")
     row = body["rows"][0]
-    assert row["mark"] == "procedure silent" and 'SWP-1708-D2 (power of attorney, paper, seen in the shop) reads "appoints Casimir ' \
-        'Ostrey to act for her"' in row["what_the_request_and_the_account_show"]
+    assert row["mark"] == "procedure silent" and 'SWP-1708-D2 (power of attorney, paper, seen in the shop) reads "Wilhelmina ' \
+        'Ostrey of 2 Lamplighters Court, Port Ilvane, appoints Casimir Ostrey to act for her in her affairs, her accounts with ' \
+        'providers of services among them."' in row["what_the_request_and_the_account_show"]
     assert [r["mark"] for r in body["rows"][1:3]] == ["disagree", "disagree"]
 
 
@@ -361,3 +362,23 @@ def test_ssc_a_reason_with_no_word_of_loss_stays_another_reason(client):
     request, procedure = ssc_reads(client, "SWP-1701")
     judged = s.check_answer(request, procedure, ssc_right_answer(s.prepare(request, procedure, "SWP-1701")))
     assert judged["reason"] == {"mark": s.NOT_LOST, "says": ""}
+
+
+def test_ssc_the_row_gives_the_whole_sentence_whichever_part_was_quoted(client):
+    """SWP-1708 has a power of attorney. Whether the model quotes the whole sentence that appoints or a part of it, the
+    row gives the whole sentence, and the body is the same."""
+    s = step(SSC)
+    request, procedure = ssc_reads(client, "SWP-1708")
+    question = s.prepare(request, procedure, "SWP-1708")
+    part = ssc_right_answer(question)
+    paper = next(d for d in question["documents"] if "power of attorney" in d["kind"])
+    whole = copy.deepcopy(part)
+    for doc in whole["documents"]:
+        if doc["document_id"] == paper["document_id"]:
+            doc["says"] = s._whole_sentence(paper["shows"], doc["says"])
+    said = [d["says"] for d in part["documents"] if d["document_id"] == paper["document_id"]][0]
+    assert [d["says"] for d in whole["documents"] if d["document_id"] == paper["document_id"]][0] != said
+    lookup = ssc_lookup(client, question)
+    bodies = [s.save_body(request, procedure, lookup, s.check_answer(request, procedure, a)) for a in (part, whole)]
+    assert bodies[0] == bodies[1]
+    assert s._whole_sentence(paper["shows"], said) in bodies[0]["rows"][0]["what_the_request_and_the_account_show"]

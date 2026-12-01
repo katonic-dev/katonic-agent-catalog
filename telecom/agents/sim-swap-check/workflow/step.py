@@ -224,8 +224,23 @@ def _check_document(doc, row, faults):
         # A value copied with the full stop or comma that ends its sentence is the same value: the mark is dropped
         # before code compares it with the request.
         shown = {key: value.strip(" .,;:") for key, value in shown.items()}
+        if mark == APPOINTS and says in shows:
+            # The whole sentence that appoints is given, so the row reads the same whichever part of it was quoted.
+            out["says"] = _whole_sentence(shows, says)
         return {**out, **(shown if mark == PHOTO else {})}
     return None
+
+
+def _whole_sentence(text, quote):
+    """The whole sentence, or sentences, of text that hold quote: the same words whichever part of them was quoted."""
+    at = text.find(quote)
+    if at < 0:
+        return quote
+    start = max(text.rfind(mark, 0, at) for mark in (". ", "! ", "? "))
+    start = start + 2 if start >= 0 else 0
+    ends = [i for i in (text.find(mark, at + len(quote) - 1) for mark in (". ", "! ", "? ")) if i >= 0]
+    end = min(ends) + 1 if ends else len(text)
+    return text[start:end].strip()
 
 
 def _check_reason(reason, given, faults):
