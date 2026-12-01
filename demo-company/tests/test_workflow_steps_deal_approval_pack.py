@@ -221,7 +221,9 @@ def test_the_workflow_file_is_in_the_newer_form_and_puts_the_record_behind_an_ap
     assert "matrix names" in approval["who_may_approve"] and approval["shows"] and approval["if_declined"] and approval["runs_only_when"]
     assert send["tool"] == "record_deal_approval" and set(send["inputs"]) == {"opportunity_id", "draft_version", "approved_by"}
     agent = w.yaml.safe_load((w.AGENTS / AGENT / "agent.yaml").read_text(encoding="utf-8"))
-    assert {"tool": "record_deal_approval", "waits_for_approval": True} in agent["changes"]
+    # the agent never holds the change: it is the workflow's step after the approval, as in every pack
+    assert all(c["tool"] != "record_deal_approval" for c in agent["changes"])
+    assert all("record_deal_approval" not in need.get("operations", []) for need in agent["needs"])
 
 
 def test_the_readme_puts_the_record_behind_an_approve_step():

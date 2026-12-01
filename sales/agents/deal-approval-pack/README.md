@@ -36,7 +36,7 @@ For an opportunity whose quote needs a decision, sets out the quote the approval
 
 ## What you set up
 
-- The company's sales system, connected with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The chat form holds only the read and the save; `record_deal_approval` is the workflow's step after the approver's Approve step.
+- The company's sales system, connected with the two operations listed in [`agent.yaml`](agent.yaml) and no others: the read and the save. `record_deal_approval` is the workflow's own step after the approver's Approve step, and the agent never holds it.
 - For the chat form, a model for the Reasoning tier. The workflow form has no model step.
 - The Deal desk, which sends the opportunity's id, if you want to meet the agent through a screen.
 
