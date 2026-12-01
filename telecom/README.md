@@ -51,6 +51,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | **Orders and activation** | | | |
 | [Number Porting Check](agents/number-porting-check/) | Checks a request to bring a number, or a range of numbers, from another operator against the porting rules, one row for each rule, and leaves the decision to the porting desk | Workflow, event-triggered | Order desk |
 | [Order Fallout](agents/order-fallout/) | Each morning, finds where each stopped order stands and why from the step's message and the inventory's records, and drafts the fallout list with a fix proposed for each | Workflow, scheduled | Sent to the order desk |
+| [Complaint Handling](agents/complaint-handling/) | Prepares the draft response to a complaint: whether it is one under the complaints code, its category, the timeline, where each date of the code stands by the system's count, the response and the log entry, offering nothing | Workflow, event-triggered | Customer care desk |
 | **Business customers** | | | |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | Reads a business customer's requirement, checks each site and service against the catalogue and the serviceability records, and drafts the quote with what could not be confirmed listed | Workflow, event-triggered | Business desk |
 | [Tender Response](agents/tender-response/) | Drafts answers to a tender's questions from the approved answers and certificates, each with its source, and lists the questions nothing answers | Workflow, API | Business desk |
