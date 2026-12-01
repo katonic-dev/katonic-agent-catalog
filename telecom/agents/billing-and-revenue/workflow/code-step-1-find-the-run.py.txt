@@ -1,0 +1,18 @@
+# Billing & Revenue, Code step 1: the one revenue assurance run id in the message. The same text as find_run_id in step.py.
+import re
+
+RUN_ID = r"\bRA-\d{4}\b"
+NOTHING = "Nothing was grouped and nothing was saved."
+
+
+def find_run_id(message):
+    """The one revenue assurance run id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(RUN_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one revenue assurance run by its id, for example RA-4301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_run_id(message), end="")
