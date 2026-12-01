@@ -1,0 +1,18 @@
+# Refund Eligibility Check, Code step 1: the one refund request id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+REFUND_ID = r"\bRFD-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_refund_id(message):
+    """The one refund request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REFUND_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one refund request by its id, for example RFD-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_refund_id(message), end="")
