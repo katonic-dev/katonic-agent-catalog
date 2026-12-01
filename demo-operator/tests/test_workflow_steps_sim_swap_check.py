@@ -318,3 +318,22 @@ def test_ssc_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json):
     saved = ssc_save(client, body).json()
     reply = run(pasted(files["4"], message, {**found, "save_sim_swap_check": saved}, as_json))
     assert reply == s.render_reply(request, procedure, lookup, s.check_answer(request, procedure, answer), saved)
+
+
+def test_ssc_a_value_copied_with_its_full_stop_is_the_same_value(client):
+    """A model may copy the number, the name or the date of birth with the full stop that ends its sentence. That is the
+    same value: no further finding is raised, and the reply is the one the plain copy gives."""
+    s = step(SSC)
+    request, procedure = ssc_reads(client, "SWP-1701")
+    question = s.prepare(request, procedure, "SWP-1701")
+    plain = ssc_right_answer(question)
+    dotted = copy.deepcopy(plain)
+    for doc in dotted["documents"]:
+        for key in ("name", "date_of_birth", "number"):
+            if doc.get(key):
+                doc[key] += "."
+    assert dotted != plain
+    *_, body, saved, reply = ssc_run(client, "SWP-1701", answer=dotted)
+    assert [r["step"] for r in body["rows"]] == ["ID-%d" % n for n in range(1, 8)], "a further finding was raised"
+    assert "they are different" not in reply and body["proposal"] == s.save_body(
+        request, procedure, ssc_lookup(client, question), s.check_answer(request, procedure, plain))["proposal"]
