@@ -24,48 +24,48 @@ def q(turn, says):
 # The answers a careful reader gives, from "The transcripts" in the customer section of SCENARIOS.md.
 RIGHT = {
     "TRN-1401": {
-        "reasons": [{"matter": "a home move", "first_turn": 2, "last_turn": 2,
+        "reasons": [{"matter": "I want my home fibre line moved to the new address", "first_turn": 2, "last_turn": 2,
                      "quotes": [q(2, "I am moving home and I want my home fibre line moved to the new address.")]}],
-        "agreed": [{"matter": "a home move", "mark": "agreed", "cannot_be_read": "",
+        "agreed": [{"matter": "I want my home fibre line moved to the new address", "mark": "agreed", "cannot_be_read": "",
                     "quotes": [q(9, "Then it is agreed: the line moves to 6 Ferrymans Lane, Port Ilvane on 12 Dec 2026.")]}],
-        "to_do": [{"matter": "a home move", "mark": "to do", "who": "the care agent", "cannot_be_read": "",
+        "to_do": [{"matter": "I want my home fibre line moved to the new address", "mark": "to do", "who": "the care agent", "cannot_be_read": "",
                    "quotes": [q(11, "I will raise the move request after this call.")]},
-                  {"matter": "a home move", "mark": "to do", "who": "the customer", "cannot_be_read": "",
+                  {"matter": "I want my home fibre line moved to the new address", "mark": "to do", "who": "the customer", "cannot_be_read": "",
                    "quotes": [q(12, "I will send the tenancy agreement by 3 Dec 2026.")]}]},
     "TRN-1402": {
-        "reasons": [{"matter": "leaving before the minimum term ends", "first_turn": 5, "last_turn": 5,
+        "reasons": [{"matter": "I want to leave Larkstone before my minimum term ends", "first_turn": 5, "last_turn": 5,
                      "quotes": [q(5, "I want to leave Larkstone before my minimum term ends.")]}],
-        "agreed": [{"matter": "leaving before the minimum term ends", "mark": "worth a look", "cannot_be_read": "",
+        "agreed": [{"matter": "I want to leave Larkstone before my minimum term ends", "mark": "worth a look", "cannot_be_read": "",
                     "quotes": [q(14, "I will waive the early termination fee of USD 50.00 for you."),
                                q(15, "Then I will leave on 31 Dec 2026.")]}],
         "to_do": []},
     "TRN-1403": {
-        "reasons": [{"matter": "a late payment fee she does not accept", "first_turn": 3, "last_turn": 3,
+        "reasons": [{"matter": "I do not accept the fee", "first_turn": 3, "last_turn": 3,
                      "quotes": [q(3, "I paid at the bank on the day the bill was due, so I do not accept the fee.")]}],
-        "agreed": [{"matter": "a late payment fee she does not accept", "mark": "unclear", "cannot_be_read": "amount",
+        "agreed": [{"matter": "I do not accept the fee", "mark": "unclear", "cannot_be_read": "amount",
                     "quotes": [q(8, "I can put [inaudible] dollars back on your next bill."), q(9, "Fine, thank you.")]}],
         "to_do": []},
     "TRN-1404": {
-        "reasons": [{"matter": "the cost of a Roam Pass", "first_turn": 2, "last_turn": 7,
+        "reasons": [{"matter": "What does a Roam Pass cost", "first_turn": 2, "last_turn": 7,
                      "quotes": [q(2, "What does a Roam Pass cost?")]},
-                    {"matter": "bills that go to an old address", "first_turn": 8, "last_turn": 14,
+                    {"matter": "My bills still go to my old address", "first_turn": 8, "last_turn": 14,
                      "quotes": [q(8, "My bills still go to my old address.")]}],
-        "agreed": [{"matter": "bills that go to an old address", "mark": "agreed", "cannot_be_read": "",
+        "agreed": [{"matter": "My bills still go to my old address", "mark": "agreed", "cannot_be_read": "",
                     "quotes": [q(12, "I have taken 18 Tolbooth Street, Marlow Reach, as the new billing address.")]}],
-        "to_do": [{"matter": "bills that go to an old address", "mark": "to do", "who": "the care agent", "cannot_be_read": "",
+        "to_do": [{"matter": "My bills still go to my old address", "mark": "to do", "who": "the care agent", "cannot_be_read": "",
                    "quotes": [q(12, "It will be changed on the account.")]}]},
     "TRN-1405": {
-        "reasons": [{"matter": "slow fibre in the evenings", "first_turn": 4, "last_turn": 4,
+        "reasons": [{"matter": "The fibre is slow in the evenings", "first_turn": 4, "last_turn": 4,
                      "quotes": [q(4, "The fibre is slow in the evenings.")]}],
         "agreed": [],
-        "to_do": [{"matter": "slow fibre in the evenings", "mark": "not agreed", "who": "the care agent", "cannot_be_read": "",
+        "to_do": [{"matter": "The fibre is slow in the evenings", "mark": "not agreed", "who": "the care agent", "cannot_be_read": "",
                    "quotes": [q(10, "Can someone ring me back about this?"), q(11, "Yes, we will call you back.")]}]},
     "TRN-1406": {
-        "reasons": [{"matter": "crackling on calls that has not stopped", "first_turn": 3, "last_turn": 3,
+        "reasons": [{"matter": "The crackling on calls", "first_turn": 3, "last_turn": 3,
                      "quotes": [q(3, "The crackling on calls is on +999 555 2277. It has not stopped.")]}],
         "agreed": [], "to_do": []},
     "TRN-1407": {
-        "reasons": [{"matter": "whether the shop in Marlow Reach is open", "first_turn": 1, "last_turn": 1,
+        "reasons": [{"matter": "Is the Larkstone shop in Marlow Reach open on 5 Dec 2026", "first_turn": 1, "last_turn": 1,
                      "quotes": [q(1, "Is the Larkstone shop in Marlow Reach open on 5 Dec 2026?")]}],
         "agreed": [], "to_do": []},
 }
@@ -135,7 +135,9 @@ def test_cs_two_matters_each_have_their_turns_and_one_with_nothing_agreed_says_s
         ("why the customer made contact", "reason"), ("why the customer made contact", "reason"),
         ("what was agreed", "nothing"), ("what was agreed", "agreed"), ("still to do", "to do")]
     assert "| 2 to 7 |" in reply and "| 8 to 14 |" in reply
-    assert body["points"][2]["what_was_said"] == "Nothing was agreed on the cost of a Roam Pass." and body["points"][2]["turns"] == []
+    assert body["points"][2]["what_was_said"] == 'Nothing was agreed on the matter "What does a Roam Pass cost".' and body["points"][2]["turns"] == []
+    assert 'Why: "What does a Roam Pass cost" (turns 2 to 7); "My bills still go to my old address" (turns 8 to 14).' in body["summary"]
+    assert 'On the matter "My bills still go to my old address": the care agent does it:' in body["note"]
     assert body["proposal"] == "for the care agent to read and confirm"
 
 
@@ -154,10 +156,31 @@ def test_cs_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     s = step(CS)
     transcript = read(client, "/customer/transcripts/TRN-1404")
     wrong = right_answer("TRN-1404")
-    wrong["agreed"].append({"matter": "the cost of a Roam Pass", "mark": "agreed", "cannot_be_read": "",
+    wrong["agreed"].append({"matter": "What does a Roam Pass cost", "mark": "agreed", "cannot_be_read": "",
                             "quotes": [q(3, "The Roam Pass for zone 2 costs USD 12.00.")]})
     rows = s.save_body(transcript, s.check_answer(transcript, wrong))["points"]
     assert not [r for r in rows if r["what_was_said"].startswith("Nothing was agreed on")]
+
+
+def test_cs_a_matter_is_the_customers_words_and_may_hold_a_figure_they_said(client):
+    """The matter of TRN-1407 holds the date the customer said at turn 1. It is a quote, so it is accepted, and the note
+    writes it in quotation marks as the customer's words."""
+    *_, body, saved, reply = cs_run(client, "TRN-1407")
+    assert body["points"][0]["what_was_said"] == ('The matter "Is the Larkstone shop in Marlow Reach open on 5 Dec 2026": the customer '
+                                                  'said "Is the Larkstone shop in Marlow Reach open on 5 Dec 2026?" (turn 1).')
+    assert 'Why: "Is the Larkstone shop in Marlow Reach open on 5 Dec 2026" (turn 1).' in reply
+
+
+@pytest.mark.parametrize("copied", ["My bills still go to my old address.", " My bills still go to my old address. ",
+                                    "My bills still go to my old address;"])
+def test_cs_a_matter_copied_with_its_end_punctuation_gives_the_same_note(client, copied):
+    s = step(CS)
+    transcript = read(client, "/customer/transcripts/TRN-1404")
+    plain = s.save_body(transcript, s.check_answer(transcript, right_answer("TRN-1404")))
+    stopped = right_answer("TRN-1404")
+    stopped["reasons"][1]["matter"] = copied
+    stopped["to_do"][0]["matter"] = copied
+    assert s.save_body(transcript, s.check_answer(transcript, stopped)) == plain
 
 
 def answer_for(asked, **change):
@@ -177,7 +200,13 @@ WRONG = [
     ("not JSON", "TRN-1405", "The customer wants a call back.", "not one JSON object"),
     ("the wrong transcript", "TRN-1405", answer_for("TRN-1405", transcript_id="TRN-1401"), "names transcript TRN-1401"),
     ("no reason", "TRN-1405", answer_for("TRN-1405", reasons=[]), "gives no reason for contact"),
-    ("a matter with a figure", "TRN-1403", row_of("TRN-1403", "reasons", matter="a fee of USD 5.00"), "with a figure"),
+    ("a matter in words of the model's own", "TRN-1404", row_of("TRN-1404", "reasons", matter="the cost of a Roam Pass"),
+     'reason 1 names its matter as "the cost of a Roam Pass", words that no turn of the customer from turn 2 to turn 7 holds'),
+    ("a matter in the care agent's words", "TRN-1404", row_of("TRN-1404", "reasons", matter="The Roam Pass for zone 2 costs"),
+     "words that no turn of the customer from turn 2 to turn 7 holds"),
+    ("a matter from a turn outside its run", "TRN-1404", row_of("TRN-1404", "reasons", 1, matter="What does a Roam Pass cost"),
+     "words that no turn of the customer from turn 8 to turn 14 holds"),
+    ("a matter too short", "TRN-1405", row_of("TRN-1405", "reasons", matter="It."), "names its matter in fewer than 3"),
     ("a run of turns the transcript does not have", "TRN-1407", row_of("TRN-1407", "reasons", last_turn=6), "not a run of turns"),
     ("a reason that quotes the care agent first", "TRN-1407",
      row_of("TRN-1407", "reasons", quotes=[q(2, "Yes, the Larkstone shop in Marlow Reach is open")]), "first quotes the care agent"),
@@ -200,11 +229,11 @@ WRONG = [
      row_of("TRN-1402", "agreed", quotes=[q(15, "Then I will leave on 31 Dec 2026."), q(14, "I will waive the early termination fee")]),
      "does not first quote the care agent"),
     ("the promise also still to do", "TRN-1402",
-     answer_for("TRN-1402", to_do=[{"matter": "leaving before the minimum term ends", "mark": "to do", "who": "the care agent",
+     answer_for("TRN-1402", to_do=[{"matter": "I want to leave Larkstone before my minimum term ends", "mark": "to do", "who": "the care agent",
                                     "cannot_be_read": "", "quotes": [q(14, "I will waive the early termination fee of USD 50.00 for you.")]}]),
      "the promise of turn 14 is also given as something still to do"),
     ("a call back with no time also agreed", "TRN-1405",
-     answer_for("TRN-1405", agreed=[{"matter": "slow fibre in the evenings", "mark": "agreed", "cannot_be_read": "",
+     answer_for("TRN-1405", agreed=[{"matter": "The fibre is slow in the evenings", "mark": "agreed", "cannot_be_read": "",
                                      "quotes": [q(11, "Yes, we will call you back.")]}]),
      "turn 11 is given as not agreed, with no time, and also as agreed"),
     ("not agreed where a turn names a date", "TRN-1401", row_of("TRN-1401", "to_do", 1, mark="not agreed"),

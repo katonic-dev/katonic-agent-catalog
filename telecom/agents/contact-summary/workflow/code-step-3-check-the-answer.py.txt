@@ -37,6 +37,12 @@ def _plain(value):
     return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
+def _matter(value):
+    """The customer's words that name a matter, as one line without the spaces or the punctuation at either end, so
+    that a full stop or a question mark copied with the words does not change the note."""
+    return _plain(value).strip(" .,;:!?")
+
+
 def _capital(text):
     return text[:1].upper() + text[1:]
 
@@ -137,7 +143,8 @@ def _quotes(row, turns, where, faults):
 
 
 def check_answer(transcript, answer):
-    """Hold the model's answer to what was read. Every quote is in its turn letter for letter. Every mark is one of its
+    """Hold the model's answer to what was read. Every quote is in its turn letter for letter, and so is the matter of a
+    reason, in a turn of the customer inside that reason's run of turns. Every mark is one of its
     list. A quote that holds the mark [inaudible] is in a row marked unclear, and a row marked unclear quotes one. A
     promise is the care agent's words and is not also something still to do. A thing with no time agreed names no time
     in its turns and is not also written as agreed. Any fault stops the run."""
@@ -155,14 +162,20 @@ def check_answer(transcript, answer):
         if not isinstance(row, dict):
             faults.append("%s is not an object" % where)
             continue
-        matter, first, final = _plain(row.get("matter")), row.get("first_turn"), row.get("last_turn")
-        if not matter or len(matter) > MATTER_LIMIT or re.search(r"\d", matter) or INAUDIBLE in matter:
-            faults.append("%s names its matter in no words, in more than %d characters, or with a figure" % (where, MATTER_LIMIT))
+        matter, first, final = _matter(row.get("matter")), row.get("first_turn"), row.get("last_turn")
+        named = 3 <= len(matter) <= MATTER_LIMIT and INAUDIBLE not in matter
+        if not named:
+            faults.append("%s names its matter in fewer than 3 or more than %d characters, or with the mark %s"
+                          % (where, MATTER_LIMIT, INAUDIBLE))
         elif matter in matters:
             faults.append('the matter "%s" is given twice' % matter)
         if not all(isinstance(x, int) and not isinstance(x, bool) and x in turns for x in (first, final)) or first > final:
             faults.append("%s runs from turn %s to turn %s, which is not a run of turns of the transcript" % (where, first, final))
             continue
+        if named and not [n for n in range(first, final + 1)
+                          if turns[n]["speaker"] == CUSTOMER and matter in _plain(turns[n].get("text"))]:
+            faults.append('%s names its matter as "%s", words that no turn of the customer from turn %d to turn %d holds '
+                          "word for word" % (where, matter, first, final))
         if first <= last:
             faults.append("%s starts at turn %d, inside or before the matter before it" % (where, first))
         last = final
@@ -181,7 +194,7 @@ def check_answer(transcript, answer):
             if not isinstance(row, dict):
                 faults.append("%s is not an object" % where)
                 continue
-            matter, mark, unread = _plain(row.get("matter")), row.get("mark"), _plain(row.get("cannot_be_read"))
+            matter, mark, unread = _matter(row.get("matter")), row.get("mark"), _plain(row.get("cannot_be_read"))
             if matter not in matters:
                 faults.append('%s is on the matter "%s", which is not one of the reasons given' % (where, matter))
             if mark not in marks:
@@ -227,9 +240,15 @@ def _said(quote):
     return 'the %s said "%s" (turn %d)' % (quote["speaker"], quote["says"], quote["turn"])
 
 
+def _named(matter):
+    """A matter as the note writes it: the customer's own words, in quotation marks."""
+    return '"%s"' % matter
+
+
 def _on(judged, matter, text):
     """Where a contact had two matters or more, a row says which one it is on, before its text."""
-    return "On %s: %s" % (matter, text[:1].lower() + text[1:]) if len(judged["reasons"]) > 1 else _capital(text)
+    return ("On the matter %s: %s" % (_named(matter), text[:1].lower() + text[1:]) if len(judged["reasons"]) > 1
+            else _capital(text))
 
 
 def line_rows(transcript):
@@ -264,11 +283,12 @@ def points(transcript, judged):
     rows = []
     for r in judged["reasons"]:
         rows.append({"point": WHY, "turns": r["turns"], "mark": "reason",
-                     "what_was_said": "%s: %s." % (_capital(r["matter"]), "; ".join(_said(q) for q in r["quotes"]))})
+                     "what_was_said": "The matter %s: %s." % (_named(r["matter"]), "; ".join(_said(q) for q in r["quotes"]))})
     for matter in [r["matter"] for r in judged["reasons"]]:
         mine = [row for row in judged["agreed"] if row["matter"] == matter]
         if not mine and len(judged["reasons"]) > 1:
-            rows.append({"point": AGREED, "turns": [], "mark": "nothing", "what_was_said": "Nothing was agreed on %s." % matter})
+            rows.append({"point": AGREED, "turns": [], "mark": "nothing",
+                         "what_was_said": "Nothing was agreed on the matter %s." % _named(matter)})
         for row in mine:
             said = "; ".join(_said(q) for q in row["quotes"])
             if row["mark"] == "worth a look":
@@ -336,13 +356,13 @@ def summary_lines(transcript, judged):
         _n(added["turn_count"], "turn"), _n(added["length_minutes"], "minute"), customer.get("name", ""), customer.get("id", ""),
         case["id"], on, (transcript["care_agent"] or {}).get("name", ""))]
     many = len(judged["reasons"]) > 1
-    why = "; ".join("%s (%s)" % (r["matter"], _turns_phrase(r["turns"])) for r in judged["reasons"])
+    why = "; ".join("%s (%s)" % (_named(r["matter"]), _turns_phrase(r["turns"])) for r in judged["reasons"])
     agreed = []
     for matter in [r["matter"] for r in judged["reasons"]]:
         mine = [row for row in judged["agreed"] if row["matter"] == matter]
-        agreed += ["%s (%s)" % (matter, _turns_phrase(row["turns"])) if many else _turns_phrase(row["turns"]) for row in mine]
+        agreed += ["%s (%s)" % (_named(matter), _turns_phrase(row["turns"])) if many else _turns_phrase(row["turns"]) for row in mine]
         if not mine and many:
-            agreed.append("nothing on %s" % matter)
+            agreed.append("nothing on the matter %s" % _named(matter))
     todo = ["%s%s (%s)" % (row["who"], ", no time agreed" if row["mark"] == "not agreed" else "", _turns_phrase(row["turns"]))
             for row in judged["to_do"]]
     lines.append("Why: %s. Agreed: %s. Still to do: %s." % (why, "; ".join(agreed) or "nothing", "; ".join(todo) or "nothing"))
