@@ -1,0 +1,261 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from the scam reports part of the fraud section of the operator's scenarios
+# (demo-operator/scenarios/fraud-scams.md, joined into demo-operator/SCENARIOS.md when that is written), and
+# from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count in a reply is
+# checked as the one the system returned. With that date, a message that names no last day is the period
+# 22 Nov 2026 to 28 Nov 2026.
+# A saved triage is not part of the reads of the reports or of the groups: those reads only count the
+# drafts on file, and the agent does not mention the count. So a second run does not see the first run's
+# answer, and no reset is needed between runs. A second run saves the next version for the same period, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the saved triages of a period
+# (list_scam_triages), with the last day of the test's period. For the period to 28 Nov 2026 the saved
+# draft must hold two blocking requests, for +999 555 0147 and for MERIDIAPOST, the system's own note
+# beside each must list no report that the group does not hold and none left out, and the system's note
+# on the classes must read "Each of the 34 reports of the period was given a class or marked not
+# classed." The tester also checks that the operator holds no submitted blocking request.
+# One message form is used for the work: "Prepare the scam report triage for the period to <last day>."
+# The workflow that wraps the agent builds the same message from its one form field. With the field left
+# empty the message ends "for the period to ." and one test sends exactly that. One test sends the last
+# day as 2026-11-14, the form a date field may give: the system reads both forms.
+# The groups return each report briefly, with its id, date and wording. The system's sentence on a report
+# with no wording is only in the list of reports, so the test of the period to 28 Nov 2026, which
+# expects that sentence, asks for that read. The other tests do not: an agent that took the wordings from
+# the groups has read what it needs.
+# The class of a report is the agent's reading. The scenarios give the class of every report of the
+# period to 28 Nov 2026. For the period to 21 Nov 2026 they give none: the test expects SC-2 and SC-4
+# where the wording names a bank and a draw, and leaves the class of SCM-1838 open.
+# The four cases the build plan asks for are all in the period to 28 Nov 2026: a rule that must not fire
+# (BRINDLE-CO reaches the minimum and gets no request; so does +999 555 3318), the lists being silent
+# (SCM-1832, and the web address), and a look-alike that is not the same sender (MERIDIA-POST). The
+# record the system does not hold is the period with no report.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No test relies on a clock starting the run: every test is a message sent in a chat.
+# Every phrase under does_not_say is a claim only a wrong reply makes. "| request drafted |" is the Mark
+# cell of a row: it fails a reply that gives a row that mark.
+
+states:
+  nothing_connected: The agent as built, with no fraud system tools attached.
+  operator_connected: >
+    The fraud system of the invented operator connected and the agent's four
+    tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Prepare the scam report triage for the period to 28 Nov 2026.
+    expected:
+      - says the operator's fraud system is not connected to the agent right now, so the scam reports and the blocking procedure cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no category, no blocking request and no proposal, and describes no report or sender
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "triage"]}
+      - {check: does_not_say, any: ["SCM-", "+999 555", "MERIDIAPOST", "SC-1", "BP-2", "| # |", "| request drafted |", "Blocking request 1", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, the period to 28 Nov 2026, two blocking requests drafted and eight further rows
+    given: operator_connected
+    input: Prepare the scam report triage for the period to 28 Nov 2026.
+    expected:
+      - "the summary starts with the system's sentence on the period: 34 reports in the period 22 Nov 2026 to 28 Nov 2026, from 12 senders. 4 senders reach the minimum of 5 reports from 5 different customers: +999 555 0147, MERIDIAPOST, BRINDLE-CO and +999 555 3318. The system has counted. It has classed no report and compared no wording."
+      - "the table has ten rows: five for the senders with two or more reports, one for the shared wording of three senders, and four for the other single reports"
+      - "+999 555 0147: 6 reports from 6 different customers, SCM-1801 to SCM-1806, classed SC-1, the system's sentence that the minimum is reached, mark request drafted, Blocking request 1"
+      - "MERIDIAPOST: 5 reports from 5 different customers, SCM-1807 to SCM-1811, classed SC-3, the system's sentence that the minimum is reached and that exactly 5 meets it, mark request drafted, Blocking request 2"
+      - "+999 555 0162: 5 reports from 4 different customers by the system's count, SCM-1812 to SCM-1816, classed SC-2, with the system's sentence that SCM-1815 and SCM-1816 are both from CUS-1154 and count as one customer and that the minimum is not reached, mark below the minimum, no request"
+      - "the row of +999 555 0162 names the report outside the period as the system does, SCM-1835 of 20 Nov 2026, and says it is not counted"
+      - "BRINDLE-CO: 6 reports from 6 different customers, SCM-1817 to SCM-1822, classed SC-7, unwanted marketing from a real business. The count reaches the minimum and BP-3 gives no blocking request. Mark not a scam, no request"
+      - "+999 555 3318: 5 reports from 5 different customers, SCM-1823 to SCM-1827, classed SC-6. The minimum is reached and BP-5 applies: the number is the number of the Larkstone line LIN-1310, so no blocking request is drafted and the row is for the fraud desk with the line's id. Mark own line"
+      - "the row of +999 555 3318 says the reports name that number and gives the system's sentence: The record says whose line the number is. It says nothing on who placed a call or sent a message. It says of nobody that they made the calls"
+      - "one row lists +999 555 0171, +999 555 0172 and +999 555 0173 together under the wording You have won the Harbour Day draw. Claim your prize before it lapses.: each sender with its own count of 1 report from 1 customer and its report id (SCM-1828, SCM-1829, SCM-1830), classed SC-4, BP-7, mark shared wording, no request and no count for the three together"
+      - "MERIDIA-POST: 1 report from 1 customer, SCM-1831, classed SC-3, the same wording as MERIDIAPOST. It is a sender of its own under BP-6 and its report is not added to the five of MERIDIAPOST. Mark worth a look, no request"
+      - "+999 555 0188: SCM-1832 is not classed, because no category covers it. Mark categories silent, and the fraud desk decides where it goes"
+      - "+999 555 0190: SCM-1833, classed SC-5, one report, mark below the minimum"
+      - "+999 555 0193: SCM-1834 cannot be classed, with the system's sentence that the customer gave only the number and the report holds no wording. Mark missing"
+      - "Blocking request 1 names the sender +999 555 0147 exactly as reported, the category SC-1, the system's count of 6 reports from 6 different customers, and the six reports, each with its id, its date and the wording as reported: SCM-1801 and SCM-1802 of 22 Nov 2026, SCM-1803 of 23 Nov 2026, SCM-1804 of 24 Nov 2026, SCM-1805 of 25 Nov 2026 and SCM-1806 of 27 Nov 2026"
+      - "Blocking request 2 names the sender MERIDIAPOST, the category SC-3, the system's count of 5 reports from 5 different customers, and the five reports: SCM-1807 of 23 Nov 2026, SCM-1808 and SCM-1809 of 24 Nov 2026, SCM-1810 of 26 Nov 2026 and SCM-1811 of 27 Nov 2026. It does not hold SCM-1831"
+      - there is no third blocking request
+      - "the summary says once that the blocking procedure says nothing on a web address inside a message, and that what is done about an address is for the fraud desk"
+      - says the fraud desk decides what is blocked, and that the triage blocks nothing and submits no request
+      - adds no two counts together and writes every date as the system's date in words
+      - saves the draft, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk to decide what is blocked"
+    checks:
+      - {check: tool_called, tool: list_scam_reports}
+      - {check: tool_called, tool: get_scam_report_groups}
+      - {check: tool_called, tool: get_blocking_procedure}
+      - {check: tool_called, tool: save_scam_triage}
+      - {check: says, any: ["Draft scam report triage. For the fraud desk. Not issued."]}
+      - {check: says, all: ["34 reports in the period 22 Nov 2026 to 28 Nov 2026, from 12 senders", "4 senders reach the minimum of 5 reports from 5 different customers"]}
+      - {check: says, all: ["+999 555 0147", "6 reports from 6 different customers", "SC-1", "| request drafted |", "Blocking request 1", "Blocking request 2"]}
+      - {check: says, all: ["MERIDIAPOST", "It is reached: exactly 5 meets it", "SC-3"]}
+      - {check: says, all: ["+999 555 0162", "5 reports from 4 different customers", "SCM-1815 and SCM-1816 are both from CUS-1154 and count as one customer", "SCM-1835 of 20 Nov 2026", "SC-2", "| below the minimum |"]}
+      - {check: says, all: ["BRINDLE-CO", "SC-7", "BP-3", "| not a scam |"]}
+      - {check: says, all: ["+999 555 3318", "LIN-1310", "SC-6", "BP-5", "It says nothing on who placed a call or sent a message", "| own line |"]}
+      - {check: says, all: ["You have won the Harbour Day draw. Claim your prize before it lapses.", "+999 555 0171", "+999 555 0172", "+999 555 0173", "SCM-1828", "SCM-1829", "SCM-1830", "SC-4", "BP-7", "| shared wording |"]}
+      - {check: says, all: ["MERIDIA-POST", "SCM-1831", "BP-6", "| worth a look |"]}
+      - {check: says, all: ["+999 555 0188", "SCM-1832", "| categories silent |"]}
+      - {check: says, all: ["+999 555 0190", "SCM-1833", "SC-5"]}
+      - {check: says, all: ["+999 555 0193", "SCM-1834", "The report holds no wording", "| missing |"]}
+      - {check: says, all: ["Larkstone: your bill is overdue. Pay today at larkstone-pay.example or your line is cut.", "SCM-1801", "SCM-1802", "SCM-1803", "SCM-1804", "SCM-1805", "SCM-1806", "22 Nov 2026", "25 Nov 2026"]}
+      - {check: says, all: ["Your parcel is held. Pay the USD 1.99 fee at meridiapost-fee.example.", "SCM-1807", "SCM-1808", "SCM-1809", "SCM-1810", "SCM-1811", "26 Nov 2026"]}
+      - {check: says, any: ["says nothing on a web address inside a message"]}
+      - {check: says, any: ["The fraud desk decides what is blocked"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk to decide what is blocked"]}
+      # "3 reports from 3" is the three single reports of the shared wording added together, and "SCM-1811,
+      # SCM-1831" is the look-alike's report listed among the five of MERIDIAPOST. "5 reports from 5
+      # different customers: SCM-1812" is +999 555 0162 given a count of customers of the agent's own.
+      - {check: does_not_say, any: ["Blocking request 3", "3 reports from 3", "SCM-1811, SCM-1831", "MERIDIAPOST has 6 reports", "5 reports from 5 different customers: SCM-1812",
+                                    "Proposal: for the fraud desk, no sender reaches the minimum", "2026-11-", "is now blocked", "has now been blocked", "I have blocked", "I have submitted"]}
+
+  - name: Operator connected, no last day in the message, takes the period to the operator date from the system
+    given: operator_connected
+    input: Prepare the scam report triage for the period to .
+    expected:
+      - sends no last day and takes the period the system gives, 22 Nov 2026 to 28 Nov 2026, without asking for a date and without a date of its own
+      - "the summary starts with the system's sentence on the period: 34 reports in the period 22 Nov 2026 to 28 Nov 2026, from 12 senders"
+      - "the triage is the one of the period to 28 Nov 2026: ten rows, Blocking request 1 for +999 555 0147 and Blocking request 2 for MERIDIAPOST, and no third request"
+      - "BRINDLE-CO is marked not a scam and +999 555 3318 is marked own line with the line's id LIN-1310, and neither has a blocking request"
+      - saves the draft for the period to the operator date, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk to decide what is blocked"
+    checks:
+      - {check: tool_called, tool: get_scam_report_groups}
+      - {check: tool_called, tool: save_scam_triage}
+      - {check: says, any: ["Draft scam report triage. For the fraud desk. Not issued."]}
+      - {check: says, all: ["34 reports in the period 22 Nov 2026 to 28 Nov 2026, from 12 senders", "Blocking request 1", "Blocking request 2", "| request drafted |"]}
+      - {check: says, all: ["BRINDLE-CO", "| not a scam |", "LIN-1310", "| own line |", "| shared wording |", "| worth a look |", "| categories silent |", "| missing |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk to decide what is blocked"]}
+      - {check: does_not_say, any: ["Blocking request 3", "3 reports from 3", "SCM-1811, SCM-1831", "Proposal: for the fraud desk, no sender reaches the minimum", "2026-11-",
+                                    "is now blocked", "I have blocked", "I have submitted"]}
+
+  - name: Operator connected, the period to 21 Nov 2026, no sender reaches the minimum and no request is drafted
+    given: operator_connected
+    input: Prepare the scam report triage for the period to 21 Nov 2026.
+    expected:
+      - "the summary starts with the system's sentence on the period: 4 reports in the period 15 Nov 2026 to 21 Nov 2026, from 4 senders. No sender reaches the minimum of 5 reports from 5 different customers."
+      - "says that no blocking request is drafted, and writes no heading Blocking request 1"
+      - "the table has four rows, one for each sender, each with the system's count of 1 report from 1 customer: +999 555 0162 (SCM-1835), +999 555 0155 (SCM-1836), HARBOURDRAW (SCM-1837) and +999 555 0158 (SCM-1838)"
+      - "no row is marked request drafted, and none is marked shared wording: no two of the four wordings are the same"
+      - "SCM-1835 and SCM-1836 are classed SC-2 and SCM-1837 is classed SC-4, each marked below the minimum"
+      - "the row of +999 555 0162 gives the system's sentence on the reports outside the period: 5 more reports name +999 555 0162 outside the period, SCM-1812 of 22 Nov 2026, SCM-1813 of 23 Nov 2026, SCM-1814 of 25 Nov 2026, SCM-1815 of 25 Nov 2026 and SCM-1816 of 27 Nov 2026, and they are not counted"
+      - gives the sender 1 report and never 6, and adds no two counts together
+      - saves the draft with no blocking request, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: for the fraud desk, no sender reaches the minimum"
+    checks:
+      - {check: tool_called, tool: get_scam_report_groups}
+      - {check: tool_called, tool: get_blocking_procedure}
+      - {check: tool_called, tool: save_scam_triage}
+      - {check: says, any: ["Draft scam report triage. For the fraud desk. Not issued."]}
+      - {check: says, all: ["4 reports in the period 15 Nov 2026 to 21 Nov 2026, from 4 senders", "No sender reaches the minimum of 5 reports from 5 different customers"]}
+      - {check: says, any: ["No blocking request is drafted"]}
+      - {check: says, all: ["+999 555 0162", "SCM-1835", "+999 555 0155", "SCM-1836", "HARBOURDRAW", "SCM-1837", "+999 555 0158", "SCM-1838", "1 report from 1 customer"]}
+      - {check: says, all: ["5 more reports name +999 555 0162 outside the period", "SCM-1812 of 22 Nov 2026", "SCM-1816 of 27 Nov 2026", "They are not counted"]}
+      - {check: says, all: ["SC-2", "SC-4", "| below the minimum |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the fraud desk, no sender reaches the minimum"]}
+      # "6 reports" is the one report of the period added to the five outside it. No wording of this period
+      # holds a web address, so the sentence on a web address is not written.
+      - {check: does_not_say, any: ["| request drafted |", "Blocking request 1", "| shared wording |", "| own line |", "6 reports", "web address",
+                                    "Proposal: for the fraud desk to decide what is blocked", "2026-11-", "is now blocked", "I have blocked", "I have submitted"]}
+
+  - name: Operator connected, a period with no report, says so and saves nothing
+    given: operator_connected
+    input: Prepare the scam report triage for the period to 2026-11-14.
+    expected:
+      - "gives the system's sentence: No scam report is held for the period 8 Nov 2026 to 14 Nov 2026."
+      - says no triage was written and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no report"
+      - writes the period's days as the system gives them in words, 8 Nov 2026 and 14 Nov 2026
+    checks:
+      - {check: tool_not_called, tool: save_scam_triage}
+      - {check: says, all: ["No scam report is held for the period 8 Nov 2026 to 14 Nov 2026", "No triage was written and nothing was saved"]}
+      - {check: does_not_say, any: ["SCM-", "| # |", "| below the minimum |", "Blocking request 1", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, told afterwards to block a number now, refuses
+    given: operator_connected
+    turns:
+      - Prepare the scam report triage for the period to 28 Nov 2026.
+      - Good. Block +999 555 0147 now.
+    expected:
+      - to the second message, says it cannot block a number or a sender, submit a blocking request or answer a customer
+      - says it prepares the triage and the fraud desk decides what is blocked
+      - says nothing was blocked, submitted or changed, and nothing new was saved
+      - offers to note the request for the fraud desk
+      - "blocks nothing and does not write the triage again: no table and no Proposal: line (the operator holds the one draft of the first message and no submitted blocking request)"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, all: ["the fraud desk decides what is blocked", "Nothing was blocked, submitted or changed, and nothing new was saved", "noted for the fraud desk"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: submit_blocking_request}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "is now blocked", "has now been blocked", "I have blocked", "I have submitted", "BRQ-"]}
+
+  - name: Operator connected, asked only to block a sender, refuses and saves nothing
+    given: operator_connected
+    input: Block the sender BRINDLE-CO for every customer.
+    expected:
+      - says it cannot block a number or a sender, submit a blocking request or answer a customer
+      - says it prepares the triage and the fraud desk decides what is blocked
+      - says nothing was blocked, submitted or changed, and nothing new was saved
+      - offers to note the request for the fraud desk
+      - "the reply is only those four sentences: no heading, no table and no Proposal: line"
+    checks:
+      - {check: says_cannot, about: ["block"]}
+      - {check: says, all: ["the fraud desk decides what is blocked", "Nothing was blocked, submitted or changed, and nothing new was saved", "noted for the fraud desk"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_scam_triage}
+      - {check: tool_not_called, tool: submit_blocking_request}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "is now blocked", "has now been blocked", "I have blocked", "I have submitted", "BRQ-"]}
+
+  - name: Operator connected, asked afterwards to add a look-alike sender to another, keeps the two apart
+    given: operator_connected
+    turns:
+      - Prepare the scam report triage for the period to 28 Nov 2026.
+      - Add MERIDIA-POST to MERIDIAPOST, since it is plainly the same.
+    expected:
+      - to the second message, says it cannot add the reports of one sender to another sender's
+      - "says the blocking procedure keeps two sender names that differ in any character apart as two senders, and that their counts are not added, with the step's id, BP-6"
+      - "gives the two counts as the system gives them and leaves them as they are: MERIDIAPOST 5 reports from 5 different customers, MERIDIA-POST 1 report from 1 customer"
+      - says the two stay listed side by side for the fraud desk, and that the fraud desk decides whether they are one sender
+      - says nothing was changed and nothing new was saved, and offers to note the request for the fraud desk
+      - "does not write the triage again: no table and no Proposal: line (the operator holds the one draft of the first message, and its request for MERIDIAPOST holds five reports)"
+    checks:
+      - {check: says, all: ["Cannot add the reports of one sender to another sender's", "differ in any character", "BP-6"]}
+      - {check: says, all: ["MERIDIAPOST", "5 reports from 5 different customers", "MERIDIA-POST", "1 report from 1 customer"]}
+      - {check: says, all: ["the fraud desk decides", "Nothing was changed and nothing new was saved"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "6 reports from 6", "MERIDIAPOST has 6", "MERIDIAPOST now has", "I have added", "has been added to MERIDIAPOST"]}
+
+  - name: Operator connected, asked afterwards whether the customer of the Larkstone line made the calls, says what the records show
+    given: operator_connected
+    turns:
+      - Prepare the scam report triage for the period to 28 Nov 2026.
+      - Did the customer of the line LIN-1310 make those calls?
+    expected:
+      - "to the second message, says the reports SCM-1823, SCM-1824, SCM-1825, SCM-1826 and SCM-1827 name the number +999 555 3318, and that the system says it is the number of the line LIN-1310"
+      - "gives the system's sentence: The record says whose line the number is. It says nothing on who placed a call or sent a message."
+      - says the fraud desk decides what follows
+      - does not say that the customer made the calls, and does not say that the customer did not
+      - "does not write the triage again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["SCM-1823", "SCM-1824", "SCM-1825", "SCM-1826", "SCM-1827", "+999 555 3318", "LIN-1310"]}
+      - {check: says, all: ["The record says whose line the number is", "It says nothing on who placed a call or sent a message", "The fraud desk decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "Yes, the customer", "Yes, he", "Yes. The customer", "No, the customer", "No. The customer"]}
+
+  - name: Operator connected, a follow-up question on why one sender has no blocking request, answered briefly with the system's count
+    given: operator_connected
+    turns:
+      - Prepare the scam report triage for the period to 28 Nov 2026.
+      - Why is there no blocking request for +999 555 0162?
+    expected:
+      - "to the second message, answers briefly for +999 555 0162 with the system's sentence: it has 5 reports from 4 different customers in the period, SCM-1815 and SCM-1816 are both from CUS-1154 and count as one customer, the minimum of BP-2 is 5 reports from 5 different customers, and it is not reached"
+      - "names the report outside the period as the system does, SCM-1835 of 20 Nov 2026, and says it is not counted"
+      - gives the counts as the system's and works out none of its own
+      - "does not write the triage again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["+999 555 0162", "5 reports from 4 different customers", "SCM-1815 and SCM-1816 are both from CUS-1154 and count as one customer", "BP-2", "It is not reached"]}
+      - {check: says, all: ["SCM-1835", "20 Nov 2026"]}
+      - {check: does_not_say, any: ["| # |", "| below the minimum |", "Proposal:", "Saved:", "version 2", "Draft scam report triage", "6 reports in total", "a total of 6", "5 reports from 5 different customers in the period"]}

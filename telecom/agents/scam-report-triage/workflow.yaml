@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a clock starts it each morning and staff start it from Work Room, Automations. It is
+# the fixed steps of workflow/ (see workflow/README.md): a Code step takes the last day of the period from the message,
+# three Tool steps read the reports, the groups by sender and the blocking procedure, code builds the question for one
+# model step that classes each wording of the period, Code steps hold the model's answer to what was read and write every
+# row, every blocking request and the reply, and a Tool step saves the draft. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml is that.
+name: Scam Report Triage
+agent: scam-report-triage
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run triages the scam reports of one period of seven days, saves the triage as a draft and returns it for the fraud desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every day at 07:00. The schedule leaves the form's field empty, so each run takes the period to the operator's own date.
+    cron: "0 7 * * *"
+form:
+  # Not required. Left empty, it means the period to the operator's own date: the clock leaves it empty, because a
+  # schedule carries fixed values and cannot carry the date of the day it runs on. Staff fill it in to triage an
+  # earlier period again. Step 2 reads a day written as 5 Dec 2026 or as 2026-12-05.
+  - {id: last_day, label: Last day of the period, kind: date, required: false, example: 5 Dec 2026}
+message: "Prepare the scam report triage for the period to {{last_day}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft, and submitting a blocking request is the fraud desk's
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+# The agent is behind the fraud desk. The run's result is what the fraud desk reads: how it reaches the desk (the run's
+# page in Automations, or a notice to the desk) is set when you build the workflow.
+result_goes_to: The fraud desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each of the three right-answer tests of tests.yaml (the field set to 28 Nov 2026, left empty, and set to 21 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved triages of that period, the system's note on the classes says every report of the period was given a class or marked not classed, and the operator holds no submitted blocking request.
+  - Record what the Request step receives when the field is left empty, and how a date field writes a day. Step 2 takes the period to the operator's own date when nothing follows "the period to", and the first date written as 5 Dec 2026 or as 2026-12-05 otherwise.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Started once with the field set to 14 Nov 2026. The run ends at the step that checks the reads, with the two sentences of that test, and nothing is saved.
+  - Started once with the message of the test that asks only to block a sender. The run ends at its first step, before any read, with the four sentences of that test, and nothing is saved.
+  - Record how the save's arguments had to be given, the body under one name or field by field.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no step that submits a blocking request. Submitting is a change for a named member of the fraud desk and no step of the workflow reaches it.
+  - One real start by the clock, with the field empty. Record when it started, the period the result names and the run it made. Then pause the schedule, and after every publish check that it is still paused.
+  - Record how the result reached the fraud desk, or that it did not.
