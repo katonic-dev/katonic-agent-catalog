@@ -41,7 +41,7 @@ nodes:
   title: Read the publications
   kind: tool
   config:
-    args: '{}'
+    args: '{"since": "$n_find_the_run.json.since", "publication_id": "$n_find_the_run.json.publication_id"}'
   position:
     x: 640
     y: 240

@@ -55,6 +55,8 @@ def body_fields():
                 ref = (content.get("schema") or {}).get("$ref")
                 if ref:
                     fields[op["operationId"]] = list(schemas[ref.split("/")[-1]].get("properties", {}))
+                elif "operationId" in op:  # a read: the names it takes in its address and its query
+                    fields[op["operationId"]] = [p["name"] for p in op.get("parameters", []) if p.get("in") in ("query", "path")]
     return fields
 
 
@@ -139,6 +141,9 @@ def build(agent, bodies):
         elif row["kind"] == "tool":
             found = re.search(r"arguments `(\{.*?\})`", row["uses"])
             args = json.loads(refs(found.group(1))) if found else {}
+            whole = re.search(r"arguments `(\$<step \d+>\.json)` as the whole arguments", row["uses"])
+            if whole:  # one step's JSON is every argument: the builder takes them name by name
+                args = {f: f"{refs(whole.group(1))}.{f}" for f in bodies.get(row["tool"], [])}
             if isinstance(args.get("body"), str) and row["tool"] in bodies:
                 source = args.pop("body")
                 args.update({f: f"{source}.{f}" for f in bodies[row["tool"]]})
