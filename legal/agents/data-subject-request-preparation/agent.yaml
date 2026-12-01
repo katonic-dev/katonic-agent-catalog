@@ -1,0 +1,69 @@
+id: data-subject-request-preparation
+name: Data Subject Request Preparation
+pack: legal
+area: Front door
+summary: >
+  For a person's request for their personal data (access or erasure), sets
+  out the identity check, the reply's due date in calendar days, the records
+  in scope by system from the personal data index, each record that may be
+  withheld, each record kept by a retention rule for an erasure, and each
+  record under a legal hold, as the legal system works them out. It names
+  systems, kinds of record and counts, never a record's contents or another
+  person a record names, and a record under a legal hold is a control point
+  in a row of its own. It prepares the request for privacy counsel. It
+  answers no one, and withholds, erases and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A request for personal data recorded (the arrival data-subject-request), or the request handed to the desk
+
+meets_people_through: application
+application: Legal front door desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the request's id and reads
+# the reply. One read gives the whole case: the request with the person from
+# the register, its type, the day received by the mailbox log and by the form,
+# the identity check, and, once identity is verified, the person's personal
+# data index (systems, kinds of record and counts, and whether they name other
+# people, hold legal advice, are under a legal hold or kept by a retention rule;
+# never a record's contents); and under what the company worked out the due date
+# by each record, the records in scope by system, one row for each check in the
+# order of the table with a rule, a standing and a sentence, a sentence that
+# lists the rows by standing, then the proposal the rules give. So the agent
+# holds no other read: the register, the index and the legal holds of the
+# matters are already worked out in that read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a request for personal data with every request rule worked out, and to save a draft preparation
+    operations:
+      - get_data_subject_request_check
+      - save_data_subject_request_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Privacy counsel decides the reply, each withholding and any extension, and the privacy team sends the reply. The agent answers no one, and sends, withholds and erases nothing.
+  - Where identity is not verified, nothing is gathered and the request goes back to the privacy team. The agent gives no system and no count for that person.
+  - Where the mailbox log and the request form give a different day received, the agent gives the due date each way and chooses neither. Privacy counsel settles it.
+  - Where the request is of a type the rules do not hold, such as portability, the agent marks it rules silent and works out no due date. Privacy counsel decides.
+  - A record under a legal hold for an open matter is a control point in a row of its own. Privacy counsel and the matter's responsible lawyer decide. The agent names the records only and no motive.
+
+# Saving a preparation is a draft kept on the request with its author, a time
+# and a version number. It sends no reply, withholds and erases nothing and
+# changes the request in no other way.
+changes:
+  - {tool: save_data_subject_request_check, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_legal_front.py.

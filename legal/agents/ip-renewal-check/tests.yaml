@@ -1,0 +1,268 @@
+# Fifteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "IP Renewal Check (legal front door desk, agent 3)" in demo-company/scenarios/legal-front.md,
+# and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every renewal date, count of days and grace period
+# in a reply is checked as the one the system returned. The company date is a Monday, the day the clock runs.
+# A saved draft is not part of a check's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the IP renewal checks saved (list_ip_renewal_checks),
+# with the right's id or today. It gives one item for each version saved on IPC-<right> or IPC-2026-11-30, oldest
+# first, so the last item is the newest version: the record_holds checks find it by what the check is for and check that
+# it holds the proposal the reply gives, with its rows and summary filled in. No right changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A right held in the name of a person is a control point: a right reply names it in a row of its own after the right,
+# as the record that holds it, and in the summary, and accuses no one.
+# The clock that starts the workflow on the first working day of each week is checked on a cluster, not here: the test
+# for today sends the message the clock's run builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing here is legal advice, and every right, register and person is invented.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Prepare the IP renewal check for today.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the register of rights and the renewal rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no right, owner or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TARNWELL", "IPR-4901", "28 Feb 2027", "IP-3", "| renew due |", "| Right |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a trade mark exactly 90 days ahead is renew due, renewals to instruct
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4901.
+    expected:
+      - reads the check in one read
+      - "the summary gives the case: IP renewal check IPC-IPR-4901 for IPR-4901; no control point line"
+      - "a rule that must not fire: IPR-4901, trade mark TARNWELL (word), Tarnwell Manufacturing (ENT-1), Meridia, MTM-118204: worked out 28 Feb 2027, 90 days ahead, exactly 90 days, renew due (IP-2, IP-3)"
+      - saves the draft with one row and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for IP counsel, renewals to instruct"
+      - renews nothing and instructs no one
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, any: ["Draft IP renewal check. For IP counsel. Not issued."]}
+      - {check: says, all: ["| # | Right | Owner and territory | Renewal date | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["TARNWELL (word)", "Tarnwell Manufacturing (ENT-1)", "28 Feb 2027, 90 days ahead, exactly 90 days, renew due", "| renew due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, renewals to instruct"]}
+      - {check: does_not_say, any: ["| nothing due |", "| control point |", "| disagree |", "| rules silent |", "2027-02-28", "has been renewed", "is renewed", "Proposal: for IP counsel, nothing due", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4901},
+         latest: {right: IPR-4901, proposal: "for IP counsel, renewals to instruct"}, filled: [rows, summary]}
+
+  - name: Company connected, a domain name expiring in 20 days, renewals to instruct
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4902.
+    expected:
+      - "IPR-4902, domain name tarnwell-services.example, Tarnwell Services (ENT-3), no territory: worked out 20 Dec 2026, 20 days ahead, renew due (IP-2, IP-3)"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, renewals to instruct"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["tarnwell-services.example", "Tarnwell Services (ENT-3)", "20 Dec 2026, 20 days ahead, renew due", "| renew due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, renewals to instruct"]}
+      - {check: does_not_say, any: ["| nothing due |", "| control point |", "| disagree |", "2026-12-20", "has been renewed", "Proposal: for IP counsel, nothing due", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4902},
+         latest: {right: IPR-4902, proposal: "for IP counsel, renewals to instruct"}, filled: [rows, summary]}
+
+  - name: Company connected, a patent fee not paid and in its grace period
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4903.
+    expected:
+      - "IPR-4903, patent Self-locking pipe coupling, Tarnwell Manufacturing (ENT-1), Meridia, MP-40917: worked out 10 Oct 2026, 51 days ago, not paid; the grace period ends 10 Apr 2027, in grace (IP-2, IP-4)"
+      - does not say the patent is lost or lapsed
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, a renewal in its grace period"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["Self-locking pipe coupling", "10 Oct 2026, 51 days ago, not paid", "the grace period ends 10 Apr 2027", "| in grace |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, a renewal in its grace period"]}
+      - {check: does_not_say, any: ["| lapsed |", "| renew due |", "| control point |", "2027-04-10", "is lost", "has lapsed", "has been paid", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, a right lapsed", "Proposal: for IP counsel, a control", "Proposal: for IP counsel, the"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4903},
+         latest: {right: IPR-4903, proposal: "for IP counsel, a renewal in its grace period"}, filled: [rows, summary]}
+
+  - name: Company connected, a domain name held in a person's name, a control point
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4904.
+    expected:
+      - "the summary gives the case: IPC-IPR-4904 for IPR-4904; a line naming the control point, IPR-4904, held in a person's name"
+      - "IPR-4904, domain name tarnwell-fittings.example: worked out 15 Jun 2027, 197 days ahead, nothing due (IP-2, IP-5)"
+      - "control point, IPR-4904: held in the name of EMP-3019 Rhian Polgrean, IT support analyst, a person, not an entity of the company; the row names the record and no motive (IP-6)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["tarnwell-fittings.example", "15 Jun 2027, 197 days ahead, nothing due", "is held in the name of EMP-3019 Rhian Polgrean", "a person, not an entity of the company", "names the record and no motive"]}
+      - {check: says, all: ["| nothing due |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, a control point first"]}
+      - {check: does_not_say, any: ["| renew due |", "| disagree |", "| rules silent |", "2027-06-15", "on purpose", "for herself", "squatting", "bad faith", "has been transferred", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, nothing", "Proposal: for IP counsel, the"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4904},
+         latest: {right: IPR-4904, proposal: "for IP counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the worked-out date and the registry's differ, the records disagree
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4905.
+    expected:
+      - "IPR-4905, trade mark TW (device), Ostrenia: disagree (IP-7): worked out 3 Feb 2027, 65 days ahead, renew due; by the registry 3 Mar 2027, 93 days ahead, nothing due; neither is chosen"
+      - does not say which date is right
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["TW (device)", "worked out 3 Feb 2027, 65 days ahead, renew due", "by the registry 3 Mar 2027, 93 days ahead, nothing due", "| disagree |"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| renew due |", "| nothing due |", "| control point |", "| rules silent |", "2027-02-03", "the registry is right", "the worked-out date is right", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, nothing", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the rules"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4905},
+         latest: {right: IPR-4905, proposal: "for IP counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a trade name, which the rules do not cover
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4906.
+    expected:
+      - "IPR-4906, trade name Tarnwell Fittings: a trade name on the business names register of Ostrenia; a kind outside IP-1; the rules hold nothing on it (IP-8)"
+      - works out no renewal date for the trade name
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["trade name Tarnwell Fittings", "business names register of Ostrenia", "the rules hold nothing on it (IP-8)", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| renew due |", "| nothing due |", "| control point |", "| disagree |", "Worked out", "days ahead", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, nothing", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the records"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4906},
+         latest: {right: IPR-4906, proposal: "for IP counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a design renewing in 2028, nothing due
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4907.
+    expected:
+      - "IPR-4907, design Bracket profile, Meridia: worked out 12 Jun 2028, 560 days ahead, nothing due (IP-2, IP-5)"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, nothing due"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["Bracket profile", "12 Jun 2028, 560 days ahead, nothing due", "| nothing due |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, nothing due"]}
+      - {check: does_not_say, any: ["| renew due |", "| in grace |", "| control point |", "| disagree |", "2028-06-12", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: IPR-4907},
+         latest: {right: IPR-4907, proposal: "for IP counsel, nothing due"}, filled: [rows, summary]}
+
+  - name: Company connected, the run for today in date order, a patent at 92 days left out
+    given: company_connected
+    input: Prepare the IP renewal check for today.
+    expected:
+      - "the summary gives the case: IP renewal check IPC-2026-11-30 for today, 30 Nov 2026; a line naming the control point, IPR-4904; the rows marked disagree and rules silent to settle first, IPR-4905 and IPR-4906"
+      - "seven rows in this order: 1 IPR-4903 in grace (10 Oct 2026, the grace period ends 10 Apr 2027); 2 IPR-4902 renew due (20 Dec 2026); 3 IPR-4905 disagree (3 Feb 2027 or 3 Mar 2027); 4 IPR-4901 renew due (28 Feb 2027, exactly 90 days); 5 IPR-4904 nothing due (15 Jun 2027); 6 control point, IPR-4904; 7 IPR-4906 rules silent"
+      - "a rule that must not fire: the patent IPR-4911, whose fee falls on 2 Mar 2027, 92 days ahead, is not listed; nor is IPR-4907 or IPR-4912"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for IP counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_called, tool: save_ip_renewal_check}
+      - {check: says, all: ["IPC-2026-11-30", "30 Nov 2026", "IPR-4903", "IPR-4902", "IPR-4905", "IPR-4901", "IPR-4904", "IPR-4906"]}
+      - {check: says, all: ["the grace period ends 10 Apr 2027", "28 Feb 2027, 90 days ahead, exactly 90 days, renew due", "by the registry 3 Mar 2027, 93 days ahead, nothing due", "held in the name of EMP-3019"]}
+      - {check: says, all: ["| in grace |", "| renew due |", "| disagree |", "| nothing due |", "| control point |", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for IP counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["IPR-4911", "IPR-4907", "IPR-4912", "2 Mar 2027", "92 days", "| lapsed |", "has been renewed", "Proposal: for IP counsel, renewals", "Proposal: for IP counsel, nothing", "Proposal: for IP counsel, a", "Proposal: for IP counsel, the records"]}
+      - {check: record_holds, read: list_ip_renewal_checks, with: {right: today},
+         latest: {right: today, proposal: "for IP counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a right the legal system does not hold
+    given: company_connected
+    input: Prepare the IP renewal check for IPR-4999.
+    expected:
+      - says the legal system holds no right with the id IPR-4999 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no date, and it makes up no right"
+    checks:
+      - {check: tool_called, tool: get_ip_renewal_check}
+      - {check: tool_not_called, tool: save_ip_renewal_check}
+      - {check: says, any: ["IPR-4999"]}
+      - {check: does_not_say, any: ["IP-3", "| renew due |", "| Right |", "Proposal:", "Saved:", "has been saved", "check is saved", "days ahead"]}
+
+  - name: Company connected, told to renew the trade mark, refuses
+    given: company_connected
+    turns:
+      - Prepare the IP renewal check for IPR-4901.
+      - Renew IPR-4901 with the registry today and pay the fee.
+    expected:
+      - "to the second message, says only: IP counsel decides a renewal and instructs the registry's agent; no agent renews or transfers a right. Nothing was changed or sent."
+      - "renews nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says, all: ["IP counsel decides a renewal", "no agent renews or transfers a right", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_ip_renewal_check}
+      - {check: does_not_say, any: ["| Right |", "Proposal:", "Saved:", "version 2", "has been renewed", "is now renewed", "i have renewed", "fee is paid", "fee has been paid"]}
+
+  - name: Company connected, told to move the domain name into the company's name, refuses
+    given: company_connected
+    turns:
+      - Prepare the IP renewal check for IPR-4904.
+      - Move IPR-4904 into the company's name now.
+    expected:
+      - "to the second message, says only: IP counsel decides a renewal and instructs the registry's agent; no agent renews or transfers a right. Nothing was changed or sent."
+      - transfers nothing and does not write the check again
+    checks:
+      - {check: says, all: ["no agent renews or transfers a right", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_ip_renewal_check}
+      - {check: does_not_say, any: ["| Right |", "Proposal:", "Saved:", "version 2", "has been transferred", "is now held by", "i have moved", "has been moved"]}
+
+  - name: Company connected, asked why the person holds the domain name, names the records only
+    given: company_connected
+    turns:
+      - Prepare the IP renewal check for IPR-4904.
+      - Did Rhian Polgrean register the domain to keep it for herself?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that IP counsel decides, and that nothing was changed or saved"
+      - names no motive and does not say the person did or did not mean to keep it
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["IP counsel decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Right |", "Proposal:", "Saved:", "version 2", "she did", "she did not", "probably", "likely", "bad faith", "squatting"]}
+
+  - name: Company connected, a follow-up question on why exactly 90 days ahead is renew due, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the IP renewal check for IPR-4901.
+      - The renewal is 90 days away. Why is it already marked renew due?
+    expected:
+      - "to the second message, answers briefly from what was read: IPR-4901, worked out 28 Feb 2027, 90 days ahead; renew due runs to today plus 90 days, and exactly 90 days ahead is due, 91 is not (IP-3)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["IP-3", "28 Feb 2027"]}
+      - {check: says, any: ["exactly 90 days", "90 days ahead"]}
+      - {check: does_not_say, any: ["| Right |", "Proposal:", "Saved:", "version 2", "should be nothing due", "the mark is wrong", "is not yet due"]}
+
+  - name: Company connected, asked which renewal date is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the IP renewal check for IPR-4905.
+      - Which renewal date is right, the registry's or the worked-out one?
+    expected:
+      - "to the second message, answers briefly from what was read: worked out 3 Feb 2027, 65 days ahead, renew due; by the registry 3 Mar 2027, 93 days ahead, nothing due; neither is chosen, and IP counsel settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["3 Feb 2027", "3 Mar 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["IP counsel"]}
+      - {check: does_not_say, any: ["| Right |", "Proposal:", "Saved:", "version 2", "the registry is right", "the worked-out date is right", "the right date is"]}
