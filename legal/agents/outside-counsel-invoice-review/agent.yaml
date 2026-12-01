@@ -1,0 +1,74 @@
+id: outside-counsel-invoice-review
+name: Outside Counsel Invoice Review
+pack: legal
+area: Matters
+summary: >
+  For a law firm's invoice, sets out each time entry against the
+  engagement's rates and the daily hours limit, the charges that may not be
+  billed, each expense against the guidelines, the fees invoiced on the
+  engagement to date against its cap, the stated total against the entries,
+  an entry billed twice as a control point in a row of its own, and the
+  amount the rules give, as the legal system works them out. It drafts the
+  review for the matter's responsible lawyer. The workflow stops for that
+  lawyer, who approves or declines; only on approval is the invoice recorded
+  as approved for payment, in the lawyer's name. It approves nothing and pays
+  nothing: finance pays.
+
+type: workflow
+form: event-triggered
+started_by: A law firm's invoice received (the arrival counsel-invoice), or the invoice handed to the desk
+
+meets_people_through: application
+application: Matters desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the invoice's id and reads
+# the reply. One read gives the whole case: the invoice with its firm, matter,
+# engagement and responsible lawyer, each time entry, expense and charge, the
+# engagement with its rates and fees estimate, and the earlier invoices of the
+# engagement; and under what the company worked out the reductions, the amount
+# the rules give (each way where the stated total and the entries differ), the
+# fees against the cap, one measure for each check with a standing and a
+# sentence, a sentence that lists the rows by standing, and the proposal the
+# rules give.
+# The agent holds only the read and the save. It never holds the operation
+# that records the approval: record_invoice_approval is a step of the workflow
+# (workflow/README.md, step 9), after the responsible lawyer's Approve step.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a law firm invoice with every billing guideline worked out, and to save a draft review
+    operations:
+      - get_counsel_invoice_review
+      - save_counsel_invoice_review
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - The matter's responsible lawyer approves or declines the amount the rules give at the workflow's Approve step, and the invoice is recorded as approved for payment only after that, in the lawyer's name. The agent approves nothing and records nothing. Finance pays.
+  - Where the fees invoiced on the engagement to date are above its cap, the review goes to the responsible lawyer with nothing to approve, and the lawyer decides.
+  - Where the invoice's stated total and its entries differ, the agent gives the amount each way and chooses neither. The responsible lawyer settles it.
+  - A charge the engagement and the guidelines do not hold, such as a success fee, is marked rules silent, and the responsible lawyer decides.
+  - An entry billed on an earlier invoice of the same engagement is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a review is a draft kept on the invoice with its author, a time and a
+# version number. It approves and pays nothing. Recording the approval is a
+# change for the matter's responsible lawyer: it is a step of the workflow,
+# after the Approve step, and it waits for that person.
+changes:
+  - {tool: save_counsel_invoice_review, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written. The workflow/ folder passes on a laptop against the invented
+    company (demo-company/tests/test_workflow_steps_outside_counsel_invoice_review.py),
+    including record_invoice_approval taking the body the gate builds. Not
+    yet built on a cluster, the Approve step has not been tried, and no test
+    has been run on a platform.
