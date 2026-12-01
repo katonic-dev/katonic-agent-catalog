@@ -9,7 +9,6 @@ For a tender whose evaluators' marks are in, sets out lot by lot each bid's weig
 | How people meet it | A tender evaluation: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's procurement system: the tender with its lots and award criteria, each bid with its documents, validity, time of receipt and the evaluators' marks, and the system's scores, ranks and findings, in one read |
 | Changes | Saves a draft evaluation summary. The draft awards nothing, excludes no bid and leaves every bid pending |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ For a tender whose evaluators' marks are in, sets out lot by lot each bid's weig
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -49,7 +48,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Tender Evaluation Support (automation)".
 - **The form.** One field, "Tender": the tender's id.
@@ -57,7 +56,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A call from the procurement system when the last evaluator's marks for a tender are in, with the tender's id. On the invented authority, `POST /admin/simulate/evaluation-marks-in` makes that call for the demo, naming `TND-9101` to `TND-9105` in turn. It keeps the call as a record of its own and adds or changes no tender, bid or mark.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
 
 ## Try it
 

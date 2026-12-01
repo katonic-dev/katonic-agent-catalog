@@ -1,4 +1,4 @@
-"""Procurement, part 3 (group 3, procurement/spec/03-contracts.md): the contracts desk and the procurement policy.
+"""Procurement, part 3 (group 3): the contracts desk and the procurement policy.
 
 Active contracts CTR-8601 to CTR-8608 with the clauses of their signed text the cases name (CLS-8605-9, CLS-8607-2), the
 fields this desk adds to group 1's CTR-8640 and CTR-8641 (category, entities, category manager, first start, the term now

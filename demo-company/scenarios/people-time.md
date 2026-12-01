@@ -1,6 +1,6 @@
 ### Pay and time: leave requests and time sheets (HR group 2)
 
-The design is [hr/spec/02-pay-and-time.md](../hr/spec/02-pay-and-time.md), agents 1 and 3. The payroll changes and variable pay of the same group are in the payroll section.
+The payroll changes and variable pay of the same group are in the payroll section.
 
 Operations of this part: `list_leave_and_time_rules` (the three leave types, the teams, the block list, the rosters, LR-1 to LR-8 and TO-1 to TO-7), `list_leave_requests`, `get_leave_request_check`, `list_leave_request_checks`, `save_leave_request_check`; `get_time_sheet_exceptions` (the week's read), `list_time_sheet_exception_reviews`, `save_time_sheet_exceptions`, `get_time_sheet`.
 

@@ -1,4 +1,4 @@
-"""Procurement, part 1: the requisitions and sourcing desk (procurement/spec/01-requisitions-and-sourcing.md).
+"""Procurement, part 1: the requisitions and sourcing desk.
 
 Four agents read here. Purchase Requisition Check (the requisition rules PU-1 to PU-9), Quote Comparison (the sourcing
 rules SO-1 to SO-9, and the one change of the pack, record_award, for the category manager after approval), Sole-Source

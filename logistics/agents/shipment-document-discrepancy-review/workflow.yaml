@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a call can
 # start it when the customs system finds a document set complete. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Shipment Document Discrepancy Review (automation)
 wraps: shipment-document-discrepancy-review
 summary: A run compares the documents of one complete document set against the document rules DR-1 to DR-6, saves the review as a draft and returns it for the documentation officer at the customs and trade desk.

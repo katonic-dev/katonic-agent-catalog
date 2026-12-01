@@ -9,7 +9,6 @@ Sets an application for a new electricity connection against the utility's conne
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's network system: the application with the supplying transformer, the usage points at the address and the system's measure of each of the six checklist items, in one read |
 | Changes | Saves a draft check. The draft leaves the status of the application and the network model as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -54,8 +53,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check new connection application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When an application for a new connection arrives at the utility, the arrival `connection-application` calls the workflow's webhook with the application's id. On the invented utility, `POST /admin/simulate/connection-application` makes one arrive, numbered from `NC-8151`. The bakery at 3 Lockgate, the second in turn, holds no site plan and goes back to the applicant; the other two are complete.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

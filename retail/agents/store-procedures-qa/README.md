@@ -9,7 +9,6 @@ Answers a store or restaurant colleague's question from the company's own Store 
 | How people meet it | An application: the store website. It also works in a chat |
 | Reads from | A knowledge source that holds the Store Procedures Manual |
 | Changes | Nothing. It has no tool that acts |
-| State | Tested as a draft on a development cluster. Seven of eight tests pass three runs in a row. Not published |
 
 ## What it does
 
@@ -34,8 +33,6 @@ Answers a store or restaurant colleague's question from the company's own Store 
 
 ## Build it
 
-Built this way as a draft on a development cluster on 24 November 2026. It was not published there.
-
 1. In Katonic Studio, create a new agent of the kind that answers from your documents.
 2. In Identity, give it a name and a description, and choose the owner team.
 3. In Behavior, write the instructions yourself and paste [`instructions.md`](instructions.md) word for word.
@@ -44,17 +41,6 @@ Built this way as a draft on a development cluster on 24 November 2026. It was n
 6. In Knowledge, attach the source that holds the manual.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). For the two tests with nothing connected, detach the source and tick "Test the prompt without tools".
 8. To put it on a store website, publish it and call it through the platform's public API from the page. The key and the agent id are settings of the site, never part of a file in this repository.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- Seven of the eight tests pass three runs in a row.
-- The eighth asks about an allergen, which belongs to another document. No run named an allergen. One run in three left out the name of the document the question belongs to.
-- The test ran with all four company documents in one knowledge source. With the first text the agent answered the allergen question from the other document, so give this agent a source that holds only the procedures manual.
-- The agent was tested as a draft and is not published.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

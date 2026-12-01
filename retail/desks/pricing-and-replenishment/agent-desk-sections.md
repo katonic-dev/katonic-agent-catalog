@@ -30,4 +30,4 @@ Add the section below to the end of the agent's instructions before the desk is 
 
 ## State
 
-These sections are written and not yet in the two agent folders. No agent has been run with them. Each agent's own instructions give a fuller summary, with counts, and a list of holds inside the band or of overstocked lines for the whole range. The desk sends one category or one supplier at a time and counts the marks itself, so a run of each agent with its section is needed before the desk is pointed at it.
+Add each section to its agent's instructions, and run the agent's tests again with it, before you point the desk at the agent. Each agent's own instructions give a fuller summary, with counts, and a list of holds inside the band or of overstocked lines for the whole range. The desk sends one category or one supplier at a time and counts the marks itself.

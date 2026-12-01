@@ -6,8 +6,6 @@ This page lists every case the invented utility holds, what each is for, and the
 
 The right answers are written for the utility date **2026-11-30** (`UTILITY_TODAY=2026-11-30`). The utility has a pinned date and no clock. A time in the data is a day counted from the utility date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is in [utilities/spec](../utilities/spec/00-utility-and-rules.md). Where this page and the design differ, this page is right.
-
 Sections: [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
 
 ## Network (system: network)

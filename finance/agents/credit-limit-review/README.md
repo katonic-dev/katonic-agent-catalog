@@ -9,7 +9,6 @@ Reviews a request to set or raise a customer's credit limit when it is logged, o
 | How people meet it | A credit limit request: the Receivables and planning desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's receivables system: the customer's open request, the customer and its terms, the credit record with its insurance cap, the open invoices and orders, the invoices of the 90 days, the payment history, any statement of account attached, and the system's measure of each credit rule, in one read |
 | Changes | Saves a draft credit limit review. The draft sets no limit and leaves the request open |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review credit limit request for" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a credit limit request is logged, the arrival `credit-limit-request` calls the workflow's webhook. On the invented company, `POST /admin/simulate/credit-limit-request` makes one arrive for the next of CUS-640 to CUS-644, numbered from `CLR-9540`. Its message names the customer; its item id is the request's id, so the webhook's mapping takes the customer's id from the message (see the note in the workflow file).
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

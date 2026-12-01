@@ -9,7 +9,6 @@ Prepares the quarterly reliability return to the regulator from the outage recor
 | How people meet it | An application: the Assets and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's outage system: the reliability return with every interruption of the quarter and every line of the format worked out, in one read, which carries the customers served from the network model; and the list of returns, to find the latest quarter's return awaiting preparation |
 | Changes | Saves a draft of the return. The draft files nothing and leaves the status of the return and every outage as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Prepare reliability return" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, at 06:00 on the first day of February, May, August and November, the first day after a quarter ends. The schedule leaves the field empty, so the message is "Prepare reliability return ." and the agent lists the returns and prepares the latest quarter's return. One test sends exactly that message.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the clock.
 
 ## Try it
 

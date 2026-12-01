@@ -9,7 +9,6 @@ Checks a vessel call against the operator's berth and call rules BR-1 to BR-9 wh
 | How people meet it | A vessel call: the Port and terminal desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's terminal system: the call with the vessel, the line, the berth, the window and the previous port, the pre-arrival notice and the departure report, the documents held, the dangerous goods manifest, the line's account and the system's measure of each rule, in one read |
 | Changes | Saves a draft readiness check. The draft clears no vessel and allocates no berth, and leaves the call and the berth plan as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check readiness for vessel call" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a pre-arrival notice comes in, the arrival `pre-arrival-notice` calls the workflow's webhook with the call's id. On the invented operator, `POST /admin/simulate/pre-arrival-notice` makes one arrive, numbered from `VC-5170`, with the notice received on the operator date.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
 
 ## Try it
 

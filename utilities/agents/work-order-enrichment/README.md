@@ -9,7 +9,6 @@ For a work order, gathers what the utility's records hold, so that the planner s
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
 | Reads from | The utility's assets system: the work order with its asset, crew, materials, switching plan and outage, in one read |
 | Changes | Saves a draft summary. The draft leaves the work order's status and crew as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -54,8 +53,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Prepare the summary of work order" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a work order arrives at the utility, the arrival `work-order` calls the workflow's webhook with the new work order's id. On the invented utility, `POST /admin/simulate/work-order` makes one arrive, numbered from `WO-9051`. Such a work order has every point ready.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the utility holds after each, and one real start by the arrival.
 
 ## Try it
 

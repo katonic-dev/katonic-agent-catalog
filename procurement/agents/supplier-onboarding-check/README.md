@@ -9,8 +9,7 @@ Checks a prospective supplier's onboarding check when it is submitted, one row f
 | How people meet it | A supplier onboarding check: the Supplier desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's procurement system: the check with the prospective supplier, its documents, screening record and bank's letter, the accounts held elsewhere, the declarations of interest found and the system's measure of each check, in one read |
 | Changes | Saves a draft onboarding check. The draft onboards no supplier and leaves the check in its state |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -59,8 +58,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Check supplier onboarding" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A webhook. When an onboarding check is submitted, the arrival `supplier-onboarding` calls the workflow's webhook with the check's id. On the invented company, `POST /admin/simulate/supplier-onboarding` makes one arrive, numbered from `SOB-8270`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

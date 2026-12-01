@@ -1,6 +1,7 @@
 """Procurement, the contracts desk: every right answer of scenarios/procurement-contracts.md proved against the service, the
 rules that must not fire, the control points, that a draft changes nothing, the arrivals, other company dates, and the
 records the cases sit on."""
+import pytest
 import copy
 import json
 import re
@@ -12,6 +13,13 @@ from fastapi.testclient import TestClient
 from company_demo.app import create_app
 from company_demo.seed import build_all
 from conftest import H, TODAY, make_env
+
+
+def design_notes(path):
+    """The design notes a test compares with. They are not shipped with every copy of the service."""
+    if not path.is_file():
+        pytest.skip("the design notes are not next to this copy of the service")
+    return path.read_text(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -617,7 +625,7 @@ def test_no_text_of_the_desk_counts_time_or_names_a_weekday():
 def test_the_scenarios_file_holds_every_case():
     text = (ROOT / "scenarios" / "procurement-contracts.md").read_text(encoding="utf-8")
     assert text.startswith("### ")
-    area = (ROOT.parent / "procurement" / "spec" / "03-contracts.md").read_text(encoding="utf-8")
+    area = design_notes(ROOT.parent / "procurement" / "spec" / "03-contracts.md")
     for case in sorted(set(re.findall(r"\b(?:CTR-86\d\d|SPL-88\d\d|CLS-86\d\d-\d+|CC-1\d\d|CPL-85\d\d|CAT-84\d\d|PP-\d+)\b",
                                       area))):
         assert case in text, case

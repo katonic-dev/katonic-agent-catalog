@@ -50,9 +50,3 @@ stops_for_a_person:
 # is waived and no one is disconnected.
 changes:
   - {tool: save_arrangement_assessment, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

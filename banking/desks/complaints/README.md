@@ -87,7 +87,7 @@ Build the agent from [`complaint-handling`](../../agents/complaint-handling/READ
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list, with a draft response and a log entry. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list, with a draft response and a log entry. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/complaints/desk.config.json node demo/fake-platform.js
@@ -99,27 +99,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, and any va
 
 A member of the complaints team enters it, or the bank's complaints system sends it to `POST /api/intake` with the intake token. The bank's own event for new complaints carries a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 Nov 2026 the desk was run end to end in a headless browser against the engine's stand-in platform, with a recording proxy between them, on the bank date 24 Nov 2026. The script has 12 scenarios and 229 checks, and every one passes. It covers:
-
-- the desk opening with the five complaints, each with its subject and its due day in working days (9 Dec, 10 Dec, 8 Dec, 11 Dec, 26 Nov), and the subject printed once in the case head;
-- for each of the five complaints: the number of rows, each mark, its sign (= ≠ § ◆) and that none is red or green, the claim and the records side by side and not in a typewriter face, the proposal's first sentence (the outcome, eight words at most) and its second ("Priority handling:" for CMP-1004 and CMP-1005), the count of marks, the letter (the customer's full name, the key facts and dates, the right to escalate, the placeholder for the name and direct line, Yours sincerely, no cause or promise the records do not give) and the log entry on its own card;
-- what the desk sent to the agent: the instruction (plain statements, dates as 18 Nov 2026, no count of marks, the four marks, the placeholder);
-- a question to the agent, a draft sent back with a note and redone, an edit of the letter that becomes a new version and reaches the issued document;
-- the decisions: Approve the response (with and without an edit), Refer on (needs a note; the server refuses it without one and refuses a decision the desk does not have);
-- the register and the CSV export, filters, and search by id, customer, customer id and subject;
-- a complaint entered by hand (an empty form shows the errors, a valid one is accepted and gets the stand-in's plain default reply, the person who entered it cannot decide it, it can be corrected and removed);
-- the light and dark themes, with the mark text at 3.5 to 1 or better in dark;
-- a phone at 390 and 360 wide: no sideways scrolling, the queue folds, the jump bar works, every button is 40 px high or more, ids and dates are not broken across lines, the proposal is on the first screen;
-- a reload that loses nothing.
-
-The same run took screenshots of every state at 1440 and 390 wide, in light and dark, and they were read one by one. The engine was used as it is, with no change. Not yet done: a run against a real agent on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the drafting instruction |
 | `cases.json` | The five demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case |

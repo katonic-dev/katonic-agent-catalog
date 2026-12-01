@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it after each quarter closes and the reward
 # manager can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Variable Pay Check (automation)
 wraps: variable-pay-check
 summary: A run checks the variable pay results of one quarter against the plan rules VP-1 to VP-8, saves the check as a draft and returns it for the reward manager at the pay and time desk.

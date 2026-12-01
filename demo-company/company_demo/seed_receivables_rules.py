@@ -1,4 +1,4 @@
-"""The receivables rules, as finance/spec/03-receivables-and-planning.md writes them: the credit rules CR-1 to CR-9, the
+"""The receivables rules, as writes them: the credit rules CR-1 to CR-9, the
 collections rules DN-1 to DN-9 and the budget rules BV-1 to BV-7. The finance policy of the ledger restates some of them
 word for word (seed_ledger_policy)."""
 

@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it on each payment run day for that day's run
 # and the finance controller can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Payment Run Review (automation)
 wraps: payment-run-review
 summary: A run sets out the payment run proposed for one date against the run rules RN-1 to RN-7, saves the review as a draft and returns it for the finance controller at the payables desk.

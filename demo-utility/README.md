@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written, with the parts each of the three groups of the [utilities pack](../utilities/README.md) needs: network (with connection applications), outage (with switching plans and the reliability return), assets (with inspection rounds), meter (with readings) and customer.
+The agents of [the utilities pack](../utilities/README.md) are built against these systems.
 
 ## The systems
 
@@ -170,4 +170,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-utility/main.py` and the settings `UTILITY_API_KEY` and `UTILITY_TODAY`. [The build plan](../utilities/BUILD-PLAN.md) says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-utility/main.py` and the settings `UTILITY_API_KEY` and `UTILITY_TODAY`. [The build guide](../utilities/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

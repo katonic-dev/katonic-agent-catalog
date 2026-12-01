@@ -3,7 +3,6 @@
 # starting data, retailer date 2026-11-24, period 2026-10. The names of the groups are the agent's own: the
 # membership and the totals are what counts.
 # Reset the retailer before each run: a test that saves an analysis saves a draft, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no tools attached.

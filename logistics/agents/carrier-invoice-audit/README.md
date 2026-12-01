@@ -9,7 +9,6 @@ Checks each line of a carrier invoice against the carrier's contract under the o
 | How people meet it | A carrier invoice: the Freight and fleet desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's freight system: the invoice with its lines, the carrier's contract with its rate cards, each shipment's lane, container and times at the site by each record, the carrier's other invoices and the system's measure of each line, in one read |
 | Changes | Saves a draft audit. The draft approves nothing, disputes nothing and pays nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Audit carrier invoice" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A call. When a carrier invoice arrives, the freight system calls the workflow with the invoice's id. On the invented operator, `POST /admin/simulate/carrier-invoice` makes one arrive, numbered from `CIN-7270`, its lines on the delivered shipments `SHP-7150` to `SHP-7159`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the call.
 
 ## Try it
 

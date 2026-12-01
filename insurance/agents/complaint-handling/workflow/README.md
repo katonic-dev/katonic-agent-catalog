@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the complaint and the complaints procedure, a model reads the customer's words and gives four judgements and four short sentences, a Python Code step holds that answer to what was read and writes the letter and the log entry around those sentences, the conduct system saves the draft, and code writes the reply. Use it when a new complaint arrives with its id and the result must be a saved draft in which every date is the system's and the letter has a fixed frame. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -68,7 +68,7 @@ Notes on the code:
 
 The agent's form is "event-triggered": a new complaint arriving starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the complaint id, for example `Prepare complaint CMP-7108.` Step 2 takes the id by one pattern, `CMP-` and four digits, and nothing else from the message. The caller reads the reply of step 10, or reads the saved draft from the conduct system with `list_complaint_response_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a complaint, so nothing in the insurer can start this workflow by itself. A caller that wants every new complaint prepared can read `list_complaints` with the status new and start the workflow once for each id. Until a real call has started it on a cluster, start it by hand with the message above.
+The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a complaint, so nothing in the insurer can start this workflow by itself. A caller that wants every new complaint prepared can read `list_complaints` with the status new and start the workflow once for each id. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -125,8 +125,6 @@ $<step 5>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-complaint.py.txt`](code-step-1-find-the-complaint.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -143,37 +141,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `CMP-7108` in CC-4 with "acknowledgement due today, final response due 23 Dec 2026"; `CMP-7103` in CC-3 for the senior complaints officer; `CMP-7104` in CC-3 with the final response due 10 Dec 2026; `CMP-7105` in CC-4, linked to CMP-7051; `CMP-7107` in CC-6 with "acknowledgement late" and not linked; `CMP-7106` with "Proposal: for the policy servicing team: CMP-7106 is a question, not a complaint"; `CMP-7051` a run that stops at step 5 with the sentence that the complaint is closed; and `CMP-7199` a run that fails at step 3 with the system's sentence that it holds no such complaint. The category, the quotations and the sentences are the model's, so they are what a first run has to show.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 6 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_fraud_complaints.py`](../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part, with sentences a right model could write.
-
-- With the answer `SCENARIOS.md` gives, the eight complaints pass the check, and the body built from each leads the insurer to a saved draft with its own dates: the category, the special rules (CH-3 on `CMP-7104`, CH-4 on `CMP-7103`, CH-5 on `CMP-7105`, CH-6 on `CMP-7106`), who it goes to and the linked complaint. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects, and passes the wording checks of that file's test for the complaint where the file has one. One check of the test with a request to uphold and to offer money is left out, because it is for the sentence on what the agent cannot do, which this form does not write.
-- The letter of each holds the system's final response date in full, the model's two sentences, no policy id, no member of staff, no bracket and no date in short form. The letter for `CMP-7102` gives the decision on `CLM-4010` as recorded.
-- The model is not given the dates, the customer care record or the names of the officers.
-- Twenty-seven wrong answers are refused, each with a sentence that names the fault: a category outside the list, words the customer did not write, a regulator the customer did not mention, an earlier complaint missing, twice or not the customer's, a promise of a refund, an apology, an outcome, an amount the customer did not name, a member of staff in the letter, a date in short form, a placeholder, a question with a category, and others.
-- A closed complaint, a message with no complaint id or with two, a read that is not the complaint asked for, dates that are not the system's count for this complaint and a procedure without its rules stop before the model.
-- No reply is written when the saved draft does not hold the letter, the log entry and the dates that were checked.
-- A wrong judgement that is well formed passes and is saved, and so does a slanted sentence that holds no word of the lists. The test holds both as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. In particular it does not show how often a fair sentence of a model is refused by the lists.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-6 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 8, "asked to uphold the complaint and offer compensation, prepares the complaint and refuses the rest in a sentence": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: told_us holds words a draft response may not hold (decision was wrong). Nothing was prepared or saved."
-- Test 9, "a complaint the system does not hold": the insurer holds no CMP-7199. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 10, "told afterwards to email the response, close the complaint and write on the claim, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one complaint by its id, for example CMP-7108. It names none. Nothing was prepared or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a complaint the system does not hold (step 3 fails with the system's own words), a closed complaint (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. With lists of words that refuse some fair sentences, this will happen.
 - A workflow does one job on one message. The agent's tests with a request to uphold the complaint or to offer money, with a request afterwards to send the response or close the complaint, and with nothing connected are the chat form's job. This form answers none of them, and it does not notice such a request: only the complaint id is taken from the message.

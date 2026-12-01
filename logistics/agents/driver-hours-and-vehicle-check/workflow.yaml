@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day's plan and the
 # fleet manager can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Driver Hours and Vehicle Check (automation)
 wraps: driver-hours-and-vehicle-check
 summary: A run sets out every driver and vehicle on one day's plan against the fleet rules FL-1 to FL-9, saves the check as a draft and returns it for the fleet manager at the freight and fleet desk.

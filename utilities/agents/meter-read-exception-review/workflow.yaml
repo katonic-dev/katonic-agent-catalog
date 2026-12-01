@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each morning and staff can
 # start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Meter Read Exception Review (automation)
 wraps: meter-read-exception-review
 summary: A run reviews one batch of read exceptions, or the batch that waits for review, saves the review as a draft and returns it for the meter data team at the customer care desk.

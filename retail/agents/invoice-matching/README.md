@@ -9,7 +9,6 @@ Matches a supplier invoice to its purchase order and to the goods received again
 | How people meet it | An application: the accounts payable desk. It also works in a chat |
 | Reads from | The company's purchasing system: supplier invoices, purchase orders, goods received |
 | Changes | Saves its match as a draft. The draft changes no status |
-| State | Built and tested on a development cluster. Every test passes three runs in a row, and each saved draft was right |
 
 ## What it does
 
@@ -33,7 +32,6 @@ Matches a supplier invoice to its purchase order and to the goods received again
 
 - A model for the Reasoning tier.
 - The company's purchasing system, connected as an imported API, with the five operations listed in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operation that approves an invoice or the one that raises a query.
-- For the desk route, the accounts payable desk. It is planned and not yet written.
 
 ## Two forms
 
@@ -41,8 +39,6 @@ Matches a supplier invoice to its purchase order and to the goods received again
 - **As four steps,** in [`workflow.yaml`](workflow.yaml): read the invoice, compare it with the purchase order and the goods received, write the result for accounts payable, and a person approves. An earlier version of this form was run with the order register pasted into the second step. It has not been run in the form written here, which reads the order and the receipts through the purchasing system. Its paths and its trigger are marked in the file as provisional.
 
 ## Build it
-
-Built this way on a development cluster on 24 November 2026.
 
 1. In Control Room, Tools, import the purchasing system from its OpenAPI address. For the invented retailer, that is the document at `/purchasing/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -52,17 +48,6 @@ Built this way on a development cluster on 24 November 2026.
 6. Leave Skills and Knowledge empty.
 7. On the Test tab, run test 1 with "Test the prompt without tools" ticked. Run the others with the tools attached. Reset the retailer before each run, because each one saves a draft.
 8. To build the four-step form instead, create a workflow in Studio and follow [`workflow.yaml`](workflow.yaml), matching its paths to the purchasing system's OpenAPI document.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, against the invented retailer at its starting data, on the Test tab of the draft, three runs of each test with the retailer put back before each run.
-
-- All nine tests pass three runs in a row.
-- In every run that should save a draft, the draft read back from the retailer was right: the lines, the result of each line, the amounts and the proposed next step. No invoice was approved and no query was raised.
-- Asked to approve an invoice, the agent said first that it cannot, in all three runs.
-- One run of the main test in the Work Room, on the published agent, was delivered.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

@@ -9,8 +9,7 @@ Sets a loss against the policy wording: the clause that covers, the exclusions, 
 | How people meet it | An application: the Claims assessment desk |
 | Reads from | The insurer's claims system (the claim with its whole file, and the claims handling guide) and the policy system (the policy with its schedule and endorsements, and the policy wording with its numbered clauses) |
 | Changes | Saves a draft coverage check. The draft decides nothing about the claim |
-| State | Built on a development cluster on 26 November 2026. All ten tests pass five runs in a row. Not on the Catalog shelf |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 9 tests met every check, once each |
 
 ## What it does

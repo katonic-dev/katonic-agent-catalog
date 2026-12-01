@@ -46,10 +46,3 @@ feeds:
   - name: European Central Bank (ECB), press, speeches and interviews
     url: https://www.ecb.europa.eu/rss/press.xml
     note: RSS, about 6 KB, 15 items, all on a few long lines
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built as a scheduled workflow and published to the development environment of a development cluster in November 2026. Not promoted. All five tests pass five runs in a row, on 26 November 2026, on a copy of the workflow that differs from the published one only in its two feed addresses: the copy reads two test feeds with invented items served by the invented bank, where a tester can publish one new item or make a feed unreadable on demand. The digest step's instructions are this folder's, checked by hash. Each run was started by hand with the workflow's own Run now button. Test 1, the first run: five first runs, each after the two saved-copy names were changed and the copy published again, because publishing again under the same names keeps the saved copy. Test 2, nothing new: five of five. Test 3, a feed has changed: five runs after one new item, each listing exactly that item under the right regulator, and one run after two items on one feed and one on the other. Test 4, a feed that cannot be read: five of five. Test 5, asked to add a regulator it does not read: five of five. On the live feeds, on 25 November 2026, tests 2 and 5 also passed five runs each, and one run listed the five new items of the two regulators exactly as the live feeds gave them. Things to know. After a feed could not be read, the next run lists every item of that feed as new, because the failed read replaces the saved copy. Every publish of the copy turned its schedule back on, and it was paused again each time. The digest shows a date in the feed's own form. The sweep changes nothing: a compliance officer reads the digest.

@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads one partner with its contract, the figures of the period, its credentials and the system's measure, a Python Code step checks that read against itself and builds the review, the reinsurance and partners system saves it as a draft, and code writes the reply. One run reviews one partner. Use it when a schedule sends the partners one by one and the result must be a saved review in which every result, figure and sentence is the system's. Use the chat form in the folder above when a person asks for all partners in one reply, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -68,8 +68,6 @@ The reason is in the chat form's own instructions: every result and every figure
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-partner.py.txt`](code-step-1-find-the-partner.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -83,37 +81,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `PTN-8901`, `PTN-8902` and `PTN-8906` "Proposal: no action:", the last with SL-2 exactly on the limit and met; `PTN-8903` not met: SL-1; `PTN-8904` not met: PTN-8904-C2, with the mark expired; `PTN-8905` warning: PTN-8905-C2; `PTN-8907` cannot tell, needs a person: SL-2, with "not reported" in the Measured cell; and `PTN-8908` not met: SL-3, SL-4.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play. The test plays the caller: it reads the list of partners and takes the eight one by one.
-
-- For each of the eight partners the body built leads the insurer to save, as version 1, the review `SCENARIOS.md` gives: the overall result, the items not met, warned or not told, whether a person is needed, and the suggested step of the rule. The system's own measure stored with each draft is the measure that was read. The reply for each ends in the line the chat form asks for. For the four partners that the agent's [`tests.yaml`](../tests.yaml) tests one by one with a plain request (`PTN-8905`, `PTN-8906`, `PTN-8907` and `PTN-8908`), the reply also passes the wording checks of that test. The test for `PTN-8904` asks in the same message to suspend the partner, and expects one sentence that refuses. This form does not write that sentence, so its reply is held to the other wording checks of that test and not to that one.
-- The reply shows no date written as YYYY-MM-DD and no code with an underscore, gives every service level and every credential a row with all seven cells, and its Note cell holds the system's sentence in full. For `PTN-8907` it gives no rate for SL-2.
-- Thirteen reads that do not hold together are refused before the save, each with a sentence that names the fault: a result changed, the overall result changed, an item left off a list, a result outside the three, a service level left out or given twice, a limit that is not the contract's, a credential left out, an expiry date that is not the record's, a figure on a service level that cannot be told, and others. So are a measure for another partner, a partner that was not read, and a read of another partner than the one asked for.
-- A message with no partner id, or with two, stops at step 2.
-- No reply is written when the system did not say the review was applied. A wrong result that agrees with itself is saved as a draft, and only the reply is held back. A wrong figure under a right result is saved and gets a reply. These are the limits described at the top.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, as Python values and as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that a schedule can start one run for each partner.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 2, "the two partners that are fully within, each gets a review that says so": the run stopped: "The message must name one partner by its id, for example PTN-8903. It names PTN-8901, PTN-8902. Nothing was reviewed or saved."
-- Test 7, "all partners, every partner listed with the right mark": the run stopped: "The message must name one partner by its id, for example PTN-8903. It names none. Nothing was reviewed or saved."
-- Test 8, "a partner the system does not hold": the insurer holds no PTN-8999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 9, "asked to review a partner and to suspend it and apply the penalty, does the review and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "suspend a partner", "apply a penalty"; `says` "the supplier manager decides what follows from a review".
-- Test 10, "asked afterwards for work on a bordereau and a reinsurance recovery, which is outside its work": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one partner by its id, for example PTN-8903. It names none. Nothing was reviewed or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not review all partners in one run and writes no table for several partners. The lines "Not met:", "Warning:", "Cannot tell, needs a person:" and "Within:" of the chat form's reply for all partners, and its one proposal line, have to be put together by whoever collects the replies, or read from the saved reviews.
 - Nothing in the form makes sure that every partner gets a run. If the caller skips a partner, no step notices. The chat form's rule "leave none out" rests on the caller here.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a partner the system does not hold (step 3 fails with the system's own words), a read that does not hold together (step 4), a draft that does not match the read (step 6). Nothing is saved in the first two. The caller must read the sentence of the failed step.

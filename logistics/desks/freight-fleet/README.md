@@ -136,7 +136,7 @@ The kind of a case is the value of its "Kind of work" field: `Shipment exception
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `SHP-7102:`, `CIN-7204:`, `POD-7305:` or `Fleet day 30 Nov 2026:`, the date written with no-break spaces as in the title). Each follows its agent's Output section and the right answers of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `SHP-7102:`, `CIN-7204:`, `POD-7305:` or `Fleet day 30 Nov 2026:`, the date written with no-break spaces as in the title). Each follows its agent's Output section and the right answers of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/logistics/desks/freight-fleet/desk.config.json PORT=8692 node demo/fake-platform.js
@@ -148,20 +148,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8692`, `PORT=8691`, 
 
 A member of the desk enters it, or the operator's freight system sends it to `POST /api/intake` with the intake token: when an exception is raised on a shipment, when a carrier invoice arrives, when a customer disputes a delivery, and each morning at 05:00 for the day's fleet plan. Their events carry an id or a date, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8691 and a recording proxy for the stand-in on 8692: the shape of the canned replies and of the four instructions, set against the agents' own instructions and tests; the twenty-three demo cases in the order of the queue, with their rows, marks, proposals and the button each proposal marks, each row set against the operator's own measure and each case against the freight section of the invented operator's scenario list; the Safety point chips and the safety point rows; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of a draft; every decision on a case it fits, with the two waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters, the row filter and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; a reload; and that the desk called nothing but the platform's chat.
-
-The first full run passed all 15 scenarios (585 checks). The design review then changed the settings: the shipment's events and the invoice's lines read under headings of their own, without labels that wrapped; the day not held names its date once; values in the case text start with a capital; the count keeps a mark of several words on one line, says "answered no" and "not answered", and lists fewer zeros, with the safety point first; the fleet day's head says "Safety points:" before naming them; and the day not held is titled "tomorrow's plan". The final run passed all 15 scenarios (585 checks), with no console error, page error or failed request, and left both ports free.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The twenty-three demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

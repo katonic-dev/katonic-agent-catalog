@@ -26,7 +26,7 @@ platform:
 # fourteen sections as a numbered record, so that the agent can be tried
 # before any document store is connected. The same texts are kept as documents
 # in utilities/library/tariffs/. The README says how the agent is also to be
-# tried with them, and that this has not been run.
+# tried with them.
 # The search returns each matching section whole, with its rates as figures,
 # the words no section holds and the sentence that the sections are the whole
 # of the tariffs and terms. The read of one section gives it by its id.
@@ -49,9 +49,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. Both operations read.
 changes: []
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

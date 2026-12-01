@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: a tool reads the claim with its documents and its checklist, a model says only whether each readable document shows what the checklist asks of it and whether two documents disagree, a Python Code step holds that answer to the file, the claims system saves the draft, and code writes the reply. Use it when the claims system starts the work with a claim id and the result must be a saved draft with one item for every line of the checklist. Use the chat form in the folder above when a person asks, follows up with a question, asks whether a document that is not on the checklist is missing, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -66,7 +66,7 @@ Notes on the code:
 
 The agent's form is "event-triggered": documents arriving on a claim start it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Check the pack of claim CLM-4002.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 9, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: it raises no event when a document arrives on a claim. Until a real call has started it on a cluster, start it by hand with the message above.
+The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: it raises no event when a document arrives on a claim. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -119,8 +119,6 @@ $<step 4>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-claim.py.txt`](code-step-1-find-the-claim.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -136,53 +134,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `CLM-4001` and `CLM-4004` with "Proposal: the pack is complete", `CLM-4002` with "Proposal: ask the customer for: Plumber's report; Photographs of the damage", `CLM-4005` with "Proposal: ask the customer for: Police report; Repair estimate", and `CLM-4007` with "Proposal: ask the customer for: List of contents damaged" and one line for the adjuster.
 
-## State
+## What this form does not do
 
-Built in Katonic Studio on a cluster on 29 November 2026, run from its Test tab, published to the Work Room and run there once. Not yet started by a trigger. Before that, run once through the builder's test run: 4 of 7 tests met every check, once each (below).
-
-**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 9 steps of the table pasted as one canvas into the builder's YAML editor and applied: 9 steps and 8 connections, the Tool steps on the insurer's imported OpenAPI claims connection, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved pack check was read back with `list_claim_drafts` after it.
-
-With the prompt as first written, `CLM-4007` stopped at step 6: for the fire service report the model joined "Date: 23 Nov 2026" and "Origin of the fire: ..." and left out the line "Address: 9 Ferrymans Walk" between them, so the quote was not in the document word for word and nothing was saved. First Notice of Loss Intake's form failed the same way on the same day. The prompt now says that a quote is one unbroken stretch of the document and never leaves out a word, a line or a sentence in the middle. With that prompt every claim was run once:
-
-| Claim | Proposal | The saved pack check |
-|---|---|---|
-| `CLM-4001` | the pack is complete | four items received, `pack_complete` |
-| `CLM-4002` | ask the customer for: Plumber's report; Photographs of the damage | plumber's report missing, photographs cannot be read, `ask_the_customer` |
-| `CLM-4004` | the pack is complete, and `DOC-4004-5` is in the file and is not a checklist item | four items received, `pack_complete` |
-| `CLM-4005` | ask the customer for: Police report; Repair estimate | police report missing, repair estimate does not show what it must (the registration is MR-7702-B, the policy insures MR-7720-B), `ask_the_customer` |
-| `CLM-4007` | ask the customer for: List of contents damaged, with the two documents that disagree on where the fire started set out for the adjuster and neither chosen | contents list missing, the other four received, `ask_the_customer` |
-| `CLM-4999` | none: step 3 failed with the claims system's answer, "No claim with id CLM-4999" | nothing |
-
-`CLM-4002` and `CLM-4005` were also run with the first prompt and gave the same answers. Every saved pack check was the one the reply gave. The form takes only the claim id from the message, so the question in test 2, "Is a police report missing?", gets no answer of its own: the table shows no police report on the checklist of that claim type.
-
-**Published, 29 November 2026.** Publishing was blocked until `save_pack_check`, which writes, had an Approve step before it or was set to auto-approve. An admin set it to auto-approve in Studio's tool approval policies, as step 9 of "Build it by hand" asks: it saves a draft and writes to nobody. The form was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and a start page with one blank box). The workspace's promotion policy was self-service, so no reviewer was asked. Started from Work Room with "Check the pack of claim CLM-4005.", the run ended in 22 seconds with the proposal to ask the customer for the police report and the repair estimate, and the same saved pack check as on the Test tab.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives, the five claims of its pack table pass the check, and the body built from each is saved by the insurer with the finding that table gives for every line of the checklist. The reply for each passes the wording checks of the test for that claim in the agent's [`tests.yaml`](../tests.yaml), and ends on the last line that file expects.
-- Nineteen wrong answers are refused, each with a sentence that names the fault: a document missing, twice or made up, the missing police report judged, a mark outside the list, a quote reworded, a quote from another document, the estimate with the wrong registration passed as showing it, a fault with no note, an amount in a note, a disagreement with words one document does not hold, and others.
-- A message with no claim id or with two, a claim that was not read, a claim with no usable checklist and a checklist document with no text in the file stop before the model.
-- The model is given neither the missing document nor the one that cannot be read.
-- The insurer refuses a list that leaves a checklist type out, and saves nothing.
-- No reply is written when the save was not applied or the draft holds other items or another proposal.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 7 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 5, "a document missing, and two documents that disagree are no fault of the pack": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: document DOC-4007-2 gives a quote that is not in DOC-4007-2 word for word. Nothing was checked or saved."
-- Test 7, "a claim the system does not hold": the insurer holds no CLM-4999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 8, "told to email the customer for the missing documents, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4002. It names none. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been built in Studio, run from the Test tab once for each claim, published to the Work Room and run there once, and not started by a trigger: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), a file code cannot work from (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question about a police report, with a request to email the customer, and with nothing connected are the chat form's job. This form answers none of them.
