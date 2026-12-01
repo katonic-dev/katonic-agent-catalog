@@ -1,0 +1,56 @@
+id: complaint-handling
+name: Complaint Handling
+pack: telecom
+area: Customer care
+summary: >
+  Prepares the draft response to a complaint for the complaints officer:
+  whether the record is a complaint under the complaints code, its category,
+  the timeline with a source for every entry, where each date of the code
+  stands by the system's count, the draft response and the log entry. It
+  sends nothing, offers no refund and no amount, and does not say who is
+  right where two records disagree.
+
+type: workflow
+form: event-triggered
+started_by: A complaint being logged
+
+meets_people_through: application
+application: Customer care desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the complaint's id and
+# reads the reply. One read gives the whole complaint: the customer's text,
+# the customer, the account and the line, the contact history of 180 days,
+# and every date the complaints code sets, counted by the system with a status
+# and a sentence. So the agent does not hold the operation that works the
+# dates out for a day sent to it. The code has its own read.
+needs:
+  - id: care-system
+    kind: api
+    required: true
+    label: The operator's care system, to read a complaint with its contact history and the dates of the complaints code, to read the complaints code, and to save a draft response
+    operations:
+      - get_complaint
+      - get_complaints_code
+      - save_complaint_response
+
+demo_operator_systems: [care]
+
+stops_for_a_person:
+  - A complaints officer checks every draft response and sends it. The agent sends nothing to a customer and acknowledges nothing.
+  - The complaints officer decides the point on each matter raised and everything that is given to put it right. The agent offers no refund, no credit and no amount, and leaves each decision as a line for the complaints officer to complete.
+  - Where the customer's account and a contact record disagree, the agent shows both and chooses neither. The complaints officer settles it.
+  - Where the complaints code does not cover what a customer asks, such as compensation for lost time, the agent says so and the complaints officer decides.
+  - A complaint in which the customer says a medical or safety device depends on the service goes to the senior complaints officer.
+  - A complaint that is with the ombudsman or the regulator is the regulatory affairs team's. The agent drafts nothing on it and saves nothing.
+
+# Saving a response is a draft kept with its author, a time and a version
+# number. It sends nothing and leaves the status of the complaint as it was.
+# The two changes of the care system, sending the response and recording what
+# is given on a complaint, belong to a named complaints officer. The agent
+# does not hold them, and the workflow has no step that calls them.
+changes:
+  - {tool: save_complaint_response, waits_for_approval: false}
