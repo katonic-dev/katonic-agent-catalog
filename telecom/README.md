@@ -45,6 +45,7 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | [Network Security](agents/network-security/) | Takes a security alert, gathers the readings and logs around it and past incidents like it, and writes up what it found | Autonomous | Network operations desk |
 | **Customer care** | | | |
 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/) | Reads a disputed charge with its bill, usage, tariff terms, earlier bills and contacts, sets them against the adjustment rules point by point, and proposes an outcome for billing staff | Workflow, event-triggered | Customer care desk |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
 | **Business customers** | | | |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | Reads a business customer's requirement, checks each site and service against the catalogue and the serviceability records, and drafts the quote with what could not be confirmed listed | Workflow, event-triggered | Business desk |
