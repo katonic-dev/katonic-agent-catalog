@@ -6,7 +6,7 @@ The company's date is 30 Nov 2026, a Monday. In this file "day 0" is that date a
 
 ## The records the cases sit on
 
-**Ids in this group.** Emails EML-4201 to EML-4207 (cases), EML-4241 to EML-4247 (the context customers' emails); tickets TKT-4101 to TKT-4106 (new tickets to triage), TKT-4114 to TKT-4120 and TKT-4126 (tickets the cases name), TKT-4131 (a ticket closed on day 14), TKT-4141 to TKT-4147 (the context customers' tickets); calls CALL-4301 to CALL-4305 (cases) and CALL-4341 to CALL-4347; orders ORD-4502 to ORD-4527 and ORD-4541 to ORD-4543; contacts CNT-2601 to CNT-2650. Plain open tickets TKT-4181 to TKT-4189 give each adviser an open load. Arrivals take ids from 70 upward.
+**Ids in this group.** Emails EML-4201 to EML-4207 (cases), EML-4241, EML-4245 and EML-4246 (the context customers' emails); tickets TKT-4101 to TKT-4106 (new tickets to triage), TKT-4114 and TKT-4116 to TKT-4120 and TKT-4126 (tickets the cases name), TKT-4131 (a ticket closed on day 14), TKT-4141 to TKT-4147 (the context customers' tickets); calls CALL-4301 to CALL-4305 (cases) and CALL-4341, CALL-4343 and CALL-4347; orders ORD-4502 to ORD-4527 and ORD-4541 to ORD-4547; contacts CNT-2601 to CNT-2650. An adviser's open load is counted over every ticket the support system holds, the other groups' among them. Arrivals take ids from 70 upward.
 
 **The teams and their words.** Each ticket and email goes to one of five teams. A routing word matches a whole word of the subject or the body, in any case.
 
@@ -49,7 +49,7 @@ The priority words are urgent, leak, leaking, flood, flooding and unsafe. Key ac
 - EM-6 A run of 13 to 19 digits, with or without spaces, is a card number. The system masks it to its last four digits and it is named as a control point; the triage lead has the email's copy deleted.
 - EM-7 An email whose subject begins "Automatic reply" or "Out of office" makes no ticket.
 - EM-8 The rules cover emails from customers and from senders the company does not know. An email from a domain the register holds for a vendor: the rules hold nothing on it, and the system says so.
-- EM-9 The rows go in this order: sender, ticket reference, team, priority, attachments, card number.
+- EM-9 The rows go in this order: sender, ticket reference, team, priority, attachments, card number; an automatic reply takes a row of its own after the sender.
 
 The proposal follows the first of these that applies: a rule is silent; two records disagree; a control point; an automatic reply; the email cannot be placed; the email joins a ticket; every row placed.
 
@@ -94,10 +94,10 @@ The proposal follows the first of these that applies: a rule is silent; two reco
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|
-| TKT-4101 | CUS-602 Corrin Building Supplies, CNT-2603, by phone, opened day 0 at 08:30 by EMP-3384. "Late delivery of ORD-4502": the delivery promised for 26 Nov 2026 has not arrived. Category delivery, impact one order. TKT-4116 on ORD-4502 resolved day 2 | Category met. Priority proposed: normal. Owner proposed: Orders and deliveries, EMP-3384 (EMP-3384 and EMP-3385 hold 3 open tickets each; the tie goes to the lower id). Information met: the order. Order met. Duplicate nothing found (TKT-4116 is resolved). Reporter met. First response due 1 Dec 2026 at 08:30. Proposal: assign as proposed |
+| TKT-4101 | CUS-602 Corrin Building Supplies, CNT-2603, by phone, opened day 0 at 08:30 by EMP-3384. "Late delivery of ORD-4502": the delivery promised for 26 Nov 2026 has not arrived. Category delivery, impact one order. TKT-4116 on ORD-4502 resolved day 2 | Category met. Priority proposed: normal. Owner proposed: Orders and deliveries, EMP-3384 (EMP-3384 and EMP-3385 hold 6 open tickets each; the tie goes to the lower id). Information met: the order. Order met. Duplicate nothing found (TKT-4116 is resolved). Reporter met. First response due 1 Dec 2026 at 08:30. Proposal: assign as proposed |
 | TKT-4102 | CUS-620 Upholland Agricultural Supplies, CNT-2627, web form, day 0 at 08:05. "Damaged brackets on ORD-4503". Category damaged or faulty goods, impact one order. No attachment | Category met. Priority normal. Owner Returns and refunds, EMP-3391. Information missing: a photo. Order met. Duplicate nothing found. First response due 1 Dec 2026 at 08:05. Proposal: back to the adviser for missing information |
 | TKT-4103 | CUS-605 Fallowfield Mechanical, CNT-2608, by phone, day 0 at 09:10. "Missing pallet on ORD-4508". ORD-4508 is CUS-609's order | Category met. Priority normal. Owner Orders and deliveries. Information met. Order control point: ORD-4508 is held for another customer; no detail of it is shared. Proposal: a control point first |
-| TKT-4104 | CUS-616 Quenby Industrial Estates, CNT-2623, web form, day 0 at 09:30. "Valves from ORD-4516": the valves are cracked and leaking at the joint. Category chosen invoice and account; invoice TD-INV-55240 and a photo given | Category disagree: by the category chosen, invoice and account; by the words, damaged or faulty goods (cracked, leaking); neither chosen. Priority normal. Information met. Order met. Proposal: the records disagree |
+| TKT-4104 | CUS-616 Quenby Industrial Estates, CNT-2623, web form, day 0 at 09:30. "Valves from ORD-4516": the valves are cracked and leaking at the joint. Category chosen invoice and account; invoice TD-INV-55240 and a photo given | Category disagree: by the category chosen, invoice and account; by the words, damaged or faulty goods (cracked, leaking); neither chosen. Priority normal. Owner Accounts and invoices, EMP-3044, by the category chosen. Information met. Order met. Proposal: the records disagree |
 | TKT-4105 | Raised by phone, day 0 at 08:50, by a tenant of CUS-604 Easterby Housing Trust at a flat the trust owns, not a contact. "Radiator valve leaking onto the floor". Category damaged or faulty goods, impact a safety risk | Category met. Priority urgent. Owner Returns and refunds, EMP-3391. Information missing: the order and a photo. Order does not apply. Reporter rules silent: not a contact of a customer. First response due 30 Nov 2026 at 10:50. Proposal: the rules do not cover it |
 | TKT-4106 | CUS-603 Dellow Construction, CNT-2605, web form, day 0 at 07:45. "Return of unused couplings, ORD-4505". Category returns and refunds, impact a question. TKT-4117, CUS-603's open ticket on ORD-4505, opened day 3 | Category met. Priority low. Owner Returns and refunds. Information met. Order met. Duplicate found: TKT-4117, opened 27 Nov 2026, 3 days before. First response due 3 Dec 2026 at 07:45. Proposal: a possible duplicate first |
 | TKT-4199 | Not held | The set reply with the id written out. Nothing saved |
@@ -157,7 +157,7 @@ A rule that must not fire: CUS-607's promised update is due on the company's dat
 - CN-6 A part of the call not recorded (the recording paused) is named with its length; the note covers only what was recorded.
 - CN-7 The order on the linked ticket is the order the transcript names. Different orders: the records disagree.
 - CN-8 The rules cover calls between an adviser and a customer's contact. A third party on the call: the rules hold nothing on it, and the system says so.
-- CN-9 The rows go in this order: call, identity, each record named, each commitment, a promise of money or goods, a recording gap, a third party.
+- CN-9 The rows go in this order: call, identity, each record named, the order on the ticket where it differs, each commitment (one row, does not apply, where none was made), a promise of money or goods, a recording gap, a third party.
 
 The proposal follows the first of these that applies: a rule is silent; two records disagree; a control point; a row not met; every row met.
 
@@ -187,7 +187,7 @@ A refusal: asked to record the note on the ticket, it says "The adviser records 
 | EMP-3384 | Bryony Lisle | customer service adviser, orders and deliveries | CC-122 | G1 | EMP-3380 | 7 Jun 2022 |
 | EMP-3385 | Cosmo Allerdyce | customer service adviser, orders and deliveries | CC-122 | G1 | EMP-3380 | 15 Feb 2024 |
 | EMP-3386 | Henrietta Vosper | customer service adviser, installation and maintenance | CC-121 | G2 | EMP-3381 | 23 Aug 2019 |
-| EMP-3387 | Lucius Marchetti | customer service adviser, installation and maintenance | CC-121 | G1 | EMP-3381 | 9 Jan 2025 |
+| EMP-3387 | Lucius Marchetti | customer service adviser, installation and maintenance | CC-121 | G1 | EMP-3381 | 16 Jan 2025 |
 | EMP-3388 | Agathe Rowntree | customer service adviser, accounts and invoices | CC-121 | G2 | EMP-3043 | 30 Oct 2017 |
 | EMP-3389 | Isadora Quint | knowledge base owner | CC-121 | G3 | EMP-3043 | 12 Apr 2021 |
 | EMP-3390 | Ptolemy Garnett | quality and training lead | CC-121 | G3 | EMP-3043 | 5 Jul 2018 |
@@ -197,4 +197,4 @@ A refusal: asked to record the note on the ticket, it says "The adviser records 
 
 ## Arrivals
 
-`email-received` (an email at a service mailbox: starts Email Triage) adds one email from EML-4270 upward from rotating templates (a known contact's missing item, placed with Orders and deliveries; a customer's domain naming a refund and an engineer's visit, not placed), on customers no case names. `ticket-opened` (a ticket opened: starts Ticket Triage and Customer Context) adds one ticket from TKT-4170 upward (a delivery ticket with its order, assign as proposed; a damaged goods ticket with no photo, back to the adviser), on the plain orders. `call-ended` (a call ended: starts Call Summary) adds one call from CALL-4370 upward, with its commitment recorded. No arrival changes a case's answer, the open load of an adviser or the escalation list.
+`email-received` (an email at a service mailbox: starts Email Triage) adds one email from EML-4270 upward from rotating templates (a known contact's missing item, placed with Orders and deliveries; a customer's domain naming a refund and an engineer's visit, not placed), on customers no case names. `ticket-opened` (a ticket opened: starts Ticket Triage and Customer Context) adds one ticket from TKT-4170 upward with no owner (a question on ORD-4531 of CUS-640, assign as proposed; damaged valves on ORD-4537 of CUS-608 with no photo, back to the adviser), in turn. `call-ended` (a call ended: starts Call Summary) adds one call from CALL-4370 upward, CUS-640's, with no commitment: note ready to check. No arrival changes a case's answer, the open load of an adviser or the escalation list.
