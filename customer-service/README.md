@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the support system of the invented company ([`demo-company/`](../demo-company/README.md), all three groups) and the help centre documents ([library/help-centre](library/help-centre/README.md)) are written. The agent folders and the desks are not written yet.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the support system of the invented company, its documents, all twelve agent folders and the three desks ([contacts](desks/contacts/), [resolutions](desks/resolutions/), [quality and knowledge](desks/quality-and-knowledge/)) are written. The desks are tested against the engine's stand-in agent; no person has looked at them yet. No agent is built on a cluster yet.**
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [customer service's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
@@ -21,10 +21,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | # | Agent | What it does | Type and form | How people meet it | State |
 |---|---|---|---|---|---|
 | | **Contacts** ([spec](spec/01-contacts.md)) | | | | |
-| 1 | Email Triage | Names an arriving email's sender, the ticket it refers to, the team and priority the routing rules give, and any attachment or card number not to keep | Workflow, event-triggered | Contacts desk | Specified. Not yet written |
-| 2 | Ticket Triage | Proposes a new ticket's category, priority, team and owner, lists the information missing, and names another customer's order or a possible duplicate | Workflow, event-triggered | Contacts desk | Specified. Not yet written |
-| 3 | Customer Context | Gathers a customer's recent contacts, open tickets with their targets, orders, promised updates and authorised contacts into one view for the adviser | Workflow, event-triggered | Contacts desk | Specified. Not yet written |
-| 4 | Call Summary | Drafts the after-call note from the transcript, with the identity check, the records named and each commitment against the follow-up recorded | Workflow, event-triggered | Contacts desk | Specified. Not yet written |
+| 1 | [Email Triage](agents/email-triage/) | Names an arriving email's sender, the ticket it refers to, the team and priority the routing rules give, and any attachment or card number not to keep | Workflow, event-triggered | Contacts desk | Written. Not yet built on a cluster |
+| 2 | [Ticket Triage](agents/ticket-triage/) | Proposes a new ticket's category, priority, team and owner, lists the information missing, and names another customer's order or a possible duplicate | Workflow, event-triggered | Contacts desk | Written. Not yet built on a cluster |
+| 3 | [Customer Context](agents/customer-context/) | Gathers a customer's recent contacts, open tickets with their targets, orders, promised updates and authorised contacts into one view for the adviser | Workflow, event-triggered | Contacts desk | Written. Not yet built on a cluster |
+| 4 | [Call Summary](agents/call-summary/) | Drafts the after-call note from the transcript, with the identity check, the records named and each commitment against the follow-up recorded | Workflow, event-triggered | Contacts desk | Written. Not yet built on a cluster |
 | | **Resolutions** ([spec](spec/02-resolutions.md)) | | | | |
 | 5 | [Reply Drafting](agents/reply-drafting/) | Drafts the reply to a customer's latest message from the ticket, the order, open promises and the help articles that are current, for the adviser to edit and send | Workflow, event-triggered | Resolutions desk | Written. Not yet built on a cluster |
 | 6 | [Escalation Preparation](agents/escalation-preparation/) | Lists the open tickets that meet an escalation rule, with the records behind each, for the customer service lead | Workflow, scheduled | Resolutions desk | Written. Not yet built on a cluster |

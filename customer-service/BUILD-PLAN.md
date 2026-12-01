@@ -11,10 +11,10 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
 | The support system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 3 | 3 |
 | Documents written from the data (`customer-service/library/help-centre/`) | 1 set | 1 set |
-| Agent folders written (`customer-service/agents/`), each workflow agent with its `workflow/` | 0 | 12 |
-| Desks built (`customer-service/desks/`) | 0 | 3 |
+| Agent folders written (`customer-service/agents/`), each workflow agent with its `workflow/` | 12 | 12 |
+| Desks built (`customer-service/desks/`) | 3 | 3 |
 | The one chat agent built on a cluster | 0 | 1 |
-| Workflows built on a cluster and started from Automations | 0 | 11 |
+| Workflows built on a cluster and started from Automations | 0 | 12 |
 
 Keep this table and the index true as you go. Change them in the same commit as the work they describe.
 
