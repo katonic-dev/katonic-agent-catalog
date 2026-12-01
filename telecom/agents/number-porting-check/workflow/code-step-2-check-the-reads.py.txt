@@ -1,0 +1,126 @@
+# Number Porting Check, Code step 2: check the porting request and the rules that were read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date, datetime
+
+RULE_IDS = ("PR-1", "PR-2", "PR-3", "PR-4", "PR-5", "PR-6", "PR-7", "PR-8")
+COMPARED = {"PR-1": "name", "PR-2": "reference number"}
+NOTHING = "Nothing was checked or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("id", "status", "received", "losing_operator", "customer_id", "account_id", "request", "losing_operator_record",
+             "added_by_the_operator")
+ADDED_KEYS = ("received_written_out", "comparison", "range", "days_since_authorisation", "days_since_last_port", "dates_allowed",
+              "account", "customer", "orders_that_name_the_number", "orders_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def when(iso):
+    """2026-11-26T11:20 as 26 Nov 2026 at 11:20, and a date alone as 26 Nov 2026."""
+    if not iso:
+        return ""
+    if "T" in str(iso):
+        moment = datetime.fromisoformat(str(iso)[:16])
+        return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
+    day = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _rules_list(rules):
+    rules = _loaded(rules)
+    return rules.get("items") if isinstance(rules, dict) else rules
+
+
+def checked_reads(request, rules, asked_for=""):
+    """The two reads as Python values, or a stop: the request must be the one asked for and hold every part the check
+    is written from, and the rules must be the eight rules the code knows how to write, each given once."""
+    request, items = _loaded(request), _rules_list(rules)
+    if not isinstance(request, dict) or not request.get("id"):
+        raise SystemExit("The porting request was not read. %s" % NOTHING)
+    if asked_for and request["id"] != asked_for:
+        raise SystemExit("The message names %s and the porting request that was read is %s. %s" % (asked_for, request["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in request]
+    missing += [key for key in ADDED_KEYS if key not in (request.get("added_by_the_operator") or {})]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the check cannot be written from it. %s"
+                         % (request["id"], ", ".join(missing), NOTHING))
+    if not isinstance(items, list) or not items or not all(isinstance(r, dict) and r.get("id") for r in items):
+        raise SystemExit("The porting rules were not read. %s" % NOTHING)
+    ids = [r["id"] for r in items]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("The porting rules give a rule more than once. %s" % NOTHING)
+    unknown = [x for x in ids if x not in RULE_IDS]
+    left_out = [x for x in RULE_IDS if x not in ids]
+    if unknown or left_out:
+        raise SystemExit("The porting rules read are not the eight rules the code writes a row for: %s. %s" % (
+            "; ".join(x for x in ("it has no way to write %s" % ", ".join(unknown) if unknown else "",
+                                  "they do not give %s" % ", ".join(left_out) if left_out else "") if x), NOTHING))
+    fields = [c.get("field") for c in request["added_by_the_operator"]["comparison"]]
+    if fields.count("name") != 1 or fields.count("reference number") != 1 or "number" not in fields:
+        raise SystemExit("The read of %s does not give the system's comparison of the name, the reference number and each "
+                         "number. %s" % (request["id"], NOTHING))
+    return request, items
+
+
+def _added(request):
+    return request["added_by_the_operator"]
+
+
+def _compared(request, field):
+    return next(c for c in _added(request)["comparison"] if c.get("field") == field)
+
+
+def _notes(request):
+    """The notes on the account, each with an id code gives it: the account's id, the word note and its place."""
+    account = _added(request).get("account") or {}
+    return [{"note_id": "%s note %d" % (request["account_id"], n), "date": when(note.get("date")), "author_role": _plain(note.get("author_role")),
+             "text": _plain(note.get("text"))} for n, note in enumerate(account.get("notes") or [], start=1)]
+
+
+def _differences(request):
+    """The name and the reference number, where the system gives them as different."""
+    out = []
+    for rule_id, field in COMPARED.items():
+        c = _compared(request, field)
+        if c.get("result") == "different":
+            out.append({"field": field, "rule": rule_id, "on_the_request": c.get("on_the_request"),
+                        "on_the_losing_operator_record": c.get("on_the_losing_operator_record")})
+    return out
+
+
+def _texts(request):
+    """Every text of the request and the account that a person wrote: the request's free text and each note."""
+    free = _plain(request["request"].get("free_text"))
+    texts = [{"text_id": "%s free text" % request["id"], "text": free}] if free else []
+    return texts + [{"text_id": n["note_id"], "date": n["date"], "author_role": n["author_role"], "text": n["text"]} for n in _notes(request)]
+
+
+def _authorisation_to_read(request):
+    auth = request["request"].get("authorisation") or {}
+    return {"text": _plain(auth.get("as_written"))} if auth.get("on_the_request") else None
+
+
+def prepare(request, rules, asked_for=""):
+    """Check the reads, then build what the model is given: the authorisation's words where the request carries one,
+    the values the system gives as different, the request's free text and the notes on the account, and the titles of
+    the rules. Nothing else: every row is written by code from the system's fields."""
+    request, items = checked_reads(request, rules, asked_for)
+    return {"porting_request_id": request["id"],
+            "rules": [{"id": r["id"], "title": _plain(r.get("title"))} for r in items],
+            "authorisation": _authorisation_to_read(request),
+            "differences": _differences(request),
+            "texts": _texts(request)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+request = {{n_get_porting_request}}
+rules = {{n_get_porting_rules}}
+print(json.dumps(prepare(request, rules, "$n_find_the_request.result")), end="")
