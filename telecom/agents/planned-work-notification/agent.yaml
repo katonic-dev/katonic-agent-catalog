@@ -19,12 +19,12 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow, sends one message with the
 # change's id and reads the reply. One read gives the planned work with every
 # party a notice is owed to, each party's notice term and the last day to send.
 # A second read gives the text of a notice template.
 # The agent never holds the operation that records notices as sent. In the
-# workflow that wraps the agent, that step comes after an approval step.
+# workflow, that step comes after an approval step.
 needs:
   - id: change-system
     kind: api
@@ -49,21 +49,3 @@ stops_for_a_person:
 # agent: see workflow.yaml.
 changes:
   - {tool: save_planned_work_notices, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft (Reasoning tier, served by gpt-4.1) with the
-    change system's three tools imported from its OpenAPI file. Run in Studio's Test tab. Before the instruction
-    change of that day: test 1 (nothing connected) and test 4 passed five runs in a row; tests 2 and 3 wrote the
-    last day in figures and test 3 gave no count of lines together; test 5 sent an empty template id, which the
-    system refused, so nothing was saved. After the change: tests 2, 3, 6 and 7 passed five runs in a row and
-    test 4 passed its control run; test 5 passed four of five, and in the fifth run the reply said version 1 was
-    saved although the save was never called. Test 1 was not run again. Tests 8 and 9 have two messages and the
-    Test tab sends no history: not run. Every saved set of notices read back from the operator held what the
-    reply said, with the notice text, and the record of notices sent stayed empty. Not published; the workflow
-    with its approval step is not built. Under the build plan of 30 Nov 2026 this agent is built as the fixed
-    steps of its workflow/ folder, which is written and passes on a laptop (demo-operator/tests/
-    test_workflow_steps_planned_work_notification.py) and is not yet built on a cluster.

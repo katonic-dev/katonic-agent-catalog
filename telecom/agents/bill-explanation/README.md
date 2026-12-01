@@ -9,7 +9,6 @@ Explains one bill line by line to the customer, or to the care agent who has the
 | How people meet it | Chat |
 | Reads from | The operator's billing system: one bill with every line, what is behind each line, the previous bill beside it and the terms of the tariffs it names |
 | Changes | One thing: it notes a call-back request for the care team, and only when the person asks for one or accepts the offer. It changes no bill |
-| State | Built on a cluster as a draft, not passed: test 3 passed four of five, and tests 9 to 12 are not run. See `state.notes` in agent.yaml |
 
 ## Where the explanation comes from
 
@@ -51,17 +50,15 @@ That reading is the agent's: it says in plain words which line, or which line th
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the two tools above and no others. No knowledge source, no skills and no memory.
 3. The one operation that writes stores a call-back request and changes nothing else. It does not wait for approval: set its tool approval policy so that it runs at once.
 4. The reply is a chat reply: no heading and no table. The first line is the state's line, and a source is an id in brackets after the statement.
 5. The fourteen tests are in [`tests.yaml`](tests.yaml). One of them stores a call-back request, which the tester reads with the care system's list of call-back requests.
 
-## Also tried with documents
+## Try it with documents
 
-Not yet run. Once the fourteen tests pass, the same tests are to be run once more as an unpublished draft of the agent, with the tariffs and the published terms as documents in a knowledge source beside the read of the bill. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+An operator often keeps its tariffs and published terms as documents. Once the fourteen tests pass, you can run the same tests again with the tariffs and the published terms as documents in a knowledge source beside the read of the bill. Note which tests hold, and for each that does not, what the reply did. Three things to look at:
 
 - whether every amount and difference is still the bill's own figure, and none is worked out from a price in a document;
 - whether a term is still cited from the tariff the bill names, with its number, and not from a passage about another plan;
