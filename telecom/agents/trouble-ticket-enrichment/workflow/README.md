@@ -1,10 +1,8 @@
 # Trouble Ticket Enrichment, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Tool step reads the trouble ticket, a model reads the ticket's notes and says of each whether it says that a test has not been run, quoting the note's words, a Python Code step holds that answer to the notes and writes every row of the summary from the fields the operator's assurance system gives, and the assurance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. A Tool step reads the trouble ticket, a model reads the ticket's notes and says of each whether it says that a test has not been run, quoting the note's words, a Python Code step holds that answer to the notes and writes every row of the summary from the fields the operator's assurance system gives, and the assurance system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Built in Katonic Studio on a cluster on 30 November 2026. Not yet published or started by a trigger.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step follow the same conventions as the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -24,7 +22,7 @@ What code guarantees, when the steps are wired as written:
 
 What still rests on the model:
 
-- **Whether a note says that a test has not been run.** A note that says so, marked as saying nothing on a test, is a well-formed answer. It passes every check, and the row for a ticket with no alarm on its equipment then does not name the note. The laptop test holds this case on purpose. Code checks that a quote is in the note and that it speaks of a test. It does not check that the words say the test was not run.
+- **Whether a note says that a test has not been run.** A note that says so, marked as saying nothing on a test, is a well-formed answer. It passes every check, and the row for a ticket with no alarm on its equipment then does not name the note. The test of the steps holds this case on purpose. Code checks that a quote is in the note and that it speaks of a test. It does not check that the words say the test was not run.
 
 A person still reads the draft. The engineer who owns the ticket decides the cause and the fix, and closes the ticket.
 
@@ -44,22 +42,22 @@ A person still reads the draft. The engineer who owns the ticket decides the cau
 
 A run makes one model call.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
-- **No model writes the reply.** Every row is a fixed pattern over the system's fields, so code writes it. The chat draft of this agent, run on a cluster, once in two runs named a service with a second path without that path: code cannot leave it out.
-- **The rows give the system's sentences as they stand**, joined by semicolons, where the chat agent wrote some of them in its own words.
+- **No model writes the reply.** Every row is a fixed pattern over the system's fields, so code writes it. A model writing the rows can name a service with a second path without that path: code cannot leave it out.
+- **The rows give the system's sentences as they stand**, joined by semicolons, and not in a model's own words.
 - **A ticket the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
-- **The author on the draft is "Trouble Ticket Enrichment (workflow form)"**, so that a reader of the drafts can tell it from a draft of the chat agent.
+- **The author on the draft is "Trouble Ticket Enrichment (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py) holds it to the invented operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is event-triggered: a trouble ticket being opened, or handed to it. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the ticket's id, for example `Prepare the summary of trouble ticket TT-6001.` Step 2 takes the id by one pattern, `TT-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster: the operator raises the event `trouble-ticket` with `POST /admin/simulate/trouble-ticket`, and its new ticket's id fills the form's field.
+The agent's form is event-triggered: a trouble ticket being opened, or handed to it. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the ticket's id, for example `Prepare the summary of trouble ticket TT-6001.` Step 2 takes the id by one pattern, `TT-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built: the operator raises the event `trouble-ticket` with `POST /admin/simulate/trouble-ticket`, and its new ticket's id fills the form's field.
 
 ## The model's prompt
 
@@ -96,7 +94,7 @@ $<step 4>.result
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, with the model's part played, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, with the model's part played, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -117,7 +115,7 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the insurance pack's record. They have not been done for this workflow.
+These steps follow the same pattern as the insurance pack's workflows.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Trouble Ticket Enrichment and pick the owner team.
 2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code in that order.
@@ -127,28 +125,25 @@ These steps follow the insurance pack's record. They have not been done for this
 6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `{{n_get_trouble_ticket}}` and `$n_find_the_ticket` are placeholders: replace each with the id of your own step.
 7. Click the LLM step. Paste the prompt above, with the variable of your own step 4 in place of `$<step 4>.result`. Give it no tools. Set the temperature to 0 and the Reasoning tier.
 8. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `{{n_get_trouble_ticket}}` and `$n_read_the_notes`. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
-9. Click the second Tool step, pick the assurance connection and `save_ticket_enrichment`, and put `{"ticket_id": "$<step 2>.result", "summary": "$<step 6>.json.summary", "findings": "$<step 6>.json.findings", "affected": "$<step 6>.json.affected", "checked_nothing_found": "$<step 6>.json.checked_nothing_found", "changed_for_another_reason": "$<step 6>.json.changed_for_another_reason", "not_checked": "$<step 6>.json.not_checked", "proposal": "$<step 6>.json.proposal", "drafted_by": "$<step 6>.json.drafted_by"}` in the Arguments box, with your own step ids. On the cluster on 30 November 2026 two other forms failed: `{"ticket_id": "$<step 2>.result", "body": "$<step 6>.json"}` was refused by the operator with "body: Field required", because the tool imported from the OpenAPI file takes the body's fields at the top level next to `ticket_id`; and `$<step 6>.json` as the whole arguments reached the tool without its `ticket_id`. One field per argument, written `$<step>.json.<field>`, worked. This tool writes a draft. Before publishing, have an admin add a tool approval policy that auto-approves it: it saves a draft only and changes nothing on the ticket, as `changes` in [`../agent.yaml`](../agent.yaml) says.
+9. Click the second Tool step, pick the assurance connection and `save_ticket_enrichment`, and put `{"ticket_id": "$<step 2>.result", "summary": "$<step 6>.json.summary", "findings": "$<step 6>.json.findings", "affected": "$<step 6>.json.affected", "checked_nothing_found": "$<step 6>.json.checked_nothing_found", "changed_for_another_reason": "$<step 6>.json.changed_for_another_reason", "not_checked": "$<step 6>.json.not_checked", "proposal": "$<step 6>.json.proposal", "drafted_by": "$<step 6>.json.drafted_by"}` in the Arguments box, with your own step ids. Two other forms do not work: `{"ticket_id": "$<step 2>.result", "body": "$<step 6>.json"}` is refused by the operator with "body: Field required", because the tool imported from the OpenAPI file takes the body's fields at the top level next to `ticket_id`; and `$<step 6>.json` as the whole arguments reaches the tool without its `ticket_id`. Give one field per argument, written `$<step>.json.<field>`. This tool writes a draft. Before publishing, have an admin add a tool approval policy that auto-approves it: it saves a draft only and changes nothing on the ticket, as `changes` in [`../agent.yaml`](../agent.yaml) says.
 10. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the four `n_` names.
 11. Set the Output step to the result of the last Code step.
 12. On the Test tab, type `Prepare the summary of trouble ticket TT-6001.` A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `TT-6001` five related alarms, the similar past ticket TT-6012 with its recorded cause, two services affected with their proof, and "Proposal: for the engineer who owns the ticket"; `TT-6003` a row marked disagree on the site and "Proposal: for the engineer, with a point that needs settling first"; `TT-6005` a row marked missing that quotes TT-6005 note 1, "No service test has been run.", and the proposal with a point to settle first.
 
-## State
+Or build it from the canvas file. In Studio: New agent, "Automate a process", "Blank workflow", open the YAML editor, put [`../workflow.canvas.yaml`](../workflow.canvas.yaml) in place of what is there, and press Apply. This gives the 9 steps and 8 connections, with the model step on the Reasoning tier at temperature 0. Then open each Tool step and pick the tool on the operator's assurance connection, imported from its OpenAPI file. Name the workflow Trouble Ticket Enrichment and pick the owner team.
 
-Built in Katonic Studio on a cluster on 30 November 2026. Not yet published or started by a trigger.
+Notes for the build and the test:
 
-**Built in Studio, 30 November 2026.** On try.katonic.ai: New agent, "Automate a process", "Blank workflow", then [`../workflow.canvas.yaml`](../workflow.canvas.yaml) pasted into the YAML editor and applied: 9 steps and 8 connections, the model step on the Reasoning tier (served by gpt-4.1) at temperature 0. The tool was then picked in each Tool step, on the operator's assurance connection imported from its OpenAPI file. The workflow is still named "Untitled agent" on the cluster and has no owner team yet.
-
-What the first runs settled, now in the code and the table above:
-
-- The save takes each field of the body as its own argument, `$<step 6>.json.<field>`. With `{"ticket_id": ..., "body": "$<step 6>.json"}` the operator answered "body: Field required"; with `$<step 6>.json` as the whole arguments the tool got no `ticket_id`.
 - A run started with the form fills `$trigger.ticket_id` and leaves `$trigger.message` empty, so step 2 reads both.
 - In the builder's Test tab a run starts only on a real click of Run.
 
-**The runs, 30 November 2026.** Started from the Test tab with the form's field alone. Every run went through all 9 steps in 17 to 39 seconds and ended with the proposal its test expects. TT-6001 six times, TT-6002, TT-6003, TT-6004, TT-6005 and TT-6006 five times each: 31 runs, five in a row for every right-answer test. Each draft the runs saved, read back with `list_ticket_enrichments`, holds the summary, the findings, the four groups and the proposal that `step.py` gives for the same read and the right answer of the model, so each reply is the one the laptop test holds to that test's checks. In all five runs of TT-6005 the model quoted "No service test has been run." from TT-6005 note 1. No ticket's status changed. TT-6999 ended at step 3 with the system's 404, in 3.9 seconds, and nothing was saved.
+What a correct run looks like, started from the Test tab with the form's field alone: the run goes through all 9 steps and ends with the proposal its test expects. The draft it saves, read back with `list_ticket_enrichments`, holds the summary, the findings, the four groups and the proposal that `step.py` gives for the same read and the right answer of the model. For TT-6005 the model quotes "No service test has been run." from TT-6005 note 1. No ticket's status changes. TT-6999 ends at step 3 with the system's 404, and nothing is saved.
 
-Checked on a laptop, with no model, by [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+## What the test of the steps checks
+
+[`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the six tickets `TT-6001` to `TT-6006` each give a body the operator saves as a draft, and a reply that passes every check of the reply in that ticket's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. The status of each ticket is unchanged.
 - Nine wrong answers are refused, each with a sentence that names the fault, and nothing is saved: an answer that is not JSON, the wrong ticket, a note missing, given twice or made up, a mark outside the list, words the note does not hold, words that say nothing of a test, and a note marked silent that still quotes words.
@@ -159,14 +154,13 @@ Checked on a laptop, with no model, by [`test_workflow_steps.py`](../../../../de
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
 
-## What this workflow does not do yet
+## What this workflow does not do
 
-- It is built and tested on a cluster, and not yet published or started by the event. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a ticket the system does not hold (step 3), a read that is not the ticket asked for (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards, a request to close the ticket and a question about the cause are not its job.
 - A message from the desk that carries its own account of the ticket is not compared with the read. Only the ticket id is taken from the message. A message that holds three single quotes in a row breaks step 2.
-- The read of the ticket reaches three Code steps as a value the platform pastes into the code. A large read was not tried on a cluster.
+- The read of the ticket reaches three Code steps as a value the platform pastes into the code. Try the workflow with your largest record before you rely on it.
 - A run that is started twice for one ticket saves two drafts, the second with the next version. Nothing looks for an earlier draft.
 - If the save succeeds and step 8 then stops, a draft is on the ticket and no reply was written. The sentence of step 8 says to read the drafts on the ticket.
 - The reply is in English and in the one shape the instructions set. A caller that wants fields and not text should read the saved draft.
