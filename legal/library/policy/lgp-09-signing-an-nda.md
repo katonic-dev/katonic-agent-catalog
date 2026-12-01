@@ -1,0 +1,9 @@
+# LGP-9 Signing an NDA (invented)
+
+Tarnwell Group (invented). A section of the legal policy.
+
+> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+
+**LGP-9 Signing an NDA.** Only a lawyer of the legal team may sign an NDA for the company.
+
+The legal policy is the forty sections LGP-1 to LGP-40 and nothing else. A matter that no section speaks of is one the policy does not say.
