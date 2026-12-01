@@ -1,0 +1,384 @@
+# The canvas of this workflow, in the form the workflow builder's YAML editor reads: the steps of workflow/README.md,
+# with the text of each Code step pasted whole, and each node named as the code's placeholders
+# name it, so nothing is replaced by hand. Written by demo-utility/tools/make_workflow_files.py from the folder.
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there,
+# press Apply, then open each Tool step and pick the tool on the utility's outage connection (OpenAPI).
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+  - id: n_trigger
+    kind: in
+    position:
+      x: 120
+      'y': 240
+    width: null
+    title: "Request"
+    sub: ''
+    badge: null
+    config:
+      inputs:
+        - id: return_id
+          type: text
+          label: "Reliability return (leave empty for the latest quarter's return), for example REL-000"
+          required: false
+  - id: n_list_reliability_returns
+    kind: tool
+    position:
+      x: 380
+      'y': 240
+    width: null
+    title: "List the returns"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"awaiting_preparation\": true}"
+  - id: n_choose_the_return
+    kind: code
+    position:
+      x: 640
+      'y': 240
+    width: null
+    title: "Choose the return"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Reliability Return Preparation, Code step 1: the return the message names, or the latest quarter's return awaiting preparation. The same text as choose_return in step.py.
+        import json
+        import re
+
+        RETURN_ID = r"\bREL-\d{3}\b"
+        NOTHING = "Nothing was prepared or saved."
+        NOT_AWAITING = "The return of the latest quarter is not awaiting preparation, and nothing was prepared or saved."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def choose_return(message, returns):
+            """The one return the message names. A message that names none asks for the latest quarter's return: the one the
+            list of returns awaiting preparation marks as the latest quarter's. Two different ids stop the run, and so does a
+            latest quarter's return that is not awaiting preparation."""
+            found = sorted(set(re.findall(RETURN_ID, message or "")))
+            if len(found) > 1:
+                raise SystemExit("The message must name one reliability return by its id, for example REL-301, or none for the latest "
+                                 "quarter's return. It names %s. %s" % (", ".join(found), NOTHING))
+            if found:
+                return found[0]
+            returns = _loaded(returns)
+            items = returns.get("items") if isinstance(returns, dict) else None
+            if not isinstance(items, list):
+                raise SystemExit("The list of the reliability returns did not come back as a list. %s" % NOTHING)
+            latest = [r for r in items if r.get("latest_quarter") is True and r.get("status") == "to prepare"]
+            if len(latest) != 1:
+                raise SystemExit(NOT_AWAITING)
+            return latest[0]["id"]
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        returns = {{n_list_reliability_returns}}
+        # The message reaches the step as $trigger.message, the form's field as $trigger.return_id: read both.
+        message = r'''$trigger.message $trigger.return_id'''
+        print(choose_return(message, returns), end="")
+  - id: n_get_reliability_return
+    kind: tool
+    position:
+      x: 900
+      'y': 240
+    width: null
+    title: "Read the return"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"return_id\": \"$n_choose_the_return.result\"}"
+  - id: n_build_the_return
+    kind: code
+    position:
+      x: 1160
+      'y': 240
+    width: null
+    title: "Build the return"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Reliability Return Preparation, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Reliability Return Preparation (workflow form)"
+        NOTHING = "Nothing was prepared or saved."
+        TO_FILE = "for the regulatory manager to check and file"
+        MISSING = "for the regulatory manager, records are missing"
+        MARKS = ("from the records", "excluded", "missing", "not stated")
+        LINES = 12
+        READ_KEYS = ("id", "title", "regulator", "status", "added_by_the_utility")
+        WORKED_KEYS = ("period_written_out", "due_sentence", "interruptions", "interruptions_sentence", "cannot_be_counted",
+                       "other_services_sentence", "indices_sentence", "lines", "records_missing", "records_missing_sentence")
+        LINE_KEYS = ("line", "title", "what_the_return_asks", "figure", "source", "standing", "sentence")
+        DECIDES = "The regulatory manager checks, signs and files the return, and settles any record that is missing."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def checked_read(case, asked_for=""):
+            """The read of the return, held to the return asked for and to the 12 lines of the format."""
+            case = _loaded(case)
+            if not isinstance(case, dict) or not case.get("id"):
+                raise SystemExit("The read of the reliability return did not come back as one return. %s" % NOTHING)
+            if asked_for and case["id"] != asked_for:
+                raise SystemExit("The message names %s and the return that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+            missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+            if missing:
+                raise SystemExit("The read of %s lacks %s, which the return is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+            lines = case["added_by_the_utility"]["lines"]
+            if [ln.get("line") for ln in lines] != list(range(1, LINES + 1)):
+                raise SystemExit("The read of %s does not give the %d lines of the format, in order. %s" % (case["id"], LINES, NOTHING))
+            for ln in lines:
+                if [k for k in LINE_KEYS if k not in ln] or ln["standing"] not in MARKS:
+                    raise SystemExit("The read gives line %s of %s no figure and standing the return can use. %s" % (ln["line"], case["id"], NOTHING))
+            return case
+
+
+        def return_rows(case):
+            """One row for each line of the format, in order: what the format asks, then the system's sentence in full; the figure
+            and the source as the system gives them, a hyphen where it gives none."""
+            rows = []
+            for ln in case["added_by_the_utility"]["lines"]:
+                figure = "-" if ln["standing"] == "not stated" else (_plain(ln["figure"]) or "-")
+                rows.append({"line": ln["line"], "what_the_return_asks": _plain("%s %s" % (ln["what_the_return_asks"], ln["sentence"])),
+                             "figure": figure, "source": _plain(ln["source"]) or "-", "mark": ln["standing"]})
+            return rows
+
+
+        def proposal(case):
+            worked = case["added_by_the_utility"]
+            missing = worked["records_missing"] or worked["cannot_be_counted"] or [ln for ln in worked["lines"] if ln["standing"] == "missing"]
+            return MISSING if missing else TO_FILE
+
+
+        def on_a_limit(case):
+            """The interruptions whose sentence says they sit exactly on a limit, such as a length of exactly 3 minutes."""
+            return [i for i in case["added_by_the_utility"]["interruptions"] if "exactly" in str(i.get("sentence", "")).lower()]
+
+
+        def summary_lines(case):
+            """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_utility"]
+            lines = ["%s, %s, to the %s, for %s. %s Status: %s." % (case["id"], case["title"], case["regulator"], worked["period_written_out"],
+                                                                 worked["due_sentence"], str(case["status"]).replace("_", " "))]
+            limits = on_a_limit(case)
+            lines.append(" ".join([worked["interruptions_sentence"]] + ["%s sits exactly on a limit: %s" % (i["id"], i["sentence"]) for i in limits]))
+            lines.append(worked["other_services_sentence"])
+            lines.append(worked["indices_sentence"])
+            lines.append(worked["records_missing_sentence"] + " " + DECIDES)
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_reliability_return, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"return_id": case["id"], "rows": return_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_reliability_return}}
+        print(json.dumps(save_body(checked_read(case, "$n_choose_the_return.result"))), end="")
+  - id: n_save_reliability_return
+    kind: tool
+    position:
+      x: 1420
+      'y': 240
+    width: null
+    title: "Save the draft"
+    sub: ''
+    badge: null
+    config:
+      args: "{\"return_id\": \"$n_choose_the_return.result\", \"rows\": \"$n_build_the_return.json.rows\", \"proposal\": \"$n_build_the_return.json.proposal\", \"summary\": \"$n_build_the_return.json.summary\", \"drafted_by\": \"$n_build_the_return.json.drafted_by\"}"
+  - id: n_write_the_reply
+    kind: code
+    position:
+      x: 1680
+      'y': 240
+    width: null
+    title: "Write the reply"
+    sub: ''
+    badge: null
+    config:
+      language: "python"
+      code: |-
+        # Reliability Return Preparation, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+        # The names of other steps are placeholders: put the ids of your own steps in their place.
+        import json
+
+        AUTHOR = "Reliability Return Preparation (workflow form)"
+        TO_FILE = "for the regulatory manager to check and file"
+        MISSING = "for the regulatory manager, records are missing"
+        DECIDES = "The regulatory manager checks, signs and files the return, and settles any record that is missing."
+
+
+        def _loaded(value):
+            """A step's output as a Python value. Some steps hand it on as JSON text."""
+            return json.loads(value) if isinstance(value, str) else value
+
+
+        def _plain(value):
+            """One line of text: no line break, no run of spaces, no vertical bar."""
+            return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+        def return_rows(case):
+            """One row for each line of the format, in order: what the format asks, then the system's sentence in full; the figure
+            and the source as the system gives them, a hyphen where it gives none."""
+            rows = []
+            for ln in case["added_by_the_utility"]["lines"]:
+                figure = "-" if ln["standing"] == "not stated" else (_plain(ln["figure"]) or "-")
+                rows.append({"line": ln["line"], "what_the_return_asks": _plain("%s %s" % (ln["what_the_return_asks"], ln["sentence"])),
+                             "figure": figure, "source": _plain(ln["source"]) or "-", "mark": ln["standing"]})
+            return rows
+
+
+        def proposal(case):
+            worked = case["added_by_the_utility"]
+            missing = worked["records_missing"] or worked["cannot_be_counted"] or [ln for ln in worked["lines"] if ln["standing"] == "missing"]
+            return MISSING if missing else TO_FILE
+
+
+        def on_a_limit(case):
+            """The interruptions whose sentence says they sit exactly on a limit, such as a length of exactly 3 minutes."""
+            return [i for i in case["added_by_the_utility"]["interruptions"] if "exactly" in str(i.get("sentence", "")).lower()]
+
+
+        def summary_lines(case):
+            """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
+            worked = case["added_by_the_utility"]
+            lines = ["%s, %s, to the %s, for %s. %s Status: %s." % (case["id"], case["title"], case["regulator"], worked["period_written_out"],
+                                                                 worked["due_sentence"], str(case["status"]).replace("_", " "))]
+            limits = on_a_limit(case)
+            lines.append(" ".join([worked["interruptions_sentence"]] + ["%s sits exactly on a limit: %s" % (i["id"], i["sentence"]) for i in limits]))
+            lines.append(worked["other_services_sentence"])
+            lines.append(worked["indices_sentence"])
+            lines.append(worked["records_missing_sentence"] + " " + DECIDES)
+            return [_plain(line) for line in lines]
+
+
+        def save_body(case):
+            """The fields of save_reliability_return, each given to the Tool step as its own argument."""
+            case = _loaded(case)
+            return {"return_id": case["id"], "rows": return_rows(case), "proposal": proposal(case),
+                    "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+        def render_reply(case, saved):
+            """The reply in the shape the instructions set, written only when the system says the return that was built was saved."""
+            case, saved = _loaded(case), _loaded(saved)
+            body = save_body(case)
+            draft = saved.get("draft") if isinstance(saved, dict) else None
+            if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+                raise SystemExit("The outage system did not say that the draft of %s was saved. No reply was written. %s"
+                                 % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+            # The system adds each line's title to a saved row: the rest of the row must be the row that was built.
+            rows = [{k: v for k, v in r.items() if k != "title"} for r in draft.get("rows") or []] if isinstance(draft.get("rows"), list) else None
+            if rows != body["rows"] or draft.get("proposal") != body["proposal"] or draft.get("summary") != body["summary"] \
+                    or draft.get("drafted_by") != AUTHOR:
+                raise SystemExit("The saved draft of %s, version %s, does not hold the return that was built. No reply was written. "
+                                 "Read the drafts of the return before relying on any of them." % (case["id"], draft["version"]))
+            titles = {ln["line"]: ln["title"] for ln in case["added_by_the_utility"]["lines"]}
+            out = ["Summary"] + summary_lines(case) + [
+                "Saved: version %s of the return is saved as a draft. The return is not filed." % draft["version"],
+                "", "Draft reliability return. For the regulatory manager. Not issued.", "",
+                "| # | Line | What the return asks | Figure | Source | Mark |", "|---|---|---|---|---|---|"]
+            out += ["| %d | %s | %s | %s | %s | %s |" % (r["line"], _plain(titles[r["line"]]), r["what_the_return_asks"], r["figure"], r["source"], r["mark"])
+                    for r in body["rows"]]
+            return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+        true, false, null = True, False, None   # a value pasted as JSON is then still Python
+        case = {{n_get_reliability_return}}
+        saved = {{n_save_reliability_return}}
+        print(render_reply(case, saved), end="")
+  - id: n_output
+    kind: out
+    position:
+      x: 1940
+      'y': 240
+    width: null
+    title: "Result"
+    sub: ''
+    badge: null
+    config:
+      shape: "$n_write_the_reply.result"
+      sideEffect: "none"
+edges:
+  - id: e1
+    source: n_trigger
+    target: n_list_reliability_returns
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e2
+    source: n_list_reliability_returns
+    target: n_choose_the_return
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e3
+    source: n_choose_the_return
+    target: n_get_reliability_return
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e4
+    source: n_get_reliability_return
+    target: n_build_the_return
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e5
+    source: n_build_the_return
+    target: n_save_reliability_return
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e6
+    source: n_save_reliability_return
+    target: n_write_the_reply
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null
+  - id: e7
+    source: n_write_the_reply
+    target: n_output
+    source_handle: right
+    target_handle: left
+    label: null
+    animated: false
+    condition: null

@@ -12,7 +12,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 ## Four things to know before you read the tables
 
 - **A starter pack, finished.** Twelve agents, one proven example of each kind of work a utility does, rather than every agent it could use. The banking, retail, insurance and telecom packs show the wider range.
-- **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
+- **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Customers behind a device, minutes off supply, customer minutes interrupted, SAIDI and SAIFI, the headroom on a transformer, the last day a notice may go, instalment amounts: these come from the utility's systems as figures. The agent's work is the reading.
 - **The systems speak the words of the public standard.** Feeders, breakers, reclosers, fuses, transformers, usage points, meter events, outages, switching plans and work orders use the names of the common information model of IEC 61968 and 61970. The invented utility is not an implementation of it and claims no conformance.
 

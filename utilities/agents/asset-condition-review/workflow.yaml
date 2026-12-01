@@ -1,9 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and an inspection round that closes can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-name: Asset Condition Review (automation)
-wraps: asset-condition-review
-summary: A run reviews the condition of one closed inspection round, saves the review as a draft and returns it for the asset manager at the assets and compliance desk.
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an inspection round that closes
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the
+# inspection round, Code steps write every row from the assets system's fields and sentences and save the draft. The
+# system already gives every finding, so there is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow
+# for the builder.
+name: Asset Condition Review
+agent: asset-condition-review
+built_from: workflow/                # the steps and the code: workflow/README.md
+summary: A run reviews the condition of one closed inspection round from the utility's records, saves the review as a draft and returns it for the asset manager at the assets and compliance desk.
 trigger:
   kind: webhook
   also_by_hand: true                 # staff start it from Work Room, Automations with the form
@@ -14,22 +18,15 @@ trigger:
   # own. The arrival's message carries the round's id as its item id. That id fills the form's field.
 form:
   - {id: round_id, label: Inspection round, kind: text, required: true, example: INS-000}
-steps:
-  - id: work
-    kind: agent
-    agent: asset-condition-review
-    tier: reasoning
-    message: "Review the condition of inspection round {{round_id}}."
-  # No approval step and no tool step. Nothing in a run raises a work order or changes an asset record:
-  # the asset manager does each, and no operation of the utility does it.
-result: work                         # the workflow's result is the work step's text
+message: "Review the condition of inspection round {{round_id}}."   # what the Request step receives: the message the tests send
+steps: []                            # no change waits for a person: the only save is a draft
+result: workflow                     # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (INS-311, INS-312). A run passes when its result passes that test's checks.
-  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the condition reviews saved on an inspection round, and no work order and no asset record has changed.
-  - Started once with INS-319. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started five times for each right-answer test of tests.yaml (INS-311, INS-312). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the condition reviews saved on an inspection round, and no work order and no asset record has changed. The last Code step writes the reply only when the saved draft is the review that was built.
+  - Started with INS-319. The run ends at the step that reads the round, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow makes no model call. Nothing in a run raises a work order or changes an asset record; the asset manager does each, and no operation of the utility does it.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/inspection-round-closed on the utility starts one run for the round that closed (INS-351 and up). Record what started, when, and the run it made.
   - A round that arrives this way holds one asset (TX-652, PL-3302 or WM-801 in turn), inspected on the utility date. Its result marks that asset monitor under AC-3 and ends with the proposal that the round is reviewed. That is the right answer for such a round, not a fault of the run.
   - Record how the result reached the assets and compliance desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

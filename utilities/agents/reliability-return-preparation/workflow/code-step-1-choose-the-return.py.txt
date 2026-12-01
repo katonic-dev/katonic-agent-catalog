@@ -1,0 +1,39 @@
+# Reliability Return Preparation, Code step 1: the return the message names, or the latest quarter's return awaiting preparation. The same text as choose_return in step.py.
+import json
+import re
+
+RETURN_ID = r"\bREL-\d{3}\b"
+NOTHING = "Nothing was prepared or saved."
+NOT_AWAITING = "The return of the latest quarter is not awaiting preparation, and nothing was prepared or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def choose_return(message, returns):
+    """The one return the message names. A message that names none asks for the latest quarter's return: the one the
+    list of returns awaiting preparation marks as the latest quarter's. Two different ids stop the run, and so does a
+    latest quarter's return that is not awaiting preparation."""
+    found = sorted(set(re.findall(RETURN_ID, message or "")))
+    if len(found) > 1:
+        raise SystemExit("The message must name one reliability return by its id, for example REL-301, or none for the latest "
+                         "quarter's return. It names %s. %s" % (", ".join(found), NOTHING))
+    if found:
+        return found[0]
+    returns = _loaded(returns)
+    items = returns.get("items") if isinstance(returns, dict) else None
+    if not isinstance(items, list):
+        raise SystemExit("The list of the reliability returns did not come back as a list. %s" % NOTHING)
+    latest = [r for r in items if r.get("latest_quarter") is True and r.get("status") == "to prepare"]
+    if len(latest) != 1:
+        raise SystemExit(NOT_AWAITING)
+    return latest[0]["id"]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+returns = {{n_list_reliability_returns}}
+# The message reaches the step as $trigger.message, the form's field as $trigger.return_id: read both.
+message = r'''$trigger.message $trigger.return_id'''
+print(choose_return(message, returns), end="")

@@ -18,6 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 from utility_demo.app import SYSTEMS, create_app  # noqa: E402
 
+# One real start by a clock and one by an event, for the whole pack: set by hand when one is done and recorded.
+STARTS_DONE = 0
+
 TRIGGER_WORDS = {"webhook": "the arrival `{event}`, or by hand", "clock": "a clock ({schedule}), or by hand",
                  "call": "a call, or by hand", "by_hand": "by hand"}
 
@@ -45,7 +48,8 @@ def main() -> str:
     agents.sort(key=lambda fa: (order.get(fa[1].get("area"), 9), fa[1]["name"]))
 
     drafts, posts_that_read, changes = [], [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
-    rows_agents, rows_flows = [], []
+    rows_agents, rows_flows, chat_rows = [], [], []
+    fixed = flows_passing = chats_passing = 0
     for folder, a in agents:
         held = [op for need in a.get("needs") or [] for op in need.get("operations") or []]
         for op in held:
@@ -65,9 +69,12 @@ def main() -> str:
             sched = sched.get("in_words", "") if isinstance(sched, dict) else sched
             starts = TRIGGER_WORDS[t["kind"]].format(event=t.get("event"), schedule=str(sched).rstrip("."))
             fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
-            work = next(s for s in w["steps"] if s["kind"] == "agent")
-            extra = " Then the duty manager's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"]) else ""
-            rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
+            message = w.get("message") or next(s for s in w["steps"] if s["kind"] == "agent")["message"]
+            extra = " Then the duty manager's approval, then the send step." if any(s["kind"] == "approval" for s in w["steps"] or []) else ""
+            rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{message}`{extra} |")
+            fixed += (folder / "workflow" / "step.py").is_file()
+        else:
+            chat_rows.append(rows_agents[-1])
 
     n_agents, n_flows = len(agents), len(rows_flows)
     used = sorted({ops[op]["system"] for _, a in agents for need in a.get("needs") or [] for op in need.get("operations") or []},
@@ -77,8 +84,9 @@ def main() -> str:
                  [f"| `{op}` (a look-up sent as a POST; it saves nothing) | {name} |" for op, name in posts_that_read]
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
-        n_agents=n_agents, n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
-        conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
+        n_agents=n_agents, n_flows=n_flows, n_chats=len(chat_rows), fixed=fixed, flows_passing=flows_passing,
+        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
+        conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(chat_rows),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
 
@@ -137,9 +145,9 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
 
-## Step 4: build and test the chat agents
+## Step 4: build and test the chat agent
 
-For each agent: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+Build it as a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
@@ -162,7 +170,7 @@ After Tariff and Service Q&A passes with the sections read as numbered records, 
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
-| Workflow | Starts by | Form field | Message the work step builds |
+| Workflow | Starts by | Form field | Message the Request step receives |
 |---|---|---|---|
 {flow_rows}
 
@@ -170,9 +178,10 @@ Tariff and Service Q&A is a chat agent and has no workflow.
 
 Things to know:
 
-- **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
-- **Customer Outage Notification holds the pack's one approval.** After the work step comes the duty manager's approval, then the step that calls `send_outage_notices` with the duty manager's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the utility holds after each is recorded.
-- **A run that drafts no notice ends at the work step**: a single premises (OUT-7003), a restored outage, or an outage the system does not hold.
+- **If a kind of step the folder needs cannot be made to work** (a Code step, a Tool step with named arguments, an Approve step), do not fall back to a chat agent behind one step. Record exactly what happened and stop for the person's decision.
+- **A record the system does not hold ends the run at its read step**, with the system's own words, and nothing is saved. There is no Branch step, so every stop is a failed run.
+- **Customer Outage Notification holds the pack's one approval.** After the save and the reply come a Code step that takes the draft's version from the save's answer, the duty manager's Approve step, then the step that calls `send_outage_notices` with that version and the approver's name. What the Approve step hands the next step, and whether its settings are read from the canvas, are settled on the first run: see the folder's `workflow/README.md`. The tester never approves or declines: the person approves one run and declines one, and what the utility holds after each is recorded.
+- **A run that drafts no notice reaches no approval**: a single premises (OUT-7003), a restored outage, or an outage the system does not hold.
 - **A form field that may be empty.** Meter Read Exception Review's batch may be left empty: the agent then takes the newest batch awaiting review. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
 - **Post-outage Review starts by a call.** The utility has no arrival for a restored outage, so show the start by a call by hand.
 - **One real start by a clock and one by an event.** Meter Read Exception Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <utility>/admin/subscriptions`) at the workflow's webhook and send `POST <utility>/admin/simulate/outage`. On a cluster the utility sends events only to a public `https` address, unless the host is listed in `UTILITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.

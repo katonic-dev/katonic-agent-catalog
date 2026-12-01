@@ -33,29 +33,15 @@ Prepares the quarterly reliability return to the regulator from the outage recor
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The utility's outage system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The return's read already gives every interruption, the customers served and the format, so the agent reads no outage apart and no part of the network system. The list of returns is used only when a message names no return.
 - The Assets and compliance desk, which sends the return's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_reliability_return` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft reliability return. For the regulatory manager. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each line of the format, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Reliability Return Preparation (automation)".
-- **The form.** One field, "Reliability return": the return's id, or empty for the latest quarter's return awaiting preparation.
-- **What a run does.** One work step hands the agent the message "Prepare reliability return" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, at 06:00 on the first day of February, May, August and November, the first day after a quarter ends. The schedule leaves the field empty, so the message is "Prepare reliability return ." and the agent lists the returns and prepares the latest quarter's return. One test sends exactly that message.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+The workflow has no model step: the utility's read gives every finding, figure and sentence the reply needs, and code writes the reply. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 

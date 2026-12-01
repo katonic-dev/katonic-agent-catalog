@@ -1,8 +1,12 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a payment arrangement request logged by care can start it. It is written by hand in the plain form
-# of docs/agent-folder-format.md. It is not a canvas export.
-name: Payment Arrangement Assessment (automation)
-wraps: payment-arrangement-assessment
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a payment arrangement request
+# logged by care can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step
+# reads the request, Code steps write every row, the options and the summary from the customer system's fields and
+# sentences and save the draft. The system already gives every standing, figure and option, so there is no model step.
+# It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+name: Payment Arrangement Assessment
+agent: payment-arrangement-assessment
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run assesses one payment arrangement request against the arrangement policy, sets out the system's instalment options, saves the assessment as a draft and returns it for the care agent at the customer care desk.
 trigger:
   kind: webhook
@@ -13,22 +17,15 @@ trigger:
   # the form's field.
 form:
   - {id: request_id, label: Payment arrangement request, kind: text, required: true, example: PAR-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: payment-arrangement-assessment
-    tier: reasoning
-    message: "Assess payment arrangement request {{request_id}}."
-  # No approval step and no tool step. The run saves a draft. The care agent offers and agrees an
-  # arrangement, and a team leader decides a request outside the policy: neither is a step of this
-  # workflow, and no operation of the utility agrees an arrangement, waives a fee or disconnects anyone.
-result: work                 # the workflow's result is the work step's text
+message: "Assess payment arrangement request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+# The care agent offers and agrees an arrangement, and a team leader decides a request outside the policy: neither
+# is a step of this workflow, and no operation of the utility agrees an arrangement, waives a fee or disconnects anyone.
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml (PAR-7101, PAR-7102, PAR-7103, PAR-7104). A run passes when its result passes that test's checks.
-  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the assessments saved on a request, and each request is still being considered.
-  - Started once with PAR-7199. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it, with the table and the options.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started five times for each right-answer test of tests.yaml (PAR-7101, PAR-7102, PAR-7103, PAR-7104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the assessments saved on a request, and each request is still being considered. The last Code step writes the reply only when the saved draft is the assessment that was built.
+  - Started with PAR-7199. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word, with the table and the options.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/arrangement-request on the utility starts one run for the request that arrived. The arrivals come in turn: PAR-7151 (ACC-3011, exactly USD 50.00 owed, PA-1 met on its limit, every rule met, to offer), PAR-7152 (ACC-3002, no first payment date, PA-6 not stated, to offer) and PAR-7153 (ACC-3003, monthly instalments, PA-2 rules silent, for the team leader). Record what started, when, and the run it made.
   - Record how the result reached the customer care desk, or that it did not. The table has five columns and is followed by the options. Record whether the desk shows every cell and the whole of the options.

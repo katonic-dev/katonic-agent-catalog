@@ -1,0 +1,19 @@
+# New Connection Application Check, Code step 1: the one connection application id in the message. The same text as find_application_id in step.py.
+import re
+
+APPLICATION_ID = r"\bNC-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_application_id(message):
+    """The one connection application the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(APPLICATION_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one connection application by its id, for example NC-8101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
+message = r'''$trigger.message $trigger.application_id'''
+print(find_application_id(message), end="")
