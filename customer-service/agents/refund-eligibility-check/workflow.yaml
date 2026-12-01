@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a refund requested can start it. It
+# is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the refund request's id from
+# the message, a Tool step reads the request with every refund rule worked out, a Code step checks the read and builds
+# the draft, a Tool step saves it, and a Code step writes the reply. There is no model step: the support system gives
+# every finding and every figure. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form
+# of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+name: Refund Eligibility Check
+agent: refund-eligibility-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one refund request under the refund rules RF-1 to RF-9, saves the check as a draft and returns it for the refunds and credits officer at the resolutions desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: refund-requested    # the company's arrival: POST /admin/simulate/refund-requested adds a request, RFD-4670 onward
+  schedule: null
+  # The arrival's message carries the request's id as its item id. That id fills the form's field.
+form:
+  - {id: refund_id, label: Refund request, kind: text, required: true, example: RFD-0000}
+message: "Check refund request {{refund_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RFD-4601 to RFD-4607). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the refund checks saved on a request, with its rows and summary. The draft of RFD-4604 holds one row marked control point.
+  - Started once with RFD-4699. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/refund-requested on the company starts one run for the request that arrived (RFD-4670 and up). Record what started, when, and the run it made. RFD-4670 is a change of mind on ORD-4505, eligible as asked.
+  - Record how the result reached the resolutions desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

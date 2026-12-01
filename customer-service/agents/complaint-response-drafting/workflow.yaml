@@ -1,0 +1,66 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and the service desk's own tool can
+# call it when a complaint is ready for its final response. It is built once, as the fixed steps of workflow/ (see
+# workflow/README.md): a Tool step reads the complaint with every complaint rule worked out, a Code step checks the read
+# and builds the question, one model step writes a sentence for each point raised, a Code step holds those sentences to
+# the read and writes the final response round them, a Tool step saves the draft, a Code step writes the reply, and a
+# Code step lets only a response ready to approve go on. It is not a chat agent with a workflow that wraps it. Written by
+# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
+# cluster yet.
+#
+# This is the customer service pack's one workflow that shows a hold. The steps only draft and save. Recording the
+# response as sent is a change for the complaints handler (or the customer service lead): it is a step of this
+# workflow, after an approval step.
+name: Complaint Response Drafting
+agent: complaint-response-drafting
+built_from: workflow/        # the steps, the code, the prompt and the gate: workflow/README.md
+summary: A run sets out one complaint under the complaint rules CM-1 to CM-9, drafts the final response, saves both as a draft, and waits for the complaints handler (or the customer service lead where the remedy is above the handler's limit) before the response is recorded as sent in the approver's name.
+trigger:
+  kind: call
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  called_by: The service desk's own tool, when a complaint is ready for its final response. The company has no arrival for that, so on the invented company it is started by hand or from the resolutions desk.
+  event: null
+  schedule: null
+form:
+  - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
+message: "Draft the response to complaint {{complaint_id}}."   # what the Request step receives: the message the tests send
+steps:
+  - id: approval
+    kind: approval
+    who_may_approve: The complaints handler named on the complaint (on the invented company, Philomena Garrard, EMP-3382), or the customer service lead (Imogen Hartree, EMP-3043) where the draft proposes the lead because the remedy is above the handler's USD 250.00; the person the gate names in sent_by
+    shows: The reply of the fourth Code step, whole. It holds the table of the checks and, under the heading Final response, the whole response, so the approver sees exactly what would be recorded as sent.
+    if_declined: Nothing is recorded as sent and the send step does not run. The draft and its response stay on file at the company with their version, the complaint stays open, and the run ends with the reply as its result. The approval record keeps who declined, when, and the approver's note.
+    # The approval is reached only when the gate (the fifth Code step) let the run go on: the draft was saved as built
+    # and its proposal is one of the three ready to approve. A complaint to settle first (a control point, records that
+    # disagree, rules silent) ends the run at the gate, with the reply as its text, nothing to approve and nothing sent.
+    # A run that stops at the read (a complaint not held) or at the check of the model's answer never gets here.
+    runs_only_when: 'The gate let the run go on: the reply has a line that starts "Saved: version" and a last line that is one of the three proposals ready to approve.'
+  - id: send
+    kind: tool
+    tool: send_complaint_response
+    # What this step needs: the version of the saved draft and the approver's id, both in the output of the gate (the
+    # fifth Code step), as JSON. The company refuses with 409, and records nothing, when no draft is saved for the
+    # complaint ("No complaint response is saved for CMP-4704. Nothing was sent."), when the latest draft holds no
+    # response or a proposal that is not ready to approve, when the response was already sent ("The final response to
+    # CMP-4701 was sent on 30 Nov 2026. Nothing was sent."), and when sent_by is not the person the draft's proposal names
+    # ("The complaints handler named on the complaint, EMP-3382, approves the response to CMP-4701. Nothing was sent.").
+    needs_from_work: 'The output of the gate: sent_by and version.'
+    inputs:
+      complaint_id: The form's complaint field, as written.
+      sent_by: The approver's employee id, from the gate (EMP-3382 for CMP-4701 and CMP-4702, EMP-3043 for CMP-4703). Never the workflow, and never the agent.
+      version: The saved draft's version, from the gate.
+    # On the invented company this step sends nothing to the customer: it records on the complaint the response as sent,
+    # with its text, the draft version, the approver and the company date, and the complaint's state as response sent.
+result: workflow             # the reply of the fourth Code step, step 8 of workflow/README.md, given out by step 12; never the approval record
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CMP-4701 to CMP-4706). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the complaint responses saved on a complaint, with its rows and the final response. No response is recorded as sent until a person approves. The draft of CMP-4704 holds one row marked control point.
+  - The runs of CMP-4704 to CMP-4706 end at the gate, with no approval shown and nothing sent.
+  - Started once with CMP-4799. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
+  - Record the model step's answer for each run, and whether the check of the answer (step 6 of workflow/README.md) refused any; a refused answer saves nothing, and the run's text names each fault.
+  - On the runs of CMP-4701 to CMP-4703, the run waits at the approval step, and before a person decides the company records no response as sent.
+  - The approval page shows the person the reply, with the table and the whole response. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults. CMP-4703 is for the customer service lead, not the handler.
+  - The tester never approves or declines. A person approves one run and declines one. After the approval the company records the response of CMP-4701 as sent by EMP-3382 on the company date, from this run's version. After the decline nothing is recorded and the draft is still on file.
+  - The send step gets the version this run saved and the complaint's id from the form. A second approved run on CMP-4701 is refused by the company with 409 ("The final response to CMP-4701 was sent on 30 Nov 2026. Nothing was sent.") and records nothing; record that the run shows the refusal.
+  - The workflow's result is the fourth Code step's text after an approval and after a decline, never the approval record. The result is set by hand.
+  - The model step has no tools, temperature 0 and the Reasoning tier.
+  - Record how the result reached the resolutions desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the response under its heading shows whole.
