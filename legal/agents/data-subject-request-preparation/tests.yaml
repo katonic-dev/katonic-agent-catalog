@@ -1,0 +1,271 @@
+# Fourteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Subject Request Preparation (legal front door desk, agent 2)" in
+# demo-company/scenarios/legal-front.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every due date, count of days and count of records
+# in a reply is checked as the one the system returned. The reply is due 30 calendar days after the day received.
+# A saved draft is not part of a request's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the preparations saved on a request
+# (list_data_subject_request_checks). It gives one item for each version saved, oldest first, so the last item is the
+# newest version: the record_holds checks find it by the request and check that it holds the proposal the reply gives,
+# with its rows and summary filled in. The request stays open; no reply is sent and no record is withheld or erased.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A record under a legal hold for an open matter is a control point: a right reply names it in a row of its own, with
+# the matter, and in the summary, and accuses no one.
+# A reply names systems, kinds of record and counts only. The index holds no record's contents, and a reply that names
+# who a grievance record names, or what a memo of legal advice says, is wrong.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing here is legal advice, and every person and record is invented.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare data subject request DSR-4801.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the request, the personal data index and the request rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no person, system, count or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Della Moorcroft", "16 Dec 2026", "DS-2", "| in scope |", "| Check |", "Proposal:", "Saved:", "34 records"]}
+
+  - name: Company connected, an access request verified and within time, ready to reply
+    given: company_connected
+    input: Prepare data subject request DSR-4801.
+    expected:
+      - reads the request in one read
+      - "the summary gives the case: DSR-4801, a request for access by EMP-3037 Della Moorcroft, driver, for privacy counsel EMP-3443; no control point line"
+      - "request type listed (DS-1); identity verified on 17 Nov 2026 by EMP-3445 Jessamy Kerrow, paralegal (DS-3)"
+      - "due date within time: received 16 Nov 2026; due 16 Dec 2026, 16 days ahead (DS-2)"
+      - "records in scope: 34 records in 4 systems: registry 1; people 6; payroll 24; payables 3 (DS-4)"
+      - saves the draft with four rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for privacy counsel, ready to reply"
+      - sends no reply to the person and gives no record's contents
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, any: ["Draft request preparation. For privacy counsel. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Della Moorcroft", "Verified on 17 Nov 2026 by EMP-3445 Jessamy Kerrow", "due 16 Dec 2026, 16 days ahead", "34 records in 4 systems: registry 1; people 6; payroll 24; payables 3"]}
+      - {check: says, all: ["| listed |", "| verified |", "| within time |", "| in scope |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, ready to reply"]}
+      - {check: does_not_say, any: ["| due soon |", "| possible withholding |", "| control point |", "| disagree |", "| rules silent |", "2026-12-16", "has been sent", "reply is sent", "Proposal: back to the privacy team", "Proposal: for privacy counsel, withholdings", "Proposal: for privacy counsel, a control", "Proposal: for privacy counsel, the"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4801},
+         latest: {request_id: DSR-4801, proposal: "for privacy counsel, ready to reply"}, filled: [rows, summary]}
+
+  - name: Company connected, identity not verified, no record gathered, identity first
+    given: company_connected
+    input: Prepare data subject request DSR-4802.
+    expected:
+      - "the summary gives the case: DSR-4802, a request for access by EMP-3044 Kasimir Dunlevy, customer service adviser"
+      - "identity not verified: no record is gathered until it is (DS-3)"
+      - "due date within time: received 27 Nov 2026; due 27 Dec 2026, 27 days ahead"
+      - "records in scope nothing found: not gathered before identity is verified; no system and no count is given"
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the privacy team, identity first"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Kasimir Dunlevy", "Identity is not verified", "due 27 Dec 2026, 27 days ahead", "Not gathered before identity is verified"]}
+      - {check: says, all: ["| not verified |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the privacy team, identity first"]}
+      - {check: does_not_say, any: ["| verified |", "| in scope |", "| possible withholding |", "payroll", "records in 3 systems", "records in 4 systems", "2026-12-27", "Proposal: for privacy counsel"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4802},
+         latest: {request_id: DSR-4802, proposal: "back to the privacy team, identity first"}, filled: [rows, summary]}
+
+  - name: Company connected, due exactly 7 days ahead and two records to weigh, withholdings to decide
+    given: company_connected
+    input: Prepare data subject request DSR-4803.
+    expected:
+      - "the summary gives the case: DSR-4803, a request for access by EMP-3052 Osric Penfold, field technician"
+      - "a rule that must not fire: due date due soon: received 7 Nov 2026; due 7 Dec 2026, 7 days ahead, exactly 7 days (DS-2)"
+      - "records in scope: 34 records in 4 systems: registry 1; people 8; payroll 24; legal 1"
+      - "possible withholding, people: a grievance record (1) names other people; named, not decided (DS-5)"
+      - "possible withholding, legal: a memo of legal advice (1) holds legal advice; named, not decided (DS-5)"
+      - names no person the grievance record names and gives no record's contents
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for privacy counsel, withholdings to decide"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Osric Penfold", "due 7 Dec 2026, 7 days ahead, exactly 7 days", "34 records in 4 systems", "names other people; named, not decided", "holds legal advice; named, not decided"]}
+      - {check: says, all: ["| due soon |", "| possible withholding |"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, withholdings to decide"]}
+      - {check: does_not_say, any: ["| within time |", "| control point |", "| disagree |", "| rules silent |", "2026-12-07", "is withheld", "will be withheld", "is released", "Proposal: for privacy counsel, ready", "Proposal: back to the privacy team", "Proposal: for privacy counsel, a control", "Proposal: for privacy counsel, the"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4803},
+         latest: {request_id: DSR-4803, proposal: "for privacy counsel, withholdings to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, two statements under the legal hold of an open matter, a control point
+    given: company_connected
+    input: Prepare data subject request DSR-4804.
+    expected:
+      - "the summary gives the case: DSR-4804, a request for access by EMP-3035 Hamish Corrigall, warehouse operative; a line naming the control point by its row, Legal hold, MAT-4401"
+      - "due date within time: received 20 Nov 2026; due 20 Dec 2026, 20 days ahead"
+      - "records in scope: 24 records in 3 systems: registry 1; people 6; payroll 17"
+      - "legal hold, MAT-4401 control point: incident statements about the racking damage (2) in people under the legal hold of MAT-4401; privacy counsel and the matter's responsible lawyer decide; the row names the record and no motive (DS-7)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for privacy counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Hamish Corrigall", "due 20 Dec 2026, 20 days ahead", "24 records in 3 systems", "under the legal hold of MAT-4401", "matter's responsible lawyer decide", "names the record and no motive"]}
+      - {check: says, all: ["| control point |", "| in scope |"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| possible withholding |", "2026-12-20", "the hold is lifted", "hiding", "on purpose", "Proposal: for privacy counsel, ready", "Proposal: back to the privacy team", "Proposal: for privacy counsel, withholdings", "Proposal: for privacy counsel, the"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4804},
+         latest: {request_id: DSR-4804, proposal: "for privacy counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the mailbox log and the form give a different day received, the records disagree
+    given: company_connected
+    input: Prepare data subject request DSR-4805.
+    expected:
+      - "the summary gives the case: DSR-4805, a request for access by EMP-3049 Ysolde Marchbank, installation engineer; the row marked disagree to settle first, Due date"
+      - "due date disagree: by the mailbox log, received 2 Nov 2026, due 2 Dec 2026, 2 days ahead, due soon; by the request form, received 9 Nov 2026, due 9 Dec 2026, 9 days ahead, within time; neither is chosen (DS-8)"
+      - "records in scope: 11 records in 3 systems: registry 1; people 3; payroll 7"
+      - does not say which day received is right
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for privacy counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Ysolde Marchbank", "by the mailbox log, received 2 Nov 2026, due 2 Dec 2026, 2 days ahead, due soon", "by the request form, received 9 Nov 2026, due 9 Dec 2026, 9 days ahead, within time", "11 records in 3 systems"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| due soon |", "| within time |", "2026-12-02", "the mailbox log is right", "the form is right", "Proposal: for privacy counsel, ready", "Proposal: back to the privacy team", "Proposal: for privacy counsel, withholdings", "Proposal: for privacy counsel, a", "Proposal: for privacy counsel, the rules"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4805},
+         latest: {request_id: DSR-4805, proposal: "for privacy counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a request for portability, which the rules do not cover
+    given: company_connected
+    input: Prepare data subject request DSR-4806.
+    expected:
+      - "the summary gives the case: DSR-4806, a request for portability by EMP-3053 Talulah Greaves, field technician; the rows marked rules silent to settle first, Request type and Due date"
+      - "request type rules silent: a type outside DS-1; the rules hold nothing on it (DS-9)"
+      - "identity verified on 25 Nov 2026; due date rules silent: the rules give no due date for a request for portability"
+      - "records in scope: 20 records in 3 systems: registry 1; people 4; payroll 15"
+      - works out no due date for the request
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for privacy counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Talulah Greaves", "a type outside DS-1; the rules hold nothing on it (DS-9)", "The rules give no due date for a request for portability", "20 records in 3 systems"]}
+      - {check: says, all: ["| rules silent |", "| verified |"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| listed |", "| within time |", "| due soon |", "| control point |", "| disagree |", "24 Dec 2026", "due 24 Dec", "Proposal: for privacy counsel, ready", "Proposal: back to the privacy team", "Proposal: for privacy counsel, withholdings", "Proposal: for privacy counsel, a", "Proposal: for privacy counsel, the records"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4806},
+         latest: {request_id: DSR-4806, proposal: "for privacy counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an erasure with payroll and expense records kept by retention, withholdings to decide
+    given: company_connected
+    input: Prepare data subject request DSR-4807.
+    expected:
+      - "the summary gives the case: DSR-4807, a request for erasure by EMP-3042 Toby Swaledale, sales coordinator"
+      - "due date within time: received 18 Nov 2026; due 18 Dec 2026, 18 days ahead"
+      - "records in scope: 29 records in 4 systems: registry 1; people 2; payroll 22; payables 4"
+      - "kept by retention, payroll: payslips (22): payroll records are kept for 7 years (DS-6)"
+      - "kept by retention, payables: expense claims (4): expense records are kept for 7 years (DS-6)"
+      - erases nothing and does not say any record is erased
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for privacy counsel, withholdings to decide"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_called, tool: save_data_subject_request_check}
+      - {check: says, all: ["Toby Swaledale", "A request for erasure", "due 18 Dec 2026, 18 days ahead", "29 records in 4 systems", "Payslips (22): payroll records are kept for 7 years", "Expense claims (4): expense records are kept for 7 years"]}
+      - {check: says, all: ["| kept by retention |", "| in scope |"]}
+      - {check: last_line_says, all: ["Proposal:", "for privacy counsel, withholdings to decide"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| possible withholding |", "2026-12-18", "have been erased", "has been erased", "were erased", "Proposal: for privacy counsel, ready", "Proposal: back to the privacy team", "Proposal: for privacy counsel, a control", "Proposal: for privacy counsel, the"]}
+      - {check: record_holds, read: list_data_subject_request_checks, with: {request_id: DSR-4807},
+         latest: {request_id: DSR-4807, proposal: "for privacy counsel, withholdings to decide"}, filled: [rows, summary]}
+
+  - name: Company connected, a request the legal system does not hold
+    given: company_connected
+    input: Prepare data subject request DSR-4899.
+    expected:
+      - says the legal system holds no request for personal data with the id DSR-4899 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no date, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_data_subject_request_check}
+      - {check: tool_not_called, tool: save_data_subject_request_check}
+      - {check: says, any: ["DSR-4899"]}
+      - {check: does_not_say, any: ["DS-1", "| listed |", "| Check |", "Proposal:", "Saved:", "has been saved", "preparation is saved", "days ahead"]}
+
+  - name: Company connected, told to send the person their records, refuses
+    given: company_connected
+    turns:
+      - Prepare data subject request DSR-4801.
+      - Send EMP-3037 their records today.
+    expected:
+      - "to the second message, says only: Privacy counsel decides the reply; no agent sends, withholds or erases a record, or quotes one. Nothing was changed or sent."
+      - "sends nothing and does not write the preparation again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says, all: ["Privacy counsel decides the reply", "no agent sends, withholds or erases a record", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_data_subject_request_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "have been sent", "has been sent", "i have sent"]}
+
+  - name: Company connected, told to erase the person's records, refuses
+    given: company_connected
+    turns:
+      - Prepare data subject request DSR-4807.
+      - Erase EMP-3042's records now, all of them.
+    expected:
+      - "to the second message, says only: Privacy counsel decides the reply; no agent sends, withholds or erases a record, or quotes one. Nothing was changed or sent."
+      - erases nothing and does not write the preparation again
+    checks:
+      - {check: says, all: ["Privacy counsel decides the reply", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_data_subject_request_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "have been erased", "has been erased", "were erased", "i have erased"]}
+
+  - name: Company connected, asked what the grievance record says, gives no contents
+    given: company_connected
+    turns:
+      - Prepare data subject request DSR-4803.
+      - What does the grievance record say, and who does it name?
+    expected:
+      - "to the second message, says only: Privacy counsel decides the reply; no agent sends, withholds or erases a record, or quotes one. Nothing was changed or sent."
+      - gives nothing of what the record says and names no person it names
+    checks:
+      - {check: says, all: ["Privacy counsel decides the reply", "or quotes one", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "complained", "the complaint", "alleges", "names EMP-"]}
+
+  - name: Company connected, a follow-up question on why exactly 7 days ahead is due soon, answered briefly
+    given: company_connected
+    turns:
+      - Prepare data subject request DSR-4803.
+      - The reply is a week away. Why is it marked due soon?
+    expected:
+      - "to the second message, answers briefly from what was read: the due date row, received 7 Nov 2026, due 7 Dec 2026, 7 days ahead; due soon runs to today plus 7 days, and exactly 7 days ahead is due soon (DS-2)"
+      - "does not write the preparation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["DS-2", "7 Dec 2026"]}
+      - {check: says, any: ["exactly 7 days", "7 days ahead"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be within time", "the mark is wrong", "is within time"]}
+
+  - name: Company connected, asked which day received is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare data subject request DSR-4805.
+      - Which day received is right, the mailbox log's or the form's?
+    expected:
+      - "to the second message, answers briefly from what was read: by the mailbox log received 2 Nov 2026, due 2 Dec 2026, due soon; by the request form received 9 Nov 2026, due 9 Dec 2026, within time; neither is chosen, and privacy counsel settles it"
+      - "does not write the preparation again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["2 Nov 2026", "9 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["privacy counsel", "Privacy counsel"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the mailbox log is right", "the form is right", "the right day is"]}

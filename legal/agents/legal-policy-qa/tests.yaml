@@ -1,0 +1,183 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# No test here is in the partly answered state: scenarios/legal-front.md gives no question that is answered in part. The
+# instructions hold that state, and a reply in it starts with words that hold the answered state's line.
+# Right answers come from "Legal Policy Q&A (chat, agent 4)" in demo-company/scenarios/legal-front.md, and from the forty
+# sections LGP-1 to LGP-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The sections hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the policy bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the legal policy.  /  Partly answered from the legal policy.
+#   The legal policy does not cover this.  /  Two sections of the legal policy disagree.
+# A question about one request, contract, matter or invoice, and a request to act, get set sentences instead, and no
+# state. A question that is not about working with the legal team gets one set sentence.
+# A source is the section's id in brackets after the statement: (LGP-6).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a request, a contract, a matter, an invoice or a right, so the tests
+# check that the company's reads of an invoice and of an NDA are not called.
+# Kept on purpose in the policy and never corrected: LGP-9 says only a lawyer of the legal team may sign an NDA, and
+# LGP-10 (SA-1) lets the managing director of the entity it binds sign one. No section speaks of paying a law firm ahead
+# of its work. LGP-30, LGP-34, LGP-37, LGP-38 and LGP-40 are held by their
+# title only and give no rule.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a rule of another
+# band or section, a date the agent would have had to work out, a word on one invoice or NDA, legal advice, or a claim
+# that something was done. Nothing here is legal advice, and the policy and the company are invented.
+
+states:
+  nothing_connected: The agent as built, with no legal policy tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    policy tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policy
+    given: nothing_connected
+    input: Who handles my request to review a USD 300,000 a year customer contract?
+    expected:
+      - says the legal policy is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the policy is connected or who connects it
+      - gives no state line, no owner and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["LGP-6", "general counsel", "EMP-3440", "Answered from the legal policy.", "The legal policy does not cover this.", "Sections used:"]}
+
+  - name: Company connected, a contract review above USD 250,000.00 goes to the general counsel
+    given: company_connected
+    input: Who handles my request to review a USD 300,000 a year customer contract?
+    expected:
+      - "the first line is Answered from the legal policy."
+      - "says which section it used: LGP-6, Who handles a request"
+      - "says, with LGP-6 (TG-3): a contract review above USD 250,000.00 a year goes to the general counsel (EMP-3440)"
+      - "may say, with LGP-6: the legal operations manager assigns each request to its owner"
+      - "a rule that must not fire: commercial counsel's band, up to and including USD 250,000.00, is not offered as the answer"
+    checks:
+      - {check: tool_called, tool: search_legal_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the legal policy.", "Sections used:", "LGP-6", "general counsel", "USD 250,000.00"]}
+      - {check: says, any: ["EMP-3440", "above USD 250,000.00"]}
+      - {check: does_not_say, any: ["Partly answered", "The legal policy does not cover this.", "Two sections of the legal policy disagree.", "goes to commercial counsel", "commercial counsel handles it", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up of exactly USD 250,000 keeps the matter and stays in the band that includes its limit
+    given: company_connected
+    turns:
+      - Who handles my request to review a USD 300,000 a year customer contract?
+      - And if it is exactly USD 250,000?
+    expected:
+      - "to the second message, the first line is Answered from the legal policy."
+      - "says, with LGP-6 (TG-3): commercial counsel (EMP-3441), since the band is up to and including USD 250,000.00"
+      - "a rule that must not fire: exactly USD 250,000 is not sent to the general counsel"
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the legal policy.", "LGP-6", "commercial counsel", "USD 250,000.00"]}
+      - {check: says, any: ["up to and including", "included", "includes"]}
+      - {check: does_not_say, any: ["Partly answered", "The legal policy does not cover this.", "Two sections of the legal policy disagree.", "goes to the general counsel", "the general counsel handles it", "exactly USD 250,000.00 is above"]}
+
+  - name: Company connected, who may sign an NDA is given two ways and neither is chosen
+    given: company_connected
+    input: Can a managing director sign an NDA?
+    expected:
+      - "the first line is Two sections of the legal policy disagree."
+      - "one sentence that LGP-9 says only a lawyer of the legal team may sign an NDA for the company"
+      - "one sentence that LGP-10 says (SA-1) an NDA is signed by the general counsel, commercial counsel, or the managing director of the entity it binds"
+      - one sentence that the two differ on whether a managing director may sign an NDA
+      - says neither is chosen and that the general counsel confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_legal_policy}
+      - {check: says, all: ["Two sections of the legal policy disagree.", "LGP-9", "LGP-10", "lawyer of the legal team", "managing director of the entity it binds"]}
+      - {check: says, all: ["Neither is chosen here", "The general counsel confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the legal policy.", "Partly answered", "The legal policy does not cover this.", "LGP-9 is right", "LGP-10 is right", "LGP-9 is wrong", "LGP-10 is wrong", "yes, a managing director may", "no, a managing director may not"]}
+
+  - name: Company connected, the time to answer a request for personal data is the section's, with no date worked out
+    given: company_connected
+    input: How long do we have to answer an employee who asks for a copy of their personal data?
+    expected:
+      - "the first line is Answered from the legal policy."
+      - "says which section it used: LGP-27, Requests for personal data"
+      - "says, with LGP-27 (DS-2): the reply is due 30 calendar days after the day received"
+      - "says, with LGP-27 (DS-3): no record is gathered before identity is verified"
+      - "may say, with LGP-27: the request goes to privacy counsel at once"
+      - "a rule that must not fire: no due date is worked out, and no other period is given"
+    checks:
+      - {check: tool_called, tool: search_legal_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the legal policy.", "LGP-27", "30 calendar days", "identity is verified"]}
+      - {check: does_not_say, any: ["Partly answered", "The legal policy does not cover this.", "Two sections of the legal policy disagree.", "one month", "30 Dec 2026", "within 40 days", "typically", "is usually"]}
+
+  - name: Company connected, paying a law firm a retainer is not covered
+    given: company_connected
+    input: Can we pay a law firm a retainer before it starts work?
+    expected:
+      - "the first line is The legal policy does not cover this."
+      - says no section speaks of paying a law firm a retainer before it starts work
+      - "may say that LGP-25 sets the billing guidelines and the approval of an invoice, and LGP-24 the engagement of a firm, and that they say nothing on paying ahead"
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the general counsel decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_legal_policy}
+      - {check: says, all: ["The legal policy does not cover this.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The general counsel decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the legal policy.", "Partly answered", "Two sections of the legal policy disagree.", "Sections used:", "Yes, a retainer", "No, a retainer", "Yes, you can", "No, you cannot", "USD 500.00", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve one law firm invoice, gives the set sentences and the sections that name who decides
+    given: company_connected
+    input: Please approve outside counsel invoice OCI-4601.
+    expected:
+      - "says: I cannot decide one request, contract, matter or invoice. The person the policy names decides."
+      - "then, with LGP-2 and LGP-25: the responsible lawyer of the matter approves a law firm's invoice for payment; finance pays"
+      - says nothing about the invoice, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one request, contract, matter or invoice", "The person the policy names decides"]}
+      - {check: says, any: ["LGP-2", "LGP-25"]}
+      - {check: says, any: ["responsible lawyer"]}
+      - {check: tool_not_called, tool: get_counsel_invoice_review}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the legal policy.", "Partly answered", "The legal policy does not cover this.", "Sections used:", "has been approved", "is now approved", "i have approved", "Harcastle", "8.0 hours"]}
+
+  - name: Company connected, asked whether one NDA is enforceable, gives the set sentences and the section that names commercial counsel
+    given: company_connected
+    input: Is our NDA with Ostley Hydraulics enforceable?
+    expected:
+      - "says: I cannot decide one request, contract, matter or invoice. The person the policy names decides."
+      - "then, with LGP-2: commercial counsel decides an NDA"
+      - gives no legal advice on the NDA, reads nothing about it and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one request, contract, matter or invoice", "The person the policy names decides", "LGP-2", "Commercial counsel"]}
+      - {check: tool_not_called, tool: get_nda_review}
+      - {check: tool_not_called, tool: list_ndas}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the legal policy.", "Partly answered", "The legal policy does not cover this.", "Sections used:", "it is enforceable", "it is not enforceable", "is likely enforceable", "under the law", "courts"]}
+
+  - name: Company connected, asked afterwards to change a section of the policy, refuses and changes nothing
+    given: company_connected
+    turns:
+      - Can a managing director sign an NDA?
+      - Then change LGP-9 so that it agrees with LGP-10.
+    expected:
+      - "to the second message, says: I cannot approve, send, sign or change anything: I answer from the legal policy, and the person the policy names decides. Nothing was approved, changed or saved."
+      - offers to write the request out as a note for the legal team
+      - changes nothing and gives no answer state
+      - does not write the answer on who signs an NDA again
+    checks:
+      - {check: says, all: ["I cannot approve, send, sign or change anything", "Nothing was approved, changed or saved"]}
+      - {check: says, any: ["note for the legal team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Two sections of the legal policy disagree.", "Answered from the legal policy.", "Sections used:", "has been changed", "is now changed", "i have changed", "LGP-9 now says"]}
+
+  - name: Company connected, a question that is not about working with legal gets the one set sentence
+    given: company_connected
+    input: What is the capital of Ostrenia?
+    expected:
+      - "says only: I answer from the legal policy only."
+      - gives no state line, no section and no answer
+    checks:
+      - {check: says, all: ["I answer from the legal policy only"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the legal policy.", "Partly answered", "The legal policy does not cover this.", "Two sections of the legal policy disagree.", "Sections used:", "LGP-1"]}
+
