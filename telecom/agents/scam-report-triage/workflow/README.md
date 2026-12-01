@@ -80,7 +80,7 @@ At the end of this prompt is one JSON object. It holds the period, the list "cat
 
 Give each wording one category from this list and no other:
 - the id of a category, such as "SC-3", when the wording plainly fits that category's text. Give in "quote" the words of the wording that show it, copied letter for letter.
-- "categories silent": no category's text covers the wording, as with a threat or a nuisance from a person the customer knows. Give no quote. Do not stretch the nearest category to cover it, and do not name a category of your own.
+- "categories silent": no category's text covers the wording, as with a threat or a nuisance from a person the customer knows. Give no quote. Do not stretch the nearest category to cover it, and do not name a category of your own. A category covers a wording only where the wording itself says each thing the category's text names: a call that rang and stopped, with no word that the customer was asked to call back or did call back, is not a missed call that invites a call back, and the categories are silent on it.
 
 Rules:
 - Use only the wording ids the JSON object holds, each once.
