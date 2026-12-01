@@ -1,0 +1,38 @@
+# Order Fallout, Code step 1: the message must ask for the whole morning's list. The same text as find_the_list in step.py.
+import re
+
+WHOLE_LIST = "this morning's stopped orders"
+ASKED_FOR = r"\bfallout\s+list\b|\bstopped\s+orders\b"
+ORDER_ID = r"\bORD-\d+\b"
+HELD_CHANGE = r"\b(?:retry|cancel|assign|free\s+(?:a|the)\s+port|tell\s+the\s+customer)\b"
+NOTHING_READ = "Nothing was read or saved."
+
+
+def _and(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_the_list(message):
+    """The whole morning's list. The message must ask for the fallout list or the stopped orders, and name no order: the
+    one read of the list gives every order, and no order is read by itself. A message that asks for a change held for
+    the order desk, or names an order, stops the run before any read."""
+    text = " ".join(str(message or "").split())
+    if re.search(HELD_CHANGE, text, re.I):
+        raise SystemExit("Cannot retry a step, cancel or change an order, assign or free a port, or tell a customer anything. This "
+                         "workflow prepares the draft fallout list and the order desk decides and makes each fix. %s" % NOTHING_READ)
+    named = []
+    for found in re.findall(ORDER_ID, text, re.I):
+        if found.upper() not in named:
+            named.append(found.upper())
+    if named:
+        raise SystemExit("The message names %s. This workflow prepares the whole morning's fallout list in one read and reads no "
+                         "order by itself. %s" % (_and(named), NOTHING_READ))
+    if not re.search(ASKED_FOR, text, re.I):
+        raise SystemExit("Please ask for the morning's fallout list, for example: Prepare the fallout list for %s. %s"
+                         % (WHOLE_LIST, NOTHING_READ))
+    return WHOLE_LIST
+
+
+message = r'''$trigger.message'''
+print(find_the_list(message), end="")
