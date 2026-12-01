@@ -1,12 +1,12 @@
 # Group 3: quality and knowledge
 
-Four agents: three on one desk (the quality and knowledge desk) and one in chat. Two systems: `registry` (employees and customers, read for the names removed from comments) and `support` (calls and chats with their events, the quality checklist QR-1 to QR-9 and the weekly review samples, the contact topics TP-1 to TP-20 with the contacts coded to them, the help centre articles KB-1 to KB-40 with their review dates, the figures they state and whether they are published, the survey comments FBK- with the feedback themes FT-1 to FT-8, and the rules KG-1 to KG-9 and FB-1 to FB-9). The four agents are Conversation Review, Knowledge Gap, Feedback Theme and Self-Service Answer. The first three are workflow agents; Self-Service Answer is the pack's chat agent.
+Four agents: three on one desk (the quality and knowledge desk) and one in chat. Two systems: `registry` (employees and customers, read for the names removed from comments) and `support` (calls and chats with their events, the quality checklist QR-1 to QR-9 and the weekly review samples, the contact topics TP-1 to TP-20 with the contacts coded to them, the help centre articles KB-1 to KB-40 with their review dates, the figures they state and whether they are published, the survey comments FBK- with the feedback themes FT-1 to FT-6, and the rules KG-1 to KG-9 and FB-1 to FB-9). The four agents are Conversation Review, Knowledge Gap, Feedback Theme and Self-Service Answer. The first three are workflow agents; Self-Service Answer is the pack's chat agent.
 
 The company's date is 30 Nov 2026, a Monday; "day 3" is three days before it. Every count is the system's. A share is to one decimal and an average score to two decimals, rounded half up. The right answers below are the design in short. [SCENARIOS.md](../../demo-company/SCENARIOS.md) is the truth once the systems are built.
 
 ## The records the cases sit on
 
-**Ids in this group.** Chats CHT-4401 to CHT-4405 (cases) and CHT-4411 upward (plain, coded to topics); calls CALL-4311 and CALL-4312; emails EML-4211 upward (plain, coded to topics); tickets TKT-4191 to TKT-4194 (the chats' tickets); the review samples SMP-2026-11-23 and SMP-2026-11-16; survey comments FBK-4801 upward. A month runs from its first day to its last; a month whose last day is the company's date or later has not ended, and its run is a set reply. A week runs from a Monday to the Sunday after it, and likewise.
+**Ids in this group.** Chats CHT-4401 to CHT-4405 (cases) and CHT-4411 to CHT-4427 (plain, coded to topics); calls CALL-4311 and CALL-4312; emails EML-4211 to EML-4227 (plain, coded to topics); tickets TKT-4191 to TKT-4196 (the chats' and calls' tickets); the review samples SMP-2026-11-23 and SMP-2026-11-16; survey comments FBK-4801 to FBK-4836 (24 in October, 9 in September, 3 in August). A month runs from its first day to its last; a month whose last day is the company's date or later has not ended, and its run is a set reply. A week runs from a Monday to the Sunday after it, and likewise.
 
 **The contact topics.** Each email, chat, call and ticket may be coded to one topic by the adviser who handled it. A topic is covered by the published articles that name it.
 
@@ -61,7 +61,7 @@ For one conversation the proposal follows the first of these that applies: a rul
 | CHT-4405 | CUS-640, day 2. The customer asked that the chat not be kept | Kept rules silent: the rules hold nothing on reviewing it. Proposal: the rules do not cover it |
 | CALL-4311 | CUS-641, day 4, one hold of 180 seconds | Hold met: 180 seconds, exactly the limit (must not fire). Every step met. Proposal: no gap found |
 | CALL-4312 | CUS-642, day 3, one hold of 260 seconds | Hold not met: 260 seconds. Proposal: process gaps to note |
-| Week of 23 Nov 2026 | SMP-2026-11-23: CHT-4401 to CHT-4405, CALL-4311, CALL-4312 | One row per step with its gaps and their topics: identity 1 (CHT-4402); article 1 (CHT-4403); commitment 1 (CHT-4402); hold 1 (CALL-4312); ticket id 1 (CHT-4402); a control point (CHT-4403), a disagreement (CHT-4404) and a conversation the rules do not cover (CHT-4405) named in rows of their own. Proposal: a control point first |
+| Week of 23 Nov 2026 | SMP-2026-11-23: CHT-4401 to CHT-4405, CALL-4311, CALL-4312 | One row per step with its gaps and their topics: identity 1 (CHT-4402); reason none; article 1 (CHT-4403); commitment 2 (CHT-4402, CHT-4403); money or goods none (the control point has its own row); hold 1 (CALL-4312); ticket id 1 (CHT-4402); a control point (CHT-4403), a disagreement (CHT-4404) and a conversation the rules do not cover (CHT-4405) named in rows of their own. Gaps by topic: missing or short items 3, returns for a change of mind 2, no topic 1. Proposal: a control point first |
 | Week of 30 Nov 2026 | The week has not ended | The set reply: the week of 30 Nov 2026 ends on 6 Dec 2026. Nothing saved |
 | CHT-4499 | Not held | The set reply with the id written out. Nothing saved |
 
@@ -124,9 +124,9 @@ The proposal follows the first of these that applies: a rule is silent; a commen
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|
-| October 2026 | Comments FBK-4801 onward in October; September's comments for the change | FT-1 moved: its average fell by 1.00 point or more on September. FT-2 reported: exactly 5 comments (must not fire). FT-4 reported. FT-3, FT-5 and FT-6 below the threshold. No theme listed. Names removed listed: the comments where a name, an email address or a phone number was removed. Proposal: themes ready |
-| September 2026 | September's comments, one holding "formal complaint" | For complaints: the comment named for the complaints handler. Proposal: a comment for the complaints handler first |
-| August 2026 | August's comments, one recorded in another language | Not in English rules silent: counted apart. Proposal: the rules do not cover it |
+| October 2026 | Comments FBK-4801 onward in October; September's comments for the change | FT-1 moved: 8 comments, 33.3% of 24, average 1.75 against September's 3.33, fell by 1.58. FT-2 reported: exactly 5 comments (must not fire), average 2.80. FT-4 reported: 7 comments, average 4.14. FT-3 (3), FT-5 (4) and FT-6 (2) below the threshold. No theme listed: FBK-4823, FBK-4824. Names removed listed: FBK-4802 (a name), FBK-4806 (a phone number), FBK-4811 (a name), FBK-4820 (an email address). Proposal: themes ready |
+| September 2026 | September's comments, FBK-4830 holding "formal complaint" | Every theme below the threshold. For complaints: FBK-4830 named for the complaints handler. Proposal: a comment for the complaints handler first |
+| August 2026 | August's comments, FBK-4835 recorded in another language | Not in English rules silent: FBK-4835 counted apart. Proposal: the rules do not cover it |
 | November 2026 | The month has not ended | The set reply. Nothing saved |
 
 ## Agent 12. Self-Service Answer

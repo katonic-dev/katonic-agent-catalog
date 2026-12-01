@@ -32,8 +32,10 @@ Path `/support`, record sets starting `su_`. It reads the register (`rg_`) with 
 | Survey comment | FBK-4801 to FBK-4899 |
 | Help centre article | KB-1 to KB-40 |
 | Contact topic | TP-1 to TP-20 |
-| Feedback theme | FT-1 to FT-8 |
+| Feedback theme | FT-1 to FT-6 |
 | Weekly review sample | SMP-<first day of the week>, for example SMP-2026-11-23 |
+| Team; ticket category; the triage settings | TEAM-1 to TEAM-5; TCAT-1 to TCAT-6; SET-1 |
+| A draft kept for a case the system works out | CTX-<customer> (customer context), ESC-<ticket> or ESC-<date> (escalation), KGL-<month> (knowledge gaps), FTH-<month> (feedback themes) |
 | Service rule | SV-1 to SV-4 (service levels), EM-1 to EM-9 (email triage), TR-1 to TR-9 (ticket triage), CX-1 to CX-9 (customer context), CN-1 to CN-9 (call notes), RD-1 to RD-9 (reply drafting), ES-1 to ES-9 (escalation), CM-1 to CM-9 (complaints), RF-1 to RF-9 (refunds), QR-1 to QR-9 (quality checklist), KG-1 to KG-9 (knowledge gaps), FB-1 to FB-9 (feedback themes) |
 
 The id ending in 99 of each kind is the id that is not held. Customer service's employees are EMP-3380 to EMP-3391, added to the register by group 1. Cases take the low ids of each range; plain records stand from 11 upward; arrivals take ids from 70 upward.

@@ -610,3 +610,22 @@ PROCUREMENT_2_ROWS = [
      "8 Aug 2023"),
 ]
 EMPLOYEE_PARTS.append(PROCUREMENT_2_ROWS)
+
+# ------------------------------------------------------------------ customer service group 1
+# Customer service group 1 (customer-service/spec/01-contacts.md): EMP-3380 to EMP-3391, the customer service team in
+# DEP-21 of Tarnwell Distribution that the customer service pack's cases name.
+CUSTOMER_SERVICE_ROWS = [
+    ("EMP-3380", "Wendeline Asquith", "team leader, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G3", "EMP-3043", "4 Mar 2019"),
+    ("EMP-3381", "Corwen Lattimer", "team leader, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "11 Sep 2020"),
+    ("EMP-3382", "Philomena Garrard", "complaints handler", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "2 May 2018"),
+    ("EMP-3383", "Ruairi Stannard", "refunds and credits officer", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "19 Jan 2021"),
+    ("EMP-3384", "Bryony Lisle", "customer service adviser, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G1", "EMP-3380", "7 Jun 2022"),
+    ("EMP-3385", "Cosmo Allerdyce", "customer service adviser, orders and deliveries", "ENT-2", "DEP-21", "CC-122", "G1", "EMP-3380", "15 Feb 2024"),
+    ("EMP-3386", "Henrietta Vosper", "customer service adviser, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G2", "EMP-3381", "23 Aug 2019"),
+    ("EMP-3387", "Lucius Marchetti", "customer service adviser, installation and maintenance", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3381", "16 Jan 2025"),
+    ("EMP-3388", "Agathe Rowntree", "customer service adviser, accounts and invoices", "ENT-2", "DEP-21", "CC-121", "G2", "EMP-3043", "30 Oct 2017"),
+    ("EMP-3389", "Isadora Quint", "knowledge base owner", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "12 Apr 2021"),
+    ("EMP-3390", "Ptolemy Garnett", "quality and training lead", "ENT-2", "DEP-21", "CC-121", "G3", "EMP-3043", "5 Jul 2018"),
+    ("EMP-3391", "Marigold Fenn", "customer service adviser, returns and refunds", "ENT-2", "DEP-21", "CC-121", "G1", "EMP-3383", "14 Mar 2023"),
+]
+EMPLOYEE_PARTS.append(CUSTOMER_SERVICE_ROWS)
