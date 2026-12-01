@@ -46,6 +46,8 @@ Three agents show the pack in a quarter of an hour, against the invented operato
 | **Customer care** | | | |
 | [Bill Explanation](agents/bill-explanation/) | Explains a bill line by line: what each charge is, which tariff or usage produced it and what changed since the last bill, and says when it cannot account for a charge | Conversational, answering | Chat |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | Answers a question about plans, roaming, devices and terms from the operator's own catalogue and published terms, with the source, and says when they are silent | Conversational, answering | Chat |
+| **Orders and activation** | | | |
+| [Order Fallout](agents/order-fallout/) | Each morning, finds where each stopped order stands and why from the step's message and the inventory's records, and drafts the fallout list with a fix proposed for each | Workflow, scheduled | Sent to the order desk |
 | **Business customers** | | | |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | Reads a business customer's requirement, checks each site and service against the catalogue and the serviceability records, and drafts the quote with what could not be confirmed listed | Workflow, event-triggered | Business desk |
 | [Tender Response](agents/tender-response/) | Drafts answers to a tender's questions from the approved answers and certificates, each with its source, and lists the questions nothing answers | Workflow, API | Business desk |
