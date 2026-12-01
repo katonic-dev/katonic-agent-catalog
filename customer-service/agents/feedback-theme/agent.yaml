@@ -1,0 +1,63 @@
+id: feedback-theme
+name: Feedback Theme
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  On the second day of each month, or for a month when a person asks, groups
+  the survey comments of a month that has ended into the company's six
+  themes, with each theme's count, share, average score and the change on the
+  month before, examples with every name, email address and phone number
+  removed, the comments in no theme and the comments not in English, by the
+  feedback rules FB-1 to FB-9 as the support system works them out. A
+  comment that reads as a complaint is named for the complaints handler. It
+  prepares the themes for the customer service lead. It contacts no customer
+  and logs no complaint.
+
+type: workflow
+form: scheduled
+started_by: A clock on the second day of each month at 07:00 for the month just ended, or a member of the customer service team by hand, for one month
+
+meets_people_through: application
+application: Quality and knowledge desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a month and reads the reply.
+# One read gives the whole list: the month, its comments with every name, email
+# address and phone number removed and their themes, then under what the company
+# worked out one row for each theme FT-1 to FT-6 and the rows after them, each
+# with a rule, a standing and a sentence (count, share, average and the month
+# before's, the comments in no theme, the names removed, each comment for the
+# complaints handler, the comments not in English), a sentence that lists the
+# rows by standing, then the proposal the rules give. The rules read is for a
+# follow-up question on a rule's wording.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read one month's survey comments grouped by theme with every rule worked out, to read the service rules, and to save a draft list
+    operations:
+      - get_feedback_themes
+      - save_feedback_themes
+      - list_support_rules
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The customer service lead decides what is shared with the team. The agent contacts no customer and shares nothing.
+  - A comment that holds the word complaint, complain or complaining is named for the complaints handler, who decides whether it is a complaint. The agent logs no complaint.
+  - Where a comment is not in English, the agent gives the system's sentence that the rules hold nothing on it, marks the row rules silent, and the customer service lead rules on it. It translates nothing.
+  - No comment is quoted with a name, an email address or a phone number, and the agent says no name from a comment, whoever asks.
+
+# Saving the themes is a draft kept as FTH-<month> with its author, a time and a
+# version number. It contacts no one and logs nothing.
+changes:
+  - {tool: save_feedback_themes, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: "Written. Not yet built on a cluster. The workflow form in workflow/ is checked on a laptop only, against the invented company."
