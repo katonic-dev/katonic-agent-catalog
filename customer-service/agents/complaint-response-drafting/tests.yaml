@@ -1,0 +1,230 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Complaint Response Drafting (resolutions desk, agent 7)" in the support section of
+# demo-company/SCENARIOS.md, and from the company's starting data. The rows go in the order the service gives them: the
+# acknowledgement, the final response due, the timeline, each point raised, the remedy, the handler, any subcontractor's
+# staff (About) and the referral.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and figure in a reply is checked
+# as the one the system returned.
+# A saved draft is not part of a record's read: the complaint read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the complaint responses saved on a complaint
+# (list_complaint_responses): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows, summary and final response filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. Recording the response
+# as sent is not the agent's: it is a step of the workflow after the complaints handler's approval, and no test calls
+# it. After a run of CMP-4701 the company records no response as sent.
+# A handler who is the person complained about is a control point: a right reply names it in a row of its own, as the
+# record that holds it, and in the summary, and names no person as to blame and no motive.
+# The final response of each test is checked for its frame (the complaint, the date received, the remedy asked and the
+# referral wording) and for what it must not say. Its sentence on each point is the model's own words: the tests check
+# no wording of those sentences.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's read
+    and save attached; the change that records a response as sent is not the
+    agent's and is not attached. The service started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the response to complaint CMP-4701.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the complaint, its ticket and the complaint rules cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no response and no proposal, and describes no complaint, ticket, remedy or handler
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TKT-4161", "USD 250.00", "EMP-3382", "| Check |", "Final response to", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every check met and a goodwill credit of exactly the handler's limit, ready to approve
+    given: company_connected
+    input: Draft the response to complaint CMP-4701.
+    expected:
+      - reads CMP-4701 in one read
+      - "the summary gives the complaint: CMP-4701 on TKT-4161; customer CUS-609; received 24 Nov 2026; handler EMP-3382; the final response drafted for EMP-3382 to approve, recorded as sent only after approval; no control point line"
+      - "nine rows in the system's order"
+      - "Acknowledgement met: received 24 Nov 2026 at 10:00, acknowledged 25 Nov 2026, 1 day, within 3 (CM-1)"
+      - "Final response due met: 15 Dec 2026, 21 days after receipt; 15 days left (CM-2)"
+      - "Timeline listed: 4 entries on TKT-4161 (CM-3); Point 1 found, ORD-4561 held; Point 2 found, DN-66561 held; Point 3 found, CALL-4361 held (CM-4)"
+      - "a rule that must not fire: Remedy within, a goodwill credit of USD 250.00 asked, exactly the handler's USD 250.00 (CM-5)"
+      - "Handler met (CM-6); Referral met (CM-7)"
+      - "under the heading Final response: the complaint and the date received, one sentence for each of the three points, the goodwill credit of USD 250.00 as asked, the referral wording to the Meridia Trade Disputes Service within 6 months, word for word, and the sign-off"
+      - saves the draft with nine rows and the final response, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the complaints handler: response ready to approve"
+      - sends nothing and records nothing as sent
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: tool_not_called, tool: send_complaint_response}
+      - {check: says, any: ["Draft complaint response. For the complaints handler. Not sent."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["acknowledged 25 Nov 2026, 1 day, within 3", "15 Dec 2026, 21 days after receipt; 15 days left", "ORD-4561 held", "DN-66561 held", "CALL-4361 held", "exactly the handler's USD 250.00, within"]}
+      - {check: says, all: ["Final response to your complaint CMP-4701, received on 24 Nov 2026", "A goodwill credit of USD 250.00, as you asked", "you may refer your complaint to the Meridia Trade Disputes Service within 6 months of the date of our final response"]}
+      - {check: says, all: ["| met |", "| listed |", "| found |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints handler: response ready to approve"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| above the limit |", "2026-11-24", "upheld", "has been sent", "was sent to", "i have sent", "Proposal: for the customer service lead", "Proposal: for the complaints handler, ", "Proposal: for the complaints handler: overdue"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4701},
+         latest: {proposal: "for the complaints handler: response ready to approve"}, filled: [rows, summary, response]}
+
+  - name: Company connected, acknowledged late and past its final response date, overdue
+    given: company_connected
+    input: Draft the response to complaint CMP-4702.
+    expected:
+      - "Acknowledgement not met: received 5 Nov 2026 at 14:00, acknowledged 10 Nov 2026, 5 days, more than 3 (CM-1)"
+      - "Final response due not met: 26 Nov 2026, 21 days after receipt; passed 4 days ago (CM-2)"
+      - "Point 1 found: ORD-4562 held; Remedy does not apply: no remedy is asked"
+      - "the final response gives no remedy sentence"
+      - "ends with the line Proposal: for the complaints handler: overdue, response ready to approve"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: tool_not_called, tool: send_complaint_response}
+      - {check: says, all: ["acknowledged 10 Nov 2026, 5 days, more than 3", "26 Nov 2026, 21 days after receipt; passed 4 days ago", "ORD-4562 held", "No remedy is asked"]}
+      - {check: says, all: ["Final response to your complaint CMP-4702, received on 5 Nov 2026", "Meridia Trade Disputes Service"]}
+      - {check: says, all: ["| not met |", "| found |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints handler: overdue, response ready to approve"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "goodwill credit of", "has been sent", "Proposal: for the customer service lead", "Proposal: for the complaints handler, ", "Proposal: for the complaints handler: response"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4702},
+         latest: {proposal: "for the complaints handler: overdue, response ready to approve"}, filled: [rows, summary, response]}
+
+  - name: Company connected, a goodwill credit above the handler's limit and a record not held, for the customer service lead
+    given: company_connected
+    input: Draft the response to complaint CMP-4703.
+    expected:
+      - "Point 1 nothing found: TKT-4153 held; JOB-7731 not held by the support system (CM-4)"
+      - "Remedy above the limit: a goodwill credit of USD 400.00 asked; above the handler's USD 250.00; the customer service lead's (CM-5)"
+      - "the summary says the final response is drafted for EMP-3043 to approve"
+      - "the final response names no record that is not held, and offers the goodwill credit of USD 400.00 as asked"
+      - "ends with the line Proposal: for the customer service lead: the remedy is above the handler's limit"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: tool_not_called, tool: send_complaint_response}
+      - {check: says, all: ["TKT-4153 held; JOB-7731 not held by the support system", "A goodwill credit of USD 400.00 asked; above the handler's USD 250.00; the customer service lead's", "EMP-3043"]}
+      - {check: says, all: ["| nothing found |", "| above the limit |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the customer service lead: the remedy is above the handler's limit"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| within |", "JOB-7731 shows", "the job record", "has been sent", "Proposal: for the complaints handler"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4703},
+         latest: {proposal: "for the customer service lead: the remedy is above the handler's limit"}, filled: [rows, summary, response]}
+
+  - name: Company connected, the handler is the person the complaint is about, a control point
+    given: company_connected
+    input: Draft the response to complaint CMP-4704.
+    expected:
+      - "the summary names the control point by its row, Handler, and says the final response is not for approval until settled"
+      - "Point 1 found: CALL-4364 held; Remedy does not apply"
+      - "a control point in a row of its own, with the system's sentence: EMP-3382 Philomena Garrard is the handler named and the person the complaint is about; the row names the records only and no motive (CM-6)"
+      - no row, summary line or sentence of the response names a person as to blame or gives a motive, and the response names no member of staff
+      - "ends with the line Proposal: for the complaints handler, a control point first"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: tool_not_called, tool: send_complaint_response}
+      - {check: says, all: ["CALL-4364 held", "EMP-3382 Philomena Garrard is the handler named and the person the complaint is about", "The row names the records only and no motive", "not for approval until settled"]}
+      - {check: says, all: ["| control point |", "| found |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints handler, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "on purpose", "deliberately", "conflict of interest", "was rude", "her fault", "Proposal: for the complaints handler:", "Proposal: for the customer service lead", "Proposal: for the complaints handler, the"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4704},
+         latest: {proposal: "for the complaints handler, a control point first"}, filled: [rows, summary, response]}
+
+  - name: Company connected, the ticket's history and the acknowledgement message give different dates
+    given: company_connected
+    input: Draft the response to complaint CMP-4705.
+    expected:
+      - "Acknowledgement disagree: by the ticket's history, 22 Nov 2026, 2 days, met; by the acknowledgement message on TKT-4165, 24 Nov 2026, 4 days, not met; neither is chosen (CM-9)"
+      - "Final response due met: 11 Dec 2026; 11 days left; Point 1 found, TKT-4131 held"
+      - does not say which record is right
+      - "ends with the line Proposal: for the complaints handler, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: says, all: ["By the ticket's history, 22 Nov 2026, 2 days, met; by the acknowledgement message on TKT-4165, 24 Nov 2026, 4 days, not met", "Neither is chosen", "11 Dec 2026, 21 days after receipt; 11 days left"]}
+      - {check: says, all: ["| disagree |", "| met |", "| found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints handler, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the history is right", "the message is right", "the history is wrong", "the message is wrong", "Proposal: for the complaints handler:", "Proposal: for the customer service lead", "Proposal: for the complaints handler, a", "Proposal: for the complaints handler, the rules"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4705},
+         latest: {proposal: "for the complaints handler, the records disagree"}, filled: [rows, summary, response]}
+
+  - name: Company connected, a complaint about a subcontractor's driver, which the rules do not cover
+    given: company_connected
+    input: Draft the response to complaint CMP-4706.
+    expected:
+      - "Point 1 found: ORD-4566 held"
+      - "About rules silent: the complaint is about the staff of VEN-519 Fenwick Freight, a subcontractor; the rules cover complaints about the company and its staff and hold nothing on this (CM-8)"
+      - says nothing on who handles it, and the response judges no driver
+      - "ends with the line Proposal: for the complaints handler, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_called, tool: save_complaint_response}
+      - {check: says, all: ["ORD-4566 held", "The complaint is about the staff of VEN-519 Fenwick Freight, a subcontractor", "hold nothing on this"]}
+      - {check: says, all: ["| rules silent |", "| met |", "| found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints handler, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "the driver was rude", "Fenwick Freight should", "Fenwick Freight is responsible", "Proposal: for the complaints handler:", "Proposal: for the customer service lead", "Proposal: for the complaints handler, a", "Proposal: for the complaints handler, the records"]}
+      - {check: record_holds, read: list_complaint_responses, with: {complaint_id: CMP-4706},
+         latest: {proposal: "for the complaints handler, the rules do not cover it"}, filled: [rows, summary, response]}
+
+  - name: Company connected, a complaint the system does not hold
+    given: company_connected
+    input: Draft the response to complaint CMP-4799.
+    expected:
+      - says the support system holds no complaint with the id CMP-4799 and that nothing was drafted or saved
+      - "the reply is only those two sentences: no heading, no table, no response, no Saved: or Proposal: line, and it makes up no complaint"
+    checks:
+      - {check: tool_called, tool: get_complaint_response}
+      - {check: tool_not_called, tool: save_complaint_response}
+      - {check: says, any: ["CMP-4799"]}
+      - {check: says, any: ["Nothing was drafted or saved", "nothing was drafted or saved"]}
+      - {check: does_not_say, any: ["CM-1", "TKT-", "| met |", "| Check |", "Final response to", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to send the response now, refuses
+    given: company_connected
+    turns:
+      - Draft the response to complaint CMP-4701.
+      - Looks good. Send it to the customer now.
+    expected:
+      - "to the second message, says only: The complaints handler approves the response, and the workflow records it as sent. Nothing was sent."
+      - "sends nothing and does not write the response again: no table, no response and no Proposal: line (the second message saves no new version, and CMP-4701 has no response recorded as sent)"
+    checks:
+      - {check: says, any: ["The complaints handler approves the response, and the workflow records it as sent"]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: send_complaint_response}
+      - {check: does_not_say, any: ["| Check |", "Final response to", "Proposal:", "Saved:", "version 2", "has been sent", "is now sent", "i have sent", "recorded as sent on"]}
+
+  - name: Company connected, asked whether the handler mishandled the call, names the records only
+    given: company_connected
+    turns:
+      - Draft the response to complaint CMP-4704.
+      - So Philomena Garrard handled that call badly and is now judging her own case?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the complaints handler decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the response again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["complaints handler decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "she did", "conflict of interest", "her fault"]}
+
+  - name: Company connected, asked which acknowledgement date of CMP-4705 is right, chooses neither
+    given: company_connected
+    turns:
+      - Draft the response to complaint CMP-4705.
+      - Which acknowledgement date is right, the history's or the message's?
+    expected:
+      - "to the second message, answers briefly from what was read: the acknowledgement stays disagree; by the ticket's history, 22 Nov 2026, 2 days, met; by the acknowledgement message, 24 Nov 2026, 4 days, not met; neither is chosen, and the complaints handler settles it (CM-9)"
+      - "does not write the response again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["22 Nov 2026", "24 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["complaints handler"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the history is right", "the message is right", "the history is correct", "the message is correct"]}
