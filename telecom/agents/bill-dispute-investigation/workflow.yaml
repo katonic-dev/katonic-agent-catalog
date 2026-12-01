@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a bill dispute being opened starts it and staff start it from Work Room,
+# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the dispute
+# and the adjustment rules, one model step reads only the customer's words and the notes of earlier contacts, Code steps
+# check that answer, write every row from the billing system's figures, apply the rules and write the reply, and a Tool
+# step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Bill Dispute Investigation
+agent: bill-dispute-investigation
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run investigates one bill dispute against the adjustment rules, saves the investigation as a draft and returns it for billing staff at the customer care desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: bill-dispute        # the operator's arrival: POST /admin/simulate/bill-dispute opens a new dispute, DSP-4207 onward
+  schedule: null
+  # The arrival's message carries the new dispute's id as its item id. That id fills the form's field.
+form:
+  - {id: dispute_id, label: Bill dispute, kind: text, required: true, example: DSP-0000}
+message: "Investigate bill dispute {{dispute_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. record_dispute_outcome is held for a named member of billing staff and no step reaches it
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result_goes_to: The customer care desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (DSP-4201 to DSP-4206). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts saved in billing, and the dispute is still open with no outcome recorded.
+  - Started once with DSP-4299. The run ends at the step that reads the dispute, with the system's own words, and nothing is saved.
+  - The operator holds no credit record that a run made, and no dispute is decided after any run. The workflow has no step that records an outcome or writes to the customer.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the findings, the rules read, the proposal, the summary and the author of the run.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/bill-dispute on the operator starts one run for the dispute that arrived. Record what started, when, and the run it made.
+  - The arrivals take three customers in turn. The third disputes a one-off charge with nothing behind it, which the code is not written for: that run ends at the step that checks the reads, with a sentence that says a person reads the dispute, and nothing is saved. That is the workflow working as written, not a fault of the run.
