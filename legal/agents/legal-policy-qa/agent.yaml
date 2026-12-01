@@ -1,0 +1,62 @@
+id: legal-policy-qa
+name: Legal Policy Q&A
+pack: legal
+area: Front door
+summary: >
+  Answers a question from a member of staff about how to work with the legal
+  team (asking for help, NDAs, signing, contracts, disputes, legal holds,
+  law firms, personal data, IP) from the legal policy's forty numbered
+  sections only, with the section after every statement. Every reply is in
+  one of four answer states: answered, partly answered, not covered, or two
+  sections disagree. It gives no legal advice on any matter and never decides
+  one request, contract, matter or invoice: for that it gives a set sentence
+  and the section that names who decides. It works out no date, total or
+  limit, and approves, sends, signs and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its legal policy as documents in a knowledge source. Here the
+# invented company's legal system serves each of the forty sections as a
+# numbered record, so that the agent can be tried before any document store is
+# connected. The same texts are kept as documents in legal/library/policy/. The
+# README says how the agent is also to be tried with them, and that this has not
+# been run.
+# The search matches any word and returns each matching section whole, with its
+# id, title and text and the rules of the systems it restates; with no words it
+# lists every section. The read of one section gives it by its id. The agent
+# holds no read of a request, a contract, a matter, an invoice or a right.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to search the legal policy and to read one section by its id
+    operations:
+      - search_legal_policy
+      - get_legal_policy_section
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - It gives no legal advice and decides no one request, contract, matter or invoice. The person the policy names decides, and the agent gives the section that names that person.
+  - Where two sections give different rules for the same thing, the agent gives both with their ids and chooses neither. The general counsel confirms which one applies.
+  - Where no section speaks of what is asked, the agent says so and adds nothing from general knowledge or from the law of any place. The general counsel decides.
+  - It works out no due date, response target, renewal date, total or limit from the policy's figures.
+  - It approves, sends, signs, assigns, pays and changes nothing.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: "Written. Not yet built on a cluster. No test has been run against a model."
