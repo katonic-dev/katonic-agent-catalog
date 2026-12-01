@@ -1,0 +1,39 @@
+# The workflow of this agent, so that a daily clock starts it for each region and staff start it from Work Room,
+# Automations. It is the fixed steps of workflow/ (see workflow/README.md): a Code step takes the region from the
+# message, a Tool step reads the region's reconciliation, one model step reads what each completed order asked of the
+# record, Code steps check that answer, group the rows and write every cell from the system's fields and the reply, and
+# a Tool step saves the draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas
+# export.
+name: Inventory Reconciliation
+agent: inventory-reconciliation
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run reads the reconciliation of the inventory with the network for one region, groups its rows by likely cause, saves the findings as a draft and returns them for the inventory team.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every day at 06:30, after the night's reports are taken from the network, once for each of the three regions. Each schedule carries its region as the value of the form's field.
+    cron: "30 6 * * *"
+form:
+  - {id: region, label: Region, kind: choice, required: true, choices: [Marlow Reach, Port Ilvane, Tallowby]}
+message: "Prepare the inventory reconciliation for the {{region}} region."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+# The agent is not behind a desk. The run's result is what the inventory team reads: how it reaches the
+# team (the run's page in Automations, or a notice to the team) is set when you build the workflow.
+result_goes_to: The inventory team
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each of the three regions, which are the three right-answer tests of tests.yaml (Marlow Reach, Tallowby and Port Ilvane). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reconciliation findings saved as drafts for that region. The draft of Marlow Reach holds five groups and all eight rows. The draft of Tallowby holds no group. The draft of Port Ilvane holds two groups, one of them naming RES-2012 as equipment the report was not received from.
+  - The operator holds no correction of a port record after any run, and the reconciliation of each region reads as it did before the run.
+  - The form offers the three regions as a choice and nothing else, and the message the Request step receives is the form of message the tests send.
+  - Started once with the message of the test for Eastmere. The run ends at the step that reads the reconciliation, with the system's own words, and nothing is saved.
+  - Started once with the message that names no region. The run ends at its first step, before any read, with the two sentences of that test, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Record how the save's arguments had to be given, the body under one name, as the whole arguments, or one field per argument.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no step that corrects a record. That is a change for a named member of the inventory team and no step of the workflow reaches it.
+  - One real start by the clock. Record which schedule started, when, the region it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the inventory team, or that it did not.
