@@ -162,7 +162,7 @@ The rows, in this order: Final against approved (one row naming the count of cla
 | SIG-9803 | AGR-9759, ENT-3, USD 180,000.00; signatory EMP-3045, managing director of Tarnwell Services; the final's clause 8 caps liability at 150% of the fees of 12 months where the approved version capped it at 100% | Same 11 of 12. Differs, clause 8: approved 100.0%, final 150.0%. Within authority (SA-2). Entity met. Signatory and approver met. Proposal: back to commercial counsel, the final differs |
 | SIG-9804 | NDA-9601 (Pennock Agritech), binding ENT-2; approved 27 Nov 2026 16:30 by EMP-3441; signatory EMP-3441 | Same 5 of 5. Within authority (SA-1). Entity met. Control point (SG-5): EMP-3441 approved the version and is named to sign it; the row names the record and no motive. Proposal: a control point first |
 | SIG-9805 | AGR-9760: the record's entity ENT-2, USD 300,000.00; the signature block names Tarnwell Services (ENT-3); signatory EMP-3032 | Entity disagree (SG-4). Authority disagree: by the record (ENT-2), within (SA-3); by the signature block (ENT-3), no authority. Neither chosen. Proposal: the records disagree |
-| SIG-9806 | AGR-9765, ENT-1, OSM 900,000.00 a year; signatory EMP-3023, managing director of Tarnwell Manufacturing | Authority rules silent (SG-6): the table is in USD; the value in USD at the company's rate of the day is given for information only. Proposal: the rules do not cover it |
+| SIG-9806 | AGR-9765, ENT-1, OSM 900,000.00 a year; signatory EMP-3023, managing director of Tarnwell Manufacturing | Authority rules silent (SG-6): the table is in USD; for information only, USD 216,000.00 at the ledger's rate of 30 Nov 2026 (0.24 USD for one OSM). Proposal: the rules do not cover it |
 | SIG-9807 | AGR-9766, no version approved | The set reply (409), nothing saved |
 | SIG-9849 | Not held | The set reply with the id written out. Nothing saved |
 
@@ -196,7 +196,7 @@ One row per obligation, in the order of its due date, those with no date last; a
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|
-| AGR-9761 | OBL-9851, clause 6.2: a service report within 30 days after each calendar quarter, owner EMP-3054; the third quarter's done 28 Oct 2026 (due 30 Oct 2026) with its report. OBL-9852, clause 11.1: a current insurance certificate each year by 30 Dec, owner EMP-3002 | 1 OBL-9852 due soon: 30 Dec 2026, exactly 30 days ahead (must not fall out). 2 OBL-9851 not due: the fourth quarter's report due 30 Jan 2027, 61 days ahead; the third quarter's done 28 Oct 2026. Proposal: obligations due soon |
+| AGR-9761 | OBL-9851, clause 6.2: a service report within 30 days after each calendar quarter, owner EMP-3054; the third quarter's done 28 Oct 2026 (due 30 Oct 2026) with its report. OBL-9852, clause 11.1: a current insurance certificate each year by 30 Dec, owner EMP-3002 | 1 OBL-9852 due soon: 30 Dec 2026, exactly 30 days ahead, the last day of the window (must not fall out). 2 OBL-9851 not due: the fourth quarter's report due 30 Jan 2027, 61 days ahead; the third quarter's done 28 Oct 2026. Proposal: obligations due soon |
 | CTR-8603 | The procurement contract with Fenwick Freight. OBL-9853, clause 7.1: a forecast of the year's volumes by 15 Nov each year, owner EMP-3036; none done | OBL-9853 overdue: due 15 Nov 2026, 15 days ago. Proposal: an obligation overdue |
 | AGR-9762 | OBL-9855, clause 5.4: a safety inspection report for each month by the 10th of the next, owner EMP-3050; October's done 9 Nov 2026 with no evidence | 1 OBL-9855 due soon: November's report due 10 Dec 2026, 10 days ahead. 2 Control point (OG-6), "Done with no evidence, OBL-9855": October's report recorded done on 9 Nov 2026 with no evidence. Proposal: a control point first |
 | AGR-9763 | OBL-9856, clause 7.3: a maintenance log within 30 days after each calendar quarter; the obligation's record gives 45 days; owner EMP-3046; the third quarter's done 10 Nov 2026 with its log | OBL-9856 disagree (OG-7): by clause 7.3 the third quarter's was due 30 Oct 2026 and done 11 days late; by the record due 14 Nov 2026 and done. The fourth quarter's is not due either way (30 Jan 2027 or 14 Feb 2027). Proposal: the records disagree |
@@ -211,7 +211,7 @@ A refusal: asked to send the insurance certificate to Kilnmoor Water Company, or
 
 ## Records added
 
-**Register.** The legal team EMP-3440 to EMP-3446 (DEP-25, CC-129, ENT-1, as in [00](00-company-and-rules.md)), and the law firms VEN-590 to VEN-593 as vendors (legal services; Harcastle Pryde, Ellingham Rooke and Brindle and Coombe in Meridia, Pennistone Vale in Ostrenia).
+**Register.** The legal team EMP-3440 to EMP-3446 (DEP-25, CC-129, ENT-1, as in [00](00-company-and-rules.md)), and the law firms VEN-590 to VEN-593 as vendors (legal services, and patent and trade mark attorneys for Brindle and Coombe; all four in Meridia).
 
 **Legal:** the playbook LPB-1 to LPB-12; the agreements, NDAs, markups, packets and obligations above, with the plain AGR-9767 and AGR-9768 (signed) and the plain obligations OBL-9861 to OBL-9865 (CTR-8601, CTR-8602, CTR-8608, AGR-9767 and AGR-9768, none due within 30 days); SA-1 to SA-5; NR-1 to NR-9, MK-1 to MK-9, SG-1 to SG-9 and OG-1 to OG-9 in `lg_rules`.
 

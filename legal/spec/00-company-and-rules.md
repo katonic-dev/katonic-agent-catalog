@@ -16,7 +16,7 @@ Tarnwell Group (invented) has a small in-house legal team in the executive offic
 | EMP-3445 Jessamy Kerrow | Paralegal | Nothing; enters requests, prepares signature packets and review batches |
 | EMP-3446 Leopold Strickney | Legal counsel, intellectual property and corporate ("IP counsel") | The renewal of a trade mark, patent, design or domain name |
 
-The law firms (vendors of the register): VEN-590 Harcastle Pryde (disputes, Meridia), VEN-591 Ellingham Rooke (disputes, Meridia), VEN-592 Pennistone Vale (disputes and advisory, Ostrenia) and VEN-593 Brindle and Coombe (patent and trade mark attorneys, Meridia). None is real.
+The law firms (vendors of the register): VEN-590 Harcastle Pryde (disputes, Meridia), VEN-591 Ellingham Rooke (disputes, Meridia), VEN-592 Pennistone Vale (disputes and advisory, Meridia) and VEN-593 Brindle and Coombe (patent and trade mark attorneys, Meridia). None is real.
 
 ## The legal system
 

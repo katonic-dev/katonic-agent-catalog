@@ -20,6 +20,7 @@ READ_CALLS = {
     "people": ("get_requisition", {"requisition_id": "REQ-5101"}, "id", "REQ-5101"),
     "payroll": ("get_payroll_change", {"change_id": "PCH-6101"}, "id", "PCH-6101"),
     "procurement": ("get_purchase_requisition_check", {"requisition_id": "PRQ-7601"}, "id", "PRQ-7601"),
+    "legal": ("get_nda_review", {"nda_id": "NDA-9601"}, "id", "NDA-9601"),
 }
 
 

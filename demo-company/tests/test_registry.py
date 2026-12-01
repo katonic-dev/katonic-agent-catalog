@@ -26,8 +26,10 @@ def test_the_register_holds_what_the_area_file_fixes():
     assert ([f"EMP-{n}" for n in range(3001, 3061)] + ["EMP-3150", "EMP-3151", "EMP-3152", "EMP-3153", "EMP-3170"]
             + hr_1 + hr_3 + [f"EMP-{n}" for n in range(3200, 3221)] + ["EMP-3300", "EMP-3301", "EMP-3302"]
             + [f"EMP-{n}" for n in range(3325, 3329)]  # procurement group 2
+            + [f"EMP-{n}" for n in range(3440, 3447)]  # legal group 1
             == list(D["rg_employees"]))
-    assert [f"VEN-{n}" for n in range(501, 541)] + [f"VEN-{n}" for n in range(560, 572)] == list(D["rg_vendors"])
+    assert ([f"VEN-{n}" for n in range(501, 541)] + [f"VEN-{n}" for n in range(560, 572)]
+            + [f"VEN-{n}" for n in range(590, 594)] == list(D["rg_vendors"]))
     assert [f"CUS-{n}" for n in range(601, 621)] + [f"CUS-{n}" for n in range(640, 645)] == list(D["rg_customers"])
     assert [f"AL-{n}" for n in range(1, 10)] == list(D["rg_approval_limits"])
     assert {b["name"] for b in D["rg_banks"].values()} == {"Marrowgate Bank", "Kesterby Bank", "Calvaro Commerce Bank",
