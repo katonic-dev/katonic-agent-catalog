@@ -1,0 +1,62 @@
+id: lead-routing
+name: Lead Routing
+pack: sales
+area: Leads and accounts
+summary: >
+  For a lead marked sales-ready, sets out the kind of lead, the segment, the
+  territory, any account already held with the lead's web domain, the owners
+  the routing rules name with the open leads each holds, and the owner the
+  rules propose, as the sales system works them out. An owner proposed who
+  qualified the lead is named as a control point in a row of its own,
+  accusing no one. It prepares the routing for the sales operations manager.
+  It assigns no lead and writes to no one.
+
+type: workflow
+form: event-triggered
+started_by: A lead marked sales-ready (the arrival lead-qualified), or the lead handed to the desk
+
+meets_people_through: application
+application: Leads and accounts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the lead's id and reads the
+# reply. One read gives the whole case: the lead with who qualified it and
+# when, any company register extract attached; and under what the company
+# worked out one measure for each of the six checks with a standing and a
+# sentence (each owner the rules name with the open leads held, each way where
+# two records give the town), the segment and the proposal the rules give. A
+# lead not marked sales-ready is refused by the read with the system's
+# sentence. So the agent holds no other read.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read a sales-ready lead with every routing rule measured, and to save a draft routing
+    operations:
+      - get_lead_routing
+      - save_lead_routing
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales operations manager decides who owns the lead and assigns it in the sales system. The agent assigns no lead.
+  - Where no owner the rules name has room, the sales operations manager decides whether the lead waits. The agent moves no lead from one owner to another.
+  - Where the lead's form and a company register extract give a different town, the agent gives the territory and the owner each way and chooses neither. The sales operations manager settles it.
+  - Where the lead asks for services only, the rules hold nothing on it. The agent marks it rules silent, and the sales operations manager decides.
+  - An owner proposed who qualified the lead is named as a control point in a row of its own, with the records that hold it. The agent names no person as at fault and no motive.
+
+# Saving a routing is a draft kept on the lead with its author, a time and a
+# version number. It assigns no owner and changes the lead in no other way.
+changes:
+  - {tool: save_lead_routing, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written, with its workflow/ folder. Not yet built on a cluster. The workflow form's code is held on a laptop to the
+    invented company by demo-company/tests/test_workflow_steps_sales_leads.py.

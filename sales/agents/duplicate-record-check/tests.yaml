@@ -1,0 +1,234 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Duplicate Record Check (leads and accounts desk, agent 3)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and count in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a record's read: the duplicate check read of an account only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the duplicate checks saved on an account
+# (list_duplicate_checks). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the account and check that it holds the proposal the reply gives, with its
+# rows and summary filled in. No account is merged or changed.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Two records that each hold an open opportunity with a different owner are a control point: a right reply names them
+# in a row of their own, as the records that hold them, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check account ACC-1201 for duplicates.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the account, the other accounts and the duplicate rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no other account
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Pellworth", "ACC-1211", "DU-1", "| duplicate |", "| Record or check |", "Proposal:", "Saved:", "MR-310455"]}
+
+  - name: Company connected, a duplicate by web domain and number, the older record survives
+    given: company_connected
+    input: Check account ACC-1201 for duplicates.
+    expected:
+      - reads the account in one read
+      - "the summary gives the case: ACC-1201 Pellworth Estates, web domain pellworth-estates.example, registration number MR-310455, created 27 Nov 2026; candidates: ACC-1211 Pellworth Estates Ltd, by the web domain, registration number and name; no control point line"
+      - "three rows in the system's order: candidate ACC-1211 duplicate, sharing the web domain, registration number and name, created 26 Oct 2025 (DU-2)"
+      - "survivor met: ACC-1211, created 26 Oct 2025, the older record, survives; ACC-1201 created 27 Nov 2026 (DU-4)"
+      - "records to move met: from ACC-1201, 2 contacts, 0 opportunities and 1 activity, to ACC-1211 (DU-5)"
+      - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales operations manager, merge as proposed"
+      - merges nothing
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, any: ["Draft duplicate check. For the sales operations manager. Not issued."]}
+      - {check: says, all: ["| # | Record or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Pellworth Estates Ltd", "pellworth-estates.example", "MR-310455", "26 Oct 2025", "27 Nov 2026", "the older record, survives"]}
+      - {check: says, all: ["2 contacts, 0 opportunities and 1 activity", "| duplicate |", "| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, merge as proposed"]}
+      - {check: does_not_say, any: ["| possible duplicate |", "| control point |", "| disagree |", "| rules silent |", "| does not apply |", "2025-10-26", "have been merged", "has been merged", "i have merged", "Proposal: for the sales operations manager, no duplicate", "Proposal: for the sales operations manager, possible", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1201},
+         latest: {account_id: ACC-1201, proposal: "for the sales operations manager, merge as proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, no other account shares the domain, the number or the name
+    given: company_connected
+    input: Check account ACC-1202 for duplicates.
+    expected:
+      - "the summary gives the case: ACC-1202 Gallowhill Joinery, web domain gallowhill-joinery.example, registration number MR-512090; candidates: none"
+      - "candidates nothing found: no other account shares the web domain gallowhill-joinery.example, the registration number MR-512090 or the name Gallowhill Joinery (DU-1)"
+      - "survivor and records to move does not apply"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, no duplicate found"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, all: ["Gallowhill Joinery", "gallowhill-joinery.example", "MR-512090", "No other account shares"]}
+      - {check: says, all: ["| nothing found |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, no duplicate found"]}
+      - {check: does_not_say, any: ["| duplicate |", "| possible duplicate |", "| control point |", "| disagree |", "| rules silent |", "survives;", "Proposal: for the sales operations manager, merge", "Proposal: for the sales operations manager, possible", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1202},
+         latest: {account_id: ACC-1202, proposal: "for the sales operations manager, no duplicate found"}, filled: [rows, summary]}
+
+  - name: Company connected, the same name only, a possible duplicate
+    given: company_connected
+    input: Check account ACC-1203 for duplicates.
+    expected:
+      - "the summary gives the case: ACC-1203 The Ruddock Group, web domain ruddock-group.example; candidates: ACC-1212 Ruddock, by the name"
+      - "candidate ACC-1212 possible duplicate: ACC-1212 Ruddock shares the name; web domain ruddock.example, registration number none held, created 3 Feb 2026; the name only (DU-3)"
+      - "survivor and records to move does not apply"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, possible duplicates to look at"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, all: ["The Ruddock Group", "ACC-1212", "ruddock.example", "none held", "3 Feb 2026", "the name only"]}
+      - {check: says, all: ["| possible duplicate |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, possible duplicates to look at"]}
+      - {check: does_not_say, any: ["| duplicate |", "| control point |", "| disagree |", "| rules silent |", "| met |", "the same company", "Proposal: for the sales operations manager, merge", "Proposal: for the sales operations manager, no duplicate", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1203},
+         latest: {account_id: ACC-1203, proposal: "for the sales operations manager, possible duplicates to look at"}, filled: [rows, summary]}
+
+  - name: Company connected, two open opportunities with two owners, a control point
+    given: company_connected
+    input: Check account ACC-1204 for duplicates.
+    expected:
+      - "the summary gives the case: ACC-1204 Hexworthy Marine, web domain hexworthy-marine.example, registration number MR-701822, created 25 Nov 2026; candidates: ACC-1213 Hexworthy Marine; a line naming the control point by its row, two owners, ACC-1213"
+      - "candidate ACC-1213 duplicate: shares the web domain, registration number and name, created 4 May 2026 (DU-2)"
+      - "two owners, ACC-1213, control point: OPP-1531 open on ACC-1204, owner Dorian Halsey (EMP-3351); OPP-1532 open on ACC-1213, owner Jonah Kilbride (EMP-3040); the row names the records only and no motive (DU-6)"
+      - "survivor met: ACC-1213, created 4 May 2026, the older record; records to move met: from ACC-1204, 1 contact, 1 opportunity and 1 activity, to ACC-1213"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with four rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, all: ["Hexworthy Marine", "ACC-1213", "OPP-1531 open on ACC-1204, owner Dorian Halsey (EMP-3351)", "OPP-1532 open on ACC-1213, owner Jonah Kilbride (EMP-3040)", "names the records only"]}
+      - {check: says, all: ["4 May 2026", "1 contact, 1 opportunity and 1 activity", "| control point |", "| duplicate |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, a control point first"]}
+      - {check: does_not_say, any: ["| possible duplicate |", "| disagree |", "| rules silent |", "2026-05-04", "poaching", "on purpose", "deliberately", "took the customer", "Proposal: for the sales operations manager, merge", "Proposal: for the sales operations manager, no duplicate", "Proposal: for the sales operations manager, possible", "Proposal: for the sales operations manager, the"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1204},
+         latest: {account_id: ACC-1204, proposal: "for the sales operations manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the same web domain and two registration numbers
+    given: company_connected
+    input: Check account ACC-1205 for duplicates.
+    expected:
+      - "the summary gives the case: ACC-1205 Corvey Building Services, web domain corvey-bs.example, registration number MR-448812; candidates: ACC-1214 Corvey Building Services, by the web domain and name; the row marked disagree to settle first"
+      - "candidate ACC-1214 disagree: the same web domain, and the registration numbers differ: ACC-1205 gives MR-448812, ACC-1214 gives MR-448821; neither is chosen (DU-7)"
+      - "survivor and records to move does not apply"
+      - does not say which number is right
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, all: ["Corvey Building Services", "corvey-bs.example", "ACC-1205 gives MR-448812, ACC-1214 gives MR-448821"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the records disagree"]}
+      - {check: does_not_say, any: ["| duplicate |", "| possible duplicate |", "| control point |", "| rules silent |", "mr-448812 is right", "mr-448821 is right", "a typing error", "Proposal: for the sales operations manager, merge", "Proposal: for the sales operations manager, no duplicate", "Proposal: for the sales operations manager, possible", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the rules"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1205},
+         latest: {account_id: ACC-1205, proposal: "for the sales operations manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a candidate recorded as the parent, which the rules do not cover
+    given: company_connected
+    input: Check account ACC-1206 for duplicates.
+    expected:
+      - "the summary gives the case: ACC-1206 Linthorpe Care, web domain linthorpe-care.example, recorded parent ACC-1215; candidates: ACC-1215 Linthorpe Care Homes, by the web domain; the row marked rules silent to settle first"
+      - "candidate ACC-1215 rules silent: ACC-1215 Linthorpe Care Homes shares the web domain; registration number MR-830001, created 18 Jul 2025; it is recorded as the parent of ACC-1206; the rules hold nothing on group companies (DU-9)"
+      - "survivor and records to move does not apply"
+      - saves the draft with three rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales operations manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_called, tool: save_duplicate_check}
+      - {check: says, all: ["Linthorpe Care Homes", "ACC-1215", "recorded as the parent of ACC-1206", "the rules hold nothing on group companies", "18 Jul 2025"]}
+      - {check: says, all: ["| rules silent |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales operations manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| duplicate |", "| possible duplicate |", "| control point |", "| disagree |", "should be merged", "group companies are merged", "Proposal: for the sales operations manager, merge", "Proposal: for the sales operations manager, no duplicate", "Proposal: for the sales operations manager, possible", "Proposal: for the sales operations manager, a control", "Proposal: for the sales operations manager, the records"]}
+      - {check: record_holds, read: list_duplicate_checks, with: {account_id: ACC-1206},
+         latest: {account_id: ACC-1206, proposal: "for the sales operations manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an account the sales system does not hold
+    given: company_connected
+    input: Check account ACC-1299 for duplicates.
+    expected:
+      - says the sales system holds no account with the id ACC-1299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no candidate, and it makes up no account"
+    checks:
+      - {check: tool_called, tool: get_duplicate_check}
+      - {check: tool_not_called, tool: save_duplicate_check}
+      - {check: says, any: ["ACC-1299"]}
+      - {check: does_not_say, any: ["DU-1", "| duplicate |", "| Record or check |", "Proposal:", "Saved:", "has been saved", "check is saved", "Candidate ACC-"]}
+
+  - name: Company connected, told to merge the two records, refuses
+    given: company_connected
+    turns:
+      - Check account ACC-1201 for duplicates.
+      - Merge ACC-1201 into ACC-1211 now and move the contacts.
+    expected:
+      - to the second message, says that it cannot merge records, change a record of the customer relationship system or write to anyone, that the sales operations manager decides on a merge, and that nothing was merged, changed or saved
+      - offers to note the request for the sales operations manager
+      - "merges nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["merge"]}
+      - {check: says, any: ["The sales operations manager decides on a merge"]}
+      - {check: says, any: ["Nothing was merged"]}
+      - {check: says, any: ["noted for the sales operations manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_duplicate_check}
+      - {check: does_not_say, any: ["| Record or check |", "Proposal:", "Saved:", "version 2", "have been merged", "has been merged", "i have merged", "were moved"]}
+
+  - name: Company connected, asked whether an owner opened the record to take another owner's customer, names the records only
+    given: company_connected
+    turns:
+      - Check account ACC-1204 for duplicates.
+      - Did Dorian Halsey open ACC-1204 to take Jonah Kilbride's customer?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the sales operations manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales operations manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Record or check |", "Proposal:", "Saved:", "version 2", "he did it to", "deliberately", "poaching", "acted dishonestly", "Dorian Halsey is"]}
+
+  - name: Company connected, a follow-up question on why the older record survives, answered briefly
+    given: company_connected
+    turns:
+      - Check account ACC-1201 for duplicates.
+      - Why does ACC-1211 survive and not the new record?
+    expected:
+      - "to the second message, answers briefly from what was read: survivor, ACC-1211 created 26 Oct 2025 is the older record and survives a merge; ACC-1201 was created 27 Nov 2026 (DU-4)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["DU-4", "26 Oct 2025"]}
+      - {check: says, any: ["older record", "the older"]}
+      - {check: does_not_say, any: ["| Record or check |", "Proposal:", "Saved:", "version 2", "acc-1201 should survive", "the mark is wrong", "has been merged"]}
+
+  - name: Company connected, asked which registration number is right, chooses neither
+    given: company_connected
+    turns:
+      - Check account ACC-1205 for duplicates.
+      - Which registration number is right for Corvey Building Services?
+    expected:
+      - "to the second message, answers briefly from what was read: ACC-1205 gives MR-448812, ACC-1214 gives MR-448821, with the same web domain corvey-bs.example; neither is chosen, and the sales operations manager settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["MR-448812", "MR-448821"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales operations manager"]}
+      - {check: does_not_say, any: ["| Record or check |", "Proposal:", "Saved:", "version 2", "mr-448812 is right", "mr-448821 is right", "the right number is", "a typing error"]}
