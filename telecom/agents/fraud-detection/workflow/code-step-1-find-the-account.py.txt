@@ -1,0 +1,30 @@
+# Fraud Detection, Code step 1: the one account the message names, or the whole night's list. The same text as find_account in step.py.
+import re
+
+ACCOUNT_ID = r"\bACC-\d+\b"
+ASKS_FOR = r"\bfraud\s+referrals?\b"
+WHOLE = "the whole night's list"
+NOTHING_READ = "Nothing was read or saved."
+
+
+def find_account(message):
+    """The one account the message names by its id, or the whole night's list when it names none. A message that asks for
+    something other than the fraud referrals, or that names two accounts, stops the run before any read."""
+    text = " ".join(str(message or "").split())
+    found = []
+    for account in re.findall(ACCOUNT_ID, text, re.I):
+        if account.upper() not in found:
+            found.append(account.upper())
+    rest = re.sub(ACCOUNT_ID, " ", text, flags=re.I)
+    if re.sub(r"[\W_]+", "", rest) and not re.search(ASKS_FOR, rest, re.I):
+        raise SystemExit("The message does not ask for the fraud referrals. This workflow prepares the draft fraud referrals for "
+                         "the fraud desk and nothing else: it suspends no line, blocks no number, contacts no customer and "
+                         "records no decision. %s" % NOTHING_READ)
+    if len(found) > 1:
+        raise SystemExit("The message must name one account, or none for the whole night's list, and it names %s. %s"
+                         % (", ".join(found), NOTHING_READ))
+    return found[0] if found else WHOLE
+
+
+message = r'''$trigger.message'''
+print(find_account(message), end="")
