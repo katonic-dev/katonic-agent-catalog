@@ -1,0 +1,335 @@
+# Inventory Reconciliation, Code step 3: hold the model's answer to the reconciliation that was read, and print the body of the save. The same text as check_answer and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
+REGION_ALONE = r"[A-Za-z][A-Za-z' -]{0,58}"
+ALL_REGIONS = ("all regions", "all", "every region", "any")
+NOT_ON_NETWORK = "in the inventory, not on the network"
+NOT_IN_INVENTORY = "on the network, not in the inventory"
+FIELD_DIFFERS = "both, with a field that differs"
+KINDS = (NOT_ON_NETWORK, NOT_IN_INVENTORY, FIELD_DIFFERS)
+CEASE, MOVE, CHANGE, OTHER = ("asks to cease the service", "asks to move the service to another port",
+                              "asks to change the plan or the speed", "asks for something else")
+ORDER_MARKS = (CEASE, MOVE, CHANGE, OTHER)
+QUOTE_LIMIT = 200
+CANCELLED_CAUSE = "An order cancelled after provisioning: the service is still on the network"
+CHANGED_CAUSE = "A change carried out and the inventory not updated"
+CEASED_CAUSE = "A service ceased and the port not released in the inventory"
+NO_CAUSE = "The records show no cause"
+OPEN_CAUSE = "An order still in progress: not a difference to correct yet"
+NOT_RECEIVED = "The report was not received"
+LIKELY, NONE_SHOWN, OPEN, CANNOT = "likely cause shown", "no cause shown", "explained by an open order", "cannot be told"
+PLAIN = "for the inventory team"
+WITH_ROWS = "for the inventory team, with rows the records do not explain"
+WHOLE_PICTURE = "The rows cannot be relied on as the whole picture of the region."
+DECIDES = ("The inventory team decides what is corrected, and a named member of the team corrects each record. "
+           "No record was corrected and nothing was changed on the network.")
+NO_ROW = "No row. The inventory and the network agree for the region, and nothing is listed."
+NO_DIFFERENCE = "No difference was returned. Nothing is raised as a finding."
+AUTHOR = "Inventory Reconciliation (workflow form)"
+NOTHING_READ = "Nothing was read or saved."
+NOTHING = "Nothing was compared and nothing was saved."
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+READ_KEYS = ("region", "report", "counted", "counted_sentence", "count", "items", "could_not_be_compared", "sentence")
+ROW_KEYS = ("id", "kind", "field_that_differs", "differs", "resource_id", "service_id", "sentence", "inventory", "network",
+            "records_behind_it")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _row_number(row_id):
+    found = re.search(r"\d+", str(row_id))
+    return int(found.group(0)) if found else 0
+
+
+def checked_read(listing, asked=""):
+    """The read of the reconciliation as a Python value, or a stop. A region the system holds no report for stops with
+    the three sentences the instructions set. Otherwise the read must be the region asked for, hold every part the
+    reply is written from, and agree with itself."""
+    listing = _loaded(listing)
+    if isinstance(listing, dict) and "items" not in listing and str(listing.get("detail", "")).startswith("No region named"):
+        regions = re.search(r"The inventory holds a report from the network for .+?\. ", _plain(listing["detail"]) + " ")
+        raise SystemExit("The inventory holds no report from the network for a region named %s. %s %s" % (
+            _plain(asked) or "that name", regions.group(0).strip() if regions else
+            "Its answer does not name the regions it holds a report for.", NOTHING))
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The reconciliation of the region was not read. %s" % NOTHING)
+    region = _plain(listing.get("region"))
+    if asked and _words(region) != _words(asked):
+        raise SystemExit("The message names the region %s and the reconciliation read is of %s. %s"
+                         % (_plain(asked), region or "no region", NOTHING))
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the findings cannot be written from it. %s"
+                         % (region, ", ".join(missing), NOTHING))
+    items, report = listing["items"], listing["report"] or {}
+    faults = []
+    if listing["count"] != len(items) or (listing["counted"] or {}).get("rows") != len(items):
+        faults.append("it gives %s rows and lists %d" % (listing["count"], len(items)))
+    ids = []
+    for n, row in enumerate(items, start=1):
+        lacks = [key for key in ROW_KEYS if key not in row] if isinstance(row, dict) else list(ROW_KEYS)
+        if lacks:
+            faults.append("row %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        rid, behind = row["id"], row["records_behind_it"] or {}
+        ids.append(rid)
+        if not re.fullmatch(r"REC-\d+", str(rid)):
+            faults.append("%s is not a row id" % rid)
+        if row["kind"] not in KINDS:
+            faults.append('%s has the kind "%s", which is not one of: %s' % (rid, row["kind"], ", ".join(KINDS)))
+        elif row["kind"] == FIELD_DIFFERS and not (isinstance(row["differs"], dict) and row["field_that_differs"]):
+            faults.append("%s has a field that differs and the read does not give both values" % rid)
+        if not (_plain((row["inventory"] or {}).get("sentence")) and _plain((row["network"] or {}).get("sentence"))
+                and _plain(behind.get("sentence"))):
+            faults.append("%s lacks a sentence on the inventory, the network or the records behind it" % rid)
+        orders = behind.get("orders")
+        if not isinstance(orders, list) or not isinstance(behind.get("changes"), list) or not isinstance(behind.get("open_orders"), list):
+            faults.append("%s does not give its orders, its changes and its open orders as lists" % rid)
+            continue
+        if [o for o in orders if not (isinstance(o, dict) and o.get("order_id") and _plain(o.get("sentence")))]:
+            faults.append("an order behind %s has no id or no sentence" % rid)
+            continue
+        opened = {o["order_id"] for o in orders if o.get("open") is True}
+        if set(behind["open_orders"]) != opened:
+            faults.append("the open orders on %s, %s, are not the orders the read gives as open"
+                          % (rid, ", ".join(behind["open_orders"]) or "none"))
+    if len(ids) != len(set(ids)):
+        faults.append("a row is listed twice")
+    silent = list(report.get("not_received_from") or [])
+    apart = [x.get("resource_id") for x in listing["could_not_be_compared"] or [] if isinstance(x, dict)]
+    if report.get("complete") is not (not silent) or sorted(apart) != sorted(silent):
+        faults.append("whether the report is complete, %s, does not agree with the equipment it was not received from, %s"
+                      % ("yes" if report.get("complete") else "no", ", ".join(silent) or "none"))
+    if [x for x in listing["could_not_be_compared"] or [] if not _plain((x or {}).get("sentence"))]:
+        faults.append("a piece of equipment that could not be compared has no sentence")
+    if not (_plain(listing["sentence"]) and _plain(report.get("sentence")) and _plain(listing["counted_sentence"])):
+        faults.append("the read lacks the sentence on the region, on the report or on the count")
+    if faults:
+        raise SystemExit("The read of %s was not accepted: %s. %s" % (region, "; ".join(faults), NOTHING))
+    return listing
+
+
+def _settled_by_the_fields(row):
+    """The likely cause of a row where the system's fields settle it, or None where what an order asked must be read."""
+    behind = row["records_behind_it"]
+    if behind["open_orders"]:
+        return OPEN_CAUSE
+    if not behind["orders"] and not behind["changes"]:
+        return NO_CAUSE
+    if row["kind"] == NOT_IN_INVENTORY and any(
+            o.get("state") == "cancelled" and any(s.get("name") == "provisioning" and s.get("ended") for s in o.get("steps") or [])
+            for o in behind["orders"]):
+        return CANCELLED_CAUSE
+    return None
+
+
+def _to_read(listing):
+    """The completed orders the model reads: those behind a row whose likely cause the fields do not settle."""
+    out = []
+    for row in listing["items"]:
+        if _settled_by_the_fields(row) is None:
+            out += [{"row_id": row["id"], "order_id": o["order_id"], "what_the_order_asked": _plain(o.get("asked_of_this_record"))}
+                    for o in row["records_behind_it"]["orders"] if o.get("state") == "completed"]
+    return out
+
+
+def parse_answer(answer):
+    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
+    if isinstance(answer, dict) and "orders" not in answer:
+        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    if isinstance(answer, str):
+        start, end = answer.find("{"), answer.rfind("}")
+        try:
+            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict) or not isinstance(answer.get("orders"), list):
+        raise SystemExit("The model's answer was not accepted: it is not one JSON object with the list orders. %s" % NOTHING)
+    return answer
+
+
+def _names_the_row(row, mark, says):
+    """Whether the words quoted name the row they are given for: the service ceased, the port the network reports the
+    service on, or the speed profile the network reports. A figure or an id, never a reading of the words."""
+    seen = (row["network"] or {}).get("active_port") or {}
+    port = (row["inventory"] or {}).get("port") or {}
+    if mark == CEASE:
+        return bool(row["service_id"]) and row["service_id"] in says
+    if mark == MOVE:
+        number = seen.get("port_number", port.get("number"))
+        return number is not None and re.search(r"\bport %s\b" % number, says) is not None
+    speed = seen.get("speed_profile", port.get("speed_profile"))
+    return speed is not None and re.search(r"(?<!\d)%s(?!\d)" % speed, says) is not None
+
+
+def check_answer(listing, answer):
+    """Hold the model's answer to what was read: every order it was given is marked once, every mark is one of its
+    list, and the words quoted for an order are in what that order asked, letter for letter, and name the row. Any
+    fault stops the run."""
+    listing = checked_read(listing)
+    answer = parse_answer(answer)
+    asked = {(o["row_id"], o["order_id"]): o["what_the_order_asked"] for o in _to_read(listing)}
+    rows = {row["id"]: row for row in listing["items"]}
+    faults = []
+    if _words(answer.get("region")) != _words(listing["region"]):
+        faults.append("it names the region %s and the region read is %s" % (answer.get("region"), listing["region"]))
+    entries = [e for e in answer["orders"] if isinstance(e, dict)]
+    if len(entries) != len(answer["orders"]):
+        faults.append("an entry of orders is not an object")
+    given = [(e.get("row_id"), e.get("order_id")) for e in entries]
+    for key in asked:
+        if given.count(key) != 1:
+            faults.append("%s on %s is %s" % (key[1], key[0], "missing" if not given.count(key) else "given %d times" % given.count(key)))
+    for key in sorted({(str(a), str(b)) for a, b in given if (a, b) not in asked}):
+        faults.append("%s on %s is not an order the model was given" % (key[1], key[0]))
+    judged = []
+    for e in entries:
+        key, mark, says = (e.get("row_id"), e.get("order_id")), e.get("mark"), _plain(e.get("says"))
+        if key not in asked:
+            continue
+        if mark not in ORDER_MARKS:
+            faults.append('%s on %s has the mark "%s", which is not one of: %s' % (key[1], key[0], mark, ", ".join(ORDER_MARKS)))
+        elif mark == OTHER:
+            if says not in ("", "none"):
+                faults.append("%s on %s asks for something else and still quotes words" % (key[1], key[0]))
+            else:
+                judged.append({"row_id": key[0], "order_id": key[1], "mark": mark, "says": ""})
+        elif len(says) < 3 or len(says) > QUOTE_LIMIT:
+            faults.append("%s on %s quotes fewer than 3 or more than %d characters" % (key[1], key[0], QUOTE_LIMIT))
+        elif says not in asked[key]:
+            faults.append("%s on %s quotes words that the order does not hold word for word" % (key[1], key[0]))
+        elif not _names_the_row(rows[key[0]], mark, says):
+            faults.append('%s on %s is marked "%s", and the words quoted do not name the %s of the row' % (
+                key[1], key[0], mark, {CEASE: "service", MOVE: "port the network reports"}.get(mark, "speed profile the network reports")))
+        else:
+            judged.append({"row_id": key[0], "order_id": key[1], "mark": mark, "says": says})
+    if faults:
+        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return {"region": listing["region"], "orders": judged}
+
+
+def likely_cause(row, judged):
+    """The cause cell of a row, by the rules of the instructions, in order: an open order, no order and no change, an
+    order cancelled after provisioning, then what a completed order asked as the model read it. A row none of them fits
+    goes with the rows whose records show no cause."""
+    settled = _settled_by_the_fields(row)
+    if settled:
+        return settled
+    marks = {e["mark"] for e in judged["orders"] if e["row_id"] == row["id"]}
+    if row["kind"] == FIELD_DIFFERS and ((row["field_that_differs"] == "port" and MOVE in marks)
+                                         or (row["field_that_differs"] == "speed profile" and CHANGE in marks)):
+        return CHANGED_CAUSE
+    if row["kind"] == NOT_ON_NETWORK and CEASE in marks:
+        return CEASED_CAUSE
+    return NO_CAUSE
+
+
+def _cell(parts):
+    """Several statements in one cell: each row's id and the system's sentences, separated by semicolons, with one full
+    stop at the end."""
+    kept = [_plain(part) for part in parts if _plain(part)]
+    return "; ".join(part[:-1] if part.endswith(".") else part for part in kept) + "." if kept else "-"
+
+
+def _records(row):
+    behind = row["records_behind_it"]
+    said = [_sentence(o["sentence"]) for o in behind["orders"]] + [_sentence(c.get("sentence")) for c in behind["changes"]]
+    return " ".join(said) or _sentence(behind["sentence"])
+
+
+def groups(listing, judged):
+    """One group for each likely cause: the groups with a likely cause in the order of their lowest row id, then the
+    rows whose records show no cause, then the equipment that could not be compared, then the rows with an open order."""
+    by_cause = {}
+    for row in sorted(listing["items"], key=lambda r: _row_number(r["id"])):
+        by_cause.setdefault(likely_cause(row, judged), []).append(row)
+    out = []
+    for cause, mark in [(c, LIKELY) for c in by_cause if c not in (NO_CAUSE, OPEN_CAUSE)] + [(NO_CAUSE, NONE_SHOWN), (OPEN_CAUSE, OPEN)]:
+        rows = by_cause.get(cause)
+        if rows:
+            out.append({"likely_cause": cause, "rows": [r["id"] for r in rows], "resources": [],
+                        "what_the_inventory_says": _cell("%s: %s" % (r["id"], r["inventory"]["sentence"]) for r in rows),
+                        "what_the_network_reports": _cell("%s: %s" % (r["id"], r["network"]["sentence"]) for r in rows),
+                        "records_behind_it": _cell("%s: %s" % (r["id"], _records(r)) for r in rows), "mark": mark})
+    apart = listing["could_not_be_compared"] or []
+    if apart:
+        out.insert(len([g for g in out if g["mark"] != OPEN]), {
+            "likely_cause": NOT_RECEIVED, "rows": [], "resources": [x["resource_id"] for x in apart],
+            "what_the_inventory_says": _cell(x["sentence"] for x in apart), "what_the_network_reports": "-",
+            "records_behind_it": "-", "mark": CANNOT})
+    return out
+
+
+def proposal(found):
+    return WITH_ROWS if any(g["mark"] in (NONE_SHOWN, CANNOT) for g in found) else PLAIN
+
+
+def _lower_first(text):
+    return text[:1].lower() + text[1:]
+
+
+def _and(items):
+    items = [str(x) for x in items]
+    return ", ".join(items[:-1]) + " and " + items[-1] if len(items) > 1 else "".join(items)
+
+
+def summary_lines(listing, judged):
+    """The lines under the heading Summary, without the line that says whether the draft was saved."""
+    found, report = groups(listing, judged), listing["report"]
+    lines = ["Region %s. %s" % (_plain(listing["region"]), _sentence(listing["sentence"])),
+             _sentence(report["sentence"]) + ("" if report.get("complete") else " " + WHOLE_PICTURE),
+             _sentence(listing["counted_sentence"])]
+    if not listing["items"] and not listing["could_not_be_compared"]:
+        lines.append(NO_DIFFERENCE)
+    else:
+        shows = []
+        likely = ["for %s, %s" % (_and(g["rows"]), _lower_first(g["likely_cause"])) for g in found if g["mark"] == LIKELY]
+        if likely:
+            shows.append("Likely cause shown %s." % "; ".join(likely))
+        for g in found:
+            if g["mark"] == NONE_SHOWN:
+                shows.append("The records show no cause for %s." % _and(g["rows"]))
+            elif g["mark"] == CANNOT:
+                shows.append("Could not be compared: %s." % _and(g["resources"]))
+            elif g["mark"] == OPEN:
+                rows = {r["id"]: r for r in listing["items"]}
+                shows.append("No finding: %s." % "; ".join("%s, with the open order %s" % (
+                    rid, _and(rows[rid]["records_behind_it"]["open_orders"])) for rid in g["rows"]))
+        lines.append(" ".join(shows))
+    return lines + [DECIDES]
+
+
+def save_body(listing, judged):
+    """The body of save_reconciliation_findings: the region, one group for each likely cause, the proposal and the
+    summary."""
+    listing = _loaded(listing)
+    found = groups(listing, judged)
+    return {"region": listing["region"], "groups": found, "proposal": proposal(found),
+            "summary": "\n".join(summary_lines(listing, judged)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_get_inventory_reconciliation}}
+answer = $n_read_the_orders
+print(json.dumps(save_body(listing, check_answer(listing, answer))), end="")

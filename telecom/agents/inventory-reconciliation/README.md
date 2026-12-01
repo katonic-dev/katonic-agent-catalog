@@ -1,0 +1,64 @@
+# Inventory Reconciliation
+
+Each day, for one region, reads every difference between what the inventory says is in service and what the network itself reports. It reads from the orders and the changes behind each row what the likely cause is, puts the rows that share a likely cause in one group, and prepares draft findings for the inventory team. Every row and every count is the system's. It corrects no record, releases no port and touches no equipment.
+
+| | |
+|---|---|
+| Type and form | Workflow, scheduled agent |
+| What starts it | A daily clock, once for each region, after the night's reports are taken from the network. Staff can also start a run from Work Room, Automations |
+| How people meet it | It is not behind a desk. The workflow sends the result to the inventory team. It also answers in a chat, which is how it is tested |
+| Reads from | The operator's inventory system: the reconciliation of one region, with the report taken from the network, every row, and the orders and changes behind each row |
+| Changes | Saves draft findings. The draft corrects no record and changes nothing on the network |
+
+## What it does
+
+- Takes one region and reads its reconciliation once. One read gives the report taken from the network and whether it is complete, the count of each kind of row, and every row with what the inventory holds, what the network reports and the records behind it: the orders that touched the record, the changes carried out on the equipment and the orders still open.
+- Takes from the system the rows, the kind of each row, every count, both values of a field that differs, and whether the report is complete. It matches and counts nothing itself.
+- Reads from the orders behind a row what the likely cause is: an order cancelled after provisioning with the service still on the network, a change of port, plan or speed carried out and the inventory not updated, a service ceased and the port not released in the inventory.
+- Puts the rows that share a likely cause in one group. A group is a likely cause, never a cause that was found.
+- Keeps apart what is no finding: a row with an order still open on it is work in hand, and stands below the findings.
+- Says so where no order and no change touched a row, or where the orders behind it show none of those causes, and makes up no cause.
+- Says in the system's own sentence when the report is not complete, says the rows cannot be relied on as the whole picture of the region, and names the equipment that could not be compared in a group of its own.
+- Writes one table row for each group, with one mark: likely cause shown, no cause shown, explained by an open order or cannot be told.
+- Saves the findings as a draft, and says it was saved only if the system's reply says so. Where the two sides agree and there is no row, it saves a draft with no group and lists nothing.
+- Ends with one proposal line: for the inventory team; or for the inventory team, with rows the records do not explain.
+
+## What it does not do
+
+- Correct a record of the inventory or release a port. A named member of the inventory team does that.
+- Switch anything off on the network, touch equipment, or cancel or change an order.
+- Say that a cause was found, or guess a cause the records do not show. A port that is active on the network and free in the inventory, with no order behind it, is not called unauthorised use.
+- Say who uses a port or whether a customer pays for a service. The inventory team looks into it.
+- Treat the rows of a report that is not complete as the whole picture of the region.
+- Guarantee that the model reads every order the same way on every run. The findings are a draft for the inventory team. Run the tests on your own model before you rely on it.
+
+## What you set up
+
+- A model for the Reasoning tier.
+- The operator's inventory system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has an operation that corrects a port record, and one that lists the saved findings. Do not attach them to this agent: the correction is a change for a named member of the inventory team.
+
+## Build it
+
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow in the form the workflow builder's YAML editor reads.
+
+## Try it
+
+Against the invented operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the inventory reconciliation for the Marlow Reach region.", with the region you want.
+
+- **Marlow Reach**: the report of 28 Nov 2026 at 05:00, complete. 8 rows: 3 in the inventory and not on the network, 3 on the network and not in the inventory, 2 with a field that differs. Five groups:
+  - `REC-501` and `REC-502`: two ports active on the network and free in the inventory. Behind each, an order cancelled after its provisioning step ended. Likely cause shown.
+  - `REC-503` and `REC-504`: a speed profile and a port that differ. Behind each, a completed order that asked for that change, with no entry in the inventory's log. Likely cause shown.
+  - `REC-505` and `REC-506`: two services active in the inventory with nothing on the network. Behind each, a completed order that ceased the service. Likely cause shown.
+  - `REC-508`: a port active on the network and free in the inventory. No order and no change touched it. No cause shown, and none is guessed.
+  - `REC-507`: a designed service the network does not report yet. Its order is still open, with an installation appointment on 28 Nov 2026 at 11:00. Explained by an open order: no finding.
+  - Proposal: for the inventory team, with rows the records do not explain.
+- **Tallowby**: the report is complete and the two sides agree. No row. The reply lists nothing, and a draft with no group is saved. Proposal: for the inventory team.
+- **Port Ilvane**: the report is not complete: nothing was received from `RES-2012`. Two rows for the rest, `REC-521` and `REC-522`, with no order and no change behind them: no cause shown. One more group for `RES-2012`: cannot be told. Proposal: for the inventory team, with rows the records do not explain.
+- **Eastmere**: the system holds no report for such a region. The run ends with the system's answer, which names the three regions it holds, and nothing is saved.
+- A message that names no region: the run asks for one, and reads and saves nothing.
+
+Everyone and everything in the invented operator is invented.
+
+## Where it stops for a person
+
+Always. The inventory team reads the findings and decides what is corrected. A named member of the inventory team corrects each record. Where the records show no cause, and where the report is not complete, the agent says so and the team looks. The agent decides nothing, corrects nothing and touches nothing on the network.
