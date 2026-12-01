@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a resignation
 # or an end date that is recorded can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export, and it has not been built on a cluster yet.
+# It is not a canvas export.
 name: Exit and Offboarding Checklist (automation)
 wraps: exit-and-offboarding-checklist
 summary: A run checks one leaver's offboarding when a resignation or an end date is recorded, saves the check as a draft and returns it for the HR operations officer at the employee relations desk.

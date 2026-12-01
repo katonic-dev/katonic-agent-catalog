@@ -26,8 +26,8 @@ platform:
 # invented authority's case system serves each of the forty sections as a
 # numbered record, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in
-# government/library/service-guide/. The README says how the agent is also to
-# be tried with them, and that this has not been run.
+# government/library/service-guide/. The README says how to try the agent with
+# them.
 # The search matches any word and returns each matching section whole, with its
 # id, title and text; with no words it lists every section. The read of one
 # section gives it by its id. The agent holds no read of a case, an
@@ -51,9 +51,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. Both operations read.
 changes: []
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

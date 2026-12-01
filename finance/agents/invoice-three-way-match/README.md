@@ -9,7 +9,6 @@ Matches a vendor invoice against its purchase order and goods receipts when it c
 | How people meet it | A vendor invoice: the Payables desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's payables system: the invoice with its lines, the vendor and its terms, the purchase order with its requester and approver, the goods receipts, any delivery note, the other invoices with the same number or the same gross and date, the approver's limit and the system's measure of each line and check, in one read |
 | Changes | Saves a draft three-way match. The draft approves nothing and leaves the invoice in its state |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Match vendor invoice" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a vendor invoice comes in, the arrival `vendor-invoice` calls the workflow's webhook with the invoice's id. On the invented company, `POST /admin/simulate/vendor-invoice` makes one arrive, numbered from `INV-7370`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

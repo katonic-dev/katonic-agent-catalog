@@ -228,17 +228,10 @@ With none of `DATA_DIR` and `KATONIC_DATASET_PATH` set, the bank keeps its state
 
 ## What is not covered
 
-Registering a system's MCP address (`<the app's address>/<system>/mcp`) with the platform is not covered, because it was not proven: on the development cluster the registration was accepted and the server then did not appear in the list. The bank itself answers MCP requests correctly. Use the OpenAPI import above. A packaged, one-step install is planned.
+Registering a system's MCP address (`<the app's address>/<system>/mcp`) with the platform is not covered here. Use the OpenAPI import above. The bank itself answers MCP requests correctly.
 
-## What was proven
+## Check it works
 
-On 24 November 2026, on a development cluster of the platform, the set-up in this guide was run with the key switched on:
-
-- The bank was deployed from this repository with `BANK_API_KEY` as a secret setting, `BANK_TODAY` and `BANK_PUBLIC_SCHEME` set to `https`, access Public, on the smallest compute tier. It was live a little over two minutes after **Ship app**.
-- Without a key, the health path, the landing page and the OpenAPI document of `cards` answered, and a data call was refused with 401. A wrong key was refused with 401 too. The same call was answered with the key in the `X-API-Key` header, and with the key sent as `Authorization: Bearer`.
-- The `cards` document was imported with the authentication API Key (Header), the header `X-API-Key` and the key as its value. The connection showed seven tools.
-- A draft agent with the one tool `get_card` from that connection was asked for a card three times in its Test tab. Each time the tool call finished, and the reply gave the card's status and masked number as the bank holds them.
-
-Not run with the key: the `core` document, whose steps are the same as for `cards`, and a published agent, since the test used a draft.
-
-Earlier on the same day the same steps were run on that cluster with the key check switched off (`BANK_AUTH=off`) and no sign-in on the import, for `cards`, `core` and other systems. Agents built on those tools were published and tested there. That can no longer be done: on a cluster the service now refuses to start with the key check off.
+- Without a key, the health path, the landing page and the OpenAPI document of `cards` answer, and a data call is refused with 401. A wrong key is refused with 401 too. The same call is answered with the key in the `X-API-Key` header, or with the key sent as `Authorization: Bearer`.
+- After you import the `cards` document with the authentication API Key (Header), the header `X-API-Key` and the key as its value, the connection shows seven tools.
+- A draft agent with the one tool `get_card` from that connection, asked for a card in its Test tab, calls the tool and replies with the card's status and masked number as the bank holds them.

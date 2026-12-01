@@ -4,7 +4,7 @@
 # the search gave answers it, is only close, or is at odds with another, Code steps check that answer, decide by the
 # system's dates which sources may be used, write every row and every answer from the sources' own words, and save the
 # draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Tender Response
 agent: tender-response
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

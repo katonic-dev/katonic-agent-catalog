@@ -9,7 +9,6 @@ A manager with two specialists for the field operations of the operator. Dispatc
 | How people meet it | In a chat. The dispatcher reads the saved proposal in the dispatcher's view of the field system |
 | Reads from | The operator's field system: the dispatch view of a day with every measure worked out, one job, and the site manuals SM-11 to SM-13 as numbered pages |
 | Changes | Dispatch saves a draft dispatch proposal. Nothing is assigned |
-| State | Written. Not yet built on a cluster |
 
 ## The team
 
@@ -51,7 +50,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Also tried with documents
 
-Not yet run. Once the manual questions pass, they are to be run once more on an unpublished draft of Manuals with the site manuals as documents in a knowledge source ([`telecom/library/site-manuals/`](../../library/site-manuals/README.md)) and without its two reads. The result is to be recorded here and in the agent's State as it comes out, pass or not. What to look at: whether every page cited is the right one with its date of revision; whether the two pages on the antenna clamp bolts are still both given; whether the question of ice on the ladder stays silent, although SM-11 page 4 is the page a search finds.
+Once the manual questions pass, you can run them once more on an unpublished draft of Manuals with the site manuals as documents in a knowledge source ([`telecom/library/site-manuals/`](../../library/site-manuals/README.md)) and without its two reads. What to look at: whether every page cited is the right one with its date of revision; whether the two pages on the antenna clamp bolts are still both given; whether the question of ice on the ladder stays silent, although SM-11 page 4 is the page a search finds.
 
 ## Try it
 

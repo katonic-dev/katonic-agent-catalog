@@ -3,7 +3,7 @@
 # step reads the equipment with fault signs, code builds the question for one model step that reads only the site notes
 # and the planned work set beside a reading in a range, Code steps hold the model's answer to what was read and write every
 # row and the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it. Written by hand
-# in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Predictive Maintenance
 agent: predictive-maintenance
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

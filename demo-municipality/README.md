@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** The systems are built group by group, with the [government pack](../government/README.md): each system's row below appears once its group is built. The design is [government/spec](../government/spec/00-authority-and-rules.md).
+The agents of [the government pack](../government/README.md) are built against these systems.
 
 ## The systems
 
@@ -158,4 +158,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build plan](../government/BUILD-PLAN.md) says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build guide](../government/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

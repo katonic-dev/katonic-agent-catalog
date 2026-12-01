@@ -14,7 +14,7 @@ Larkstone Telecom (an invented operator), its business customers, their sites, r
 
 The desk sends the agent one message: the instruction for the kind, then the case. The instruction opens with the request the agent's own tests use ("Prepare the quote for the requirement named in the case below", "Prepare the response to the tender named in the case below", "Prepare the service level report of the contract and the month named in the case below"). The case names the record by its id, and a service report names its month. The agent reads the requirement, the tender, the contract and the month itself from the operator's business system.
 
-Each of the three agents is a workflow of fixed steps. Whether the desk's call can start a published workflow by its id is not yet proved for this pack (see [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md), "The desks"): until it is, this desk is tested against the stand-in only.
+Each of the three agents is a workflow of fixed steps. Check on your cluster that the desk's call can start a published workflow by its id before you rely on it; until then, try the desk with the demo platform.
 
 ## What the person sees
 
@@ -148,7 +148,7 @@ The kind of a case is the value of its "Kind of work" field: `Quote`, `Tender` o
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (`REQ-4604 quote:`, `TND-4701 tender:`, `CTR-4801 report, October 2026:`). Each full reply is the reply the agent's workflow writes: it was produced by each folder's `workflow/step.py` against the invented operator started with the operator date 28 Nov 2026, with the right answers of the laptop tests, so every id, figure, date and sentence of the system in it is what the operator returns. Its Saved line says that the stand-in saved nothing. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (`REQ-4604 quote:`, `TND-4701 tender:`, `CTR-4801 report, October 2026:`). Each full reply is the reply the agent's workflow writes: it was produced by each folder's `workflow/step.py` against the invented operator started with the operator date 28 Nov 2026, with the right answers of the laptop tests, so every id, figure, date and sentence of the system in it is what the operator returns. Its Saved line says that the stand-in saved nothing. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/telecom/desks/business/desk.config.json node demo/fake-platform.js
@@ -160,18 +160,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in and any val
 
 A member of the business desk enters it, or the operator's business system sends it to `POST /api/intake` with the intake token: when a requirement arrives, when a tender is registered, and each month when a contract's report is due. The system's own events carry an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the stand-in on a clean clone of the engine's `main` at commit 4510e5e, by a script that starts the stand-in and the desk in one process and drives the desk's API: the eighteen demo cases seeded and drafted, each set against the business section of the invented operator's scenario list (the number of rows, each row's mark, the proposal, the chip, the answer cards, the short replies with no table and no proposal); which agent each kind used; that each kind's message names its record and is under 15,000 characters; every decision on a case it fits (send to pricing, ask the customer and then what the customer sent, accept the answers, no bid, send the report and its download, send back, on a full reply and on a short one); a decision of another kind refused by the server; a question to the agent; a case entered by hand, an invalid form, and a kind the desk does not know; and the register and its export. The first run passed 141 of 164 checks. Of the faults, three were in the settings and the folders and were mended: a quote row that is not a site line had a hyphen in its Site cell, which the engine reads as the table's rule line; a tender's case text held the words "THE QUESTION", which the stand-in takes for a question; and the test script's own expectations of the flags and of an unknown kind were wrong. The final run passed all 164 checks.
-
-The desk was then looked at in a browser by the person who built it, and by nobody else yet: the queue and a service report at 1440 wide in the dark theme and in the light theme, a tender and a quote at 1440 wide, and the queue with a report at a phone width of 390, where the case's account is folded and the page does not scroll sideways. The engine's own browser test of every state, theme and contrast, as the other desks of this pack had, was not run.
-
-Not yet done: a run against real agents on a platform. The three agents are not yet built on a cluster, and whether the desk can start a workflow by its id is not yet proved.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The eighteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

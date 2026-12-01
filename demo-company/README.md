@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** The systems are built group by group, with the [finance and HR packs](../finance/README.md): each system's row below appears once its group is built. The design is [finance/spec](../finance/spec/00-company-and-rules.md).
+The agents of [the finance, HR and procurement packs](../finance/README.md) are built against these systems.
 
 ## The systems
 
@@ -139,6 +139,7 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/application-complete` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "application-complete", "item_id": "...", "system": "people", "demo_data": true}`.
 - `POST /admin/simulate/bank-change-request` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "bank-change-request", "item_id": "...", "system": "payables", "demo_data": true}`.
+- `POST /admin/simulate/contract-draft` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "contract-draft", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/credit-limit-request` makes one new item arrive in the receivables system and tells every subscriber: `{"message": "...", "event_type": "credit-limit-request", "item_id": "...", "system": "receivables", "demo_data": true}`.
 - `POST /admin/simulate/expense-claim` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "expense-claim", "item_id": "...", "system": "payables", "demo_data": true}`.
 - `POST /admin/simulate/grievance-raised` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "grievance-raised", "item_id": "...", "system": "people", "demo_data": true}`.
@@ -147,10 +148,15 @@ These routes need the key.
 - `POST /admin/simulate/manual-journal` makes one new item arrive in the ledger system and tells every subscriber: `{"message": "...", "event_type": "manual-journal", "item_id": "...", "system": "ledger", "demo_data": true}`.
 - `POST /admin/simulate/offer-drafted` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "offer-drafted", "item_id": "...", "system": "people", "demo_data": true}`.
 - `POST /admin/simulate/payroll-change-submitted` makes one new item arrive in the payroll system and tells every subscriber: `{"message": "...", "event_type": "payroll-change-submitted", "item_id": "...", "system": "payroll", "demo_data": true}`.
+- `POST /admin/simulate/po-change-request` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "po-change-request", "item_id": "...", "system": "procurement", "demo_data": true}`.
+- `POST /admin/simulate/purchase-requisition` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "purchase-requisition", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/requisition-raised` makes one new item arrive in the people system and tells every subscriber: `{"message": "...", "event_type": "requisition-raised", "item_id": "...", "system": "people", "demo_data": true}`.
+- `POST /admin/simulate/rfq-closed` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "rfq-closed", "item_id": "...", "system": "procurement", "demo_data": true}`.
+- `POST /admin/simulate/sole-source-request` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "sole-source-request", "item_id": "...", "system": "procurement", "demo_data": true}`.
+- `POST /admin/simulate/supplier-onboarding` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "supplier-onboarding", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/vendor-invoice` makes one new item arrive in the payables system and tells every subscriber: `{"message": "...", "event_type": "vendor-invoice", "item_id": "...", "system": "payables", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build plan](../finance/BUILD-PLAN.md) says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../finance/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

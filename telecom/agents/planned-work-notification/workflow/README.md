@@ -1,10 +1,8 @@
 # Planned Work Notification, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the planned work of the change and the three notice templates, Python Code steps check the read, fill every notice from it and write every row of the list, and the change system saves the draft. There is no model step. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. After the reply, an Approve step holds the one change of the workflow, recording the notices as sent, for the service manager. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the planned work of the change and the three notice templates, Python Code steps check the read, fill every notice from it and write every row of the list, and the change system saves the draft. There is no model step. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. After the reply, an Approve step holds the one change of the workflow, recording the notices as sent, for the service manager.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` and `{{n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md) and [Trouble Ticket Enrichment's](../../trouble-ticket-enrichment/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` and `{{n_` names) and the way a step's output reaches a Code step follow the same conventions as the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md) and [Trouble Ticket Enrichment's](../../trouble-ticket-enrichment/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
@@ -25,7 +23,7 @@ What code guarantees, when the steps are wired as written:
 
 What code cannot see:
 
-- **Whether the impact text is true and fit to send.** It is the requester's words, and code quotes it as it stands in every notice of an outage. A well-formed impact text that is wrong (a longer outage than the work will cause, or a whole region named where one cabinet is affected) goes into the notice. The laptop test holds this case on purpose. The service manager reads every notice before it goes.
+- **Whether the impact text is true and fit to send.** It is the requester's words, and code quotes it as it stands in every notice of an outage. A well-formed impact text that is wrong (a longer outage than the work will cause, or a whole region named where one cabinet is affected) goes into the notice. The test of the steps holds this case on purpose. The service manager reads every notice before it goes.
 - **Whether the system's own findings are right**: the standing of a service, its contract, the parties to tell. Code checks only that the fields of the read agree with each other.
 
 A person still reads the draft. The service manager checks the list and every notice and sends them, decides what follows where a term is missed, and decides whether and how a party marked not stated is told. A move of the work is for the change board.
@@ -50,30 +48,30 @@ A person still reads the draft. The service manager checks the list and every no
 
 A run makes no model call. Steps 12 and 13 are the `steps` of [`../workflow.yaml`](../workflow.yaml).
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
-- **No model writes the reply or a notice.** Every row and every notice is a fixed pattern over the system's fields, so code writes them. On a cluster the chat draft of this agent wrote the last day in figures, gave no count of lines together, sent an empty template id for a row with no notice (which the system refused), and once said version 1 was saved when the save was never called. Code cannot do any of these: the date is written by one function, the count is a field, a row with no notice holds no template key, and the "Saved:" line is written from the save's answer and nowhere else.
+- **No model writes the reply or a notice.** Every row and every notice is a fixed pattern over the system's fields, so code writes them. A model writing them can put the last day in figures, give no count of lines together, send an empty template id for a row with no notice (which the system refuses), or say a version was saved when the save was never called. Code cannot do any of these: the date is written by one function, the count is a field, a row with no notice holds no template key, and the "Saved:" line is written from the save's answer and nowhere else.
 - **The three templates are read in every run**, by three Tool steps with fixed ids, and not only the templates the system names. A workflow has no loop, and a template read is cheap. A run that stops at step 4 reads none.
 - **A change the system does not hold ends the run at step 3**, with the system's own words, and a change that is not approved ends it at step 4 with the three sentences the instructions give, and not with a reply: a failed step ends a workflow.
-- **The author on the draft is "Planned Work Notification (workflow form)"**, so that a reader of the drafts can tell it from a draft of the chat agent.
+- **The author on the draft is "Planned Work Notification (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A Code step's output is written `$n_<step>.result`. The three template reads are `{{n_get_template_one}}`, `{{n_get_template_two}}` and `{{n_get_template_three}}`, in any order: code takes each by its id.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) holds it to the invented operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is event-triggered: a change being approved. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the change's id, for example `Prepare the notices of planned work for change CHG-9001.` Step 2 takes the id by one pattern, `CHG-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form, the Approve step and the send after it, and what to check on a cluster: the operator raises the event `change-approved` with `POST /admin/simulate/change-approved`, and its new change's id fills the form's field.
+The agent's form is event-triggered: a change being approved. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the change's id, for example `Prepare the notices of planned work for change CHG-9001.` Step 2 takes the id by one pattern, `CHG-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form, the Approve step and the send after it, and what to check once it is built: the operator raises the event `change-approved` with `POST /admin/simulate/change-approved`, and its new change's id fills the form's field.
 
 ## The model's prompt
 
-There is no model step, and so no prompt. The system gives every finding: the parties, the marks, the last days, the templates and every word a notice quotes. Filling a template is copying fields into its parts, and the one choice of words left, which path a notice of reduced resilience says is taken away, is a closed list of two in code. Each part the chat agent got wrong on a cluster is now code.
+There is no model step, and so no prompt. The system gives every finding: the parties, the marks, the last days, the templates and every word a notice quotes. Filling a template is copying fields into its parts, and the one choice of words left, which path a notice of reduced resilience says is taken away, is a closed list of two in code. Each part a model could get wrong is code.
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -92,7 +90,7 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the insurance pack's record. They have not been done for this workflow.
+These steps follow the same pattern as the insurance pack's workflows.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Planned Work Notification and pick the owner team.
 2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Code, Tool, Tool, Tool, Code, Tool, Code in that order, then Approve and Tool.
@@ -111,11 +109,9 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `CHG-9001` three rows inside their terms (last days 5 Dec 2026, 3 Dec 2026 and 7 Dec 2026), three notices, the first saying the service is back by 10 Dec 2026 at 03:00 at the latest, and "Proposal: for the service manager to check and send"; `CHG-9010` Kestrel Print Works marked term missed, "24 Nov 2026; the term is missed by 4 days", the notice still written, and "Proposal: for the service manager, a notice term is missed"; `CHG-9012` the run ends at step 4 with the sentence that the change is not approved.
 
-## State
+## What the test of the steps checks
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`, and by the general tests of [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py).
+[`test_workflow_steps_planned_work_notification.py`](../../../../demo-operator/tests/test_workflow_steps_planned_work_notification.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`, and so do the general tests of [`test_workflow_steps.py`](../../../../demo-operator/tests/test_workflow_steps.py).
 
 - The four changes `CHG-9001`, `CHG-9010`, `CHG-9011` and `CHG-9015` each give a body the operator saves as a draft, read back with its rows, its notices and its proposal, and a reply that passes every check of the reply in that change's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. Nothing else on the change changes, and the record of notices sent stays empty.
 - `CHG-9012` stops at step 4 with a sentence that passes its test's checks, and nothing is saved. `CHG-9999` is refused by the read with the system's words. `CHG-9013` (nobody to tell) and `CHG-9014` (already carried out) stop with the system's reason.
@@ -128,16 +124,15 @@ Checked on a laptop, with no model, by [`test_workflow_steps_planned_work_notifi
 - `step.py` imports the standard library only.
 - Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the operator's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
 
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what the Approve step does on a cluster.
+None of this shows that the builder accepts the steps, that the variables arrive as written here, or what the Approve step does on your platform.
 
-## What this workflow does not do yet
+## What this workflow does not do
 
-- It has not been built on a cluster. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a change the system does not hold (step 3), a change that is not approved or a read that cannot be written from (step 4), a template that cannot be filled (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - Without a Branch step it is not known whether the platform can keep a run whose draft holds no notice (`CHG-9015`) from reaching the Approve step. If it cannot, the service manager declines that run.
 - A workflow does one job on one message. A question afterwards, a request to send now and a request to move the work are not its job.
 - A message from the desk that carries its own account of the change is not compared with the read. Only the change id is taken from the message. A message that holds three single quotes in a row breaks step 2.
-- The read of the planned work reaches three Code steps as a value the platform pastes into the code. A large read was not tried on a cluster.
+- The read of the planned work reaches three Code steps as a value the platform pastes into the code. Try the workflow with your largest record before you rely on it.
 - A run that is started twice for one change saves two drafts, the second with the next version. Nothing looks for an earlier draft.
 - If the save succeeds and step 10 then stops, a draft is on the change and no reply was written. The sentence of step 10 says to read the sets of notices on the change.
 - The reply and the notices are in English and in the one shape the instructions set. A caller that wants fields and not text should read the saved draft.

@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a manual journal submitted for posting starts it and the
 # finance controller can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Journal Entry Review (automation)
 wraps: journal-entry-review
 summary: A run checks one manual journal against the ledger rules GL-1 to GL-9 when it is submitted for posting, saves the review as a draft and returns it for the finance controller at the close and controls desk.

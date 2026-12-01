@@ -31,8 +31,6 @@ This page lists every case the invented operator holds, what each is for, and th
 
 The right answers are written for the operator date **2026-11-28** (`OPERATOR_TODAY=2026-11-28`). The operator has a pinned date and no clock. A time in the data is a day counted from the operator date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is in [telecom/spec](../telecom/spec/00-operator-and-rules.md). Where this page and the design differ, this page is right.
-
 Sections: {links}.
 """
 

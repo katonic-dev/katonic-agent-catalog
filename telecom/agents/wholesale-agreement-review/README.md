@@ -9,7 +9,6 @@ Sets a roaming, interconnect or wholesale access agreement that a partner operat
 | How people meet it | No desk: the result goes to the wholesale manager and the legal team |
 | Reads from | The operator's wholesale system: the agreement with its clauses and schedules, the review checklist, and the standard terms |
 | Changes | Saves a draft review. The draft changes no status and sends nothing to the partner |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ Sets a roaming, interconnect or wholesale access agreement that a partner operat
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
 [`instructions.md`](instructions.md) sets the reply's shape and the rules the model step and the code apply. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
 
@@ -55,7 +54,7 @@ Everyone and everything in the invented operator is invented, the partner operat
 
 ## Also tried with documents
 
-Not yet run. The documents exist in [`../../library/wholesale/`](../../library/wholesale/README.md): the three standard terms and the checklist for a knowledge source, and AGR-5301 for an upload. [`workflow/README.md`](workflow/README.md) says what the try asks for and what to look at. The result is to be recorded in the agent's State as it comes out, pass or not.
+The documents exist in [`../../library/wholesale/`](../../library/wholesale/README.md): the three standard terms and the checklist for a knowledge source, and AGR-5301 for an upload. [`workflow/README.md`](workflow/README.md) says what the try asks for and what to look at.
 
 ## Where it stops for a person
 

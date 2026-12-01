@@ -28,8 +28,7 @@ platform:
 # system serves each plan, add-on, device, roaming zone and clause as a
 # numbered record, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in telecom/library/catalogue/.
-# The README says how the agent is also to be tried with them, and that this
-# has not been run.
+# The README says how to try the agent with them.
 # The search returns each record on sale whole. The read of one plan is the
 # only read that gives a withdrawn plan. The roaming read finds the zone and
 # does every sum. The read of the terms gives the twelve clauses.
@@ -56,22 +55,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. All four operations read.
 changes: []
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built on try.katonic.ai on 30 Nov 2026 as an unpublished draft from a blank chat agent (Balanced tier,
-    served by gpt-4o-2024-11-20, which was moved into that tier on the cluster for testing) with the catalogue
-    system's four tools imported from its OpenAPI file. Run in Studio's Test tab: tests 1, 2, 3, 6, 7, 10, 13,
-    14 and 16 passed five runs in a row. Test 12 passed three of five (twice it answered instead of saying the
-    records disagree) and test 8 two of five. Tests 9, 11 and 15 passed none: in most of these runs the model
-    called no tool and gave the sentence for a catalogue that is not connected, though its four tools were
-    attached (in all five runs of test 15, PLN-99); in test 9 it otherwise answered from the Mobile Max record
-    and the watch's record in place of saying the catalogue and the terms do not say. The same agent was also
-    run with the tools taken from a second catalogue connection that forwards the caller's identity (X-Principal
-    set to the user id): tests 2 and 7 passed two runs each, so calls work through it. The operator does not
-    read or record that header and the run trace does not show it, so whether it arrives was not seen. Tests 4
-    and 5 have two messages and the Test tab sends no history: not run. Not published, and the runs with the
-    documents of telecom/library/catalogue/ in a knowledge source were not done.

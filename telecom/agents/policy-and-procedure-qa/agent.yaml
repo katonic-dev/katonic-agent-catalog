@@ -25,8 +25,7 @@ platform:
 # the invented operator's compliance system serves each policy as numbered
 # sections, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in telecom/library/policies/.
-# The README says how the agent is also to be tried with them, and that this
-# has not been run.
+# The README says how the agent is also to be tried with them.
 # The search returns each matching policy whole, with every section. The other
 # read gives one policy, or one section of it, by id.
 needs:
@@ -48,9 +47,3 @@ stops_for_a_person:
 
 # It saves nothing and changes nothing. Both operations read.
 changes: []
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

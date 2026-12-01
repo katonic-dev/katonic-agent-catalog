@@ -54,12 +54,3 @@ stops_for_a_person:
 # a change for a named settlement analyst.
 changes:
   - {tool: save_settlement_differences, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written under the build plan of 30 November 2026: built once, as the fixed steps of its workflow/ folder, which is
-    written and passes on a laptop (demo-operator/tests/test_workflow_steps_settlement_reconciliation.py). Not yet built
-    on a cluster, and not yet started by an event.

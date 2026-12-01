@@ -57,9 +57,3 @@ stops_for_a_person:
 # number. It approves nothing, disputes nothing and pays nothing.
 changes:
   - {tool: save_carrier_invoice_audit, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

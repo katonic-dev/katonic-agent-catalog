@@ -9,7 +9,6 @@ Reviews a payroll change when it is submitted against the pay elements, the grad
 | How people meet it | A payroll change: the Pay and time desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's payroll system: the change with the employee, the current pay, the pay element, the grade band, the approver's limit, the payroll calendar, the record behind the reason and the system's measure of each rule, in one read |
 | Changes | Saves a draft payroll change review. The draft approves nothing and leaves the change in its state |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review payroll change" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a payroll change is submitted, the arrival `payroll-change-submitted` calls the workflow's webhook with the change's id. On the invented company, `POST /admin/simulate/payroll-change-submitted` makes one arrive, numbered from `PCH-6170`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

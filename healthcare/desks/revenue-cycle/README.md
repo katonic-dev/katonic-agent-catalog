@@ -118,7 +118,7 @@ In the order of the queue. Every figure is what the invented organisation return
 
 ## Which engine it needs
 
-The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at its `main` of 26 November 2026 or later (commit 4510e5e). That version is not published yet. The settings use `routing` with decisions, marks, mark tones, mark hints and row labels for each kind, `draft.sections` with one card, `draft.markIcons`, `draft.quietMarks`, `draft.rowFilter`, `draft.summaryAboveRows`, `case.flags` with `matches`, `case.foldOnPhone`, `desk.documentLinkLabel`, `intake.fields[].options`, and `waitingStatuses` with the reply settings.
+The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later. The settings use `routing` with decisions, marks, mark tones, mark hints and row labels for each kind, `draft.sections` with one card, `draft.markIcons`, `draft.quietMarks`, `draft.rowFilter`, `draft.summaryAboveRows`, `case.flags` with `matches`, `case.foldOnPhone`, `desk.documentLinkLabel`, `intake.fields[].options`, and `waitingStatuses` with the reply settings.
 
 ## Run it
 
@@ -142,7 +142,7 @@ The kind of a case is the value of its "Kind of work" field: `Prior authorisatio
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PA-8101:`, `CLM-8204:` or `BIL-8503:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, amount and sentence of the system in it is what the organisation returns for 30 Nov 2026, built by a script from the organisation's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PA-8101:`, `CLM-8204:` or `BIL-8503:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, amount and sentence of the system in it is what the organisation returns for 30 Nov 2026, built by a script from the organisation's own replies. Each full reply says it comes from the demo platform and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/healthcare/desks/revenue-cycle/desk.config.json PORT=8652 node demo/fake-platform.js
@@ -152,17 +152,7 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8652`, `PORT=8651`, 
 
 ## How a case reaches the desk
 
-A member of the desk enters it, or the organisation's revenue system sends it to `POST /api/intake` with the intake token: when a procedure is booked that may need authorisation, when a claim response arrives with a denial, when a coder raises a query, and when a patient asks about a bill. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
-
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8651 and a recording proxy for the stand-in on 8652: the shape of the canned replies and of the four instructions, set against the agents' own instructions and tests; the twenty-seven demo cases in the order of the queue, with their rows, marks, proposals and the button each proposal marks, each checked against the revenue section of the invented organisation's scenario list and against what the organisation returns; the letters; the flag chips and rows; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of a letter; every decision on a case it fits, with the two waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters, the row filter and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; a reload; and that the desk called nothing but the platform's chat.
-
-The first run passed 1 of 3 scenarios that ran (319 of 326 checks); the failures were faults in the test script, and the last twelve scenarios did not run. Before and after the design review the settings changed: each row's name starts with a capital letter, the patient is no longer named twice in the head of a case, the count of marks filters the rows so the rows to act on can be seen first, "needed" and "amended" are quiet, a shorter title for PA-8104 so "self-pay" does not break across lines, a plain label on a case the system does not hold, the payer's words in quotation marks in the case, and the flagged patient's hint in the form. The final run passed all 15 scenarios (618 checks), with no console error, page error or failed request.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder.
-
-Not yet done: a run against real agents on a platform; the filing limit row, the flag row and the track of a claim denial, which wait on the engine (see above).
+A member of the desk enters it, or the organisation's revenue system sends it to `POST /api/intake` with the intake token: when a procedure is booked that may need authorisation, when a claim response arrives with a denial, when a coder raises a query, and when a patient asks about a bill. Their events carry an id, not the desk's fields, so a small adapter is needed. This folder does not include one.
 
 ## Files
 
@@ -170,4 +160,4 @@ Not yet done: a run against real agents on a platform; the filing limit row, the
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The twenty-seven demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |

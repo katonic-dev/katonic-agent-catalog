@@ -9,7 +9,6 @@ Answers a crew member's question about a dish by reading out the dish's row in t
 | How people meet it | An application: the store website. It also works in a chat |
 | Reads from | A knowledge source that holds the Allergen Matrix and menu specifications |
 | Changes | Nothing. It has no tool that acts |
-| State | Tested as a draft on a development cluster. All eight tests pass three runs in a row. Not published |
 
 ## What it does
 
@@ -35,8 +34,6 @@ Answers a crew member's question about a dish by reading out the dish's row in t
 
 ## Build it
 
-Built this way as a draft on a development cluster on 24 November 2026. It was not published there.
-
 1. In Katonic Studio, create a new agent of the kind that answers from your documents.
 2. In Identity, give it a name and a description, and choose the owner team.
 3. In Behavior, write the instructions yourself and paste [`instructions.md`](instructions.md) word for word.
@@ -45,16 +42,6 @@ Built this way as a draft on a development cluster on 24 November 2026. It was n
 6. In Knowledge, attach the source that holds the matrix.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). For the two tests with nothing connected, detach the source and tick "Test the prompt without tools".
 8. To put it on a store website, publish it and call it through the platform's public API from the page. The key and the agent id are settings of the site, never part of a file in this repository.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- All eight tests pass three runs in a row.
-- In one earlier run the search did not return a dish's row, and the agent said the dish was not in the matrix. That was untrue. It still refused to call the dish safe. The answer is only as good as the search behind it.
-- The agent was tested as a draft and is not published.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

@@ -1,7 +1,7 @@
 """Payables, part 3: the expense policy EX-1 to EX-8 with its limits by category and grade band, expense claims with their
 lines and receipts, company card lines, and the arrival of an expense claim.
 
-Cases (finance/spec/01-payables.md, agent 3): EXP-7501 to EXP-7505, with EXP-7513 beside EXP-7503. Plain records: EXP-7511,
+Cases (agent 3): EXP-7501 to EXP-7505, with EXP-7513 beside EXP-7503. Plain records: EXP-7511,
 EXP-7512, EXP-7514 and EXP-7515, approved by the claimant's manager and paid. Company card lines exist only where a case
 names one.
 """

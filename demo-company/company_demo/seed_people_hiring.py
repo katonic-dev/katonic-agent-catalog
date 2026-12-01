@@ -1,5 +1,5 @@
 """People, part 1: requisitions with their criteria and the headcount budgets, candidates with their applications, the
-documents seen, references and interviews, and offers (hr/spec/01-hiring-and-onboarding.md, agents 1 to 3).
+documents seen, references and interviews, and offers (agents 1 to 3).
 
 Cases: REQ-5101 to REQ-5105, CAN-5201 to CAN-5206, OFR-5301 to OFR-5305. Plain: REQ-5110 to REQ-5115 and the starters'
 filled requisitions REQ-5116 to REQ-5122; CAN-5210 to CAN-5216 and CAN-5220 to CAN-5226; OFR-5310 to OFR-5316. Arrivals:

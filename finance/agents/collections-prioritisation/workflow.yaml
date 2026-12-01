@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each Monday and the credit controller can
 # start it from Work Room, Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 #
 # This is the finance pack's one workflow that shows a hold. The agent only drafts and saves. Recording the letter as
 # sent is a change for the credit controller: it is a step of this workflow, after an approval step, and the agent

@@ -5,7 +5,7 @@
 # planned work or a planned test, Code steps check that answer, write every row from the system's fields and the reply,
 # and a Tool step saves the draft. Then the run waits: the submission is a change for the compliance officer, behind an
 # approval step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Regulatory Return Preparation
 agent: regulatory-return-preparation
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

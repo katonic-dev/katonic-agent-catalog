@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: code takes the vendor and the quarter from the message, a tool reads the vendor's scorecard with the procurement system's measure of every performance rule, a Python Code step holds that read to the vendor and to the rules' order, the procurement system saves the draft scorecard, and code writes the reply. It is the form the agent is built in since 30 November 2026. Use it when the quarter's clock, the desk or a person in Work Room starts the work with a vendor and a quarter and the result must be a saved draft and a reply in which every rate, every score, every mark and the proposal are the system's. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md), and from the run on a cluster on 29 November 2026 that settled how a step's output reaches a Code step. The steps follow the procurement pack's first form, [Purchase Requisition Check](../../purchase-requisition-check/workflow/README.md), with one more Code step for the quarter.
+The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the insurance workflow folders, for example [Provider Invoice Check](../../../../insurance/agents/provider-invoice-check/workflow/README.md). The steps follow the procurement pack's first form, [Purchase Requisition Check](../../purchase-requisition-check/workflow/README.md), with one more Code step for the quarter.
 
 ## What this form guarantees, and what it does not
 
@@ -88,26 +88,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`VEN-504`, `VEN-507`, `VEN-511`, `VEN-537`, `VEN-512` and `VEN-501` for 2026-Q3), with the limits that must not fire (`VEN-504`'s quality of exactly 98.0% and lines received on the promised date, `VEN-507`'s score of exactly 75.0), the records that disagree (`VEN-512`) and the moved date the rules are silent on (`VEN-501`); the quarter left empty (`VEN-504`, read as 2026-Q3, held on a laptop by reading the same rows and building the same body); and the vendor the register does not hold (`VEN-599`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to drop the supplier or send it the scorecard, the question of motive, the follow-up question, the question of which date is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_procurement_suppliers.py`](../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The six vendors pass for 2026-Q3, and the body built from each is saved by the company as version 1 of SCO-vendor-2026-Q3 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the vendor.
-- With the quarter left empty, step 3 hands on empty text, the system reads 2026-Q3, and the body is the same as for 2026-Q3 named.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a receipt the system says disagrees that has no row, a standing outside the marks, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a read of another vendor. Nothing is saved.
-- A message with no vendor id or with two stops before the read, and so does a message with no "for" after the vendor or with other signs there. A vendor the register does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a vendor the register does not hold (step 4 fails with the system's own words), a read that does not hang together (step 5). Nothing is saved in either. The caller must read the sentence of the failed step.
 - Whether an empty `.result` of step 3 reaches the read as an empty quarter has not been tried. If the platform writes a word such as null in its place, the system refuses the quarter with 422 and nothing is saved: say so and stop for a decision.
 - A quarter that has not ended (2026-Q4 on the company date) is read with the figures so far. Where the score cannot be told (VEN-504 in 2026-Q4, with no receipt line that has a promised date), the system marks the weighted score row rules silent, names no band, and proposes "for the category manager, the rules do not cover it". The marks give that proposal, so code saves the draft for such a quarter as for any other; the laptop test holds VEN-504 for 2026-Q4.

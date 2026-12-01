@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a call can
 # start it when a carrier invoice arrives. It is written by hand in the plain form of docs/agent-folder-format.md. It
-# is not a canvas export, and it has not been built on a cluster yet.
+# is not a canvas export.
 name: Carrier Invoice Audit (automation)
 wraps: carrier-invoice-audit
 summary: A run audits one carrier invoice against the carrier's contract and the audit rules AU-1 to AU-9, saves the audit as a draft and returns it for the freight payables officer at the freight and fleet desk.

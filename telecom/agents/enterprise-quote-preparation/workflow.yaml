@@ -3,7 +3,7 @@
 # read the requirement and the price rules, one model step reads the customer's text against the keyed lines and names
 # from a closed list what the lines and the prices do not show, Code steps check that answer, write every row from the
 # system's fields and save the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# form of docs/agent-folder-format.md. It is not a canvas export.
 name: Enterprise Quote Preparation
 agent: enterprise-quote-preparation
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

@@ -109,7 +109,7 @@ Build the two agents from [`aml-investigation`](../../agents/aml-investigation/R
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the customer's or subject's name in the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the customer's or subject's name in the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/investigations/desk.config.json node demo/fake-platform.js
@@ -127,17 +127,4 @@ A member of the investigations team enters it, or a person or another agent asks
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two drafting instructions |
 | `cases.json` | The ten demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case |
-
-## How it was tested
-
-On 24 Nov 2026, in a headless browser, against the engine with the stand-in platform and a recording proxy between the desk and the stand-in. 12 scenarios and 388 checks, all passing, with no console error, page error or failed request. The script checks:
-
-- the desk opens with the ten cases, with kind, id and status on each line;
-- every demo case: the rows, the mark on each row, the proposal and the marked button against the right answers in the invented bank's scenario list (figures such as USD 66,450, USD 139,500 and 1.36 percent are recomputed), the narrative card on each alert and none on a media screening, the namesake rows set apart, and no web address in the canned rows;
-- routing: each draft request carried its own agent id and its own instruction, the same two instruction rules (no first person, no count of marks in the Summary), and the question about a case went to the agent that drafted it;
-- send back with a note and a new version, then an edit of the narrative recorded as version 3 by the investigator;
-- every decision on a case it fits (open a case, no case, ask for more with the wait and the reply, refer on for an alert and for a screening, accept the findings), and the server refusing a decision the kind does not allow;
-- the register and its export, filters and search by kind, customer and id, a new case by hand (an empty form shows the error, a valid one is drafted from the stand-in's default reply, an unknown kind gets the desk's own instruction, a wrong entry is removed), the theme switch, a phone-width window at 390 and 360 (nothing wider than the screen, the queue folds, the jump bar works, every button at least 40 px high) and a reload that loses nothing.
-
-Then every state was photographed at 1440 and 390 wide in light and dark and looked at. The faults found are in the visual design review. The ports used were 8403 (stand-in), 8413 (recording proxy) and 3417 (desk).
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case |

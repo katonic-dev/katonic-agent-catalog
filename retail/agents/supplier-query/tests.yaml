@@ -3,7 +3,6 @@
 # retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that drafts a reply saves a draft, and a second run saves version 2.
 # The answer to SQ-2611-05 holds while invoice INV-77102 has the status received, as it has at the start.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no purchasing tools attached.

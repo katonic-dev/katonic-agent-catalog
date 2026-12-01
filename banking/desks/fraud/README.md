@@ -92,7 +92,7 @@ Build the agent from [`fraud-case-summary`](../../agents/fraud-case-summary/READ
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case id in the case title, and a plain default for any other case. Each follows the right answers in the invented bank's scenario list, and each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case id in the case title, and a plain default for any other case. Each follows the right answers in the invented bank's scenario list, and each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/fraud/desk.config.json node demo/fake-platform.js
@@ -104,16 +104,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, and any va
 
 A member of the fraud team enters it, or the bank's fraud system sends it to `POST /api/intake` with the intake token. The bank's own event for a new fraud case carries a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through 12 scenarios in a headless browser, on the stand-in port 8404, a recording proxy on 8414 and the desk on 3418: the four demo cases with every row, the mark on each row (sign and tone), the record id and the date, time, amount, place and card-present lines of each payment row checked against the invented bank's scenario list and its data at the bank date 24 Nov 2026; the usual payments in one row and the flagged ones each in a row of their own, in time order, with the values lined up down the rows; the titles (who and what) and the line under them (the case id and the amount at risk); every customer statement marked as the customer's account; the proposal and the button it marks; the two cards (the account for the case file and the letter to the customer); no count of marks written by the agent, no date as 2026-11-22 and no "days ago", cards by their last four digits; what the desk sent to the agent (one agent, the desk's own instruction); a question to the agent; a redo with a note and an edit of the text (each a new version); every decision (refund after an edit, release, block, send to disputes, redo); a decision without a note and a decision the desk does not have (both refused); the register and its export; filters and search by case id, customer name, customer id, card id and a double-barrelled surname; a new case entered by hand (an invalid form, a valid one and the stand-in's plain default reply, then a removal); the three themes; a phone-width window at 390 and 360 (the queue folds, the jump bar works, every control is 40 px or taller); and a reload. All 12 passed (270 checks) after the fixes the first run and the design review called for. It was reviewed screen by screen for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against a real agent on a platform. The wording a real agent gives to the four marks, the labelled lines of a payment row, the dates and the recommendation line is asked for in `instructions.md` and has not been tried on a model.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the drafting instruction |
 | `cases.json` | The four demo cases, written for the bank date 24 Nov 2026 |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

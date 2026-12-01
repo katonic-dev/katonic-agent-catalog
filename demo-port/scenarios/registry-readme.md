@@ -7,8 +7,3 @@
 - The register is fixed: no operation writes. Later groups add their parties, countries, drivers and vehicles by appending to the lists in `seed_registry.py`; the helpers other systems import (`party_of`, `vessel_of`, `location_of`, `driver_of`, `vehicle_of`, `name_of`, `named`) read with `.get`.
 - `check_digit` and `read_container_number` in `seed_registry.py` work out a container number's check digit the standard way; `check_container_number` gives the same through the service.
 - The terminal holds 10 quay cranes; only the ten yard blocks listed are held of BLK-A1 to BLK-F9; the location codes use QM, a code kept for user assignment.
-
-## Where the built service differs from logistics/spec/01-port-and-terminal.md
-
-- The register adds `rg_countries` with Meridia (code QM) only, so that group 2 can append its invented countries to `country_records`.
-- Each depot carries a short use in words (empty depot, reefer depot, repair depot); the area file gives only the names.

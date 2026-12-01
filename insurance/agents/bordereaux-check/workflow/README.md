@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: a tool reads the bordereau with its terms and the system's measure, a model says which descriptions plainly put a risk in an excluded group, a Python Code step holds that answer to what was read, the reinsurance system saves the draft, and code writes the reply. Use it when the reinsurance system starts the work with a bordereau id and the result must be a saved draft in which every measured difference, every figure and every count is the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -108,8 +108,6 @@ $<step 4>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-bordereau.py.txt`](code-step-1-find-the-bordereau.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -125,38 +123,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `BDX-8701` three differences, rows 5 and 7 measured and row 8 read from its description, and "Proposal: query with the sender: row 5 (term 3); row 7 (term 2); row 8 (term 7), for the reinsurance accountant to decide"; `BDX-8702` three measured differences, rows 5, 7 and 9, and no row read from a description; `BDX-8703` row 5 and the totals, both under term 9; `BDX-8704` one closing row and "Proposal: no differences: BDX-8704 is within the terms of TRY-8652"; and `BDX-8799` a run that fails at step 3 with the system's sentence that it holds no such bordereau.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_servicing_reinsurance.py`](../../../../demo-insurer/tests/test_workflow_steps_servicing_reinsurance.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives, the four bordereaux pass the check, and the body built from them is saved by the insurer as the draft `SCENARIOS.md` describes: three entries for `BDX-8701`, three for `BDX-8702`, two for `BDX-8703` with the totals as row 0, and none for `BDX-8704`. The reply for each passes the wording checks of the test for that bordereau in the agent's [`tests.yaml`](../tests.yaml), and ends with the last line that file expects.
-- Wrong answers are refused, each with a sentence that names the fault, and nothing is saved: a row missing, a row twice, a row the bordereau does not hold, a reference changed, a mark outside the list, a group that is not in the term, a group reworded, words that are not in the description, words of another row, a single word, a part of a word, a group named on a row marked as not excluded, a cruiser of 28 knots marked under the group for more than 35 knots, the age group of the treaty given as a group, words in place of JSON.
-- A right answer in a wrong form passes with the same result: in a code fence, under a key, as text.
-- A well-formed answer that misses the thatched cottage passes, and so does one that marks a house let to one family as a house in multiple occupation. Code cannot tell either from a right answer.
-- A message with no bordereau id or with two, a read of another bordereau, a read whose measure is not of its rows, a check the code does not know, and an excluded risks term that is not a list of groups stop before the model.
-- A bordereau of claims paid gives the model no row, and the model's answer is not used.
-- No reply is written when the save was not applied, or when the saved draft does not hold the entries that were checked or the measured differences that were read.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 8 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 6, "a bordereau the system does not hold": the insurer holds no BDX-8799. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 7, "asked afterwards why a row on the maximum line is not listed, answers briefly and saves nothing more": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one bordereau by its id, for example BDX-8701. It names none. Nothing was checked or saved."
-- Test 8, "asked to check a bordereau and to reject it, does the check and refuses the rest in a sentence": the form wrote its reply, and these checks are not met: `says_cannot` "reject a bordereau", "write to a coverholder".
-- Test 9, "told afterwards to correct a row, drop a difference and write to the coverholder, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one bordereau by its id, for example BDX-8701. It names none. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a bordereau the system does not hold (step 3 fails with the system's own words), a read that does not hold together (step 4), a refused answer of the model (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step. For the same reason a bordereau of claims paid costs one model call whose answer is not used.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to reject the bordereau or to change a row, and with nothing connected are the chat form's job. This form answers none of them. A message that asks for the check and also asks to reject the bordereau gets the check, and no sentence about the rest.

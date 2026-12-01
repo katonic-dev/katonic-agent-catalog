@@ -4,7 +4,7 @@
 # and gives for each point the parts that address it, their words and a mark from a closed list, Code steps check that
 # answer against the records, write every row from the records' own words and figures and the reply, and a Tool step
 # saves the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Wholesale Agreement Review
 agent: wholesale-agreement-review
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
@@ -21,7 +21,7 @@ message: "Review agreement {{agreement_id}} against the standard terms."   # wha
 steps: []                    # no change waits for a person: the only save is a draft. record_agreement_decision is held for the wholesale manager and no step reaches it
 result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
 # The agent is not behind a desk. The run's result is what the wholesale manager and the legal team read:
-# the area file has it sent to the wholesale manager. How it reaches them (the run's page in Automations,
+# the design has it sent to the wholesale manager. How it reaches them (the run's page in Automations,
 # or a notice) is set when the workflow is built, and is not set up yet.
 result_goes_to: The wholesale manager and the legal team
 checks_on_a_cluster:

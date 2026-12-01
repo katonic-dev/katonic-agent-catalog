@@ -115,15 +115,10 @@ def test_a_change_that_waits_for_a_person_is_held_by_a_rule_the_file_names(folde
 
 
 @pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
-def test_a_workflow_file_says_whether_it_was_built_and_what_was_run(folder):
+def test_a_workflow_file_keeps_no_record_of_our_own_runs(folder):
     text = (folder / "workflow.yaml").read_text(encoding="utf-8")
-    built = "# Built on a development cluster on " in text
-    assert built or "it has not been built on a cluster yet" in text
-    if built:
-        assert "# What was run:" in text, "a file that says it was built says what was run"
-    else:
-        for phrase in ("was started", "was built on", "passed on", "ran on"):
-            assert phrase not in text
+    for phrase in ("# Built on a development cluster on", "has not been built on a cluster", "# What was run:", "# Not done:"):
+        assert phrase not in text, f"the file says how far our own build got: {phrase!r}"
 
 
 CANVAS_FOLDERS = [f for f in WORKFLOW_FOLDERS if (f / "workflow.canvas.yaml").is_file()]
@@ -150,5 +145,4 @@ def test_a_canvas_file_is_the_same_workflow_as_the_plain_file(folder):
     assert done["config"] == {"shape": "$%s.text" % work["id"], "sideEffect": "none"}
     assert [(e["source"], e["target"]) for e in canvas["edges"]] == [(request["id"], work["id"]), (work["id"], done["id"])]
     text = (folder / "workflow.canvas.yaml").read_text(encoding="utf-8")
-    built = "# Built on a development cluster on " in (folder / "workflow.yaml").read_text(encoding="utf-8")
-    assert ("has not been built on a cluster yet" in text) is not built
+    assert "has not been built on a cluster" not in text and "development cluster" not in text, "a record of our own runs"

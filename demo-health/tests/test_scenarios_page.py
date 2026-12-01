@@ -35,6 +35,8 @@ def test_every_case_of_a_built_area_is_on_the_page():
     for case in CASES:
         assert case in text, case
     for area in AREA_FILES:
+        if not area.is_file():  # the design notes are not shipped with every copy
+            continue
         named = set(CASE_ID.findall(area.read_text(encoding="utf-8")))
         missing = sorted(case for case in named if case not in text)
         assert not missing, f"named in {area.name} and not on the page: {missing}"

@@ -1,6 +1,6 @@
 """Receivables, part 2: the dunning letters DUN- with their stages and states, and the collections rules DN-1 to DN-9.
 
-Cases (finance/spec/03-receivables-and-planning.md, agent 2): DUN-9201 to DUN-9208. Plain: DUN-9211 to DUN-9214. Letters
+Cases (agent 2): DUN-9201 to DUN-9208. Plain: DUN-9211 to DUN-9214. Letters
 sent through send_dunning_letter take DUN-9240 upward. Every letter here was sent by the credit controller, EMP-3012. No
 collections list is stored: each list is worked out from the records.
 """

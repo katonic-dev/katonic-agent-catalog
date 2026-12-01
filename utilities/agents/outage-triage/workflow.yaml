@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and a new outage can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export, and it has not been built on a cluster yet.
+# It is not a canvas export.
 name: Outage Triage (automation)
 wraps: outage-triage
 summary: A run triages one outage from the utility's records, saves the triage as a draft and returns it for the control room engineer at the outage and field desk.

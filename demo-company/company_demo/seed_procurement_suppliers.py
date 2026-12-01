@@ -1,4 +1,4 @@
-"""Procurement, part 2 (group 2, procurement/spec/02-suppliers.md): the supplier desk.
+"""Procurement, part 2 (group 2): the supplier desk.
 
 Prospective suppliers (SUP-) with their onboarding checks (SOB-), declarations of interest (DOI-), the delivery promises,
 receipt inspections and invoice returns kept beside the payables records, the supplier risk register (SRK-), the vendors'

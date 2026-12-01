@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a shipment
 # exception that is raised can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 name: Shipment Exception Triage (automation)
 wraps: shipment-exception-triage
 summary: A run triages the exception raised on one shipment against the exception rules EX-1 to EX-9, saves the triage as a draft and returns it for the operations controller at the freight and fleet desk.
