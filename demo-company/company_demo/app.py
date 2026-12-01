@@ -17,10 +17,10 @@ from .config import COMPANY_NAME, INVENTED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import ledger, payables, payroll, people, procurement, receivables, registry, sales
+from .systems import ledger, payables, payroll, people, procurement, receivables, registry, sales, support
 
 log = logging.getLogger("demo-company")
-SYSTEMS = [registry, payables, ledger, receivables, people, payroll, procurement, sales]
+SYSTEMS = [registry, payables, ledger, receivables, people, payroll, procurement, sales, support]
 
 
 class DemoHeaderMiddleware:

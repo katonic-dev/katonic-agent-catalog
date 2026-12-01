@@ -1,0 +1,52 @@
+id: refund-eligibility-check
+name: Refund Eligibility Check
+pack: customer-service
+area: Resolutions
+summary: >
+  For a refund request, sets out the order and its payment, the return window
+  or the warranty, a line made to order, the quantity, the refund the rules
+  give with any restocking charge, the account the refund would go to and who
+  decides, as the support system works them out. A refund asked to an account
+  other than the one that paid is named as a control point in a row of its
+  own, accusing no one. It issues no refund and no credit: the refunds and
+  credits officer, the customer service lead or the managing director decides.
+
+type: workflow
+form: event-triggered
+started_by: A refund requested (the arrival refund-requested), or the request handed to the resolutions desk
+
+meets_people_through: application
+application: Resolutions desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the refund request's id
+# and reads the reply. One read gives the whole case: the request with its
+# order, lines, reason, amount asked and the account it is asked to; and under
+# what the company worked out one measure for each check with a standing and a
+# sentence, the refund the rules give and the proposal the rules give. So the
+# agent holds no operation of the register and does not read the order apart.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a refund request with every refund rule worked out, and to save the check as a draft
+    operations:
+      - get_refund_eligibility
+      - save_refund_eligibility
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The refunds and credits officer approves or refuses a refund up to and including USD 1,000.00 in the finance system; the customer service lead above that up to USD 5,000.00; the managing director of Tarnwell Distribution above USD 5,000.00. The agent refunds and credits nothing.
+  - Where the delivery note and the proof of delivery give a different delivery date, the agent gives the days each way and chooses neither. The refunds and credits officer settles it.
+  - Where the refund is asked in a currency other than the one paid, the agent marks the amount rules silent with the figure at each rate, and a person rules on the rate.
+  - A refund asked to an account other than the one the invoice was paid from is named as a control point in a row of its own, by the last four digits of each account. The agent accuses no one and names no motive.
+  - Where a check is not met (outside the window or the warranty, a line made to order returned for a change of mind, more than was delivered), the request goes back to the adviser. The agent writes to no customer.
+
+# Saving a refund check is a draft kept on the request with its author, a time
+# and a version number. It refunds and credits nothing.
+changes:
+  - {tool: save_refund_eligibility, waits_for_approval: false}

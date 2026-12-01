@@ -1,0 +1,57 @@
+id: ticket-triage
+name: Ticket Triage
+pack: customer-service
+area: Contacts
+summary: >
+  For a new ticket, sets out the category against the ticket's words, the
+  priority, the team and the owner the rules propose, the information missing,
+  the order named, any possible duplicate, who raised it and the first response
+  due, as the support system works them out. An order named that is held for
+  another customer is named as a control point in a row of its own, with no
+  detail of it shared and accusing no one. It prepares the triage for the
+  triage lead. It assigns, merges and closes nothing.
+
+type: workflow
+form: event-triggered
+started_by: A ticket opened (the arrival ticket-opened), or the ticket handed to the desk
+
+meets_people_through: application
+application: Contacts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the ticket's id and reads the
+# reply. One read gives the whole case: the ticket as opened, with its channel,
+# customer, contact or reporter, subject, description, category chosen, impact
+# stated, order, invoice number, site address, job number, asset tag and
+# attachments; and under what the company worked out the category words found,
+# the priority, the team, each adviser's open tickets and the owner proposed,
+# the information missing, the order's customer, any open ticket naming the same
+# order in the 7 days, the first response due, one measure for each check and
+# the proposal the rules give. The ticket read and the search of tickets are
+# there to answer a question on a ticket a row names.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a new ticket with every ticket rule measured, to read or find another ticket, and to save a draft triage
+    operations:
+      - get_ticket_triage
+      - get_ticket
+      - list_tickets
+      - save_ticket_triage
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The triage lead assigns the ticket in the service desk's own tool, decides on a merge and sends a ticket back to the adviser for what is missing. The agent assigns, merges and closes nothing.
+  - Where the category chosen and the ticket's words point to different categories, the agent gives both and chooses neither. The triage lead settles it.
+  - A ticket raised by someone who is not a contact of a customer is outside the rules. The agent marks it rules silent, and the customer service lead rules on it.
+  - An order named on the ticket that is held for another customer is named as a control point in a row of its own, and no detail of that order is shared. The agent names no person and no motive.
+
+# Saving a triage is a draft kept on the ticket with its author, a time and a
+# version number. It assigns, merges and closes nothing.
+changes:
+  - {tool: save_ticket_triage, waits_for_approval: false}

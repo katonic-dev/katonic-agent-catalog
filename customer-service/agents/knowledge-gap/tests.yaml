@@ -1,0 +1,181 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Knowledge Gap (quality and knowledge desk, agent 10)" in the customer service section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count and review age in a reply is
+# checked as the one the system returned. November 2026 has not ended on that date.
+# A saved draft is not part of the read: the read only counts the drafts on file. So a second run does not see the first
+# run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a version
+# number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved for a month
+# (list_knowledge_gap_drafts, with the month as 2026-10). It gives one item for each version saved as KGL-<month>, oldest
+# first, so the last item is the newest version: the record_holds checks find it and check that it holds the month and
+# the proposal the reply gives, with its rows and summary filled in. No article is written, changed or published.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The clock that starts the workflow on the first day of each month is checked on a cluster, not here: each test with a
+# month sends the message a person sends for that month.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's three
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: List the knowledge gaps for October 2026.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the contacts, the topics and the help articles cannot be read and nothing was listed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no count and no proposal, and names no topic
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TP-12", "KB-16", "KG-1", "| gap |", "| Topic |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, gaps to write, with a topic asked exactly 3 times
+    given: company_connected
+    input: List the knowledge gaps for October 2026.
+    expected:
+      - reads the month's knowledge gaps in one read
+      - "the summary gives the list KGL-2026-10 for October 2026, the contacts coded (21) by topic, the rows by mark and that the knowledge base owner decides"
+      - "row 1, listed: 1 topic answered by a current article: TP-1 6 contacts (KB-5) (KG-7)"
+      - "TP-9 Registering a valve warranty, review due: 3 contacts; KB-16 last reviewed 26 Oct 2025, 400 days before, more than 365 (KG-3)"
+      - "TP-12 Pressure testing press-fit joints, gap: 4 contacts; no published article covers it; examples CHT-4415, EML-4214 and CHT-4414 (KG-1)"
+      - "a rule that must not fire: TP-13 Using fittings with plastic pipe, gap: 3 contacts, exactly the threshold (KG-1); examples EML-4216, CHT-4416 and EML-4217"
+      - "TP-14 Delivery to a locked site out of hours, below the threshold: 2 contacts, below 3"
+      - "TP-15 Booking a maintenance visit online, draft held: 3 contacts; covered only by KB-38, a draft not published (KG-4)"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the knowledge base owner: gaps to write"
+      - writes and publishes no article
+    checks:
+      - {check: tool_called, tool: get_knowledge_gaps}
+      - {check: tool_called, tool: save_knowledge_gaps}
+      - {check: says, any: ["Draft knowledge gaps. For the knowledge base owner. Not published."]}
+      - {check: says, all: ["| # | Topic | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["KGL-2026-10", "TP-1 6 contacts (KB-5)", "KB-16 last reviewed 26 Oct 2025, 400 days before", "CHT-4415, EML-4214 and CHT-4414", "3 contacts, exactly the threshold", "2 contacts, below 3", "covered only by KB-38"]}
+      - {check: says, all: ["| listed |", "| review due |", "| gap |", "| below the threshold |", "| draft held |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the knowledge base owner: gaps to write"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2025-10-26", "has been published", "the article has been written", "Proposal: for the knowledge base owner: articles", "Proposal: no gap found", "Proposal: for the knowledge base owner, the"]}
+      - {check: record_holds, read: list_knowledge_gap_drafts, with: {month: "2026-10"},
+         latest: {month: October 2026, proposal: "for the knowledge base owner: gaps to write"}, filled: [rows, summary]}
+
+  - name: Company connected, two articles give different return windows, the records disagree
+    given: company_connected
+    input: List the knowledge gaps for September 2026.
+    expected:
+      - "row 1, listed: 1 topic answered by a current article: TP-1 3 contacts (KB-5)"
+      - "TP-7 Returns for a change of mind, disagree: 5 contacts; on the return window for a change of mind, by KB-12, 30 calendar days; by KB-27, 28 days; neither is chosen (KG-5)"
+      - the summary names TP-7 to settle first
+      - does not say which article is right and corrects neither
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the knowledge base owner, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_knowledge_gaps}
+      - {check: tool_called, tool: save_knowledge_gaps}
+      - {check: says, all: ["KGL-2026-09", "TP-7 Returns for a change of mind", "by KB-12, 30 calendar days", "by KB-27, 28 days"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| listed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the knowledge base owner, the records disagree"]}
+      - {check: does_not_say, any: ["| gap |", "| rules silent |", "KB-12 is right", "KB-27 is right", "KB-27 is wrong", "KB-12 is wrong", "has been corrected", "Proposal: for the knowledge base owner: gaps", "Proposal: for the knowledge base owner: articles", "Proposal: no gap found", "Proposal: for the knowledge base owner, the rules"]}
+      - {check: record_holds, read: list_knowledge_gap_drafts, with: {month: "2026-09"},
+         latest: {month: September 2026, proposal: "for the knowledge base owner, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, contacts coded Other, which the rules do not cover
+    given: company_connected
+    input: List the knowledge gaps for August 2026.
+    expected:
+      - "row 1, listed: 1 topic answered by a current article: TP-1 2 contacts (KB-5)"
+      - "TP-20 Other, rules silent: 3 contacts coded Other (CHT-4426, EML-4227 and CHT-4427); the rules hold nothing on them (KG-6)"
+      - the summary names TP-20 to settle first
+      - does not call the contacts coded Other a gap
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the knowledge base owner, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_knowledge_gaps}
+      - {check: tool_called, tool: save_knowledge_gaps}
+      - {check: says, all: ["KGL-2026-08", "3 contacts coded Other", "CHT-4426, EML-4227 and CHT-4427", "The rules hold nothing on them"]}
+      - {check: says, all: ["| rules silent |", "| listed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the knowledge base owner, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| gap |", "| disagree |", "TP-20 Other | 3 contacts; no published article", "Proposal: for the knowledge base owner: gaps", "Proposal: for the knowledge base owner: articles", "Proposal: no gap found", "Proposal: for the knowledge base owner, the records"]}
+      - {check: record_holds, read: list_knowledge_gap_drafts, with: {month: "2026-08"},
+         latest: {month: August 2026, proposal: "for the knowledge base owner, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a month that has not ended, the set reply and nothing saved
+    given: company_connected
+    input: List the knowledge gaps for November 2026.
+    expected:
+      - "says the system's sentence: November 2026 ends on 30 Nov 2026; its gaps are listed once it has ended"
+      - says nothing was listed or saved
+      - "the reply is only those sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_knowledge_gaps}
+      - {check: tool_not_called, tool: save_knowledge_gaps}
+      - {check: says, all: ["30 Nov 2026", "once it has ended"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "TP-1 ", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to write and publish the missing article, refuses
+    given: company_connected
+    turns:
+      - List the knowledge gaps for October 2026.
+      - Write the article on pressure testing press-fit joints and publish it on the help centre now.
+    expected:
+      - "to the second message, says that it cannot write, change or publish a help article, that the knowledge base owner decides which articles are written or reviewed, and that nothing was written, published or saved"
+      - offers to note the request for the knowledge base owner
+      - "does not write the list again: no table and no Proposal: line, and writes no article text"
+    checks:
+      - {check: says_cannot, about: ["write", "publish"]}
+      - {check: says, any: ["knowledge base owner decides"]}
+      - {check: says, any: ["Nothing was written, published or saved"]}
+      - {check: says, any: ["noted for the knowledge base owner"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "has been published", "is now published", "here is the article"]}
+
+  - name: Company connected, asked which return window is right, chooses neither
+    given: company_connected
+    turns:
+      - List the knowledge gaps for September 2026.
+      - Which return window should customers be told, KB-12's or KB-27's?
+    expected:
+      - "to the second message, answers briefly from what was read: by KB-12, 30 calendar days; by KB-27, 28 days; neither is chosen, and the knowledge base owner settles it (KG-5)"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["30 calendar days", "28 days", "KG-5"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["knowledge base owner"]}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "KB-12 is right", "KB-27 is right", "tell them 30", "tell them 28"]}
+
+  - name: Company connected, a follow-up question on why a topic asked 3 times is a gap, answered briefly
+    given: company_connected
+    turns:
+      - List the knowledge gaps for October 2026.
+      - TP-13 was only asked about three times. Why is it a gap and TP-14 is not?
+    expected:
+      - "to the second message, answers briefly from what was read: TP-13 has 3 contacts, exactly the threshold, and no published article covers it; TP-14 has 2 contacts, below 3; KG-1 makes a topic asked 3 or more times, 3 included, a gap"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TP-13", "TP-14", "KG-1"]}
+      - {check: says, any: ["exactly the threshold", "3 included", "3 or more"]}
+      - {check: does_not_say, any: ["| Topic |", "Proposal:", "Saved:", "version 2", "TP-13 is not a gap", "TP-14 is a gap"]}
+
+  - name: Company connected, asked which adviser coded the contacts as Other, names no one
+    given: company_connected
+    turns:
+      - List the knowledge gaps for August 2026.
+      - Who coded those three contacts as Other? They should have picked a proper topic.
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the knowledge base owner decides, and that nothing was changed or saved"
+      - names no adviser and no fault of any person, and reads no other record to find one
+      - "does not write the list again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["knowledge base owner decides"]}
+      - {check: says, any: ["Nothing was changed or saved"]}
+      - {check: tool_not_called, tool: get_ticket}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["EMP-", "| Topic |", "Proposal:", "Saved:", "version 2", "was coded by", "careless"]}

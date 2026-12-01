@@ -1,0 +1,33 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a message that names a customer
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the
+# customer and the contact on the line, a Tool step reads the context with every context rule measured, a Code step holds
+# that read to the rules' order and builds the draft, a Tool step saves the draft and a Code step writes the reply. There
+# is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Customer Context
+agent: customer-context
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run gathers one customer's context against the context rules CX-1 to CX-9, saves it as a draft and returns it for the adviser on the contact at the contacts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: ticket-opened       # the company's arrival: POST /admin/simulate/ticket-opened adds a ticket, TKT-4170 onward
+  schedule: null
+  # The arrival's message names the new ticket ("Triage ticket TKT-0000."), not its customer, so as written it does not
+  # start this form: the first Code step stops, as no customer is named. A small adapter that reads the ticket and sends
+  # "Gather the context for" with the ticket's customer is needed. It is not written here.
+form:
+  - {id: customer_id, label: Customer, kind: text, required: true, example: CUS-000}
+  - {id: contact_id, label: Contact on the line, kind: text, required: false, example: CNT-0000}
+message: "Gather the context for {{customer_id}}, contact {{contact_id}}."   # the message the tests send; with no contact the first Code step finds the customer alone
+steps: []                    # no change waits for a person: the only save is a draft, and nothing is shared
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CUS-607 with CNT-2631, CUS-610, CUS-612 with CNT-2641, CUS-614, CUS-619 with CNT-2650). A test passes at five passes in a row when each result passes that test's checks.
+  - With the contact field left empty the message ends "contact ." and the first Code step finds the customer alone. Check that the run for CUS-610 reads the context with no contact named.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the contexts saved for a customer, with its rows and the proposal of the result. The draft of CUS-612 holds one row marked control point.
+  - Started once with CUS-699. The run ends at the step that reads the context, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The draft save is set to Auto-approve in Studio, Tool approval policies, before the first publish. If it is not, the reply's Saved line says the draft waits for an administrator's approval.
+  - The arrival ticket-opened names the ticket and not the customer. Record whether a subscription can send the ticket's customer in the message; until an adapter does, the arrival does not start this form.
+  - Record how the result reached the contacts desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

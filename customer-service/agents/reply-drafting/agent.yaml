@@ -1,0 +1,54 @@
+id: reply-drafting
+name: Reply Drafting
+pack: customer-service
+area: Resolutions
+summary: >
+  For a ticket waiting on the service team, sets out when the reply is due,
+  whether the writer of the customer's latest message is an authorised
+  contact, the order line by line, the delivery records, the help articles
+  that are current, any refund or credit record and each promise not yet
+  kept, as the support system works them out, and drafts the reply to the
+  latest message, citing each current article by its id. A writer who is not
+  an authorised contact is named as a control point in a row of its own,
+  accusing no one. It sends nothing: the adviser who owns the ticket edits and
+  sends the reply.
+
+type: workflow
+form: event-triggered
+started_by: A customer's message on a ticket, called by the service desk's own tool, or the ticket handed to the resolutions desk
+
+meets_people_through: application
+application: Resolutions desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the ticket's id and reads
+# the reply. One read gives the whole case: the ticket with its messages,
+# history and promised updates; and under what the company worked out the
+# latest message, the articles that may be cited, one measure for each check
+# with a standing and a sentence, and the proposal the rules give. So the agent
+# holds no operation of the register and does not read the order apart.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read a ticket with every reply rule worked out, and to save the draft with its reply
+    operations:
+      - get_reply_context
+      - save_reply_draft
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The adviser who owns the ticket edits and sends the reply from the service desk's own tool. The agent sends nothing.
+  - Where a refund or credit record is pending, or a promise is open, the adviser gets a decision first; the reply says the refund is with the refunds and credits officer and gives no amount.
+  - Where the delivery note and the proof of delivery give a different quantity, the agent gives each and chooses neither, and the reply says only that the records are being checked. The adviser settles it.
+  - Where the customer asks for compensation, lost business or a penalty, the agent marks it rules silent and the reply promises nothing; the customer service lead rules on it.
+  - A writer who is not an authorised contact of the customer is named as a control point in a row of its own, and the reply gives no account detail. The agent accuses no one and names no motive.
+
+# Saving a reply is a draft kept on the ticket with its author, a time, a
+# version number, the table and the reply. It sends nothing.
+changes:
+  - {tool: save_reply_draft, waits_for_approval: false}
