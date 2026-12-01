@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)). The support system, the agent folders and the desks are not written yet.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)); the support system of the invented company ([`demo-company/`](../demo-company/README.md), all three groups) and the help centre documents ([library/help-centre](library/help-centre/README.md)) are written. The agent folders and the desks are not written yet.** The State column says where each agent stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [customer service's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
