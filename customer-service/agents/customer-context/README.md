@@ -9,8 +9,7 @@ For a customer, and the contact on the line where one is named, gathers into one
 | How people meet it | Customer context: the Contacts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the customer from the register with its service profile, the emails, calls, chats and tickets of the 90 days, the open tickets with their targets, the orders, the promised updates, the complaints and the contacts, and the system's measure of each record, in one read |
 | Changes | Saves a draft context for the customer. The draft shares nothing and changes nothing |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -54,10 +53,8 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **Where staff start it.** In Work Room, Automations, as "Customer Context".
 - **The form.** Two fields: "Customer", the customer's id, and "Contact on the line", the contact's id, which may be left empty.
 - **What a run does.** It takes the message "Gather the context for" with the customer's id and ", contact" with the contact's id. It is the message the tests send, so what was tested is what runs. With the contact left empty the first Code step finds the customer alone. The workflow's result is the reply in the shape above.
-- **What else starts it.** Nothing yet. The area file has a ticket opened start Customer Context for its customer, and `workflow.yaml` names the arrival `ticket-opened`; but that arrival's message names the ticket and not the customer, so it does not start this form as written. A small adapter that reads the ticket and sends the message with its customer is needed, and is not written.
+- **What else starts it.** Nothing yet. The design has a ticket opened start Customer Context for its customer, and `workflow.yaml` names the arrival `ticket-opened`; but that arrival's message names the ticket and not the customer, so it does not start this form as written. A small adapter that reads the ticket and sends the message with its customer is needed, and is not written.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and whether an adapter can send the ticket's customer.
 
 ## Try it
 

@@ -1,5 +1,5 @@
 {
- "$comment": "The contacts desk's demo cases, written last to first: the engine lists the newest case first, so the queue reads in the order of the area file, kind by kind. Each case carries the message the agent's own tests send under THE ASK and names no other id of its kind, so the workflow's first step finds one id. Every company, contact, email, ticket, call and employee is invented.",
+ "$comment": "The contacts desk's demo cases, written last to first: the engine lists the newest case first, so the queue reads in the order of the design, kind by kind. Each case carries the message the agent's own tests send under THE ASK and names no other id of its kind, so the workflow's first step finds one id. Every company, contact, email, ticket, call and employee is invented.",
  "cases": [
   {
    "title": "CALL-4399: id given by hand",

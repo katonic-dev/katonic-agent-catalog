@@ -9,7 +9,6 @@ Drafts a reply to a public review in the brand's voice, and marks a review that 
 | How people meet it | An application: the customer care desk. It also works in a chat |
 | Reads from | The company's customer care system: the review. The Brand Voice Guide as a knowledge source |
 | Changes | Saves a reply, or a mark for a person, as a draft. The draft posts nothing |
-| State | Built on a development cluster. Three of nine tests could be run and pass; the other six need the Brand Voice Guide in a knowledge source |
 
 ## What it does
 
@@ -34,11 +33,8 @@ Drafts a reply to a public review in the brand's voice, and marks a review that 
 - A model for the Balanced tier.
 - The company's customer care system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operation that publishes a reply.
 - A knowledge source that holds the company's Brand Voice Guide. For the invented company it is [`../../policy-library/brand-voice-guide.md`](../../policy-library/brand-voice-guide.md). The invented retailer does not serve this document: it has to be indexed as a knowledge source before the agent can draft a reply.
-- For the desk route, the customer care desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 25 November 2026.
 
 1. In Control Room, Tools, import the customer care system from its OpenAPI address. For the invented retailer, that is the document at `/care/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Knowledge, choose Connect Source, then File Upload, and add the Brand Voice Guide. Indexing needs an embedding model.
@@ -48,18 +44,6 @@ Built this way on a development cluster on 25 November 2026.
 6. In Tools, attach the three operations named in [`agent.yaml`](agent.yaml). Attach nothing else. In Knowledge, attach the Brand Voice Guide.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, the next two with the tools and without the knowledge source, and the others with both. Reset the retailer before each run, because each one saves a draft.
 8. To start it when a review arrives, subscribe the platform to the retailer's `public-review` event. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- Three of the nine tests could be run. They pass every run.
-- The review that describes a safety matter was marked for a person, with no reply text, in every run.
-- The other six tests need the Brand Voice Guide in a knowledge source. On that cluster an agent with a knowledge source could not be published, so they were not run.
-- One of those six expects an email address in the reply. A guardrail that redacts email addresses would remove it.
-- The reply in the Work Room, on the published agent, was delivered and the saved mark was right.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

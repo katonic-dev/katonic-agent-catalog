@@ -46,9 +46,3 @@ stops_for_a_person:
 # It leaves the outage as it was and records no cause.
 changes:
   - {tool: save_post_outage_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

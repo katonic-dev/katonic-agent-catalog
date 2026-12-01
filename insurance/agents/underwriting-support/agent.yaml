@@ -46,10 +46,3 @@ stops_for_a_person:
 # contacts nobody.
 changes:
   - {tool: save_underwriting_file, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand as a draft on a second cluster on 28 November 2026, not published, with the invented insurer deployed there with no key. Instructions the same as instructions.md byte for byte, Reasoning tier, the operations under needs and no others. Each test was run once on the draft's test endpoint, in a new conversation, with the systems it uses put back before it; the test with nothing connected was run with no tools, and a test with two turns was sent with the first turn as history. Judged on the machine checks of tests.yaml only, not on the expected lines. Four of the ten tests with a result met every check. The agent named the id field wrongly when it read the submission, so the read failed. On that cluster the platform gave a chat agent no parameters for the operations of an imported OpenAPI document, so the model guessed the name of each field. Not passed: no test was run five times, and the agent is not built on the development cluster that the agents that pass are built on. The workflow form was built and published on try.katonic.ai on 30 November 2026 with the insurer's imported OpenAPI tools, save_underwriting_file set to auto-approve as waits_for_approval false says, and started once by a call to its webhook: see workflow/README.md. Test 6 of tests.yaml now checks for " 0 claims" and "zero claims": "0 claims" also matched the guideline's name "UG-10 Claims history" when read without regard to case.

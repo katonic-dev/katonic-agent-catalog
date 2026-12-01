@@ -9,7 +9,6 @@ Each morning, for every driver and vehicle on the day's plan, sets out against t
 | How people meet it | A day's fleet plan: the Freight and fleet desk. The fleet manager can also start it from Work Room, Automations |
 | Reads from | The operator's freight system: each duty record of the day with its driver, vehicle, planned start and load, the drivers' logs, licences and medical certificates, the vehicles' inspections and open defects, and the system's measure of each rule, in one read, as the records stood at 05:00 |
 | Changes | Saves a draft check. The draft takes no driver off duty, swaps no vehicle and leaves the plan as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check driver hours and vehicles for" with what the field holds. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each day at 05:00, with the field left empty. A schedule cannot carry the date it runs on, so the agent reads the operator's day, and the freight system names the day it read.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each date test, the draft the operator holds after each, one run with the field empty, and one real start by the clock.
 
 ## Try it
 

@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a daily clock starts it for each subscription coming up for renewal and staff
+# start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a
+# Code step takes the subscription from the message, a Tool step reads its renewal, a Code step checks the read and
+# builds the draft, a Tool step saves it, and a Code step writes the reply. There is no model step. It is not a chat
+# agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Renewal Preparation
+agent: renewal-preparation
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets out the renewal of one maintenance subscription, saves it as a draft and returns it for the renewals manager at the pipeline desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the company has no arrival for a renewal
+  schedule:
+    in_words: Every day at 07:00, once for each maintenance subscription whose notice date falls in the next 90 days. Each schedule carries its subscription's id as the value of the form's field. A workflow of fixed steps cannot choose the subscriptions itself, so the renewals manager sets one schedule for each subscription that comes up and pauses it once the renewal is decided; on the invented company these are SUB-2301 to SUB-2305. A subscription whose notice date is further off gets its term row marked met, not within, and a run on one is harmless.
+    cron: "0 7 * * *"
+form:
+  - {id: subscription, label: Subscription id, kind: text, required: true, example: SUB-0000}
+message: "Prepare the renewal of {{subscription}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each of SUB-2301 to SUB-2305, which are the five right-answer tests of tests.yaml. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the renewal preparations saved for that subscription, and every subscription is as it was.
+  - Started once with SUB-2399. The run ends at the step that reads the renewal, with the system's sentence that it holds no such subscription, and nothing is saved.
+  - Started once with a message that names no subscription. The run ends at its first step, before any read, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the clock. Record which schedule started, when, the subscription it carried and the run it made. Then pause the schedules.
+  - After every publish, check that a paused schedule is still paused.
+  - Record how the result reached the pipeline desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row and whether a row marked control point shows as a mark of its own.

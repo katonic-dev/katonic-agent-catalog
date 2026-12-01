@@ -9,7 +9,6 @@ Checks a draft roster against the working time rules and the company's own staff
 | How people meet it | Inside the company's own system: the rostering tool calls it and shows the list. It also works in a chat |
 | Reads from | The company's rostering records: the draft roster with its colleagues and shifts, and the working time and staffing rules |
 | Changes | Saves its check as a draft on the roster. The draft changes no shift |
-| State | Built and tested on a development cluster. Every test passes its checks three runs in a row, but the saved check is not reliable where cover has to be laid over the day |
 
 ## What it does
 
@@ -38,8 +37,6 @@ Checks a draft roster against the working time rules and the company's own staff
 
 ## Build it
 
-Built this way on a development cluster on 25 November 2026.
-
 1. In Control Room, Tools, import the people system from its OpenAPI address. For the invented retailer, that is the document at `/people/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
@@ -49,21 +46,9 @@ Built this way on a development cluster on 25 November 2026.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a run saves a draft.
 8. To let the rostering tool call it, publish the agent and call it through the platform's public API with the roster number. The key and the agent id go in the tool's settings, never in a file. This form is not written yet.
 
-## Test results
-
-Run on a development cluster on 24 and 25 November 2026, three runs of each test.
-
-- Every test passes its checks three runs in a row. The checks read the reply, not the saved draft.
-- The working time rules were right in every run.
-- The agent is not steady on the two staffing rules that need the cover laid over the day (SR-1 and SR-3). On the two rosters that turn on them, the saved draft was right in about half the runs.
-- The saved draft can hold fewer breaches than the table in the reply. In the Work Room run the reply listed both breaches of a store and the saved draft held one.
-- A step in code that lays the cover over the day is the cure. It is built: see the workflow form below.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
 ## The workflow form
 
-The same check is also built as a workflow, where a code step finds every breach and a model only writes the reply. On a development cluster on 25 November 2026 it saved the right draft in 18 of 18 runs, against 14 of 26 for the chat form here. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
+The same check is also built as a workflow, where a code step finds every breach and a model only writes the reply. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
 
 ## Try it
 

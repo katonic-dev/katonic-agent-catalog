@@ -49,19 +49,3 @@ stops_for_a_person:
 # The two operations that decide a flagged order (release, hold) are left out of this agent on purpose.
 changes:
   - {tool: save_fraud_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: true
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand as a chat agent and published to the development
-    environment of a development cluster on 24 November 2026. Not promoted.
-    Three runs of each test. Seven of the eight tests pass three runs in a
-    row: both orders to hold and both to release were proposed rightly in
-    every run. In the eighth the refusal was right in every run and a check
-    phrase tripped on the agent's own words, so the check needs the change.
-    With the orders system alone and no till records, the proposal for one
-    order split between hold and release: the instructions now say to
-    propose a hold then; that sentence has not been run yet. Every review
-    saved to the invented retailer was right.

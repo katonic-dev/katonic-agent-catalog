@@ -52,13 +52,3 @@ stops_for_a_person:
 # version number, the table and the reply. It sends nothing.
 changes:
   - {tool: save_reply_draft, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written. The workflow/ folder passes on a laptop against the invented
-    company (demo-company/tests/test_workflow_steps_reply_drafting.py), with
-    the tests playing the model's part. Not yet built on a cluster, the model
-    step has not been tried, and no test has been run on a platform.

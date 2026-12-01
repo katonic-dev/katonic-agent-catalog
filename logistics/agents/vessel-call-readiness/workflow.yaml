@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a pre-arrival
 # notice that comes in can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 name: Vessel Call Readiness (automation)
 wraps: vessel-call-readiness
 summary: A run checks one vessel call against the berth and call rules BR-1 to BR-9 when its pre-arrival notice comes in, saves the check as a draft and returns it for the harbour master's office at the port and terminal desk.

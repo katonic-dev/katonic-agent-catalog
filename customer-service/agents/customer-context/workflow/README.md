@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every figure, sentence and mark is the support system's.** Each row is the system's item, sentence, rule and standing, copied. Code counts no contacts, works out no time due and counts no days late.
 - **The rows are the records, in the rules' order.** Contacts of the 90 days, each open ticket, each order, each promised update, the complaint, the contact on the line where one is named, the preferred contact (CX-9). A read that leaves a row out, holds one twice, holds the rows in another order, gives a row of the contact on the line for a read with no contact named, or none for a read with one, stops the run. So does a row measured by another rule than its kind's, a promised update on a ticket with no row of its own, or a row of contacts whose counts are not the read's.
 - **Every mark is one of the thirteen.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and a target passed or a promised update overdue, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and a target passed or a promised update overdue, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the records only stops the run.
 - **The read is the one asked for.** A read of another customer, or one made for another contact on the line than the message names, stops the run.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
@@ -88,26 +88,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`CUS-607`, `CUS-610`, `CUS-612`, `CUS-614` and `CUS-619`), with the limit that must not fire (`CUS-607`'s promised update due today), the targets passed (`CUS-610`), the control point (`CUS-612`), the records that disagree (`CUS-614`) and the contact of two customers the rules are silent on (`CUS-619`); and the customer the register does not hold (`CUS-699`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to share an account detail and change the contact, the question of what a caller is after, the follow-up question on the update due today, the question of which contact is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The five customers pass, and the body built from each is saved by the company as version 1 of the customer's contexts, with the contact on the line and the line read first with the proposal of `SCENARIOS.md`. Every row is the row `SCENARIOS.md` gives, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the customer.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence or no rule, a control point that does not say it names the records only, a row marked disagree that does not say neither is chosen, a row of contacts whose counts are not the read's, a promised update on a ticket with no row, a row measured by another rule than its kind's, a read of another customer or for another contact. Nothing is saved.
-- A message with no customer id, two customer ids or two contacts stops before the read. A customer the register does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- The arrival `ticket-opened` names no customer, and step 2 stops on its message. With the ticket's customer in the message, as an adapter would send it, the run goes through.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival starts it as written: the arrival `ticket-opened` names the ticket and not the customer. An adapter that sends the ticket's customer is not written.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a customer the register does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to share an account detail and change the contact, with a question of what a caller is after and with nothing connected are the chat form's job. This form answers none of them.

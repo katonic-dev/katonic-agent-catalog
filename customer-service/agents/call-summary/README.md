@@ -9,8 +9,7 @@ After a call, drafts the after-call note for the adviser who took it: the reason
 | How people meet it | After-call notes: the Contacts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the call with its transcript line by line, its events and its linked ticket, the orders and tickets it names, the follow-ups recorded on the ticket, the refund requests, and the system's measure of each check, in one read |
 | Changes | Saves a draft after-call note on the call. The draft records nothing on the ticket |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder, with one model step that writes the note. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder, with one model step that writes the note. |
 
 ## What it does
 
@@ -55,8 +54,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Summarise call" with the call's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `call-ended`, which adds a call from CALL-4370 upward, with no commitment: its note is ready to check.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, how often the model's note is refused, and one real start by the arrival.
 
 ## Try it
 

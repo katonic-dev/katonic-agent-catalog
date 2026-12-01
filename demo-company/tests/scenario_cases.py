@@ -46,6 +46,16 @@ CASES: list[str] = [
     'CC-115, October 2026', 'CC-114, October 2026', 'CC-125, October 2026', 'CC-126, October 2026',
     'CC-199, October 2026', 'CTR-8650', 'CTR-8651', 'CTR-8652', 'CTR-8653', 'CTR-8654', 'CTR-8655', 'PP-2', 'PP-8',
     'PP-12', 'PP-16', 'PP-17', 'PP-27', 'PP-32',
+    # sales groups 1 to 3, sales (sales/spec/01-leads-and-accounts.md, 02-deals-and-quotes.md, 03-pipeline-forecast-and-renewals.md)
+    'LD-1401', 'LD-1402', 'LD-1403', 'LD-1404', 'LD-1405', 'LD-1406', 'LD-1499', 'LD-1411', 'LD-1412', 'LD-1413',
+    'LD-1414', 'LD-1415', 'ACC-1201', 'ACC-1202', 'ACC-1203', 'ACC-1204', 'ACC-1205', 'ACC-1206', 'ACC-1299',
+    'DR-2201', 'DR-2202', 'DR-2203', 'DR-2204', 'DR-2205', 'DR-2299', 'OPP-1501', 'OPP-1502', 'OPP-1503', 'OPP-1504',
+    'OPP-1505', 'OPP-1599', 'QUO-1801', 'QUO-1802', 'QUO-1803', 'QUO-1804', 'QUO-1805', 'QUO-1806', 'QUO-1899',
+    'OPP-1511', 'OPP-1512', 'OPP-1513', 'OPP-1514', 'OPP-1515', 'ORF-1901', 'ORF-1902', 'ORF-1903', 'ORF-1904',
+    'ORF-1905', 'ORF-1999', 'EMP-3040', 'EMP-3041', 'EMP-3351', 'EMP-3352', 'EMP-3353', 'EMP-3399',
+    'FCS-EMP-3040-2026-Q4', 'FCS-EMP-3041-2026-Q4', 'FCS-EMP-3351-2026-Q4', 'FCS-EMP-3352-2026-Q4',
+    'FCS-EMP-3353-2026-Q4', 'FCS-EMP-3399-2026-Q4', 'SUB-2301', 'SUB-2302', 'SUB-2303', 'SUB-2304', 'SUB-2305',
+    'SUB-2399', 'SLP-2', 'SLP-10', 'SLP-12', 'SLP-16', 'SLP-18', 'SLP-31', 'SLP-38',
     # customer service groups 1 to 3, support (customer-service/spec/01-contacts.md, 02-resolutions.md, 03-quality-and-knowledge.md)
     'EML-4201', 'EML-4202', 'EML-4203', 'EML-4204', 'EML-4205', 'EML-4206', 'EML-4207', 'EML-4299', 'TKT-4101',
     'TKT-4102', 'TKT-4103', 'TKT-4104', 'TKT-4105', 'TKT-4106', 'TKT-4199', 'CUS-607', 'CUS-610', 'CUS-612', 'CUS-614',
@@ -63,5 +73,7 @@ BUILT_AREAS: list[str] = ["finance/spec/01-payables.md", "finance/spec/02-close-
                          "finance/spec/03-receivables-and-planning.md", "hr/spec/01-hiring-and-onboarding.md",
                          "hr/spec/03-employee-relations.md", "hr/spec/02-pay-and-time.md",
                          "procurement/spec/01-requisitions-and-sourcing.md", "procurement/spec/02-suppliers.md",
-                         "procurement/spec/03-contracts.md", "customer-service/spec/01-contacts.md",
-                         "customer-service/spec/02-resolutions.md", "customer-service/spec/03-quality-and-knowledge.md"]
+                         "procurement/spec/03-contracts.md", "sales/spec/01-leads-and-accounts.md",
+                         "sales/spec/02-deals-and-quotes.md", "sales/spec/03-pipeline-forecast-and-renewals.md",
+                         "customer-service/spec/01-contacts.md", "customer-service/spec/02-resolutions.md",
+                         "customer-service/spec/03-quality-and-knowledge.md"]

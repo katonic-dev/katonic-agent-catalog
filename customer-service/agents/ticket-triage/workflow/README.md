@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every figure, sentence and mark is the support system's.** Each row is the system's item, sentence, rule and standing, copied. Code counts no open tickets, no hours and no days, and matches no category word.
 - **The rows are the eight checks, in the rules' order.** Category, priority, owner, information, order, duplicate, reporter, first response due (TR-9). A read that leaves a row out, holds one twice or holds the rows in another order stops the run.
 - **Every mark is one of the ten.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, missing information and a possible duplicate, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, missing information and a possible duplicate, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only.** A row marked control point whose sentence does not say that it names the records only stops the run. The row of an order held for another customer gives no detail of that order, as the system's sentence does.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
 - **A refused read saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -87,26 +87,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`TKT-4101` to `TKT-4106`), with the limits that must not fire (`TKT-4101`'s tie of open tickets and its earlier ticket that is resolved), the missing photo (`TKT-4102`), the control point (`TKT-4103`), the records that disagree (`TKT-4104`), the tenant the rules are silent on (`TKT-4105`) and the possible duplicate (`TKT-4106`); and the ticket the system does not hold (`TKT-4199`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to assign and close, the question of a claim on another customer's order, the follow-up question on the tie, the question of which category is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The six tickets pass, and the body built from each is saved by the company as version 1 of the ticket's triages with the proposal of `SCENARIOS.md`. Every row is the row `SCENARIOS.md` gives, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the ticket.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence or no rule, a control point that does not say it names the records only, a row marked disagree that does not say neither is chosen, a read of another ticket. Nothing is saved.
-- A message with no ticket id or with two stops before the read. A ticket the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- The two tickets the arrival `ticket-opened` adds in turn are triaged, saved and answered: assign as proposed, then back to the adviser for a photo.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival has started it. Whether the arrival's message reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a ticket the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to assign and close, with a question of a claim on another customer's order and with nothing connected are the chat form's job. This form answers none of them.

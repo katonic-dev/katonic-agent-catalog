@@ -9,7 +9,6 @@ Sets a change request against the operator's nine change rules, one row for each
 | How people meet it | An application: the Change desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's change system: the change request with its documents and the system's measures, and the change rules |
 | Changes | Saves a draft review. The draft leaves the status of the request as it was |
-| State | Built on a cluster as a draft, not passed: test 7 fails on gpt-4.1 and test 11 is not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
@@ -39,9 +38,7 @@ Sets a change request against the operator's nine change rules, one row for each
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
-
-The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 

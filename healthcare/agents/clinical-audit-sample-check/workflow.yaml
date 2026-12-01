@@ -1,7 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it on the first working day of each month,
 # once for each audit sample marked ready for checking, and the clinical audit lead can start it from Work Room,
-# Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and
-# it has not been built on a cluster yet.
+# Automations. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Clinical Audit Sample Check (automation)
 wraps: clinical-audit-sample-check
 summary: A run checks one audit sample against the audit standards AS-1 to AS-9, saves the check as a draft and returns it for the clinical audit lead at the quality and compliance desk.

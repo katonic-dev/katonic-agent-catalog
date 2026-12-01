@@ -9,7 +9,6 @@ Each working day, prepares a probation review whose review by date falls in the 
 | How people meet it | A probation review: the Employee relations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the reviews due in the next ten working days, and for one review the employee and the first day by each record, the objectives, the check-ins, any extension, the training, the approved leave as dates only and the system's measure of each rule, in one read |
 | Changes | Saves a draft probation review preparation. The draft records no outcome and no extension |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Prepare probation review" with that id, or with nothing in its place. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each working day at 08:00, with the field empty. A schedule cannot carry an id, so one run prepares the first review due and names the others as not prepared. Preparing every review in the window on each run needs a change in the company, asked for in the folder's report.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

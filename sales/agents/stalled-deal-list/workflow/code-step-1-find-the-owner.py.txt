@@ -1,0 +1,18 @@
+# Stalled Deal List, Code step 1: the one owner id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+OWNER_ID = r"\bEMP-\d{4}\b"
+NOTHING = "Nothing was listed or saved."
+
+
+def find_owner(message):
+    """The one owner id the message names. None, or two different ids, stops the run."""
+    found = sorted(set(re.findall(OWNER_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    raise SystemExit("The message must name one account owner by the employee id, for example EMP-0000. It names %s. %s"
+                     % (", ".join(found) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_owner(message), end="")

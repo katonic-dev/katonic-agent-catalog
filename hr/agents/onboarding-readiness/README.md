@@ -9,7 +9,6 @@ Each working day, for a starter whose start date falls in the next ten working d
 | How people meet it | An onboarding readiness check: the Hiring and onboarding desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's people system: the list of cases starting in the next ten working days, and for one case the starter from the register, the start date, each task with its owner and record, and the system's measure of each task with its due date and proposed action, in one read |
 | Changes | Saves a draft onboarding readiness check. The draft completes no task |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check onboarding readiness for" with the case's id, or with nothing in its place. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each working day at 08:00, with the field left empty. A clock cannot carry a case's id, so each clock run checks one case, the first the list gives; the other cases in the window are named in its result and are checked by hand from the form, or by a clock that the company's list would need to support.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

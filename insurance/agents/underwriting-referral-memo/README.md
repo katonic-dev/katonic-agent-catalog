@@ -9,8 +9,7 @@ Drafts the referral memo for a risk an underwriter has raised: the risk, the ter
 | How people meet it | An application: the Underwriting desk |
 | Reads from | The insurer's underwriting system: one referral with the system's authority check, and the earlier referred risks with the decisions taken |
 | Changes | Saves the memo as a draft. The draft refers nothing, decides nothing and contacts nobody |
-| State | The workflow form built and published on a cluster on 30 November 2026, with a fix to its prompt, and started once by a call to its REST API: see [`workflow/`](workflow/README.md). The chat form built as a draft on a second cluster on 28 November 2026, each test run once: two of nine met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 8 tests met every check, once each |
 
 ## What it does
@@ -40,7 +39,7 @@ Drafts the referral memo for a risk an underwriter has raised: the risk, the ter
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.

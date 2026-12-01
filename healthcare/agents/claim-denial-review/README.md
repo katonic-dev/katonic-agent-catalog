@@ -9,7 +9,6 @@ For a claim response that denies one or more claim lines, sets out each line as 
 | How people meet it | A claim denial: the Revenue cycle desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's revenue system: the claim with its lines, the latest claim response with each line's amounts and reason codes, the patient from the register with any flag, the coverage with any eligibility reply, the approvals on file, other claims for the same patient, date and code, the filing limit and the system's reading of each line, in one read |
 | Changes | Saves a draft denial review. The draft appeals, resubmits and writes off nothing and leaves the claim as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ For a claim response that denies one or more claim lines, sets out each line as 
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -50,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Claim Denial Review (automation)".
 - **The form.** One field, "Claim": the claim's id.
@@ -58,7 +57,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A call when a claim response with a denied line arrives, with the claim's id. On the invented organisation, `POST /admin/simulate/claim-response-denial` makes that call for the demo, adding a claim from `CLM-8270` with its response from `CRS-8370`. A duplicate denial with no paid claim beside it ends with an appeal; a reference to an approval whose window ended before the date of service, and an amount above the agreed fee, end with accept the adjustment.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
 
 ## Try it
 

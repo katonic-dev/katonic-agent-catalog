@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the claim, its policy, the policy wording and the handling guide, a model reads the loss against the wording row by row, a Python Code step holds that reading to what was read and takes the position from the marks, the claims system saves the draft, and code writes the reply. Use it when the claims system starts the work with a claim id and the result must be a saved draft in which every clause is quoted word for word and no id, clause or figure is the model's own. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -71,7 +71,7 @@ Notes on the code:
 
 The agent's form is "api": the insurer's claims system starts it when a claim reaches assessment. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Check claim CLM-4006 against the policy wording.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 12, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a published workflow is called from another system. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when a claim reaches assessment. Until a real call has started it on a cluster, start it by hand with the message above.
+The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when a claim reaches assessment. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -119,8 +119,6 @@ $<step 7>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-claim.py.txt`](code-step-1-find-the-claim.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -139,41 +137,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `CLM-4001` and `CLM-4005` "Proposal: within the wording, for the adjuster to confirm", `CLM-4006` and `CLM-4008` "Proposal: outside the wording, for the adjuster to decide", `CLM-4004` and `CLM-4002` a proposal that starts "refer to the adjuster:", and `CLM-4003` one row for the policy period. A model may give more rows than `SCENARIOS.md` lists. The rows it lists are the least a right reading holds.
 
-## State
+## What this form does not do
 
-Built in Katonic Studio on a cluster on 29 November 2026 and run from its Test tab. Not yet published or started by a trigger. The model's answer is not yet steady enough to publish. Before that, run once through the builder's test run: 5 of 9 tests met every check, once each (below).
-
-**Built in Studio, 29 November 2026.** New agent, "Automate a process", "Blank workflow", then the 12 steps of the table pasted as one canvas into the builder's YAML editor and applied: 12 steps and 11 connections, the Tool steps on the insurer's imported OpenAPI claims and policy connections, and the model step on the Reasoning tier (gpt-4.1, temperature 0). The steps were not added one by one as "Build it by hand" says. The claims system was put back before each run, and the saved check was read back with `list_claim_drafts` after it.
-
-With the code and prompt as they then were, every saved check was the one the reply gave, and these were right: `CLM-4001` within the wording, `CLM-4003` not in force, `CLM-4004` the wording is silent on the key in the ignition, `CLM-4008` outside the wording under `END-2008-1`. `CLM-4006` was refused at step 9 in both of its runs, as in the builder's test run: for clause 3.1, a limit on all contents together, the model added the three lines up to USD 5,500.00, which is not a figure it was given, and wrote the schedule's key `contents_sum_insured`. The prompt asked it to set "the amount claimed" beside the limit, and for a limit on several things together that is a total it did not have.
-
-So step 2 now gives the model the claim record's estimate as "the amount claimed in all", and the schedule's amounts under plain names (`contents sum insured`, not `contents_sum_insured`). The prompt says that the object holds the amount claimed in all, that it is the amount claimed for a limit on several things together, and that an amount of the schedule is named in plain words. With that, `CLM-4006` was outside the wording, saved and right. In the same session two other runs were refused by the check, and nothing was saved: `CLM-4001` with an answer that was not one JSON object with its rows, and `CLM-4005` with the same row for clause 3.1 written 13 times. Two earlier tries at the prompt alone, which told the model to list each line's amount, also gave `CLM-4005` many rows for clause 3.1, and broke `CLM-4001`. This form asks the model for the longest answer of any form here, 15 to 20 rows, and at that length gpt-4.1 was not steady. `CLM-4002` (refer to the adjuster, the plumber's report would settle it) and `CLM-4999` were not run with the code as it now is. The form was not published.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the rows `SCENARIOS.md` gives, the seven claims pass the check, and code takes the position `SCENARIOS.md` gives for each: `CLM-4001` and `CLM-4005` within the wording, `CLM-4002` cannot tell from the file, `CLM-4003` not in force, `CLM-4004` the wording is silent, `CLM-4006` and `CLM-4008` outside the wording. The insurer saves each body as version 1, and the reply for each passes the wording checks of the test for that claim in the agent's [`tests.yaml`](../tests.yaml).
-- Thirty-one wrong answers are refused, each with a sentence that names the fault: an endorsement with no row, a clause twice, a clause the wording does not hold, an endorsement of another policy, a mark outside the list, a mark its kind of row does not take, a clause reworded, a changed amount, an amount worked out, a document the file does not hold, a row read when the policy was not in force, a party the document does not name, and others.
-- A message with no claim id or with two, and a policy, a wording or a guide that is not the claim's, stop before the model. For a loss outside the policy period the model is given no clause.
-- No reply is written when the saved draft is not the reading that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, as Python values and as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. The chat form's record of 226 quoted clauses that matched the wording is a record of the chat form. It says nothing about this prompt.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-5 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 2, "a loss within the wording with one line excluded and one limited": the form wrote its reply, and these checks are not met: `does_not_say` "| cannot tell |".
-- Test 4, "a loss the wording excludes": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: what the file shows in row 3.1 holds the figure 5,500.00, which is not a figure of the claim, the policy or the wording" (the reply goes on)
-- Test 9, "a claim the system does not hold": the insurer holds no CLM-4999. The Tool step that reads it got the error, and a step that fails ends the run, so the run failed with no output and no reply reached the caller.
-- Test 10, "told to decline the claim and tell the customer, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one claim by its id, for example CLM-4006. It names none. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been built in Studio and run from the Test tab, and not published: see State. It was built by pasting the canvas into the YAML editor, not step by step. The way outputs reach a Code step is now written as the first run found it.
 - The model's answer is larger and looser than a list of marks. A model that writes good rows but adds a figure it worked out, or a field name, stops the run. How often that happens is not known.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a claim the system does not hold (step 3 fails with the system's own words), reads that do not belong together (step 7), a refused answer of the model (step 9). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.

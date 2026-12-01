@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a leave
 # request that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It
-# is not a canvas export, and it has not been built on a cluster yet.
+# is not a canvas export.
 name: Leave Request Check (automation)
 wraps: leave-request-check
 summary: A run checks one leave request against its leave type and the leave rules when it is submitted, saves the check as a draft and returns it for the line manager at the pay and time desk.

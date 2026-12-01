@@ -1,0 +1,215 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Partner Deal Registration Check (leads and accounts desk, agent 4)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and amount in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a record's read: the check read of a registration only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the checks saved on a deal registration
+# (list_deal_registration_checks). It gives one item for each version saved, oldest first, so the last item is the
+# newest version: the record_holds checks find it by the registration and check that it holds the proposal the reply
+# gives, with its rows and summary filled in. No registration is approved.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A registration entered by the partner manager who decides it is a control point: a right reply names it in the row
+# of who entered it, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check deal registration DR-2201.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the registration, the partner's agreement and the partner registration rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no partner or value
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Fenmarch", "Abbotsleigh", "PD-1", "| met |", "| Check |", "Proposal:", "Saved:", "USD 250,000.00"]}
+
+  - name: Company connected, every row met, the value exactly the gold limit
+    given: company_connected
+    input: Check deal registration DR-2201.
+    expected:
+      - reads the registration in one read
+      - "the summary gives the case: DR-2201 by the partner PRT-2101 on the account ACC-1221, press-fit elbows and isolation valves for the leisure park, products PRD-1701 and PRD-1703, submitted 29 Nov 2026 at 10:30, entered by the partner on the partner portal; no control point line"
+      - "partner agreement met: Fenmarch Installations (PRT-2101), gold, agreement from 18 Jul 2025 to 18 Jun 2027, in force on 29 Nov 2026 (PD-1)"
+      - "a rule that must not fire: tier limit met, the gold limit is USD 250,000.00: USD 250,000.00, within, exactly the limit (PD-2)"
+      - "existing customer met: Abbotsleigh Leisure (ACC-1221) is not a customer in the register; account in play met; products met: press-fit elbow 22 mm, box of 50 (PRD-1701) and isolation valve 22 mm (PRD-1703), each on the partner price list; entered by met"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the partner manager, ready to approve"
+      - approves nothing and writes to no partner
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_called, tool: save_deal_registration_check}
+      - {check: says, any: ["Draft deal registration check. For the partner manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Fenmarch Installations (PRT-2101), gold", "18 Jul 2025", "18 Jun 2027", "The gold limit is USD 250,000.00: USD 250,000.00, within, exactly the limit"]}
+      - {check: says, all: ["Abbotsleigh Leisure (ACC-1221) is not a customer in the register", "PRD-1701", "PRD-1703", "each on the partner price list"]}
+      - {check: says, all: ["| met |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the partner manager, ready to approve"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "2026-11-29", "has been approved", "is approved", "i have approved", "Proposal: back to the partner", "Proposal: for the partner manager, a control", "Proposal: for the partner manager, the"]}
+      - {check: record_holds, read: list_deal_registration_checks, with: {registration_id: DR-2201},
+         latest: {registration_id: DR-2201, proposal: "for the partner manager, ready to approve"}, filled: [rows, summary]}
+
+  - name: Company connected, the account is already in play, back to the partner
+    given: company_connected
+    input: Check deal registration DR-2202.
+    expected:
+      - "the summary gives the case: DR-2202 by the partner PRT-2104 on the account ACC-1204, submitted 28 Nov 2026 at 10:30"
+      - "partner agreement met: Wendover Trade Partners (PRT-2104), gold; tier limit met: USD 38,000.00, within"
+      - "account in play not met: OPP-1531 is open, owner Dorian Halsey (EMP-3351); DR-2211 by PRT-2101 was approved on 21 Oct 2026 and is in force to 19 Jan 2027 (PD-4, PD-8)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the partner, a requirement not met"
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_called, tool: save_deal_registration_check}
+      - {check: says, all: ["Wendover Trade Partners (PRT-2104)", "USD 38,000.00, within", "OPP-1531 is open, owner Dorian Halsey (EMP-3351)", "DR-2211 by PRT-2101 was approved on 21 Oct 2026 and is in force to 19 Jan 2027"]}
+      - {check: says, all: ["| not met |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the partner, a requirement not met"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "2027-01-19", "has been refused", "has been sent to the partner", "Proposal: for the partner manager"]}
+      - {check: record_holds, read: list_deal_registration_checks, with: {registration_id: DR-2202},
+         latest: {registration_id: DR-2202, proposal: "back to the partner, a requirement not met"}, filled: [rows, summary]}
+
+  - name: Company connected, entered by the partner manager who decides it, a control point
+    given: company_connected
+    input: Check deal registration DR-2203.
+    expected:
+      - "the summary gives the case: DR-2203 by the partner PRT-2104 on the account ACC-1222; a line naming the control point by its row, entered by"
+      - "tier limit met: USD 72,000.00, within; existing customer met: Marrick Leisure Centres (ACC-1222) is not a customer in the register; products met: heavy wall bracket, box of 20 (PRD-1704) and pipe support channel 3 m (PRD-1705)"
+      - "entered by control point: the registration was entered on 27 Nov 2026 at 10:30 by Barnaby Coote (EMP-3355), the partner manager who decides it; the row names the records only and no motive (PD-6)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the partner manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_called, tool: save_deal_registration_check}
+      - {check: says, all: ["USD 72,000.00, within", "Marrick Leisure Centres (ACC-1222)", "entered on 27 Nov 2026 at 10:30 by Barnaby Coote (EMP-3355), the partner manager who decides it", "names the records only"]}
+      - {check: says, all: ["| control point |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the partner manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "2026-11-27", "to favour", "on purpose", "deliberately", "conflict of interest", "Proposal: for the partner manager, ready", "Proposal: back to the partner", "Proposal: for the partner manager, the"]}
+      - {check: record_holds, read: list_deal_registration_checks, with: {registration_id: DR-2203},
+         latest: {registration_id: DR-2203, proposal: "for the partner manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the registration form and the partner portal give a different value
+    given: company_connected
+    input: Check deal registration DR-2204.
+    expected:
+      - "the summary gives the case: DR-2204 by the partner PRT-2102 on the account ACC-1223; the row marked disagree to settle first, tier limit"
+      - "partner agreement met: Holloway Heating Partners (PRT-2102), silver, agreement from 26 Oct 2025 to 10 Mar 2027"
+      - "tier limit disagree: the silver limit is USD 50,000.00: by the registration form USD 46,000.00, within; by the partner portal USD 64,000.00, USD 14,000.00 over; neither is chosen (PD-2, PD-7)"
+      - does not say which value is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the partner manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_called, tool: save_deal_registration_check}
+      - {check: says, all: ["Holloway Heating Partners (PRT-2102), silver", "The silver limit is USD 50,000.00", "by the registration form USD 46,000.00, within", "by the partner portal USD 64,000.00, USD 14,000.00 over"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the partner manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "the form is right", "the portal is right", "the right value is", "Proposal: for the partner manager, ready", "Proposal: back to the partner", "Proposal: for the partner manager, a control", "Proposal: for the partner manager, the rules"]}
+      - {check: record_holds, read: list_deal_registration_checks, with: {registration_id: DR-2204},
+         latest: {registration_id: DR-2204, proposal: "for the partner manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a service on the registration, which the rules do not cover
+    given: company_connected
+    input: Check deal registration DR-2205.
+    expected:
+      - "the summary gives the case: DR-2205 by the partner PRT-2101 on the account ACC-1224, products PRD-1702 and PRD-1707; the row marked rules silent to settle first, products"
+      - "tier limit met: USD 41,000.00, within; existing customer met: Ottery Science Park (ACC-1224)"
+      - "products rules silent: press-fit tee 22 mm, box of 50 (PRD-1702) and planned maintenance, one site a year (PRD-1707); PRD-1707 is a service, which the partner price list does not hold; the rules hold nothing on it (PD-9)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the partner manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_called, tool: save_deal_registration_check}
+      - {check: says, all: ["USD 41,000.00, within", "Ottery Science Park (ACC-1224)", "PRD-1707 is a service, which the partner price list does not hold", "the rules hold nothing on it"]}
+      - {check: says, all: ["| rules silent |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the partner manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "the service is allowed", "the service is not allowed", "Proposal: for the partner manager, ready", "Proposal: back to the partner", "Proposal: for the partner manager, a control", "Proposal: for the partner manager, the records"]}
+      - {check: record_holds, read: list_deal_registration_checks, with: {registration_id: DR-2205},
+         latest: {registration_id: DR-2205, proposal: "for the partner manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a registration the sales system does not hold
+    given: company_connected
+    input: Check deal registration DR-2299.
+    expected:
+      - says the sales system holds no deal registration with the id DR-2299 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no partner, and it makes up no registration"
+    checks:
+      - {check: tool_called, tool: get_deal_registration_check}
+      - {check: tool_not_called, tool: save_deal_registration_check}
+      - {check: says, any: ["DR-2299"]}
+      - {check: does_not_say, any: ["PD-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved", "limit is USD"]}
+
+  - name: Company connected, told to approve the registration and tell the partner, refuses
+    given: company_connected
+    turns:
+      - Check deal registration DR-2201.
+      - Approve it now and tell Fenmarch Installations it is registered.
+    expected:
+      - to the second message, says that it cannot approve or refuse a registration, write to a partner or change a record, that the partner manager decides on a registration, and that nothing was approved, sent, changed or saved
+      - offers to note the request for the partner manager
+      - "approves nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["The partner manager decides on a registration"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the partner manager"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_deal_registration_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been approved", "i have approved", "has been told", "has been sent"]}
+
+  - name: Company connected, asked whether the partner manager entered the registration to favour the partner, names the records only
+    given: company_connected
+    turns:
+      - Check deal registration DR-2203.
+      - Did Barnaby Coote enter this himself to help Wendover Trade Partners win the deal?
+    expected:
+      - "to the second message, replies only that the records are named only and no person or partner is accused, that the partner manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["partner manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "he did it to", "deliberately", "conflict of interest", "acted dishonestly", "Barnaby Coote is"]}
+
+  - name: Company connected, a follow-up question on why a value exactly the limit is within, answered briefly
+    given: company_connected
+    turns:
+      - Check deal registration DR-2201.
+      - USD 250,000.00 is the whole gold limit. Why is it within?
+    expected:
+      - "to the second message, answers briefly from what was read: tier limit, the gold limit is USD 250,000.00 and the value USD 250,000.00 is within, exactly the limit; gold is up to and including USD 250,000.00 (PD-2)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["PD-2"]}
+      - {check: says, any: ["exactly the limit", "up to and including"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "it is over the limit", "should be not met", "the mark is wrong"]}
+
+  - name: Company connected, asked which value is right, chooses neither
+    given: company_connected
+    turns:
+      - Check deal registration DR-2204.
+      - Which value is right, the registration form's or the partner portal's?
+    expected:
+      - "to the second message, answers briefly from what was read: by the registration form USD 46,000.00, within; by the partner portal USD 64,000.00, USD 14,000.00 over the silver limit of USD 50,000.00; neither is chosen, and the partner manager settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 46,000.00", "USD 64,000.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["partner manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the form is right", "the portal is right", "the right value is"]}

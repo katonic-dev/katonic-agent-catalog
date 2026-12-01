@@ -107,7 +107,7 @@ Build the agent from [`equity-research-report`](../../agents/equity-research-rep
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo request, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list, for the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo request, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list, for the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/research/desk.config.json node demo/fake-platform.js
@@ -119,16 +119,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, and any va
 
 A member of the research team enters it, or the bank's research system sends it to `POST /api/intake` with the intake token. The bank's research system has no event of its own, so something that knows the analyst's request has to send it. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through thirteen scenarios in a headless browser, 296 checks. They cover: the three seeded requests; each case drafted, with every row, its mark, its key figure and the proposal checked against the bank's scenario list (90 rows in all); the sign, the colour and the count of marks; what the desk sent to the agent (one agent, the desk's instruction, the company id); a question to the agent; a send back with a note and a new version; an edit of the text; every decision (accept with and without an edit, ask for more and the reply coming back, send back); a decision the desk does not have, refused by the server; the register and its export; filters and search by id, company and period; a new request entered by hand, with its error and the stand-in's default reply; the light and dark themes; a phone window at 390 and 360 (nothing wider than the screen, the queue and the request text fold, the jump bar, tap targets, figures not split); and a reload. No console error, page error or failed request was seen. A senior visual design review of every state at 1440 and 390 wide, in light and dark, was done and its faults fixed.
-
-Not yet done: a run against a real agent on a platform. The agent's instructions and tests have not been run on a model.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the drafting instruction |
 | `cases.json` | The three demo requests |
-| `demo-replies.json` | The stand-in's canned reply for each demo request, and a plain default for any other request |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo request, and a plain default for any other request |

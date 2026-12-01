@@ -4,7 +4,7 @@
 # builds the question, one model step writes the words of the reply, a Code step holds those words to the read and puts
 # the greeting and the sign-off round them, a Tool step saves the draft, and a Code step writes the reply. It is not a
 # chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export, and it has not been built on a cluster yet.
+# canvas export.
 name: Reply Drafting
 agent: reply-drafting
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

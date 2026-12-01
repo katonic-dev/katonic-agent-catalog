@@ -72,37 +72,8 @@ The Agent step runs the chat agent of the folder above: [`../instructions.md`](.
 
 `POST /admin/reset/investigations` on the insurer puts the investigations system back.
 
-## State
+## What this form does not do
 
-Built in Katonic Studio on a cluster on 30 November 2026, run from the builder's test endpoint, published to the Work Room and run there by hand. Started by a trigger on 30 November 2026: two runs from its webhook, each of which saved a case file and passed the check.
-
-**Built in Studio, 30 November 2026.** New agent, "Automate a process", "Blank workflow", then the 7 steps of the table pasted as one canvas into the builder's YAML editor and applied, the Tool steps on the insurer's imported OpenAPI investigations connection. The Agent step and the Output step were placed on the canvas by hand first, to read how the builder writes them. Before it was used, the check of step 6 was run in the cluster's own code sandbox against eight made-up answers, and each passed or stopped as it should.
-
-The first runs, from the builder's test endpoint with the message of step 10 for each claim and the investigations system put back before each, used version 1 of the chat agent:
-
-| Claim | How the run ended |
-|---|---|
-| `CLM-6304`, `CLM-6305`, `CLM-6306`, `CLM-6307` | Saved, and the check passed |
-| `CLM-6203` | The agent said the claim is not referred and saved nothing. The check passed |
-| `CLM-6399` | Step 3 failed with the system's sentence that it holds no such claim. The agent was not called |
-| `CLM-6301`, `CLM-6302` | Step 6 stopped the run: "the saved file links no claim and the system finds links to CLM-6302, CLM-6303" |
-
-The two stops were real. `get_claim_links` gives each link inside the linked claim it leads to, and the link itself holds no claim id. The agent copied the links and saved four link rows with no linked claim, while its reply named both claims. A run of the chat form on `CLM-6301`, judged on its reply, had passed. One sentence was added to the instructions, under "Saving your draft": the id of the linked claim goes in every row sent for it. The agent's draft was run again on `CLM-6301` and `CLM-6302` in its Test tab, and every link row was saved with its claim.
-
-**Published, 30 November 2026.** An admin set `save_case_file` of the OpenAPI investigations connection to auto-approve in Studio's tool approval policies. The chat agent was published as version 2, with the imported OpenAPI tools and the new sentence. The runs of the table were made again through the workflow, and every one ended as it should: the six referred claims saved with the check passed, each link row with its claim and each file by "Investigation Case File", `CLM-6203` saved nothing and `CLM-6399` stopped at step 3. Judged on the machine checks of [`../tests.yaml`](../tests.yaml), leaving out the checks of which tools were called (the Agent step's own tool calls are not seen by the workflow), 6 of the 8 runs met every check. Not met: `CLM-6307` wrote "Linked through witness:" and the test asks for "Linked through the witness"; and the test of `CLM-6302` with a request to accuse and to decline does not apply, because the referral hands only the claim id to the agent. The workflow was then published to the Work Room for the owning team, with two warnings (no guardrail profile, and an external model provider named). Started from its Run tab with the message for `CLM-6301`, the run took 7 of 7 steps in 32.5 seconds and saved version 1 with links to `CLM-6302` and `CLM-6303`, each row with its claim.
-
-**Started by a trigger, 30 November 2026.** The webhook was named `claim-referred`. The first secret made on the Run tab was not kept: the workflow's webhook record still said it had none, and the address refused the call. A second secret was kept. A person then called the address with the message for `CLM-6302`, and the run history showed two runs of it. Each run took 7 of 7 steps, in 21.3 and 29.9 seconds, and each saved a case file: versions 1 and 2 on `CLM-6302`, by "Investigation Case File", each with links to `CLM-6301` and `CLM-6303` and each link row with its claim.
-
-Checked on a laptop by [`test_workflow_steps_case_file.py`](../../../../demo-insurer/tests/test_workflow_steps_case_file.py), against the invented insurer at `INSURER_TODAY=2026-11-26`:
-
-- A case file that agrees with the system passes for each of the six referred claims, and the proposal it gives is the one of the agent's README.
-- Link rows with no linked claim, a notice given as about the wrong person, a reply that names another version, a reply whose proposal is not the system's, a reply with a word of the list, and a reply that says it saved when nothing was saved are each stopped.
-- A claim that is not referred is refused by the system, nothing is saved, and the agent's reply passes as it is.
-- Each code file holds the functions of `step.py` unchanged, and was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-## What this form does not do yet
-
-- It has not been run five times on any claim, so no test passes by the rule of this pack.
 - Two runs for one call to the webhook saved two versions. Whether the platform sent the call twice or the caller did, the form saves again for a repeated referral.
 - There is no Branch step. Every stop is a failed run, and the caller reads the sentence of the failed step.
 - The agent's reply reaches a Code step as source text inside three single quotes. A reply that holds three single quotes in a row would break step 6.

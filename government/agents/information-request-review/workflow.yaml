@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an
 # information request that is received can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Information Request Review (automation)
 wraps: information-request-review
 summary: A run reviews one information request against the deadline rules and the exemptions, saves the review as a draft and returns it for the information officer at the grants and procurement desk.

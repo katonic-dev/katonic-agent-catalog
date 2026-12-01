@@ -2,7 +2,7 @@
 lines, customer credit records and credit limit requests with the credit rules CR-1 to CR-9, and the arrival of a credit
 limit request.
 
-Cases (finance/spec/03-receivables-and-planning.md, agents 1 and 2): SI-9101 to SI-9130, SO-9301 to SO-9306, RCT-9401 to
+Cases (agents 1 and 2): SI-9101 to SI-9130, SO-9301 to SO-9306, RCT-9401 to
 RCT-9407 and the receipts of the case invoices paid RCT-9411 to RCT-9415, the credit limit requests CLR-9501 to CLR-9505
 (one for each of CUS-601 to CUS-605). Plain records: SI-9131 to SI-9160 for CUS-608, CUS-613, CUS-614 and CUS-619, each
 paid on or before its due date or not yet due, with their receipts from RCT-9431; the arrival customers' invoices SI-9161

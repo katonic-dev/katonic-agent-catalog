@@ -21,7 +21,7 @@ A decision on this desk records what the triage lead or the adviser decided, and
 
 ## What the person sees
 
-- **A queue of cases**, by kind of work in the order of the table above, and within a kind in the set order of the area file: the id not held comes last. Each line has the title (the id and the customer, or the vendor for an email from one), when (received, opened, asked for or ended, or entered by hand) and the status.
+- **A queue of cases**, by kind of work in the order of the table above, and within a kind in the set order of the design: the id not held comes last. Each line has the title (the id and the customer, or the vendor for an email from one), when (received, opened, asked for or ended, or entered by hand) and the status.
 - **A chip of its own**, one for each case, the first that fits: "Control point" in blue, "Records disagree" in the brand colour, "Rules silent" in amber. In the queue and in the head of the case, which names the records. Control point: EML-4203 (an attachment held unopened and a card number, masked), TKT-4103 (an order held for another customer), CUS-612 (a contact on the line who is not authorised) and CALL-4303 (a refund committed to with no request). Records disagree: EML-4204, TKT-4104, CUS-614 and CALL-4304. Rules silent: EML-4206, TKT-4105, CUS-619 and CALL-4305. The chip names records only and accuses no one. A closed case shows no chip.
 - **The case beside the draft.** On a phone the case is folded, so the draft comes first.
 - **Rows with a mark on each**, under a count of the marks, with the agent's summary folded above them and the proposal in one line. Each part of the count is a button: pressing "1 at a control point" shows only that row, and "Show all rows" brings the rest back. A row's lines read "The records show" and "Rule". An after-call note shows its note, under the heading "After-call note", after the rows.
@@ -131,7 +131,7 @@ The kind of a case is the value of its "Kind of work" field: `Inbound email`, `N
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `EML-4201:`, `TKT-4103:`, `CUS-612:` or `CALL-4303:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; for an after-call note the note is the one the laptop test of the workflow forms gives as the model's part. The Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held gets the two sentences the agent gives.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `EML-4201:`, `TKT-4103:`, `CUS-612:` or `CALL-4303:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; for an after-call note the note is the one the laptop test of the workflow forms gives as the model's part. The Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held gets the two sentences the agent gives.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/customer-service/desks/contacts/desk.config.json PORT=8752 node demo/fake-platform.js
@@ -143,19 +143,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8752`, `PORT=8751`, 
 
 A member of the desk enters it, or the company's support system sends it to `POST /api/intake` with the intake token: when an email arrives (`email-received`), a ticket is opened (`ticket-opened`, for the new ticket and for its customer's context) or a call ends (`call-ended`). Their events carry an id and a message, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in, on the engine's `main` at commit 4510e5e, by a script that called the engine's own functions and then drove the desk server over HTTP, with the stand-in platform on a port of its own; 852 checks, no fault. The script is not part of this folder. [`../../../demo-company/tests/test_desk_customer_service_contacts.py`](../../../demo-company/tests/test_desk_customer_service_contacts.py) holds the settings to the workflow forms and to the company on every run of the company's tests.
-
-- Through the engine's functions, for each of the twenty-seven demo cases: the form, the kind's agent and instruction, each instruction set against the four sections of its agent's `instructions.md` word for word, the prompt the desk sends with the case's ask, the stand-in's reply, the rows the page reads (each row's check, sentence, rule and mark set against the company's own measure for the case), each mark's tone, the summary's first line, the proposal, the one button the proposal marks (or none), the chip, and that no reply holds a stored date or a field name. The set replies give no table, no proposal and no chip.
-- Over HTTP, with `SEED_DEMO=true`: the twenty-seven cases in the order of the queue; each drafted by the stand-in, with the page's rows, proposal, chip and buttons as above; decisions a kind does not offer, and a decision with no note, refused; a decision of each kind on a case it fits (place as proposed twice, place elsewhere, no ticket, assign, merge, back to the adviser, use the context twice, accept the note twice, settle a record four times, send back), with the status each gives; a closed case that takes no second decision and no new draft; a waiting case that is not drafted again until what came back is added, and is then drafted again; a send-back whose redo carries the note; four eyes on a case entered by hand; a case the stand-in has no reply for; the intake with a good token and a bad one; an invalid form; the register with who, when, the note and the draft version for each decision; and its export.
-
-Not yet done: the desk has not been opened in a browser, so the themes, a phone-width window, the chips and marks as drawn, the row filter by a press of the count, and the after-call note under the table as the page shows it have not been looked at; a check that the desk called nothing but the platform's chat; and a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The twenty-seven demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

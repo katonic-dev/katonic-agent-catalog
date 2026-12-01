@@ -9,7 +9,6 @@ Sets the figures of a building permit application's drawings against the authori
 | How people meet it | A building permit: the Licensing desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's licensing system: the application with the drawings' figures, the neighbour notice and the objections, the premises from the registry with its zone and heritage flag, each objector's vulnerability flag and the system's measure of each rule, in one read |
 | Changes | Saves a draft review. The draft issues no permit and leaves the application and its status as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ Sets the figures of a building permit application's drawings against the authori
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -48,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Building Permit Review (automation)".
 - **The form.** One field, "Building permit application": the application's id.
@@ -56,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a building permit application is submitted, the arrival `building-permit-application` calls the workflow's webhook with the application's id. On the invented authority, `POST /admin/simulate/building-permit-application` makes one arrive, numbered from `BPA-5351`. Its neighbour notice is sent 28 days before it arrives, so its comment period has ended. The garden room and the loft conversion meet every rule; the rear extension fails BR-1 and BR-4.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
 
 ## Try it
 

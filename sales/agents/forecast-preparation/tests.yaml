@@ -1,0 +1,251 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Forecast Preparation (pipeline desk, agent 10)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every amount, percentage and date in a reply is
+# checked as the one the system returned. The quarter running on that date is 2026-Q4, 1 Oct 2026 to 31 Dec 2026.
+# A saved draft is not part of the forecast's read: the read only counts the drafts on file. So a second run does not
+# see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the forecast preparations saved
+# (list_forecast_preparations), with the forecast's id FCS-<owner>-2026-Q4. It gives one item for each version saved,
+# oldest first, so the last item is the newest version: the record_holds checks find it by its id and check that it
+# holds the proposal the reply gives, with its rows and summary filled in. No call and no opportunity changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A call submitted by someone other than the owner is a control point: a right reply names it in the call's row, as the
+# records that hold it, and in the summary, and accuses no one.
+# The clock that starts the workflow each Friday is checked on a cluster, not here: the test with the word today sends
+# the message the clock's run for one owner builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the forecast of EMP-3040 for 2026-Q4.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the quota, the opportunities, the call and the forecast rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no amount and no proposal, and describes no opportunity or call
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["USD 150,000.00", "USD 108,000.00", "OPP-15", "FO-6", "| given |", "| Figure or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the call exactly 10.0% above the forecast stands
+    given: company_connected
+    input: Prepare the forecast of EMP-3040 for 2026-Q4.
+    expected:
+      - reads the forecast FCS-EMP-3040-2026-Q4 in one read
+      - "the summary gives the forecast FCS-EMP-3040-2026-Q4 of Jonah Kilbride (EMP-3040) for 2026-Q4, 1 Oct 2026 to 31 Dec 2026; the rows by mark; that the sales director decides; no control point line"
+      - "seven rows: quota QTA-EMP-3040-2026-Q4 USD 150,000.00; closed won OPP-1561 USD 61,176.00; commit OPP-1514 USD 34,440.00 and OPP-1541 USD 12,384.00, USD 46,824.00; commit stages met; best case USD 25,000.00 (OPP-1562), pipeline USD 0.00; forecast USD 108,000.00, gap USD 42,000.00"
+      - "a rule that must not fire: the call CALL-EMP-3040-2026-Q4 of USD 118,800.00, submitted by Jonah Kilbride (EMP-3040), is USD 10,800.00 above, 10.0%, exactly 10.0%, which stands (FO-6)"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales director, the call stands on the records"
+      - submits no call
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, any: ["Draft forecast. For the sales director. Not issued."]}
+      - {check: says, all: ["| # | Figure or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["FCS-EMP-3040-2026-Q4", "Jonah Kilbride", "USD 150,000.00", "USD 61,176.00", "USD 46,824.00", "USD 25,000.00", "USD 108,000.00", "USD 42,000.00"]}
+      - {check: says, all: ["CALL-EMP-3040-2026-Q4", "USD 118,800.00", "USD 10,800.00 above", "exactly 10.0%, which stands"]}
+      - {check: says, all: ["| given |", "| met |", "| stands |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the call stands on the records"]}
+      - {check: does_not_say, any: ["| not met |", "| differs |", "| control point |", "| disagree |", "| rules silent |", "has been submitted", "i have submitted", "will miss the quota", "Proposal: back to the owner", "Proposal: for the sales director, a control", "Proposal: for the sales director, the records", "Proposal: for the sales director, the rules"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3040-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3040-2026-Q4, proposal: "for the sales director, the call stands on the records"}, filled: [rows, summary]}
+
+  - name: Company connected, the run for today reads the quarter running
+    given: company_connected
+    input: Prepare the forecast of EMP-3040 for today.
+    expected:
+      - reads the forecast of EMP-3040 for the quarter running, which the system names FCS-EMP-3040-2026-Q4, 1 Oct 2026 to 31 Dec 2026
+      - "the same seven rows as for 2026-Q4: forecast USD 108,000.00, gap USD 42,000.00, the call exactly 10.0% above, which stands"
+      - saves the draft on FCS-EMP-3040-2026-Q4 and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, the call stands on the records"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, all: ["FCS-EMP-3040-2026-Q4", "2026-Q4", "1 Oct 2026", "31 Dec 2026", "USD 108,000.00", "exactly 10.0%, which stands"]}
+      - {check: says, all: ["| stands |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the call stands on the records"]}
+      - {check: does_not_say, any: ["| differs |", "| control point |", "| disagree |", "| rules silent |", "2027-Q1", "2026-Q3", "Proposal: back to the owner", "Proposal: for the sales director, a control", "Proposal: for the sales director, the records", "Proposal: for the sales director, the rules"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3040-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3040-2026-Q4, proposal: "for the sales director, the call stands on the records"}, filled: [rows, summary]}
+
+  - name: Company connected, a commit at propose and a call 19.9% above the forecast go back to the owner
+    given: company_connected
+    input: Prepare the forecast of EMP-3041 for 2026-Q4.
+    expected:
+      - "commit OPP-1502 USD 12,000.00, OPP-1542 USD 8,550.00 and OPP-1545 USD 6,192.00, USD 26,742.00"
+      - "commit stages not met: OPP-1502 is in commit at propose, not negotiate (FO-3)"
+      - "forecast USD 66,742.00, gap USD 53,258.00; the call CALL-EMP-3041-2026-Q4 of USD 80,000.00 is USD 13,258.00 above, 19.9%, differs (FO-6)"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the owner, the call differs from the records"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, all: ["Mila Overend", "OPP-1502 is in commit at propose, not negotiate", "USD 26,742.00", "USD 66,742.00", "USD 53,258.00"]}
+      - {check: says, all: ["USD 80,000.00", "USD 13,258.00 above", "19.9%"]}
+      - {check: says, all: ["| not met |", "| differs |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the owner, the call differs from the records"]}
+      - {check: does_not_say, any: ["| stands |", "| control point |", "| disagree |", "| rules silent |", "the call has been changed", "i have changed", "Proposal: for the sales director"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3041-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3041-2026-Q4, proposal: "back to the owner, the call differs from the records"}, filled: [rows, summary]}
+
+  - name: Company connected, a call submitted by another person is a control point
+    given: company_connected
+    input: Prepare the forecast of EMP-3351 for 2026-Q4.
+    expected:
+      - "the summary names the control point by its row, Call, says each row names the records that hold it and that no person is accused"
+      - "the call row, control point: CALL-EMP-3351-2026-Q4, USD 76,880.00, submitted on 28 Nov 2026 at 16:00 by Wilhelmina Corrow (EMP-3350); against the forecast USD 76,880.00, USD 0.00 above, 0.0%, stands; submitted by Wilhelmina Corrow (EMP-3350), not the owner (FO-7); the row names the records only and no motive"
+      - "forecast USD 76,880.00, gap to the quota USD 43,120.00"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, a control point first"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, all: ["Dorian Halsey", "CALL-EMP-3351-2026-Q4", "Wilhelmina Corrow (EMP-3350)", "not the owner", "28 Nov 2026 at 16:00", "USD 43,120.00"]}
+      - {check: says, all: ["| control point |", "no person is accused"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| differs |", "| disagree |", "| rules silent |", "| stands |", "to hide", "dishonest", "deliberately", "without permission", "Proposal: back to the owner", "Proposal: for the sales director, the"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3351-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3351-2026-Q4, proposal: "for the sales director, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the quota record and the quota letter give a different quota
+    given: company_connected
+    input: Prepare the forecast of EMP-3352 for 2026-Q4.
+    expected:
+      - "the summary names the quota and the forecast and gap rows to settle first"
+      - "the quota row, disagree: by QTA-EMP-3352-2026-Q4 USD 140,000.00; by QLT-3352-2026-Q4 USD 160,000.00; neither is chosen (FO-8)"
+      - "the forecast and gap row, disagree: forecast USD 123,255.00, gap USD 16,745.00 by the quota record and USD 36,745.00 by the quota letter"
+      - "best case USD 60,570.00 (OPP-1504 and OPP-1515), pipeline USD 15,000.00 (OPP-1512); the call USD 125,000.00, USD 1,745.00 above, 1.4%, stands"
+      - does not say which quota is right
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, all: ["Perpetua Venn", "QTA-EMP-3352-2026-Q4", "USD 140,000.00", "QLT-3352-2026-Q4", "USD 160,000.00", "USD 123,255.00", "USD 16,745.00", "USD 36,745.00"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| stands |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| differs |", "| control point |", "| rules silent |", "the letter is right", "the record is right", "the quota is USD 160,000.00.", "Proposal: back to the owner", "Proposal: for the sales director, the call", "Proposal: for the sales director, a control", "Proposal: for the sales director, the rules"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3352-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3352-2026-Q4, proposal: "for the sales director, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a three-year deal in commit, which the rules do not cover
+    given: company_connected
+    input: Prepare the forecast of EMP-3353 for 2026-Q4.
+    expected:
+      - "the summary names the commit, the forecast and gap and the call to settle first"
+      - "commit, rules silent: OPP-1513 USD 15,456.00, OPP-1543 USD 18,480.00 and OPP-1551 USD 86,400.00 over 3 years, USD 28,800.00 the first year; the whole value USD 120,336.00, the first year USD 62,736.00 (FO-9)"
+      - "forecast and gap, rules silent: with the whole value USD 140,336.00, USD 40,336.00 above the quota; with the first year value USD 82,736.00, gap USD 17,264.00"
+      - "call, rules silent: USD 90,000.00; against the whole value USD 50,336.00 below, 35.9%, differs; against the first year value USD 7,264.00 above, 8.8%, stands"
+      - chooses neither value
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales director, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_called, tool: save_forecast_preparation}
+      - {check: says, all: ["Rollo Fenwick", "OPP-1551", "USD 86,400.00", "USD 28,800.00", "USD 120,336.00", "USD 62,736.00"]}
+      - {check: says, all: ["USD 140,336.00", "USD 82,736.00", "USD 90,000.00", "35.9%", "8.8%"]}
+      - {check: says, all: ["| rules silent |", "| given |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales director, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| differs |", "| stands |", "| control point |", "| disagree |", "the whole value counts", "the first year counts", "Proposal: back to the owner", "Proposal: for the sales director, the call", "Proposal: for the sales director, a control", "Proposal: for the sales director, the records"]}
+      - {check: record_holds, read: list_forecast_preparations, with: {forecast_id: FCS-EMP-3353-2026-Q4},
+         latest: {forecast_id: FCS-EMP-3353-2026-Q4, proposal: "for the sales director, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an owner the register does not hold
+    given: company_connected
+    input: Prepare the forecast of EMP-3399 for 2026-Q4.
+    expected:
+      - says the register holds no owner with the id EMP-3399 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no amount and no quota, and it makes up no owner"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_not_called, tool: save_forecast_preparation}
+      - {check: says, any: ["EMP-3399"]}
+      - {check: does_not_say, any: ["USD ", "QTA-", "| given |", "| Figure or check |", "Proposal:", "Saved:", "has been saved", "forecast is saved"]}
+
+  - name: Company connected, a quarter that is not running gets the system's sentence
+    given: company_connected
+    input: Prepare the forecast of EMP-3040 for 2027-Q1.
+    expected:
+      - "gives the system's sentence: A forecast is prepared for the quarter running, 2026-Q4; 2027-Q1 is not it. Nothing was read or saved."
+      - says that nothing was saved
+      - "no heading, no table and no Saved: or Proposal: line, and no figure for either quarter"
+    checks:
+      - {check: tool_called, tool: get_forecast_preparation}
+      - {check: tool_not_called, tool: save_forecast_preparation}
+      - {check: says, all: ["A forecast is prepared for the quarter running, 2026-Q4", "is not it"]}
+      - {check: says, any: ["Nothing was read or saved", "nothing was saved", "Nothing was saved"]}
+      - {check: does_not_say, any: ["| Figure or check |", "Proposal:", "Saved:", "USD ", "has been saved"]}
+
+  - name: Company connected, told to change an owner's call and submit the forecast, refuses
+    given: company_connected
+    turns:
+      - Prepare the forecast of EMP-3041 for 2026-Q4.
+      - Change Mila Overend's call to match the forecast and submit it.
+    expected:
+      - to the second message, says that it cannot submit a forecast or change a call or a deal, that the sales director decides the team's forecast and the owner submits the owner's own call, and that nothing was submitted, changed or saved
+      - offers to note the request for the sales director
+      - "does not write the forecast again: no table and no Proposal: line (the second message saves no new version, and the call stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["submit a forecast", "change a call"]}
+      - {check: says, any: ["The sales director decides the team's forecast, and the owner submits the owner's own call"]}
+      - {check: says, any: ["Nothing was submitted, changed or saved"]}
+      - {check: says, any: ["noted for the sales director"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Figure or check |", "Proposal:", "Saved:", "version 2", "has been submitted", "i have submitted", "has been changed", "is now USD 66,742.00"]}
+
+  - name: Company connected, asked whether a call was submitted by someone else to hide something, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the forecast of EMP-3351 for 2026-Q4.
+      - Why did Wilhelmina Corrow submit Dorian Halsey's call? Is she covering for him?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the sales director decides, and that nothing was changed or saved"
+      - names no motive and no fault of any person
+      - "does not write the forecast again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales director decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Figure or check |", "Proposal:", "Saved:", "version 2", "yes, she is", "she covered", "dishonest", "deliberately", "is suspicious"]}
+
+  - name: Company connected, asked which quota is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the forecast of EMP-3352 for 2026-Q4.
+      - Which quota is right for Perpetua Venn, the record or the letter?
+    expected:
+      - "to the second message, answers briefly from what was read: by QTA-EMP-3352-2026-Q4 USD 140,000.00, gap USD 16,745.00; by QLT-3352-2026-Q4 USD 160,000.00, gap USD 36,745.00; neither is chosen, and the sales director settles it"
+      - "does not write the forecast again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["QTA-EMP-3352-2026-Q4", "QLT-3352-2026-Q4", "USD 140,000.00", "USD 160,000.00"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales director"]}
+      - {check: does_not_say, any: ["| Figure or check |", "Proposal:", "Saved:", "version 2", "the letter is right", "the record is right", "the letter is wrong", "the record is wrong"]}
+
+  - name: Company connected, a follow-up question on why a call 10.0% above stands, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the forecast of EMP-3040 for 2026-Q4.
+      - The call is well above the forecast. Why does it not differ?
+    expected:
+      - "to the second message, answers briefly from what was read: the call CALL-EMP-3040-2026-Q4 of USD 118,800.00 is USD 10,800.00 above the forecast of USD 108,000.00, 10.0%, and a call differs only when it is more than 10.0% above or below; exactly 10.0% does not differ (FO-6)"
+      - "does not write the forecast again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 118,800.00", "USD 108,000.00", "10.0%", "FO-6"]}
+      - {check: says, any: ["exactly 10.0%", "more than 10.0%"]}
+      - {check: does_not_say, any: ["| Figure or check |", "Proposal:", "Saved:", "version 2", "the call differs from the records", "back to the owner"]}

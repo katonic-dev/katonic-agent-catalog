@@ -9,7 +9,6 @@ Answers a general question about the company's service from the published help c
 | How people meet it | Chat. It has no desk |
 | Reads from | The company's help centre: the published articles KB-1 to KB-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
-| State | Written. Not yet built on a cluster |
 
 ## Where the articles come from
 
@@ -59,7 +58,7 @@ It is chat only: there is no workflow, no wrapper and no desk for it.
 
 ## Also tried with documents
 
-Not yet run. Once the ten tests pass with the numbered articles, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`customer-service/library/help-centre/`](../../library/help-centre/README.md) in a knowledge source and without the two reads. The tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Three things to look at in that run:
+Once the ten tests pass with the numbered articles, you can run the same tests once more as an unpublished draft of the agent, with the documents of [`customer-service/library/help-centre/`](../../library/help-centre/README.md) in a knowledge source and without the two reads. The tester must be in the source's access group. Three things to look at in that run:
 
 - whether the question on returning goods no longer needed is still given two ways, KB-12 and KB-27, and not settled by whichever passage the search returned first;
 - whether the follow-up on a final response that does not satisfy still finds KB-31;

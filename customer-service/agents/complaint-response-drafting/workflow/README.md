@@ -12,7 +12,7 @@ What code guarantees, when the steps are wired as written:
 
 - **Every row, sentence and mark is the support system's.** Each row is the system's check, sentence, rule and standing, copied. Code works out no date due, no count of days and no limit.
 - **The rows are in the order of CM-9**: the acknowledgement, the final response due, the timeline, one row for each point raised, the remedy, the handler, the row About only where the complaint is about a vendor's staff, and the referral. Anything else stops the run before the model is asked.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and above the limit, then overdue where the final response due row is not met, and otherwise ready to approve, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and above the limit, then overdue where the final response due row is not met, and otherwise ready to approve, as the design orders them, and stops the run when the system's proposal is another.
 - **Code writes the frame of the response.** The complaint's id, the date received, the remedy sentence (a goodwill credit with the amount asked, a refund or a replacement checked under the refund rules, or nothing), the referral wording of KB-31 word for word and the sign-off are a fixed pattern. The model is not given the amount, the handler or the referral, and writes none of them.
 - **The model's sentences are held to the records and to a list.** There is one sentence for each point raised, each one line of at most 300 characters. A sentence may name the complaint, its ticket and the records the system holds, and no other id: a record named and not held, such as JOB-7731, may not be named. It may give no amount of money, no date, time or figure the points and the rows do not give, no name of a member of staff, and no word of `NOT_IN_A_RESPONSE` in [`step.py`](step.py) (blame, fault, liability, anything on the law or a court, compensation, a refund or a credit, discipline, rude, careless, upheld or rejected).
 - **A refused answer saves nothing.** The run stops with one sentence that names each fault, before the save.
@@ -83,7 +83,7 @@ The agent's form is "event-triggered": a complaint ready for its final response 
 
 The desk sends one message, the instruction for the kind and then the case. Step 2 finds the one id in it. A note sent back from the desk is not read by code; the model step is not given it either.
 
-This has not been tried. Until a real call has started it on a cluster, start it by hand with the message above.
+This has not been tried. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -138,27 +138,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`CMP-4701` to `CMP-4706`), with the rule that must not fire (the goodwill credit of exactly USD 250.00 in `CMP-4701`), the record named and not held (`CMP-4703`), the control point (`CMP-4704`), the records that disagree (`CMP-4705`) and the subcontractor the rules are silent on (`CMP-4706`); and the complaint the system does not hold (`CMP-4799`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the three tests of a second message (the refusal to send the response now, the question of motive, the question of which date is right), since a workflow holds no conversation. The refusal to send the response now has its answer in this form all the same: nothing is recorded as sent before the Approve step.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_complaint_response_drafting.py`](../../../../demo-company/tests/test_workflow_steps_complaint_response_drafting.py) against the invented company at `COMPANY_TODAY=2026-11-30`, with the tests playing the model's part.
-
-- The six complaints pass the check with a right answer of the model, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md` and the response. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the complaint.
-- The response of each holds the complaint, the date received, the remedy as asked and the referral wording of KB-31 word for word; the model is not given the remedy, the handler or the referral.
-- Answers that break a rule of the response (a point left out, another complaint, money, a figure of its own, a date of its own, a member of staff named, blame, a record not held named, two lines, a bracket, not one JSON object) are refused, each with a sentence that names the fault, and nothing is saved. An answer that says ORD-4561 arrived on the date promised is well formed and passes, and reaches the Approve step: the limit of the form.
-- The gate gives `{"sent_by": "EMP-3382", "version": 1}` for `CMP-4701` and `CMP-4702` and `{"sent_by": "EMP-3043", "version": 1}` for `CMP-4703`, and `send_complaint_response` takes each body and records the response as sent; a second call is refused with 409, and another name is refused with 409. The gate stops `CMP-4704` to `CMP-4706` with their replies, and the company refuses to send on each of them.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved.
-- A message with no complaint id or with two stops before the read. A complaint the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold what was sent. A save held for an administrator's approval gives the Saved line that says so, and does not reach the Approve step.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON, with the model's answer given as an object and as text.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, what a model writes for the prompt, or how the Approve step behaves.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a complaint the system does not hold (step 3), a read that does not hang together (step 4), an answer code refuses (step 6), a complaint to settle first (step 9). Nothing is sent in any of these. The caller must read the text of the step that stopped. Whether the platform shows a stop text of many lines whole was not tried.
 - The id on the record of the response as sent is the one the draft's proposal names, not read from the Approve step.
 - A complaint to settle first still gets a drafted response in its draft, so that the person settling it sees one; it goes for approval only on a later run, once the records are settled.

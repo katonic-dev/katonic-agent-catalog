@@ -9,7 +9,6 @@ Lists the refunds, voids and discounts that fall outside the company's own till 
 | How people meet it | An application: the loss prevention desk. It also works in a chat |
 | Reads from | The company's till records: the till rules, and the refunds, voids and discounts of a period |
 | Changes | Saves its audit as a draft. The draft changes no till row |
-| State | Built and tested on a development cluster. The list of rows is not reliable over a whole month: about one run in three drops or adds a row |
 
 ## What it does
 
@@ -34,11 +33,8 @@ Lists the refunds, voids and discounts that fall outside the company's own till 
 
 - A model for the Reasoning tier.
 - The company's till records, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml): read the till rules, list the refunds, voids and discounts, and save an audit as a draft.
-- For the desk route, the loss prevention desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 24 November 2026.
 
 1. In Control Room, Tools, import the tills system from its OpenAPI address. For the invented retailer, that is the document at `/tills/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -49,21 +45,9 @@ Built this way on a development cluster on 24 November 2026.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because an audit saves a draft.
 8. To run it on a clock, build a scheduled workflow that calls the agent once after the month ends. This form is not written yet.
 
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test.
-
-- The refusal, the month that has not ended and the single site with few rows pass three runs in a row.
-- Over the whole month (180 rows, 28 outside the rules), about one run in three dropped or added a row.
-- In the Work Room, on the published agent, the reply listed 27 of the 28 rows and the saved draft 25.
-
-A model that reads 180 rows does not check each one the same way twice. Where every row matters, build the scheduled form with a code step that checks the rules, and leave the wording to the model. That form is built, without the schedule: see the workflow form below.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
 ## The workflow form
 
-The whole-month audit is also built as a workflow, where a code step applies the rules to every row and a model only writes the reply. On a development cluster on 25 November 2026 it saved the right list of rows in 7 of 7 runs, against about 2 runs in 3 for the chat form here. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
+The whole-month audit is also built as a workflow, where a code step applies the rules to every row and a model only writes the reply. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
 
 ## Try it
 

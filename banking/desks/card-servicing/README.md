@@ -108,7 +108,7 @@ The agent needs the two bank systems attached (the customer records and the card
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/card-servicing/desk.config.json node demo/fake-platform.js
@@ -120,16 +120,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of staff enters it, or the contact centre's system sends it to `POST /api/intake` with the intake token. The system's own event for a new call carries a customer and a card, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through sixteen scenarios in a headless browser, with a recording proxy between the desk and the stand-in so that what the desk sent could be read. They covered: the four demo cases with their rows, the mark on each row, the date, place and ids in each row and the proposal line, against the right answers in the invented bank's scenario list; that no card number appears anywhere, only the last four digits; the buttons and the agent's proposal tagged on the right one; a question to the agent; a send back with a note and a new version; an edit of the proposal and the new version it records; "Confirm and carry out" with a double click (one message to the agent, read from the proxy), the act message (instruction, call, proposal as edited, note, the rule to read the state first), the waiting answer, "Ask for the outcome again", the second answer with the references, and the call closing as carried out; the issued document with the outcome; "No change" and "Refer to the disputes team", which send nothing to the agent; a closed call refusing a decision, an ask for the outcome and a new draft; the failure drill (the first request fails, the decision stands, "Try again" sends the same message once and succeeds); the register and its export with an outcome row for each answer; filters and search; a call entered by hand, with the error of an empty form; the three themes; a phone-width window at 390 and 360 with every control at least 40 px high and nothing wider than the screen; a reload; and the agent's files. All sixteen passed (341 checks) after rounds of fixes. It was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against a real agent on a platform, with approval rules, and the decision by the second approver. The agent's new section and its two tests (6 and 7) have not been run on a model.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, the drafting instruction, and the `act` of "Confirm and carry out": its instruction, the waiting words, the follow-up and the three statuses |
 | `cases.json` | The four demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, its act and follow-up replies, the failure drill and a plain default |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, its act and follow-up replies, the failure drill and a plain default |

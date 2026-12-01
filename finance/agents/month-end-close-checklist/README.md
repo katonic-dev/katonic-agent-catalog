@@ -9,7 +9,6 @@ For a month, sets out each close task that is not plain done, so that the financ
 | How people meet it | A close checklist: the Close and controls desk. The finance controller can also start it from Work Room, Automations |
 | Reads from | The company's ledger: the month's close window and its twenty tasks with owners, due days, states, evidence and dependencies, the lock dates, and the system's measure of each task not plain done, the lock date and the days of the close left, in one read |
 | Changes | Saves a draft close checklist review. The draft marks no task done, names no owner and sets no lock date |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check the close checklist for" with that month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each working day of the close window at 08:00. A schedule cannot carry the month, so it leaves the field empty, and the ledger reads the month whose close window holds the company's day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each month test, the draft the company holds after each, one run with the field left empty, and one real start by the clock.
 
 ## Try it
 

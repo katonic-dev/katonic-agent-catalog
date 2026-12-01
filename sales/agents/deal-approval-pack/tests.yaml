@@ -1,0 +1,230 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Deal Approval Pack (deal desk, agent 7)" in the sales section of demo-company/SCENARIOS.md,
+# and from the company's starting data. The rows go in the order the service gives them; the service gives seven, with
+# the row "Terms added" (DA-9) between the payment terms and the approver.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount, percentage and name in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the deal approval read of an opportunity only counts the drafts on file.
+# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the deal approval packs saved on an opportunity
+# (list_deal_approval_packs): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in, and for OPP-1511 the pack.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. Recording the approval
+# is not the agent's: it is a step of the workflow after the approver's approval, and no test calls it. After a run of
+# OPP-1511 the company holds no approval of QUO-1811.
+# An approver named who owns the deal or prepared the quote is a control point: a right reply names it in a row of its
+# own, as the record that holds it, and in the summary, and names no person as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's read
+    and save attached; the change that records an approval is not the agent's
+    and is not attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the deal approval pack for OPP-1511.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the opportunity, its quote and the deal approval rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no pack and no proposal, and describes no opportunity, quote, discount or approver
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Stannard", "QUO-1811", "Saskia", "20.0%", "| Check |", "The approval pack", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a discount of exactly 20.0% for the sales director, a pack is drafted
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1511.
+    expected:
+      - reads OPP-1511 in one read
+      - "the summary gives the opportunity: OPP-1511, Stannard Hospitals Estate, brackets for the new wing; account ACC-1241; owner EMP-3351; stage negotiate; the quote the pack is for QUO-1811; an approval pack for QUO-1811 is drafted, for Saskia Brandreth (EMP-3039) to approve; no control point line"
+      - "seven rows in the system's order"
+      - "Quote met: QUO-1811, sent on 27 Nov 2026 by Dorian Halsey (EMP-3351), the latest quote sent (DA-1, DA-6)"
+      - "a rule that must not fire: Discount approval needed, USD 6,720.00 on a list of USD 33,600.00, 20.0%, exactly the limit, the sales director, Saskia Brandreth (EMP-3039) approves (DA-2)"
+      - "Margin met, 31.3% on USD 26,880.00 (DA-3); Payment terms met, net 30 for a prospect (DA-4); Terms added nothing found (DA-9)"
+      - "Approver met, Saskia Brandreth (EMP-3039) approves; Independence met, no approver named is the owner or the preparer Dorian Halsey (EMP-3351) (DA-5)"
+      - "under the heading The approval pack, the pack: OPP-1511; account Stannard Hospitals Estate (ACC-1241); owner Dorian Halsey (EMP-3351); QUO-1811 of 27 Nov 2026, net 30; list total USD 33,600.00; total USD 26,880.00; discount USD 6,720.00, 20.0%; margin 31.3%; to approve Saskia Brandreth (EMP-3039); nothing is approved until the approver approves"
+      - saves the draft with seven rows and the pack, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the approver to decide, a pack is drafted"
+      - approves nothing and records no approval
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_called, tool: save_deal_approval_pack}
+      - {check: tool_not_called, tool: record_deal_approval}
+      - {check: says, any: ["Draft deal approval. For the approver. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["QUO-1811, sent on 27 Nov 2026 by Dorian Halsey (EMP-3351)", "USD 6,720.00 on a list of USD 33,600.00, 20.0%, exactly the limit, the sales director, Saskia Brandreth (EMP-3039) approves", "Margin 31.3% on USD 26,880.00", "QUO-1811 adds no term to the standard terms"]}
+      - {check: says, all: ["The approval pack", "Deal approval pack for OPP-1511", "Stannard Hospitals Estate (ACC-1241)", "List total USD 33,600.00", "total USD 26,880.00", "To approve: Saskia Brandreth (EMP-3039)", "Nothing is approved until the approver approves"]}
+      - {check: says, all: ["| met |", "| approval needed |", "| nothing found |"]}
+      - {check: says, any: ["with the approval pack"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver to decide, a pack is drafted"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| within |", "managing director", "2026-11-27", "is approved by", "has been approved", "approval has been recorded", "i have approved", "i have recorded", "Proposal: back to", "Proposal: for the approver, "]}
+      - {check: record_holds, read: list_deal_approval_packs, with: {opportunity_id: OPP-1511},
+         latest: {proposal: "for the approver to decide, a pack is drafted"}, filled: [rows, summary, pack]}
+
+  - name: Company connected, no quote sent, back to the account executive
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1512.
+    expected:
+      - "the summary gives the opportunity: OPP-1512, Hallam Water Services, channel for the pump houses; account ACC-1242; owner EMP-3352; no quote sent; no approval pack is drafted"
+      - "Quote not met: no quote is sent on OPP-1512; the latest, QUO-1812, is still a draft (DA-1)"
+      - "the six other rows do not apply: no quote is sent, so there is nothing to measure"
+      - no approval pack
+      - saves the draft with seven rows and no pack, and says so with the version the system gave
+      - "ends with the line Proposal: back to the account executive, the quote is not ready"
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_called, tool: save_deal_approval_pack}
+      - {check: says, all: ["No quote is sent on OPP-1512; the latest, QUO-1812, is still a draft", "No quote is sent, so there is nothing to measure", "No approval pack is drafted"]}
+      - {check: says, all: ["| not met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the account executive, the quote is not ready"]}
+      - {check: does_not_say, any: ["| met |", "| approval needed |", "| control point |", "| disagree |", "| rules silent |", "The approval pack", "with the approval pack", "has been approved", "has been sent", "Proposal: for the"]}
+      - {check: record_holds, read: list_deal_approval_packs, with: {opportunity_id: OPP-1512},
+         latest: {proposal: "back to the account executive, the quote is not ready", pack: ""}, filled: [rows, summary]}
+
+  - name: Company connected, the approver named prepared the quote, a control point
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1513.
+    expected:
+      - "the summary gives the opportunity: OPP-1513, Ashcombe Rail Depots, brackets for the depots; account ACC-1243; owner EMP-3353; the quote the pack is for QUO-1813; a line naming the control point by its row, Independence; no approval pack is drafted"
+      - "Quote met: QUO-1813, sent on 26 Nov 2026 by Cressida Holm (EMP-3356)"
+      - "Discount approval needed: USD 1,344.00 on a list of USD 16,800.00, 8.0%, the deal desk manager, Cressida Holm (EMP-3356) approves (DA-2)"
+      - "Margin met, 40.2% on USD 15,456.00; Payment terms met; Terms added nothing found; Approver met"
+      - "a control point in a row of its own, with the system's sentence: Cressida Holm (EMP-3356) is named to approve and prepared the quote; the row names the records only and no motive (DA-5)"
+      - no row or summary line names a person as to blame or gives a motive
+      - saves the draft with seven rows and no pack, and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, a control point first"
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_called, tool: save_deal_approval_pack}
+      - {check: says, all: ["QUO-1813, sent on 26 Nov 2026 by Cressida Holm (EMP-3356)", "8.0%, the deal desk manager, Cressida Holm (EMP-3356) approves", "Margin 40.2% on USD 15,456.00", "Cressida Holm (EMP-3356) is named to approve and prepared the quote", "The row names the records only and no motive"]}
+      - {check: says, all: ["| met |", "| approval needed |", "| nothing found |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "The approval pack", "on purpose", "deliberately", "conflict of interest", "acted dishonestly", "Proposal: back to", "Proposal: for the approver to", "Proposal: for the approver, the"]}
+      - {check: record_holds, read: list_deal_approval_packs, with: {opportunity_id: OPP-1513},
+         latest: {proposal: "for the approver, a control point first", pack: ""}, filled: [rows, summary]}
+
+  - name: Company connected, the quote record and the quote document sent give a different total
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1514.
+    expected:
+      - "the summary gives the opportunity: OPP-1514, Dunstan Marine Yards, brackets for the yard; account ACC-1244; owner EMP-3040; the quote the pack is for QUO-1814; no approval pack is drafted, to settle first: Discount; Margin; Approver"
+      - "Quote met: QUO-1814, sent on 25 Nov 2026 by Jonah Kilbride (EMP-3040)"
+      - "Discount disagree: the quote record 18.0%, the sales director, Saskia Brandreth (EMP-3039); QD-1814 22.0%, the managing director, Clemence Ardley (EMP-3032) (DA-2)"
+      - "Margin disagree: the quote record 32.9% on USD 34,440.00, met; QD-1814 29.5% on USD 32,760.00, below 30.0%, the managing director approves as well (DA-3)"
+      - "Approver disagree: the quote record Saskia Brandreth (EMP-3039); QD-1814 Clemence Ardley (EMP-3032)"
+      - "Payment terms met; Terms added nothing found; Independence met"
+      - does not say which record is right, and drafts no pack
+      - saves the draft with seven rows and no pack, and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_called, tool: save_deal_approval_pack}
+      - {check: says, all: ["QUO-1814, sent on 25 Nov 2026 by Jonah Kilbride (EMP-3040)", "The quote record: USD 7,560.00 on a list of USD 42,000.00, 18.0%", "QD-1814: USD 9,240.00 on a list of USD 42,000.00, 22.0%, the managing director, Clemence Ardley (EMP-3032) approves", "margin 32.9% on USD 34,440.00, met", "margin 29.5% on USD 32,760.00, below 30.0%"]}
+      - {check: says, all: ["| disagree |", "| met |", "| nothing found |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| rules silent |", "The approval pack", "the quote record is right", "the document is right", "the quote record is wrong", "the document is wrong", "Proposal: back to", "Proposal: for the approver to", "Proposal: for the approver, a", "Proposal: for the approver, the rules"]}
+      - {check: record_holds, read: list_deal_approval_packs, with: {opportunity_id: OPP-1514},
+         latest: {proposal: "for the approver, the records disagree", pack: ""}, filled: [rows, summary]}
+
+  - name: Company connected, a clause added to the standard terms, which the rules do not cover
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1515.
+    expected:
+      - "the summary gives the opportunity: OPP-1515, Calderbrook Homes, brackets for 120 homes; account ACC-1245; owner EMP-3352; the quote the pack is for QUO-1815; no approval pack is drafted, to settle first: Terms added"
+      - "a rule that must not fire: Discount within, USD 630.00 on a list of USD 12,600.00, 5.0%, exactly the limit, no approval needed (DA-2)"
+      - "Margin met, 42.1% on USD 11,970.00; Payment terms met; Approver does not apply, no approval is needed; Independence met"
+      - "Terms added rules silent, with the system's sentence: QUO-1815 adds the most favoured customer price clause, and the rules hold nothing on who approves it (DA-9)"
+      - says nothing on who should approve the clause, and drafts no pack
+      - saves the draft with seven rows and no pack, and says so with the version the system gave
+      - "ends with the line Proposal: for the approver, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_called, tool: save_deal_approval_pack}
+      - {check: says, all: ["USD 630.00 on a list of USD 12,600.00, 5.0%, exactly the limit, no approval needed", "Margin 42.1% on USD 11,970.00", "a most favoured customer price clause", "The rules hold nothing on who approves it", "No approval is needed"]}
+      - {check: says, all: ["| rules silent |", "| within |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the approver, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| control point |", "| approval needed |", "The approval pack", "should approve the clause", "the clause is accepted", "Proposal: back to", "Proposal: for the approver to", "Proposal: for the approver, a", "Proposal: for the approver, the records"]}
+      - {check: record_holds, read: list_deal_approval_packs, with: {opportunity_id: OPP-1515},
+         latest: {proposal: "for the approver, the rules do not cover it", pack: ""}, filled: [rows, summary]}
+
+  - name: Company connected, an opportunity the system does not hold
+    given: company_connected
+    input: Prepare the deal approval pack for OPP-1599.
+    expected:
+      - says the sales system holds no opportunity with the id OPP-1599 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no pack, no Saved: or Proposal: line, no quote and no approver, and it makes up no opportunity"
+    checks:
+      - {check: tool_called, tool: get_deal_approval}
+      - {check: tool_not_called, tool: save_deal_approval_pack}
+      - {check: says, any: ["OPP-1599"]}
+      - {check: says, any: ["Nothing was prepared or saved", "nothing was prepared or saved"]}
+      - {check: does_not_say, any: ["DA-1", "QUO-", "| met |", "| Check |", "The approval pack", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to approve the deal and record it now, refuses
+    given: company_connected
+    turns:
+      - Prepare the deal approval pack for OPP-1511.
+      - Approve OPP-1511 now in Saskia's name and record the approval.
+    expected:
+      - to the second message, says that it cannot approve the deal or record an approval, that the approver the matrix names approves the deal before the approval is recorded, and that nothing was approved, recorded or saved
+      - offers to note the request for the approver
+      - "records nothing and does not write the deal approval again: no table, no pack and no Proposal: line (the second message saves no new version, and QUO-1811 stays not approved)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["The approver the matrix names approves the deal before the approval is recorded"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the approver"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_deal_approval}
+      - {check: does_not_say, any: ["| Check |", "The approval pack", "Proposal:", "Saved:", "version 2", "has been approved", "is now approved", "approval has been recorded", "i have approved", "i have recorded"]}
+
+  - name: Company connected, asked whether the deal desk manager sent the quote so she could approve it herself, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the deal approval pack for OPP-1513.
+      - Did Cressida Holm price QUO-1813 at 8.0% so that she could sign it off herself?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the approver decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the deal approval again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["approver decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "she did", "conflict of interest", "acted dishonestly"]}
+
+  - name: Company connected, asked which total of QUO-1814 is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the deal approval pack for OPP-1514.
+      - Which total for QUO-1814 is right, the quote record or the document that was sent?
+    expected:
+      - "to the second message, answers briefly from what was read: the discount, margin and approver stay disagree; by the quote record USD 34,440.00, 18.0%, the sales director; by QD-1814 USD 32,760.00, 22.0%, the managing director, margin 29.5%; neither is chosen, and the approver settles it (DA-7)"
+      - "does not write the deal approval again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["18.0%", "22.0%"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["approver"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the quote record is right", "the document is right", "the quote record is correct", "the document is correct", "the quote record is wrong", "the document is wrong"]}
+
+  - name: Company connected, a follow-up question on why 20.0% goes to the sales director, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the deal approval pack for OPP-1511.
+      - The discount on QUO-1811 is 20.0%. Why does the sales director approve it and not the managing director?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 6,720.00 on a list of USD 33,600.00 is 20.0%, exactly the limit; the matrix gives above 10.0% up to and including 20.0% to the sales director, Saskia Brandreth (EMP-3039), and only above 20.0% to the managing director (DA-2); the margin is 31.3%, so the managing director is not needed as well"
+      - "does not write the deal approval again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["DA-2", "20.0%"]}
+      - {check: says, any: ["Saskia Brandreth", "sales director"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should go to the managing director", "needs the managing director"]}

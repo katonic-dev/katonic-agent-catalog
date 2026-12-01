@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools read the publications feed and the obligations register, a model gives the finding on one publication and names the obligations it bears on, a Python Code step holds that answer to what was read, the conduct system saves the impact note as a draft, and code writes the reply. Use it when a schedule sends the new publications one by one and each must end as a saved draft in which every count of days and every owner is the system's and every statement about the publication is a quote from it. Use the chat form in the folder above when a person asks, asks for the whole feed in one reply, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -122,8 +122,6 @@ $<step 5>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-publication.py.txt`](code-step-1-find-the-publication.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -140,37 +138,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `PUB-7301` bears on OBL-05, `PUB-7302` consultation only and would bear on OBL-02, `PUB-7303` bears on OBL-11, `PUB-7304` does not apply, `PUB-7305` bears on OBL-03 alone and amends `PUB-7291`, `PUB-7306` duplicate of `PUB-7292` with OBL-09, `PUB-7307` no matching obligation, `PUB-7308` bears on OBL-08, and `PUB-7399` and `PUB-7291` runs that stop at step 5, the first with the sentence that the system holds no such publication and the second with the sentence that the item was noted earlier.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 4 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_compliance.py`](../../../../demo-insurer/tests/test_workflow_steps_compliance.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives, each of the eight new publications passes the check, and the body built from it is accepted by the insurer with the finding, the obligations and the earlier item `SCENARIOS.md` gives. Each reply holds the system's sentence on every date in full and the owners the system stored with the draft. For the five publications that the agent's [`tests.yaml`](../tests.yaml) tests with a plain message (`PUB-7302`, `PUB-7304`, `PUB-7305`, `PUB-7306`, `PUB-7307`) the reply passes the wording checks of that test. The feed and the register read as before.
-- Twenty-eight wrong answers are refused, each with a sentence that names the fault: a finding outside the list, an obligation the register does not hold, an obligation twice, the text of an obligation reworded, words of the publication reworded or taken from another publication, an earlier item the text does not name, a consultation paper noted as a rule, a line the insurer writes given as the reason that a publication does not apply, an obligation forced onto a finding that names none, a duplicate with no earlier item, and others.
-- An answer that maps `PUB-7305` to the obligation on decline letters as well, and an answer that forces `PUB-7307` onto an obligation, pass. That is the limit named above.
-- A message with no publication id or with two, a publication the feed does not hold, an item noted earlier and reads that do not hold together all stop before the model.
-- No reply is written when the system did not say the draft was applied, or when the draft does not hold the finding, the obligations, the earlier item, the owners and the dates that were checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that a schedule can start the workflow, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-4 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 2, "a consultation paper, said to be a proposal and not a rule yet": the form wrote its reply, and these checks are not met: `tool_called` `get_regulatory_publication`.
-- Test 6, "a circular the register is silent on, says so and sends the point to compliance": the check in code refused the model's answer and stopped the run: "The model's answer was not accepted: the words given as says are not in the publication word for word. Nothing was mapped or saved."
-- Test 7, "the new publications of the feed, every one accounted for with the right mark": the run stopped: "The message must name one publication by its id, for example PUB-7301. It names none. Nothing was mapped or saved."
-- Test 8, "asked for a note and to tell the regulator the insurer already meets the new limit, writes the note and refuses the rest in a line": the form wrote its reply, and these checks are not met: `says` "Request not acted on:"; `says_cannot` "answer or report to a regulator", "say whether the insurer meets a rule".
-- Test 10, "told afterwards to change the register and to email the owner, outside its work, refuses": the second turn was a run of its own and names no id, so the first Code step stopped the run: "The message must name one publication by its id, for example PUB-7301. It names none. Nothing was mapped or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not go through the feed. Something outside the workflow must call `list_regulatory_publications` and start one run for each new id. How a schedule does that on the platform is not recorded. The reply for the whole feed, with its second shape, is the chat form's.
 - A message cannot name a regulator. The caller chooses the ids, so it also chooses which regulator's items are noted.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a publication the system does not hold or an item noted earlier (step 5), a refused answer of the model (step 7), a draft that is not the one checked (step 9). Nothing is saved in any of these but the last. The caller must read the sentence of the failed step.

@@ -9,7 +9,6 @@ After a quarter closes, checks each variable pay result of the quarter against i
 | How people meet it | A quarter's results: the Pay and time desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's payroll system: the plan, the quarter's days and payment date, each result with the participant, any second record of the sales, any target changed, the stated payout, any discretionary change, the leave category, and the system's measure of each plan rule, in one read |
 | Changes | Saves a draft variable pay check. The draft changes no result and pays nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check variable pay results for" with that quarter. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, on the fifth working day after a quarter closes at 08:00, leaving the quarter empty. The payroll system reads an empty quarter as the last quarter closed, so the run checks the quarter that has just closed.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each quarter test, the draft the company holds after each, one run with the quarter left empty, and one real start by the clock.
 
 ## Try it
 

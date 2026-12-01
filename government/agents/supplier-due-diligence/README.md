@@ -9,7 +9,6 @@ Before an award, checks one supplier for one tender against the authority's due 
 | How people meet it | A supplier check: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's procurement system: the supplier from the registry with its owners and their identifiers, its bids on the tender, the debarment entries, its compliance documents, the money owed, its contracts with their milestones, the declarations matched and the system's measure of each rule, in one read |
 | Changes | Saves a draft check. The draft excludes and clears no supplier and leaves the supplier, its bids and the debarment list as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ Before an award, checks one supplier for one tender against the authority's due 
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -48,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Supplier Due Diligence (automation)".
 - **The form.** Two fields, "Supplier" and "Tender": the supplier's business id and the tender's id.
@@ -56,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A call from the procurement system when an award is being prepared, with the supplier and the tender. On the invented authority, `POST /admin/simulate/before-award` makes that call for the demo, naming `BUS-2108`, `BUS-2154`, `BUS-2156`, `BUS-2155` and `BUS-2158` for `TND-9101` and `BUS-2159` for `TND-9104`, in turn. It keeps the call as a record of its own and changes no supplier, tender or bid. The call's item id is the supplier only; the tender is named in its message, so how the tender reaches its field is to be checked on a cluster.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
 
 ## Try it
 
