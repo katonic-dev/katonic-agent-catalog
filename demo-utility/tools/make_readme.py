@@ -19,10 +19,7 @@ PARTS = [("network", "Network"), ("outage", "Outage"), ("outage-switching", "Out
          ("assets", "Assets and work"), ("meter", "Meter data")]
 EXTRA = ["customer", "meter-reads", "assets-condition", "outage-reliability", "network-connections"]
 
-STATUS = ("All five systems of the [design](../utilities/spec/00-utility-and-rules.md) are written, with the parts each "
-          "of the three groups of the [utilities pack](../utilities/README.md) needs: network (with connection applications), "
-          "outage (with switching plans and the reliability return), assets (with inspection rounds), meter (with readings) "
-          "and customer.")
+STATUS = ("The agents of [the utilities pack](../utilities/README.md) are built against these systems.")
 
 NETWORK_ROW = ("| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution "
                "transformers with the customers behind each (1,177 in all), the named usage points with their meters and "

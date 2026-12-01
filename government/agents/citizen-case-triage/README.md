@@ -9,7 +9,6 @@ Sets out a new service request or complaint for the case officer, so that the of
 | How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's case system: the request with its service definition, the routing rules that match with their teams, service levels and due dates, the clock, the other open requests from the same resident or at the same premises and the resident's vulnerability flag, in one read |
 | Changes | Saves a draft triage. The draft routes nothing and leaves the request, its status, team and due date as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -38,7 +37,7 @@ Sets out a new service request or complaint for the case officer, so that the of
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -48,7 +47,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Citizen Case Triage (automation)".
 - **The form.** One field, "Service request": the request's id.
@@ -56,7 +55,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a resident's request arrives, the arrival `service-request` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/service-request` makes one arrive, numbered from `REQ-6170`: a missed recycling bin, a pothole of 55 mm that the urgent rule takes, or a noise report, in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the arrival.
 
 ## Try it
 

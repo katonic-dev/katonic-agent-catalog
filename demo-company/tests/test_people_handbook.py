@@ -1,9 +1,17 @@
 """People, the handbook: the answers of Handbook Q&A on scenarios/people-handbook.md proved against the search and the
 section read, what the handbook keeps on purpose, and the rules list."""
+import pytest
 import json
 from pathlib import Path
 
 from conftest import H
+
+
+def design_notes(path):
+    """The design notes a test compares with. They are not shipped with every copy of the service."""
+    if not path.is_file():
+        pytest.skip("the design notes are not next to this copy of the service")
+    return path.read_text(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -96,7 +104,7 @@ def test_the_rules_and_the_grade_table(client):
 
 def test_every_section_named_in_the_area_file_is_in_the_scenarios_file():
     import re
-    area = (ROOT.parent / "hr" / "spec" / "03-employee-relations.md").read_text(encoding="utf-8")
+    area = design_notes(ROOT.parent / "hr" / "spec" / "03-employee-relations.md")
     page = (ROOT / "scenarios" / "people-handbook.md").read_text(encoding="utf-8")
     ids = set(re.findall(r"\bHB-\d{1,2}\b", area))
     assert len(ids) == 40 and not sorted((i for i in ids if not re.search(rf"\b{i}\b", page)), key=lambda x: int(x[3:]))

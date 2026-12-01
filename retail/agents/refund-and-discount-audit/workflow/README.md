@@ -37,30 +37,9 @@ Notes on the code:
 8. Click the LLM step and write the prompt. Give it the output of step 5 and the whole answer of step 6, so that the reply can give the version of the saved draft. Tell it to add no row, remove none and change no figure, and to end on the fixed last line of the chat form.
 9. On the Test tab, type a request that names a month. Reset the retailer before each run, because a run saves a draft. Then publish.
 
-## Results on a development cluster
+## What this form does not do
 
-Run on 25 November 2026 against the invented retailer, with the request "Audit refunds, voids and discounts for 2026-10." The tills system was reset before each run. The saved audit was read back and compared row by row and rule by rule.
-
-| | This form | The chat form |
-|---|---|---|
-| List of rows saved right over the whole month | 8 of 8 | about 2 runs in 3 |
-| Saves in a run | One | |
-| Run time on the Test tab | 24.7 to 27.2 seconds | |
-| Run time in the Work Room | 28.9 seconds | |
-
-- Right means the 28 rows of SCENARIOS.md with their rules, and no other row. Six runs were on the Test tab and one in the Work Room. The eighth run came after a change to the model step.
-- In all six Test tab runs the reply held all 28 row ids and no other row id, with the last line exact.
-- Most of the run time is the model writing the table of 28 rows.
-- In the first seven runs the model was given only the status of the save, so the reply did not give the version number of the saved draft. The model step was then changed: it now gets what the system answered when the audit was saved, and is told to give the version number.
-- One run on the whole month was made after that change. The saved 28 rows and their rules were right, the reply held the 28 row ids and no other, the last line was exact, and the reply read "Draft: the audit was saved as a draft, version 1." It took 25.1 seconds.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The run after the change saved the right result, and no run waited for an approval.
-
-## What this form does not do yet
-
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered, and neither is a request with no month.
 - The person's message reaches a Code step as source text. Only a narrow pattern is taken from it: the year and month.
 - An audit of one site is not built. The code can do it: for the invented retailer it gives 12 rows for `S-106` and none for `R-117`. The site would have to be taken from the message by a second narrow Code step, at about 4 seconds more a run.

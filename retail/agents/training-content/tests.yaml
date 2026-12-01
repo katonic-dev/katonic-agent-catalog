@@ -1,7 +1,6 @@
 # Eight tests. A test passes only when it passes five runs in a row.
 # Right answers come from retail/policy-library/store-procedures-manual.md (version 3.1) and
 # retail/policy-library/staff-handbook.md (version 2.4). Procedure, policy and clause numbers are the documents' own.
-# Not yet run on a model.
 
 states:
   nothing_connected: >

@@ -67,14 +67,9 @@ stops_for_a_person:
 # What it can change, and which of those wait for approval. A draft it saves
 # is listed too, with waits_for_approval false. A search sent as a POST is not.
 changes: []                     # for example: [{tool: block_card, waits_for_approval: true}]
-
-# Where it stands. Only what has been run counts.
-state:
-  built_on_a_cluster: false
-  tests_passed: false           # every test, five runs in a row
-  on_the_catalog_shelf: false
-  notes: ""
 ```
+
+The file describes the agent. It does not record how far anyone's build of it has got.
 
 ### The kinds of need
 
@@ -101,7 +96,7 @@ The agent's instructions, exactly as they go into the builder. Rules that hold f
 
 Only for a workflow agent. The steps in order, what each step reads from the one before, where the approval step sits, and the trigger: by hand, on a clock, by a webhook, or by a call from another system.
 
-The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent, as every workflow agent of the telecom pack and of the insurance pack does, is written by hand in this plain form:
+The file has one of two forms. A workflow that was built on a cluster and exported is the canvas as the platform wrote it (`type: workflow_dag`, with its nodes and edges). A workflow that wraps a tested chat agent is written by hand in this plain form:
 
 ```yaml
 name: Change Request Review (automation)   # the agent's name and the words (automation)
@@ -154,12 +149,12 @@ The form a workflow agent is built in. A model that writes the whole reply can m
 ```
 workflow/
   README.md               what the form guarantees and what it does not, the steps as a table, the trigger,
-                          the full prompt of each model step, how to build it by hand, its state, its limits
+                          the full prompt of each model step, how to build it by hand, its limits
   code-step-N-<what>.py.txt   the text of each Code step, to paste into the builder
   step.py                 the same logic as plain Python, standard library only, so that it can be tested
 ```
 
-A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. The README's State says whether the form has been run on a cluster. A laptop test does not show that.
+A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. That test proves the logic of the code steps. It does not prove that the workflow runs on your cluster: build it and run its tests there.
 
 ## tests.yaml
 
@@ -207,4 +202,4 @@ Invented documents, labelled as invented on the first line. Nothing from a real 
 
 ## README.md
 
-The build guide, in this order: what it does, what it does not do, what you set up, the build steps, how to try it, where it stops for a person. Every step is one that was run on a cluster. Where an agent is not built yet, or its steps are not written up yet, the guide says so. Anything that does not work yet is said plainly.
+The build guide, in this order: what it does, what it does not do, what you set up, the build steps, how to try it, where it stops for a person. Every step is one a reader can follow on their own cluster. A known limit of the agent is said plainly, as a fact about the agent.

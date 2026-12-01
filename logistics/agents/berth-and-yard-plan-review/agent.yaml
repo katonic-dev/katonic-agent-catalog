@@ -59,9 +59,3 @@ stops_for_a_person:
 # the plan as it was.
 changes:
   - {tool: save_berth_and_yard_plan_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

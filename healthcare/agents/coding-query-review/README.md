@@ -9,7 +9,6 @@ For a coding query a coder has raised with a clinician, sets out what the coding
 | How people meet it | A coding query: the Revenue cycle desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's revenue system: the query with its text and answers, the encounter's documents and codes with each code's table entry, the status, the answer of record, the working days since the query was raised and the system's measure of each item, in one read |
 | Changes | Saves a draft review. The draft assigns no code, replaces no answer and leaves the query and the encounter's codes as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ For a coding query a coder has raised with a clinician, sets out what the coding
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -50,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Coding Query Review (automation)".
 - **The form.** One field, "Coding query": the query's id.
@@ -58,7 +57,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A call from the coding system when a coder raises a query, with the query's id. On the invented organisation, `POST /admin/simulate/coding-query-raised` makes that call for the demo, adding a query from `CQ-8470`, raised on the organisation date.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one start by the call.
 
 ## Try it
 

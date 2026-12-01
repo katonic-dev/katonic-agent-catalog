@@ -9,7 +9,6 @@ Lists what shoppers searched for and did not find in a month, grouped by what th
 | How people meet it | The analysis is sent to the e-commerce team. It also works in a chat |
 | Reads from | The company's catalogue system: a month of the shop's search log, and the product listings |
 | Changes | Saves its analysis as a draft. The draft changes nothing in the shop |
-| State | Built and tested on a development cluster. The counts are right every run; the five groups came out right in four runs of six, and one follow-up question is misread |
 
 ## What it does
 
@@ -36,8 +35,6 @@ Lists what shoppers searched for and did not find in a month, grouped by what th
 
 ## Build it
 
-Built this way on a development cluster on 25 November 2026.
-
 1. In Control Room, Tools, import the catalogue system from its OpenAPI address, one system at a time. For the invented retailer, that is the document at `/catalogue/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
@@ -46,18 +43,6 @@ Built this way on a development cluster on 25 November 2026.
 6. Leave Skills and Knowledge empty.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached. Reset the retailer before each run, because a run saves a draft.
 8. To run it on a clock, build a scheduled workflow that calls the agent once after the month ends. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- The counts were right in every run, because the retailer's own service adds them.
-- The grouping saved to the retailer was right in four runs of six. In the other two, all the terms for things the shop does not sell were put in one group.
-- One follow-up question was misread in every run: a search for one word was taken for a product whose name holds it.
-- One sentence was changed so that the whole log is read. Before it the summary gave 20 terms where the log holds 60. After it the totals were right in three runs of three.
-- One test gave the right answer and tripped on a check that wanted the listing number. The check is corrected here and has not been run again.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

@@ -9,7 +9,6 @@ For an audit sample marked ready for checking, sets out each sampled record agai
 | How people meet it | An audit sample: the Quality and compliance desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's quality system: the sample with its sampled records and their documents, each preliminary, final or amended, the patients from the register with any flag, the result of each record against each standard with its figure, and each standard's percentage against its target, in one read |
 | Changes | Saves a draft check. The draft passes and fails nothing and leaves the sample and its state as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -41,7 +40,7 @@ For an audit sample marked ready for checking, sets out each sampled record agai
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -51,7 +50,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Clinical Audit Sample Check (automation)".
 - **The form.** One field, "Audit sample": the sample's id.
@@ -59,7 +58,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock on the first working day of each month at 07:00: the first day of the month that is not a Saturday, a Sunday or a holiday of Meridia. The clock reads the quality system's list of samples ready for checking, whose answer also says whether the day is a first working day, and starts one run for each sample. On the invented organisation 30 Nov 2026 is not a first working day; the next run, on 1 Dec 2026, starts `AUD-9201` to `AUD-9205`. `AUD-9212`, drawn and not marked ready, is not started.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the clock.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the clock.
 
 ## Try it
 

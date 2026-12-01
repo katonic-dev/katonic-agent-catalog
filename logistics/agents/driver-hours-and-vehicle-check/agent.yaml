@@ -58,9 +58,3 @@ stops_for_a_person:
 # number. It takes no driver off duty, swaps no vehicle and changes no plan.
 changes:
   - {tool: save_driver_and_vehicle_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

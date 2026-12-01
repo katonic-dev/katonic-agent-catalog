@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each working day and the line manager or
 # the HR team can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Probation Review Preparation (automation)
 wraps: probation-review-preparation
 summary: A run prepares one probation review, the one named or the first review the people system lists as due in the next ten working days, saves the preparation as a draft and returns it for the line manager at the employee relations desk.

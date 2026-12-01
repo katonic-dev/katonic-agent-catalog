@@ -1,6 +1,5 @@
 # Eight tests. A test passes only when it passes five runs in a row.
 # Right answers come from retail/policy-library/allergen-matrix-v4.1.md (version 4.1, effective 1 November 2026). Row ids and rule numbers are the document's own.
-# Not yet run on a model.
 
 states:
   nothing_connected: >

@@ -9,7 +9,6 @@ Answers each fact a customer disputes about a delivery (delivered, on time, comp
 | How people meet it | A delivery dispute: the Freight and fleet desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's freight system: the dispute with the customer's account, the shipment with its count and appointment, the delivery event, the vehicle tracker's times, the proof of delivery, the customer's authorised receivers and the system's answer for each disputed fact, in one read |
 | Changes | Saves a draft review. The draft settles nothing, credits nothing and writes nothing to the customer |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review proof of delivery dispute" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When a customer disputes a delivery, the arrival `pod-dispute` calls the workflow's webhook with the dispute's id. On the invented operator, `POST /admin/simulate/pod-dispute` makes one arrive, numbered from `POD-7370`, on a delivered shipment numbered from `SHP-7180`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
 
 ## Try it
 

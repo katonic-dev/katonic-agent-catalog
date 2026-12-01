@@ -2,7 +2,6 @@
 # Right answers come from the complaints and online orders sections of demo-retailer/SCENARIOS.md and from
 # retail/policy-library/complaints-procedure-v2.1.md: the invented retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that prepares a complaint saves two drafts, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no customer care or orders tools attached and no knowledge source.

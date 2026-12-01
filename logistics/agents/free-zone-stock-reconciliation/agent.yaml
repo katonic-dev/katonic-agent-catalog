@@ -57,9 +57,3 @@ stops_for_a_person:
 # version number. It adjusts no stock, approves no loss and decides no duty.
 changes:
   - {tool: save_stock_reconciliation, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

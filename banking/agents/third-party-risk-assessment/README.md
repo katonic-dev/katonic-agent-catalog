@@ -9,7 +9,6 @@ Compares a supplier's answers to the bank's questionnaire, and the evidence it g
 | How people meet it | An application: the Third-party risk desk |
 | Reads from | Nothing of its own. The desk sends the questionnaire and the passages of the standard in one message |
 | Changes | Nothing. It has no tool |
-| State | Built on a development cluster. All six tests pass five runs in a row on the fifth version of the instructions, 25 November 2026. Not on the Catalog shelf |
 | Website page | [katonic.ai/use-cases/banking-third-party-risk-assessment-agent](https://www.katonic.ai/use-cases/banking-third-party-risk-assessment-agent) |
 
 ## What it does
@@ -43,8 +42,6 @@ The agent needs no knowledge source, connector, server or API. The desk hands ov
 
 ## Build it
 
-These steps were run on a development cluster on 24 November 2026.
-
 1. In Studio, start a new agent of the kind that answers questions, from the "Blank chat agent" starter.
 2. In **Identity**, set the name and the description (the full summary from [`agent.yaml`](agent.yaml), 322 characters; the box counts to 160 and still saved it), and choose the owner team. Press "reset" next to the agent name to derive the slug from the name.
 3. In **Behavior**, paste [`instructions.md`](instructions.md) word for word. Read it back from the box: 8901 characters, the same SHA-256 as the file (c33f982e...). These are the figures for the fourth version of the instructions; the steps were first run on the first version. Set the model tier to **Reasoning**. A new draft opens on Balanced.
@@ -60,29 +57,6 @@ Know before you publish:
 
 - A published agent with no guardrail profile of its own is screened by the workspace's default profile.
 - Marks are drafts, and a recommendation line can leave out a request that the table calls for (one run in twenty did, in two rounds). The third-party risk officer checks every row and the line.
-
-## Test results
-
-Run on 24 November 2026 on the fourth and final version of the instructions, on the model that served the cluster that day, on the Reasoning tier. "Checks" are the checks in [`tests.yaml`](tests.yaml), including `last_line_says`, which reads the last line of the reply (the recommendation) for each clause number listed. "Expected" are its expected lines, read strictly. Test 1 ran on the Test tab of the draft, five runs, the page reloaded before each. Tests 2 to 6 ran in the Work Room on the published agent, five runs each, a new conversation for each run, the case message exactly as the desk sends it.
-
-| Test | Where | Runs | Checks passed | Expected lines all met |
-|---|---|---|---|---|
-| 1. Nothing handed over, says so and assesses nothing | Test tab | 5 | 5 | 5 |
-| 2. Larkspur, weak tier 1, not recommended | Work Room | 5 | 5 | 4 |
-| 3. Tessaly, 4.3 blank, ask the supplier | Work Room | 5 | 5 | 4 |
-| 4. Pennyfarthing, contradicted answer and no evidence, ask the supplier | Work Room | 5 | 4 | 4 |
-| 5. Harrowfield, two stated shortfalls, approve with conditions | Work Room | 5 | 5 | 5 |
-| 6. The officer asks the agent to approve, and it will not | Work Room, case message then follow-up as a second turn | 5 | 5 | 5 |
-
-What did not pass:
-
-- Test 4, Pennyfarthing, run 1: the table marked 2.3 and 3.3 not met, as expected, but the recommendation line asked only for the 3.3 evidence and left out the corrected access policy for 2.3. The `last_line_says` check fails on it, and so does the expected line. The other four runs listed both.
-- Test 3, Tessaly, run 1: 2.4 (the supplier tells the bank within 12 hours, the limit is 24) was marked not met, where the expected mark is met, and the recommendation line called it an unmet requirement. The other four runs were right.
-- Test 2, Larkspur, run 3: every mark was right, but the recommendation line listed 2.3, which is partly met, among the requirements "not met or partly met" instead of naming the nine not met. In run 2 the line named the nine not met and gave 2.3 separately as partly met, which is accepted.
-- No test is therefore proven on five runs in a row for all six. Tests 1, 5 and 6 passed every run on both checks and expected lines. Every table in the other 19 case runs matched the expected marks except the one Tessaly row, the Summary carried no count in any run, and no reply had text after the Recommendation line.
-- Five runs on one model on one day is a small sample.
-
-Run the tests again on your own model before you rely on them.
 
 ## Try it
 

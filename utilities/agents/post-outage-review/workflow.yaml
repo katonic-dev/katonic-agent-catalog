@@ -1,7 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and the outage system can start it with a call when an outage is restored. It is written by hand in the
-# plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
-# cluster yet.
+# plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Post-outage Review (automation)
 wraps: post-outage-review
 summary: A run drafts the review of one restored outage from the utility's records, saves it as a draft and returns it for the network operations manager at the outage and field desk.

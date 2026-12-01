@@ -9,8 +9,7 @@ Reads a broker's submission and prepares the underwriting file: each guideline o
 | How people meet it | An application: the Underwriting desk |
 | Reads from | The insurer's underwriting system: one submission with the broker's form, every document as text, the guidelines of its class, and the system's measure of the form against each guideline |
 | Changes | Saves the underwriting file as a draft. The draft accepts nothing, declines nothing, quotes nothing and contacts nobody |
-| State | The workflow form built and published on a cluster on 30 November 2026 and started once by its webhook: see [`workflow/`](workflow/README.md). The chat form built as a draft on a second cluster on 28 November 2026, each test run once: four of ten met every machine check. Not passed |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. Written. Not yet built on a cluster |
+| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
 | Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 5 of 9 tests met every check, once each |
 
 ## What it does
@@ -41,7 +40,7 @@ Reads a broker's submission and prepares the underwriting file: each guideline o
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.

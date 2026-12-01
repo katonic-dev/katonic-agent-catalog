@@ -9,7 +9,6 @@ Checks an import declaration the operator's broker team has drafted against the 
 | How people meet it | An import declaration: the Customs and trade desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's customs system: the declaration with every field as printed, the importer and the consignor, the document set with the invoice, the packing list and each transport document, the certificate of origin and the import permit, the tariff's row, and the system's measure of each rule, in one read |
 | Changes | Saves a draft check. The draft changes no field of the declaration, chooses no heading and files nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -60,8 +59,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Check import declaration" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A webhook. When the broker team drafts a declaration, the arrival `declaration-drafted` calls the workflow's webhook with the declaration's id. On the invented operator, `POST /admin/simulate/declaration-drafted` makes one arrive, numbered from `DEC-6170`, with its document set from `DOC-6270`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the operator holds after each, and one real start by the arrival.
 
 ## Try it
 
