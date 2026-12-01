@@ -31,18 +31,17 @@ platform:
 # standing and a sentence, the proposal the rules give and, only where a pack
 # is drafted, the figures of the pack. So the agent holds no operation of the
 # register and does not read the quotes or the matrix apart.
-# The chat agent holds only the read and the save. record_deal_approval is a
-# step of the workflow (workflow/README.md, step 9), after the approver's
-# Approve step; it is listed here because the workflow agent calls it there.
+# The agent holds only the read and the save. It never holds the operation
+# that records the approval: record_deal_approval is a step of the workflow
+# (workflow/README.md, step 9), after the approver's Approve step.
 needs:
   - id: sales-system
     kind: api
     required: true
-    label: The company's sales system, to read an opportunity with every deal approval rule worked out, to save a draft with any approval pack, and, in the workflow after the approver approves, to record the approval
+    label: The company's sales system, to read an opportunity with every deal approval rule worked out, to save a draft with any approval pack
     operations:
       - get_deal_approval
       - save_deal_approval_pack
-      - record_deal_approval
 
 demo_company_systems: [sales]
 
@@ -60,7 +59,6 @@ stops_for_a_person:
 # a step of the workflow, after the Approve step, and it waits for that person.
 changes:
   - {tool: save_deal_approval_pack, waits_for_approval: false}
-  - {tool: record_deal_approval, waits_for_approval: true}
 
 state:
   built_on_a_cluster: false
