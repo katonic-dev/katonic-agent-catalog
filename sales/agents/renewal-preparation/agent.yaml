@@ -1,0 +1,62 @@
+id: renewal-preparation
+name: Renewal Preparation
+pack: sales
+area: Pipeline, forecast and renewals
+summary: >
+  Each day, once for each maintenance subscription whose notice date falls
+  in the next 90 days, or for one subscription by hand, sets out its renewal
+  as the sales system works it out: the term and the notice date, the renewal
+  type, the usage against the visits included, the price after the index
+  uplift and its cap of 5.0%, the open support cases and any change to the
+  usage record. A usage record changed by the account's owner after it closed
+  is named as a control point, accusing no one. Where the subscription record
+  and the signed contract differ, both notice dates stand. It prepares the
+  renewal for the renewals manager. It renews nothing, sends nothing to the
+  customer and changes no price.
+
+type: workflow
+form: scheduled
+started_by: A clock each day at 07:00, once for each subscription whose notice date falls in the next 90 days, or a member of the sales team by hand, for one subscription
+
+meets_people_through: application
+application: Pipeline desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the subscription's id and
+# reads the reply. One read gives the whole renewal: the subscription with its
+# account, customer, sites, yearly price, term, notice period and renewal type,
+# the signed contract's clause where held, the usage record with any change to
+# it and the price index record; then under what the company worked out the
+# usage rate, the new price, one row for each check with a rule, a standing and
+# a sentence, a sentence that lists the rows by standing, then the proposal the
+# rules give. So the agent reads no account, support case or price index apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one maintenance subscription with every renewal rule worked out, and to save a draft renewal
+    operations:
+      - get_renewal_preparation
+      - save_renewal_preparation
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The renewals manager decides the renewal and prepares any renewal quote. The agent renews nothing, gives no notice, sends nothing to the customer and changes no price.
+  - Where the subscription record and the signed contract give a different end date or notice period, the agent shows the notice date each way and chooses neither. The renewals manager settles it.
+  - Where a subscription runs month to month after its term with no new term, the agent gives the system's sentence that the rules hold nothing on it, marks the row rules silent, and the renewals manager decides.
+  - A usage record changed by the account's owner after the year it counts has closed is named as a control point in its row, with who changed it, when and from what to what. The agent accuses no one and names no motive.
+
+# Saving a renewal is a draft kept on the subscription with its author, a time
+# and a version number. It renews nothing and leaves the subscription as it was.
+changes:
+  - {tool: save_renewal_preparation, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: "Written. Not yet built on a cluster. The workflow form in workflow/ is checked on a laptop only, against the invented company."
