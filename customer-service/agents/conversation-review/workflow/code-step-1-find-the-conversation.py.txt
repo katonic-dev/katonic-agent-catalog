@@ -1,0 +1,18 @@
+# Conversation Review, Code step 1 of the run for one conversation: the one call or chat id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+CONVERSATION_ID = r"\b(?:CHT|CALL)-\d{4}\b"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def find_conversation(message):
+    """The one call or chat id the message names. None, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CONVERSATION_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    raise SystemExit("The message must name one call or chat by its id, for example CHT-0000. It names %s. %s"
+                     % (", ".join(found) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_conversation(message), end="")

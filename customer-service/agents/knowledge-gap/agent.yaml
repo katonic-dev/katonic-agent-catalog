@@ -1,0 +1,63 @@
+id: knowledge-gap
+name: Knowledge Gap
+pack: customer-service
+area: Quality and knowledge
+summary: >
+  On the first day of each month, or for a month when a person asks, lists
+  the topics customers asked about in a month that has ended that no
+  published help article covers, with the count and up to three example
+  contacts, and the topics whose article is past its review, held only as a
+  draft, or covered by two articles that give different figures, by the
+  knowledge gap rules KG-1 to KG-9 as the support system works them out. It
+  prepares the list for the knowledge base owner. It writes, changes and
+  publishes no article.
+
+type: workflow
+form: scheduled
+started_by: A clock on the first day of each month at 07:00 for the month just ended, or a member of the customer service team by hand, for one month
+
+meets_people_through: application
+application: Quality and knowledge desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with a month and reads the reply.
+# One read gives the whole list: the month, the contacts coded in it by topic,
+# then under what the company worked out the topics answered by a current
+# article in one row and one row for each other topic by its number, each with
+# a rule, a standing and a sentence (the count, the covering articles with their
+# review dates and published state, the figures two articles state differently,
+# the example contacts), a sentence that lists the rows by standing, then the
+# proposal the rules give. The help articles are not read apart: the read
+# already names each one with its review date. The rules read is for a
+# follow-up question on a rule's wording.
+needs:
+  - id: support-system
+    kind: api
+    required: true
+    label: The company's support system, to read one month's knowledge gaps with every rule worked out, to read the service rules, and to save a draft list
+    operations:
+      - get_knowledge_gaps
+      - save_knowledge_gaps
+      - list_support_rules
+
+demo_company_systems: [support]
+
+stops_for_a_person:
+  - The knowledge base owner decides which articles are written or reviewed. The agent writes, changes and publishes no article.
+  - Where two published articles give different figures for the same thing, the agent gives each figure after its article and chooses neither. The knowledge base owner settles it.
+  - Where contacts are coded Other, the agent gives the system's sentence that the rules hold nothing on them, marks the row rules silent, and the customer service lead rules on it.
+  - A month that has not ended gets the system's set reply, and nothing is saved.
+
+# Saving a list is a draft kept as KGL-<month> with its author, a time and a
+# version number. It writes and publishes nothing.
+changes:
+  - {tool: save_knowledge_gaps, waits_for_approval: false}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: "Written. Not yet built on a cluster. The workflow form in workflow/ is checked on a laptop only, against the invented company."
