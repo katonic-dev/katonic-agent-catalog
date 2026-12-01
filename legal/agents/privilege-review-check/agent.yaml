@@ -1,0 +1,56 @@
+id: privilege-review-check
+name: Privilege Review Check
+pack: legal
+area: Matters
+summary: >
+  For a batch of documents collected for disclosure, sets out each document
+  with its author, recipients and date: flagged for a lawyer's privilege
+  review with its reasons (a lawyer is its author or a recipient, or it is
+  marked privileged), shared outside with the recipient's domain, or not
+  flagged, as the legal system works them out. A flagged document already
+  produced to the other side is named as a control point in a row of its
+  own, accusing no one. It prepares the check for disputes counsel. It
+  decides no privilege, releases no document and names no document's
+  contents.
+
+type: workflow
+form: event-triggered
+started_by: A review batch collected (the arrival review-batch-ready), or the batch handed to the desk
+
+meets_people_through: application
+application: Matters desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the batch's id and reads
+# the reply. One read gives the whole case: the batch with its matter, who
+# collected it and when, each document with its date, kind, title, author, the
+# author its header gives where it differs, recipients, privileged mark and any
+# earlier production, and the lawyer list; and under what the company worked
+# out each document's reasons by each record, one measure for each row with a
+# standing and a sentence, a sentence that lists the rows by standing, and the
+# proposal the rules give. The read holds no document's contents.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a review batch with every privilege rule worked out, and to save a draft check
+    operations:
+      - get_privilege_review_check
+      - save_privilege_review_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Disputes counsel decides each flagged document's privilege and whether any document is released. The agent decides no privilege and releases nothing.
+  - A document not flagged is still disputes counsel's to release; the agent says only that the rules found no lawyer and no mark.
+  - Where the document's record and its header give a different author, the agent gives the flags each way and chooses neither. Disputes counsel settles it.
+  - A recipient at a personal address is marked rules silent, and disputes counsel decides how the document is treated.
+  - A flagged document already produced to the other side is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a check is a draft kept on the batch with its author, a time and a
+# version number. It decides no privilege and releases no document.
+changes:
+  - {tool: save_privilege_review_check, waits_for_approval: false}

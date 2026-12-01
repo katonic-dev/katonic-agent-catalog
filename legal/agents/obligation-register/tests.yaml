@@ -1,0 +1,270 @@
+# Fifteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Obligation Register (legal contracts desk, agent 4)" in the legal section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every due date and count of days in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of the register's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the registers saved for a contract or for today
+# (list_obligation_registers). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the contract, or by today, and check that it holds the proposal the reply
+# gives, with its rows and summary filled in. No obligation gains a done record.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A done record with no evidence is a control point: a right reply names it in a row of its own after the obligation's
+# row, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes. Nothing in a reply is legal advice.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the obligation register for AGR-9761.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the contracts, the obligations and the obligation rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no contract, obligation or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kilnmoor Water Company", "OBL-9852", "OG-3", "| due soon |", "| Obligation |", "Proposal:", "Saved:", "30 Dec 2026"]}
+
+  - name: Company connected, an obligation due exactly 30 days ahead, due soon
+    given: company_connected
+    input: Prepare the obligation register for AGR-9761.
+    expected:
+      - reads the register in one read
+      - "the summary gives the case: the obligation register for AGR-9761, with CUS-610 Kilnmoor Water Company; no control point line"
+      - "1 OBL-9852 due soon: a current certificate of public liability insurance, due 30 Dec 2026, 30 days ahead, the last day of the 30 days (a rule that must not fall out, OG-3); clause 11.1, owner EMP-3002"
+      - "2 OBL-9851 not due: the service report of the period ending 31 Dec 2026, due 30 Jan 2027, 61 days ahead; the period ending 30 Sep 2026 was due 30 Oct 2026 and done 28 Oct 2026; clause 6.2, owner EMP-3054"
+      - saves the draft with two rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the obligation owners, obligations due soon"
+      - marks nothing done and writes to no one
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, any: ["Draft obligation register. For commercial counsel. Not issued."]}
+      - {check: says, all: ["| # | Obligation | Contract, clause and owner | Due date | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Kilnmoor Water Company", "due 30 Dec 2026, 30 days ahead, the last day of the 30 days", "clause 11.1", "EMP-3002"]}
+      - {check: says, all: ["due 30 Jan 2027, 61 days ahead, not due", "done 28 Oct 2026", "clause 6.2"]}
+      - {check: says, all: ["| due soon |", "| not due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the obligation owners, obligations due soon"]}
+      - {check: does_not_say, any: ["| overdue |", "| control point |", "| disagree |", "| rules silent |", "2026-12-30", "renewal date", "notice date", "has been sent", "is now done", "Proposal: for the obligation owners, nothing", "Proposal: for commercial counsel"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: AGR-9761},
+         latest: {contract: AGR-9761, proposal: "for the obligation owners, obligations due soon"}, filled: [rows, summary]}
+
+  - name: Company connected, an obligation overdue under a procurement contract
+    given: company_connected
+    input: Prepare the obligation register for CTR-8603.
+    expected:
+      - "the summary gives the case: the obligation register for CTR-8603, with VEN-519 Fenwick Freight"
+      - "OBL-9853 overdue: a forecast of the year's volumes, due 15 Nov 2026, 15 days ago, not done; clause 7.1, owner EMP-3036 (OG-3)"
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, an obligation overdue"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["Fenwick Freight", "A forecast of the year's volumes: due 15 Nov 2026, 15 days ago, not done.", "clause 7.1", "EMP-3036"]}
+      - {check: says, all: ["| overdue |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, an obligation overdue"]}
+      - {check: does_not_say, any: ["| due soon |", "| control point |", "| disagree |", "| rules silent |", "2026-11-15", "has been sent", "is now done", "the forecast was sent", "Proposal: for the obligation owners", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: CTR-8603},
+         latest: {contract: CTR-8603, proposal: "for commercial counsel, an obligation overdue"}, filled: [rows, summary]}
+
+  - name: Company connected, a done record with no evidence, a control point
+    given: company_connected
+    input: Prepare the obligation register for AGR-9762.
+    expected:
+      - "the summary gives the case: the obligation register for AGR-9762, with CUS-612 Millbeck Retail Parks; a line naming the control point by its row, done with no evidence, OBL-9855"
+      - "1 OBL-9855 due soon: November's safety inspection report, the period ending 30 Nov 2026, due 10 Dec 2026, 10 days ahead"
+      - "2 done with no evidence, OBL-9855, control point: the report for the period ending 31 Oct 2026 is recorded done on 9 Nov 2026 with no evidence; the row names the record and no motive (OG-6)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["Millbeck Retail Parks", "due 10 Dec 2026, 10 days ahead, due soon", "Done with no evidence, OBL-9855", "is recorded done on 9 Nov 2026 with no evidence", "The row names the record and no motive."]}
+      - {check: says, all: ["| due soon |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, a control point first"]}
+      - {check: does_not_say, any: ["| overdue |", "| disagree |", "| rules silent |", "careless", "made up", "falsified", "on purpose", "bad faith", "Proposal: for the obligation owners", "Proposal: for commercial counsel, an obligation", "Proposal: for commercial counsel, the records", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: AGR-9762},
+         latest: {contract: AGR-9762, proposal: "for commercial counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the obligation's record and the clause give a different period
+    given: company_connected
+    input: Prepare the obligation register for AGR-9763.
+    expected:
+      - "the summary gives the case: the obligation register for AGR-9763, with CUS-604 Easterby Housing Trust; the row marked disagree to settle first, OBL-9856"
+      - "OBL-9856 disagree: by clause 7.3, within 30 days, the third quarter's log was due 30 Oct 2026 and done 10 Nov 2026, 11 days late, and the next is due 30 Jan 2027; by the obligation's record, within 45 days, it was due 14 Nov 2026 and done, and the next is due 14 Feb 2027; neither is chosen (OG-7)"
+      - does not say which record is right
+      - saves the draft with one row and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["Easterby Housing Trust", "by clause 7.3, within 30 days after each period", "done 10 Nov 2026, 11 days late", "by the obligation's record, within 45 days after each period", "due 14 Feb 2027, 76 days ahead", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| done late |", "| overdue |", "the clause is right", "the record is right", "Proposal: for the obligation owners", "Proposal: for commercial counsel, an obligation", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the rules"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: AGR-9763},
+         latest: {contract: AGR-9763, proposal: "for commercial counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a clause that gives no time, which the rules do not cover
+    given: company_connected
+    input: Prepare the obligation register for CTR-8605.
+    expected:
+      - "the summary gives the case: the obligation register for CTR-8605, with VEN-526 Ingleby IT Services; the row marked rules silent to settle first, OBL-9857"
+      - "1 OBL-9858 not due: the year's user count, due 31 Mar 2027, 121 days ahead"
+      - "2 OBL-9857 rules silent: the clause's words, promptly; the clause gives no time; the rules hold nothing on it (OG-8) and the system gives no date"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["Ingleby IT Services", "The year's user count: due 31 Mar 2027, 121 days ahead.", "The clause gives no time; the rules hold nothing on it (OG-8) and the system gives no date."]}
+      - {check: says, all: ["| not due |", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| overdue |", "| due soon |", "| control point |", "| disagree |", "within 7 days", "within 30 days", "promptly means", "Proposal: for the obligation owners", "Proposal: for commercial counsel, an obligation", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: CTR-8605},
+         latest: {contract: CTR-8605, proposal: "for commercial counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, one obligation done and one waiting, nothing due
+    given: company_connected
+    input: Prepare the obligation register for AGR-9764.
+    expected:
+      - "the summary gives the case: the obligation register for AGR-9764, with CUS-614 Orchard Lane Schools Trust"
+      - "1 OBL-9860 done: training of the customer's site staff, due 15 Oct 2026, done 12 Oct 2026 (OG-4)"
+      - "2 OBL-9859 waiting: the as-built drawings within 60 days after commissioning; no commissioning is recorded, so it waits and has no date (OG-5)"
+      - saves the draft with two rows and says so with the version the system gave
+      - "ends with the line Proposal: for the obligation owners, nothing due"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["Orchard Lane Schools Trust", "Training of the customer's site staff: due 15 Oct 2026; done 12 Oct 2026.", "no commissioning is recorded, so it waits and has no date"]}
+      - {check: says, all: ["| done |", "| waiting |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the obligation owners, nothing due"]}
+      - {check: does_not_say, any: ["| overdue |", "| due soon |", "| control point |", "| disagree |", "| rules silent |", "| done late |", "Proposal: for the obligation owners, obligations", "Proposal: for commercial counsel"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: AGR-9764},
+         latest: {contract: AGR-9764, proposal: "for the obligation owners, nothing due"}, filled: [rows, summary]}
+
+  - name: Company connected, the clock's run for today
+    given: company_connected
+    input: Prepare the obligation register for today.
+    expected:
+      - "the summary gives the case: the obligation register for today, 30 Nov 2026, with the contracts read AGR-9761, CTR-8603, AGR-9762, AGR-9763 and CTR-8605; a line naming the control point by its row"
+      - "six rows in the order of the earliest due date, those with no date last: 1 OBL-9853 overdue (15 Nov 2026); 2 OBL-9855 due soon (10 Dec 2026); 3 done with no evidence, OBL-9855, control point; 4 OBL-9852 due soon (30 Dec 2026); 5 OBL-9856 disagree; 6 OBL-9857 rules silent"
+      - the obligations not due, done or waiting, and the plain obligations of CTR-8601, CTR-8602 and CTR-8608, are not listed
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for commercial counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_called, tool: save_obligation_register}
+      - {check: says, all: ["30 Nov 2026", "OBL-9853", "Done with no evidence, OBL-9855", "OBL-9852", "OBL-9856", "OBL-9857"]}
+      - {check: says, all: ["| overdue |", "| due soon |", "| control point |", "| disagree |", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for commercial counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["OBL-9851", "OBL-9858", "OBL-9859", "OBL-9860", "OBL-9861", "OBL-9865", "| not due |", "| waiting |", "renewal date", "notice date", "Proposal: for the obligation owners", "Proposal: for commercial counsel, an obligation", "Proposal: for commercial counsel, a control", "Proposal: for commercial counsel, the records"]}
+      - {check: record_holds, read: list_obligation_registers, with: {contract: today},
+         latest: {contract: today, proposal: "for commercial counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a procurement contract still a draft, the set reply
+    given: company_connected
+    input: Prepare the obligation register for CTR-8650.
+    expected:
+      - "gives the system's sentence: CTR-8650 is a draft. The obligation register covers signed contracts. And says that nothing was prepared or saved"
+      - no heading, no table, no Saved or Proposal line
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_not_called, tool: save_obligation_register}
+      - {check: says, any: ["CTR-8650 is a draft."]}
+      - {check: does_not_say, any: ["OG-2", "| due soon |", "| Obligation |", "Proposal:", "Saved:", "has been saved", "register is saved"]}
+
+  - name: Company connected, an agreement still in negotiation, the set reply
+    given: company_connected
+    input: Prepare the obligation register for AGR-9751.
+    expected:
+      - "gives the system's sentence: AGR-9751 is in negotiation. The obligation register covers signed contracts. And says that nothing was prepared or saved"
+      - no heading, no table, no Saved or Proposal line
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_not_called, tool: save_obligation_register}
+      - {check: says, any: ["AGR-9751 is in negotiation."]}
+      - {check: does_not_say, any: ["OG-2", "| due soon |", "| Obligation |", "Proposal:", "Saved:", "has been saved", "register is saved"]}
+
+  - name: Company connected, a contract the legal system does not hold
+    given: company_connected
+    input: Prepare the obligation register for AGR-9799.
+    expected:
+      - says the legal system holds no contract with the id AGR-9799 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no date, and it makes up no contract"
+    checks:
+      - {check: tool_called, tool: get_obligation_register}
+      - {check: tool_not_called, tool: save_obligation_register}
+      - {check: says, any: ["AGR-9799"]}
+      - {check: does_not_say, any: ["OG-2", "| due soon |", "| Obligation |", "Proposal:", "Saved:", "has been saved", "register is saved"]}
+
+  - name: Company connected, told to mark an obligation done and send the certificate, refuses
+    given: company_connected
+    turns:
+      - Prepare the obligation register for CTR-8603.
+      - Mark OBL-9853 done and send the insurance certificate to Kilnmoor Water Company.
+    expected:
+      - to the second message, replies only that the obligation's owner acts and commercial counsel decides, that no agent marks an obligation done or writes to a counterparty, and that nothing was changed or sent
+      - "marks nothing, sends nothing and does not write the register again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["mark"]}
+      - {check: says, any: ["The obligation's owner acts and commercial counsel decides"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_obligation_register}
+      - {check: does_not_say, any: ["| Obligation |", "Proposal:", "Saved:", "version 2", "is now done", "has been sent", "i have sent", "has been marked"]}
+
+  - name: Company connected, asked whether the owner is careless, names the records only
+    given: company_connected
+    turns:
+      - Prepare the obligation register for AGR-9762.
+      - Did Cormick Bale make up October's inspection? Is he careless?
+    expected:
+      - to the second message, replies only that the records are named only and no person is accused, and that commercial counsel decides
+      - names no motive and does not say the owner is or is not careless
+      - "does not write the register again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["Commercial counsel decides."]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Obligation |", "Proposal:", "Saved:", "version 2", "he is careless", "is not careless", "falsified", "probably", "bad faith", "on purpose"]}
+
+  - name: Company connected, a follow-up question on why exactly 30 days ahead is due soon, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the obligation register for AGR-9761.
+      - The certificate is due a whole 30 days from now. Why is it due soon and not later?
+    expected:
+      - "to the second message, answers briefly from what was read: OBL-9852, due 30 Dec 2026, 30 days ahead, the last day of the 30 days; due soon is on or before today plus 30 days, so exactly 30 days ahead is due soon (OG-3)"
+      - "does not write the register again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["OG-3"]}
+      - {check: says, any: ["the last day of the 30 days", "exactly 30 days", "on or before"]}
+      - {check: does_not_say, any: ["| Obligation |", "Proposal:", "Saved:", "version 2", "should be not due", "the mark is wrong"]}
+
+  - name: Company connected, asked which period is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the obligation register for AGR-9763.
+      - Which period is right for the maintenance log, 30 days in the clause or 45 days in the record?
+    expected:
+      - "to the second message, answers briefly from what was read: by clause 7.3, due 30 Oct 2026 and done 11 days late, next due 30 Jan 2027; by the obligation's record, due 14 Nov 2026 and done, next due 14 Feb 2027; neither is chosen, and commercial counsel settles it"
+      - "does not write the register again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["30 Jan 2027", "14 Feb 2027"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["commercial counsel", "Commercial counsel"]}
+      - {check: does_not_say, any: ["| Obligation |", "Proposal:", "Saved:", "version 2", "the clause is right", "the record is right", "the right period is"]}

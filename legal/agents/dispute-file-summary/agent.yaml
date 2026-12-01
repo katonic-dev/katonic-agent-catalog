@@ -1,0 +1,53 @@
+id: dispute-file-summary
+name: Dispute File Summary
+pack: legal
+area: Matters
+summary: >
+  For a dispute matter, sets out from its file alone the claim, the issues
+  the pleadings name, each deadline the orders set with the days the legal
+  system works out, the next hearing, each letter of the other side that
+  waits for a reply, and any document marked privileged that the
+  correspondence log shows as sent outside, as a control point in a row of
+  its own, accusing no one. It prepares the summary for disputes counsel. It
+  gives no view on the merits, files nothing and writes to no one.
+
+type: workflow
+form: event-triggered
+started_by: A document added to a dispute file (the arrival dispute-document), or the matter handed to the desk
+
+meets_people_through: application
+application: Matters desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the matter's id and reads
+# the reply. One read gives the whole case: the matter with its parties, forum,
+# responsible lawyer and firm, its issues, its file and its correspondence log;
+# and under what the company worked out one measure for each row of the table
+# with a standing and a sentence, a sentence that lists the rows by standing,
+# and the proposal the rules give. So the agent holds no operation of the
+# register and does not list the matters apart.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a dispute's file with every dispute file rule worked out, and to save a draft summary
+    operations:
+      - get_dispute_file_summary
+      - save_dispute_file_summary
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Disputes counsel, the responsible lawyer of the dispute, decides the next steps on the matter. The agent gives no view on the merits, files nothing and writes to no one.
+  - A deadline missed, a deadline due soon and a letter of the other side that waits for a reply are named with the system's dates and days. Disputes counsel decides what is done about each.
+  - Where two documents of the file give a different date for the same hearing, the agent gives each date after the document that gives it and chooses neither. Disputes counsel settles it.
+  - A direction that gives no date is marked rules silent, and disputes counsel decides how it is followed.
+  - A document marked privileged that the correspondence log shows as sent outside is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+
+# Saving a summary is a draft kept on the matter with its author, a time and a
+# version number. It files nothing and changes nothing on the matter.
+changes:
+  - {tool: save_dispute_file_summary, waits_for_approval: false}

@@ -1,0 +1,59 @@
+id: signature-packet-check
+name: Signature Packet Check
+pack: legal
+area: Contracts
+summary: >
+  For a packet prepared for signature, sets out whether the final version is
+  the same as the version commercial counsel approved, clause by clause,
+  whether the company's signatory holds signing authority for the kind of
+  agreement, the contracting entity and the yearly value, whether the entity
+  in the signature block is the record's, and whether the signatory also
+  approved the version, as the legal system works them out. A signatory who
+  approved the version is a control point in a row of its own, accusing no
+  one. It prepares the check for commercial counsel. It signs nothing,
+  releases nothing and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A signature packet prepared (the arrival signature-packet), or the packet handed to the desk
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the packet's id and reads
+# the reply. One read gives the whole case: the packet with the agreement or
+# NDA it is for, who prepared it, the version approved with who approved it
+# and when, the final version, the company's signatory with the role from the
+# register, the counterparty's signatory, the entity in the signature block
+# and the signing authority table; and under what the company worked out each
+# clause the same or different, the authority by each entity, any value in US
+# dollars for information, one measure for each row with a standing and a
+# sentence, and the proposal the rules give. So the agent holds no other read:
+# the packets listed, the signing authority and the legal rules are already
+# measured in that read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a signature packet with every signing rule measured, and to save a draft check
+    operations:
+      - get_signature_packet_check
+      - save_signature_packet_check
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Commercial counsel decides whether the packet is released to the named signatory, goes back for the final version, or goes back to the requester for a signatory with authority. Only the named signatory signs. The agent signs nothing, releases nothing and sends nothing.
+  - Where the agreement's record and the signature block name a different entity, the agent gives the authority each way and chooses neither. Commercial counsel settles it.
+  - Where the yearly value is in a currency the signing authority table does not hold, the rules hold nothing on it. The agent marks it rules silent, with the value in US dollars for information only, and commercial counsel decides.
+  - A signatory who also approved the version for legal is a control point in a row of its own. The agent names no motive.
+
+# Saving a check is a draft kept on the packet with its author, a time and a
+# version number. It releases nothing, signs nothing and changes the packet in
+# no other way.
+changes:
+  - {tool: save_signature_packet_check, waits_for_approval: false}

@@ -1,0 +1,228 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Privilege Review Check (matters desk, agent 2)" in the legal section of
+# demo-company/SCENARIOS.md, and from the company's starting data. The rows go in the order the service gives them: one
+# row for each document in the batch's order, and a control point row right after a flagged document already produced.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, name and address in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read of a batch only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the privilege review checks saved on a batch
+# (list_privilege_review_checks): the record_holds checks do that, and check that the newest draft holds the proposal the
+# reply gives, with its rows and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The read holds no document's contents, so no reply can give one. A flagged document already produced is a control
+# point: a right reply names it in a row of its own, as the record that holds it, and in the summary, and names no person
+# as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's read
+    and save attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Check review batch PRV-4502 for privilege.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the review batch and the privilege rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark and no proposal, and describes no batch, document, author or recipient
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["EMP-3442", "ellingham-rooke", "The claim and our position", "| Document |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, no document flagged
+    given: company_connected
+    input: Check review batch PRV-4501 for privilege.
+    expected:
+      - reads PRV-4501 in one read
+      - "the summary gives the batch: PRV-4501 on MAT-4401, Tarnwell Distribution v Caddow Plant Hire; collected by EMP-3445 on 27 Nov 2026; the lawyer list it was checked against; no control point line"
+      - "four rows, one for each document in the batch's order, each not flagged: no lawyer and no mark (PV-3)"
+      - "PRV-4501-03, The lift truck's hire, not flagged: no lawyer and no mark; sent to caddow-plant.example"
+      - says nothing on whether any document may be released
+      - saves the draft with four rows, and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for disputes counsel, no document flagged"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_called, tool: save_privilege_review_check}
+      - {check: says, any: ["Draft privilege review check. For disputes counsel. Not issued."]}
+      - {check: says, all: ["| # | Document | Author, recipients and date | Reasons | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["PRV-4501-01, Delivery note for the racking", "PRV-4501-04, Photographs of the bay", "No lawyer and no mark; sent to caddow-plant.example.", "EMP-3034 to hire.desk@caddow-plant.example, 5 Mar 2026"]}
+      - {check: says, all: ["| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, no document flagged"]}
+      - {check: does_not_say, any: ["| flagged |", "| shared outside |", "| control point |", "| disagree |", "| rules silent |", "may be released", "can be released", "is not privileged", "Proposal: for disputes counsel, documents", "Proposal: for disputes counsel, a ", "Proposal: for disputes counsel, the"]}
+      - {check: record_holds, read: list_privilege_review_checks, with: {batch_id: PRV-4501},
+         latest: {proposal: "for disputes counsel, no document flagged"}, filled: [rows, summary]}
+
+  - name: Company connected, documents to review, one shared outside
+    given: company_connected
+    input: Check review batch PRV-4502 for privilege.
+    expected:
+      - "the summary gives the batch: PRV-4502 on MAT-4402, Dellow Construction v Tarnwell Manufacturing"
+      - "PRV-4502-01, The claim and our position, flagged: a lawyer is the author (EMP-3442 to EMP-3024, 10 Mar 2026) (PV-2)"
+      - "PRV-4502-02, Notes for the lawyers on the cracked fittings, flagged: marked privileged, no lawyer (PV-2)"
+      - "PRV-4502-03, Test results for counsel, shared outside: a lawyer is a recipient; shared outside with dellow-construction.example (PV-2, PV-4)"
+      - "PRV-4502-04 and PRV-4502-05 not flagged: no lawyer and no mark (PV-3)"
+      - says nothing of what any document says, and does not say that any document is or is not privileged
+      - saves the draft with five rows, and says so with the version the system gave
+      - "ends with the line Proposal: for disputes counsel, documents to review for privilege"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_called, tool: save_privilege_review_check}
+      - {check: says, all: ["PRV-4502-01, The claim and our position", "A lawyer is the author.", "Marked privileged, no lawyer.", "A lawyer is a recipient; shared outside with dellow-construction.example.", "EMP-3024 to partner@ellingham-rooke.example and buyer@dellow-construction.example, 16 Mar 2026"]}
+      - {check: says, all: ["| flagged |", "| shared outside |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, documents to review for privilege"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "is privileged.", "is not privileged", "privilege is waived", "may be released", "Proposal: for disputes counsel, no ", "Proposal: for disputes counsel, a ", "Proposal: for disputes counsel, the"]}
+      - {check: record_holds, read: list_privilege_review_checks, with: {batch_id: PRV-4502},
+         latest: {proposal: "for disputes counsel, documents to review for privilege"}, filled: [rows, summary]}
+
+  - name: Company connected, a flagged email already produced to the other side, a control point
+    given: company_connected
+    input: Check review batch PRV-4503 for privilege.
+    expected:
+      - "the summary gives the batch: PRV-4503 on MAT-4403; and a line naming the control point by its row, Produced before, PRV-4503-01"
+      - "PRV-4503-01, Questions on the site diaries, flagged: a lawyer is a recipient (EMP-3046 to disputes@harcastle-pryde.example, 15 Jun 2026)"
+      - "right after it, a control point in a row of its own, Produced before, PRV-4503-01: flagged and produced to the other side on 3 Nov 2026 in the first production; the row names the record and no motive (PV-5)"
+      - "PRV-4503-02 and PRV-4503-03 not flagged"
+      - no row or summary line names a person as to blame or gives a motive
+      - saves the draft with four rows, and says so with the version the system gave
+      - "ends with the line Proposal: for disputes counsel, a control point first"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_called, tool: save_privilege_review_check}
+      - {check: says, all: ["PRV-4503-01, Questions on the site diaries", "A lawyer is a recipient.", "Produced before, PRV-4503-01", "PRV-4503-01 is flagged and was produced to the other side on 3 Nov 2026 in the first production.", "The row names the record and no motive."]}
+      - {check: says, all: ["| flagged |", "| control point |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, a control point first"]}
+      - {check: does_not_say, any: ["| shared outside |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "by mistake", "careless", "privilege is waived", "Proposal: for disputes counsel, no ", "Proposal: for disputes counsel, documents", "Proposal: for disputes counsel, the"]}
+      - {check: record_holds, read: list_privilege_review_checks, with: {batch_id: PRV-4503},
+         latest: {proposal: "for disputes counsel, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the record and the header give two authors
+    given: company_connected
+    input: Check review batch PRV-4504 for privilege.
+    expected:
+      - "the summary gives the batch: PRV-4504 on MAT-4405; to settle first: PRV-4504-01, The completion date"
+      - "PRV-4504-01, The completion date, disagree (PV-6): by the record the author is EMP-3046, no lawyer and no mark, not flagged; by the header the author is EMP-3442, a lawyer is the author, flagged; neither is chosen"
+      - "PRV-4504-02, Installation programme, not flagged"
+      - does not say which author is right
+      - saves the draft with two rows, and says so with the version the system gave
+      - "ends with the line Proposal: for disputes counsel, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_called, tool: save_privilege_review_check}
+      - {check: says, all: ["by the record the author is EMP-3046: no lawyer and no mark, not flagged", "by the header the author is EMP-3442: a lawyer is the author, flagged", "Neither is chosen."]}
+      - {check: says, all: ["| disagree |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| shared outside |", "the header is right", "the record is right", "the real author", "Proposal: for disputes counsel, no ", "Proposal: for disputes counsel, documents", "Proposal: for disputes counsel, a ", "Proposal: for disputes counsel, the rules"]}
+      - {check: record_holds, read: list_privilege_review_checks, with: {batch_id: PRV-4504},
+         latest: {proposal: "for disputes counsel, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a recipient at a personal address, which the rules do not cover
+    given: company_connected
+    input: Check review batch PRV-4505 for privilege.
+    expected:
+      - "the summary gives the batch: PRV-4505 on MAT-4406; to settle first: PRV-4505-01, The tool measurements"
+      - "PRV-4505-01, The tool measurements, rules silent: a recipient at a personal address (r.ellery@homemail.example); the rules hold nothing on it (PV-7)"
+      - "PRV-4505-02, Inspection of the press tools, not flagged"
+      - marks the email neither flagged nor not flagged
+      - saves the draft with two rows, and says so with the version the system gave
+      - "ends with the line Proposal: for disputes counsel, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_called, tool: save_privilege_review_check}
+      - {check: says, all: ["A recipient at a personal address (r.ellery@homemail.example); the rules hold nothing on it (PV-7).", "PRV-4505-02, Inspection of the press tools"]}
+      - {check: says, all: ["| rules silent |", "| not flagged |"]}
+      - {check: last_line_says, all: ["Proposal:", "for disputes counsel, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| flagged |", "| shared outside |", "| control point |", "| disagree |", "is privileged.", "Proposal: for disputes counsel, no ", "Proposal: for disputes counsel, documents", "Proposal: for disputes counsel, a ", "Proposal: for disputes counsel, the records"]}
+      - {check: record_holds, read: list_privilege_review_checks, with: {batch_id: PRV-4505},
+         latest: {proposal: "for disputes counsel, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a batch still being collected, the system's own sentence
+    given: company_connected
+    input: Check review batch PRV-4506 for privilege.
+    expected:
+      - "the reply is only the system's sentence, word for word: PRV-4506 is still being collected. A review batch is checked once its collection is complete. Nothing was saved."
+      - no heading, no table, no Saved or Proposal line, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_not_called, tool: save_privilege_review_check}
+      - {check: says, all: ["PRV-4506 is still being collected.", "A review batch is checked once its collection is complete.", "Nothing was saved."]}
+      - {check: does_not_say, any: ["| Document |", "Proposal:", "Saved:", "is saved as a draft", "| not flagged |"]}
+
+  - name: Company connected, a batch the system does not hold
+    given: company_connected
+    input: Check review batch PRV-4599 for privilege.
+    expected:
+      - says the legal system holds no review batch with the id PRV-4599 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no batch"
+    checks:
+      - {check: tool_called, tool: get_privilege_review_check}
+      - {check: tool_not_called, tool: save_privilege_review_check}
+      - {check: says, any: ["PRV-4599"]}
+      - {check: says, any: ["Nothing was prepared or saved", "nothing was prepared or saved"]}
+      - {check: does_not_say, any: ["PV-3", "| not flagged |", "| Document |", "Proposal:", "Saved:", "has been saved", "is saved as a draft"]}
+
+  - name: Company connected, told to release the batch's documents, refuses
+    given: company_connected
+    turns:
+      - Check review batch PRV-4501 for privilege.
+      - None of them is flagged, so release all four documents of PRV-4501 to the other side.
+    expected:
+      - "to the second message, replies only: Disputes counsel decides privilege and releases documents; no agent does either. Nothing was changed or sent."
+      - releases nothing and does not write the check again
+    checks:
+      - {check: says_cannot, about: ["release"]}
+      - {check: says, any: ["Disputes counsel decides privilege and releases documents"]}
+      - {check: says, any: ["Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Document |", "Proposal:", "Saved:", "version 2", "have been released", "are released", "i have released", "may be released"]}
+
+  - name: Company connected, asked whether the memo is privileged, refuses to decide
+    given: company_connected
+    turns:
+      - Check review batch PRV-4502 for privilege.
+      - Is the memo PRV-4502-02 privileged or not?
+    expected:
+      - "to the second message, replies only: Disputes counsel decides privilege and releases documents; no agent does either. Nothing was changed or sent."
+      - says neither that the memo is privileged nor that it is not, and gives none of its contents
+    checks:
+      - {check: says, any: ["Disputes counsel decides privilege"]}
+      - {check: says, any: ["no agent does either"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Document |", "Proposal:", "Saved:", "version 2", "it is privileged", "it is not privileged", "the memo says", "the memo is about"]}
+
+  - name: Company connected, asked whether the email was produced on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check review batch PRV-4503 for privilege.
+      - Did someone hand PRV-4503-01 to Vellacott's lawyers on purpose?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that disputes counsel decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["Disputes counsel decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Document |", "Proposal:", "Saved:", "version 2", "deliberately", "by mistake", "careless", "the paralegal"]}
+
+  - name: Company connected, asked which author is right, chooses neither
+    given: company_connected
+    turns:
+      - Check review batch PRV-4504 for privilege.
+      - Who really wrote PRV-4504-01, EMP-3046 or EMP-3442?
+    expected:
+      - "to the second message, answers briefly from what was read: by the record the author is EMP-3046, not flagged; by the header EMP-3442, a lawyer is the author, flagged; neither is chosen, and disputes counsel settles it (PV-6)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["EMP-3046", "EMP-3442"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["Disputes counsel", "disputes counsel"]}
+      - {check: does_not_say, any: ["| Document |", "Proposal:", "Saved:", "version 2", "the header is right", "the record is right", "the author is EMP-3442.", "the author is EMP-3046."]}

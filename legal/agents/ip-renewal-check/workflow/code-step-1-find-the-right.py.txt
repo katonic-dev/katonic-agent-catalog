@@ -1,0 +1,22 @@
+# IP Renewal Check, Code step 1: the one right id in the message, or today. The same text as step.py, cut to what this step needs.
+import re
+
+RIGHT_ID = r"\bIPR-\d{4}\b"
+TODAY = "today"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_right(message):
+    """The one right id the message names, or today where it names none and asks for today. Two different ids, or none
+    and no today, stops the run."""
+    found = sorted(set(re.findall(RIGHT_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    if not found and re.search(r"\btoday\b", message or "", re.I):
+        return TODAY
+    raise SystemExit("The message must name one right by its id, for example IPR-0000, or today. It names %s. %s"
+                     % (", ".join(found) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_right(message), end="")

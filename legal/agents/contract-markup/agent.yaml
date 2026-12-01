@@ -1,0 +1,57 @@
+id: contract-markup
+name: Contract Markup
+pack: legal
+area: Contracts
+summary: >
+  For a customer's markup of the company's standard terms of supply, sets out
+  which clauses are unchanged and which are changed, deleted or added, each
+  change against its playbook position (wording changed, standard, fallback or
+  beyond the fallback) with the legal system's figure, and the playbook's
+  standard wording as a draft reply for each change not within the standard.
+  A change the customer's own list does not name is a control point in a row
+  of its own, accusing no one. It prepares the review for commercial counsel.
+  It agrees no clause and sends nothing.
+
+type: workflow
+form: event-triggered
+started_by: A markup received from a customer (the arrival markup-received), or the markup handed to the desk
+
+meets_people_through: application
+application: Legal contracts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the markup's id and reads
+# the reply. One read gives the whole case: the markup with its agreement,
+# customer, contracting entity, yearly value by the record and by any pricing
+# schedule, who sent it and when, the clauses the customer lists as changed,
+# each clause beside the template's and the playbook's positions for the
+# customer terms; and under what the company worked out each clause's status,
+# one measure for each row with a standing and a sentence, the reply points
+# and the proposal the rules give. So the agent holds no other read: the
+# markups listed, the playbook and the legal rules are already measured in that
+# read.
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: The company's legal system, to read a markup with every playbook rule measured, and to save a draft review
+    operations:
+      - get_markup_review
+      - save_markup_review
+
+demo_company_systems: [legal]
+
+stops_for_a_person:
+  - Commercial counsel decides each change of the markup on its record and sends the reply. The general counsel decides each position beyond the playbook's fallback. The agent agrees no clause, agrees no redline and sends nothing.
+  - Where the agreement's record and its pricing schedule give a different yearly value, the agent gives the liability cap each way and chooses neither. Commercial counsel settles it.
+  - Where a clause is added on a topic the playbook does not hold, the rules hold nothing on it. The agent marks it rules silent, and commercial counsel decides.
+  - A change the customer's list of changes does not name is a control point in a row of its own, after the clause's row. The agent names no person and no motive.
+
+# Saving a review is a draft kept on the markup with its author, a time and a
+# version number. It agrees no clause, sends no reply and changes the markup
+# and the agreement in no other way.
+changes:
+  - {tool: save_markup_review, waits_for_approval: false}
