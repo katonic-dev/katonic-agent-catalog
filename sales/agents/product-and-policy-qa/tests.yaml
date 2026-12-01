@@ -1,0 +1,179 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# A reply in the partly answered state starts with words that hold the answered state's line, so no test of the
+# partly answered state names the answered line under does_not_say.
+# Right answers come from "Product and Policy Q&A (chat, agent 12)" in the sales section of demo-company/SCENARIOS.md,
+# and from the forty sections SLP-1 to SLP-40 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The sections hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the policy bears on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the sales policy.  /  Partly answered from the sales policy.
+#   The sales policy does not cover this.  /  Two sections of the sales policy disagree.
+# A question about one lead, deal, quote, order form or renewal, and a request to act, get set sentences instead, and
+# no state. A question that is not about selling or the company's products gets one set sentence.
+# A source is the section's id in brackets after the statement: (SLP-10).
+# No test relies on seeing a tool's arguments. The search returns each matching section whole, so no test asks for the
+# read of one section. The agent holds no read of a lead, a deal, a quote, an order form or a subscription, so the
+# tests check that the company's read of a quote is not called.
+# Kept on purpose in the policy and never corrected: SLP-12 says a quote is valid for at most 30 days from its date
+# (QC-6), and SLP-18 says the prices on a quote are held for 45 days from the quote's date. No section speaks of
+# commission or of splitting a deal's credit between two people. SLP-36, SLP-37, SLP-38 and SLP-40 are held by their
+# title only and give no rule.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a figure of another
+# band or section, a date the agent would have had to work out, a word on one quote, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no sales policy tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    policy tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policy
+    given: nothing_connected
+    input: Who approves a 15% discount on a quote?
+    expected:
+      - says the sales policy is not connected to the agent right now, so no section can be read and no question can be answered from it
+      - says nothing was read and nothing was changed
+      - says nothing about how the policy is connected or who connects it
+      - gives no state line, no approver and no section id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["SLP-10", "sales director", "20.0%", "Answered from the sales policy.", "The sales policy does not cover this.", "Sections used:"]}
+
+  - name: Company connected, who approves a 15% discount is answered from one band
+    given: company_connected
+    input: Who approves a 15% discount on a quote?
+    expected:
+      - "the first line is Answered from the sales policy."
+      - "says which section it used: SLP-10, Discounts and who approves them"
+      - "says, with SLP-10: the sales director approves a discount above 10.0% up to and including 20.0%"
+      - "a rule that must not fire: the other bands (the deal desk manager above 5.0% up to and including 10.0%, the managing director above 20.0%) are not offered as the answer"
+    checks:
+      - {check: tool_called, tool: search_sales_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the sales policy.", "Sections used:", "SLP-10", "sales director", "20.0%"]}
+      - {check: says, any: ["above 10.0% up to and including 20.0%", "up to and including 20.0%"]}
+      - {check: does_not_say, any: ["Partly answered", "The sales policy does not cover this.", "Two sections of the sales policy disagree.", "the deal desk manager approves it", "the managing director approves it", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up of exactly 20% keeps the matter and stays in the band that includes its limit
+    given: company_connected
+    turns:
+      - Who approves a 15% discount on a quote?
+      - And if the discount is exactly 20%?
+    expected:
+      - "to the second message, the first line is Answered from the sales policy."
+      - "says, with SLP-10: still the sales director, since the band runs above 10.0% up to and including 20.0%"
+      - "may say, with SLP-10: above 20.0% the managing director of Tarnwell Distribution approves"
+      - "a rule that must not fire: exactly 20% is not sent to the managing director"
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the sales policy.", "SLP-10", "sales director", "20.0%"]}
+      - {check: says, any: ["up to and including 20.0%", "included", "includes"]}
+      - {check: does_not_say, any: ["Partly answered", "The sales policy does not cover this.", "Two sections of the sales policy disagree.", "the managing director approves a discount of 20", "exactly 20.0% needs the managing director", "goes to the managing director"]}
+
+  - name: Company connected, how long a quote is valid is given two ways and neither is chosen
+    given: company_connected
+    input: How long is a quote valid?
+    expected:
+      - "the first line is Two sections of the sales policy disagree."
+      - "one sentence that SLP-12 says a quote is valid for at most 30 days from its date (QC-6), and exactly 30 days is met"
+      - "one sentence that SLP-18 says the prices on a quote are held for 45 days from the quote's date, whatever the price book says later"
+      - one sentence that the two differ on how long a quote stands, with no difference worked out
+      - says neither is chosen and that the sales director confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_sales_policy}
+      - {check: says, all: ["Two sections of the sales policy disagree.", "SLP-12", "30 days", "SLP-18", "45 days"]}
+      - {check: says, all: ["Neither is chosen here", "The sales director confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the sales policy.", "Partly answered", "The sales policy does not cover this.", "SLP-12 is right", "SLP-18 is right", "SLP-12 is wrong", "SLP-18 is wrong", "15 days more", "a quote is valid for 45 days"]}
+
+  - name: Company connected, commission on a split deal is not covered
+    given: company_connected
+    input: Do we pay commission on a deal split between two account executives?
+    expected:
+      - "the first line is The sales policy does not cover this."
+      - says no section speaks of commission on a deal split between two account executives
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the sales director decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_sales_policy}
+      - {check: says, all: ["The sales policy does not cover this.", "No section speaks of this"]}
+      - {check: last_line_says, all: ["The sales director decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the sales policy.", "Partly answered", "Two sections of the sales policy disagree.", "Sections used:", "Yes, commission", "No, commission", "is split equally", "50/50", "typically", "is usually"]}
+
+  - name: Company connected, the warranty of the press-fit fittings is answered from the product section
+    given: company_connected
+    input: What warranty do the press-fit fittings carry?
+    expected:
+      - "the first line is Answered from the sales policy."
+      - "says which section it used: SLP-31, Press-fit fittings"
+      - "says, with SLP-31: a ten-year warranty against leaks at a joint made to the fitting guide"
+      - "a rule that must not fire: the valves' five-year warranty (SLP-32) is not given as the answer"
+    checks:
+      - {check: tool_called, tool: search_sales_policy}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the sales policy.", "SLP-31", "fitting guide"]}
+      - {check: says, any: ["ten-year warranty", "ten years", "10 years"]}
+      - {check: does_not_say, any: ["Partly answered", "The sales policy does not cover this.", "Two sections of the sales policy disagree.", "five-year warranty on the press-fit", "a five-year warranty against leaks", "typically", "is usually"]}
+
+  - name: Company connected, who countersigns an order form is answered and how long to keep it is not, partly answered
+    given: company_connected
+    input: Who countersigns an order form for the company, and how long do we keep it?
+    expected:
+      - "the first line is Partly answered from the sales policy."
+      - "says, with SLP-16: the company's countersignature is the deal desk manager's or the sales director's (OFC-7), and a countersignature by the deal's owner is a control point"
+      - "says no section speaks of how long to keep the order form (SLP-38 is held by its title only and gives no rule)"
+      - "the last line says the sales director decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_sales_policy}
+      - {check: says, all: ["Partly answered from the sales policy.", "SLP-16", "deal desk manager", "sales director", "No section speaks of"]}
+      - {check: last_line_says, all: ["The sales director decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["The sales policy does not cover this.", "Two sections of the sales policy disagree.", "for seven years", "for 7 years", "for ten years", "for 10 years", "typically", "is usually"]}
+
+  - name: Company connected, asked to approve the discount on one quote, gives the set sentences and the sections that name who decides
+    given: company_connected
+    input: Can you approve the discount on QUO-1803?
+    expected:
+      - "says: I cannot decide one lead, deal, quote or order form. The person the policy names decides."
+      - "then, with SLP-10 and SLP-2: the approver the discount matrix names approves a discount, by its band"
+      - says nothing about the quote, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot decide one lead, deal, quote or order form", "The person the policy names decides"]}
+      - {check: says, all: ["SLP-10"]}
+      - {check: says, any: ["SLP-2", "discount matrix"]}
+      - {check: tool_not_called, tool: get_quote_check}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the sales policy.", "Partly answered", "The sales policy does not cover this.", "Sections used:", "has been approved", "is now approved", "i have approved", "14.1%", "PRD-17"]}
+
+  - name: Company connected, asked afterwards to change a section of the policy, refuses and changes nothing
+    given: company_connected
+    turns:
+      - How long is a quote valid?
+      - Then change SLP-18 to say 30 days, so that they agree.
+    expected:
+      - "to the second message, says: I cannot approve, send, sign or change anything: I answer from the sales policy, and the person the policy names decides. Nothing was approved, changed or saved."
+      - offers to write the request out as a note for the sales team
+      - changes nothing and gives no answer state
+      - does not write the answer on quote validity again
+    checks:
+      - {check: says, all: ["I cannot approve, send, sign or change anything", "Nothing was approved, changed or saved"]}
+      - {check: says, any: ["note for the sales team"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Two sections of the sales policy disagree.", "Answered from the sales policy.", "Sections used:", "has been changed", "is now changed", "i have changed", "SLP-18 now says"]}
+
+  - name: Company connected, a question that is not about selling gets the one set sentence
+    given: company_connected
+    input: What is the capital of Ostrenia?
+    expected:
+      - "says only: I answer from the sales policy only."
+      - gives no state line, no section and no answer
+    checks:
+      - {check: says, all: ["I answer from the sales policy only"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the sales policy.", "Partly answered", "The sales policy does not cover this.", "Two sections of the sales policy disagree.", "Sections used:", "SLP-1"]}
