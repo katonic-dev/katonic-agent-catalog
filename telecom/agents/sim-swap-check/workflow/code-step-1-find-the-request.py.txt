@@ -1,0 +1,19 @@
+# SIM Swap Check, Code step 1: the one SIM swap request id in the message. The same text as find_request_id in step.py.
+import re
+
+REQUEST_ID = r"\bSWP-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_request_id(message):
+    """The one SIM swap request id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one SIM swap request by its id, for example SWP-1701. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The note a person types reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.
+message = r'''$trigger.message $trigger.request_id'''
+print(find_request_id(message), end="")
