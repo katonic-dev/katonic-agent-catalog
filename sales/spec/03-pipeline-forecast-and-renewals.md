@@ -98,7 +98,7 @@ The rows: quota, closed won, commit, commit stages, best case and pipeline, fore
 - RW-8 The proposal is renew as it stands, unless a row is low use or two or more cases are open, when it is renew with a review.
 - RW-9 A subscription running month to month after its term with no new term: the rules hold nothing on it.
 
-The rows: term and notice, renewal type, usage, price, support cases, usage record. **Table.** `Draft renewal. For the renewals manager. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, within, low use, capped, review, nothing found, control point, disagree, rules silent. Proposals: `for the renewals manager, renew as it stands`; `for the renewals manager, renew with a review`; `for the renewals manager, a control point first`; `for the renewals manager, the records disagree`; `for the renewals manager, the rules do not cover it`.
+The rows: term and notice, renewal type, usage, price, support cases, usage record. **Table.** `Draft renewal. For the renewals manager. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, within, passed, low use, capped, review, nothing found, control point, disagree, rules silent. Proposals: `for the renewals manager, renew as it stands`; `for the renewals manager, renew with a review`; `for the renewals manager, a control point first`; `for the renewals manager, the records disagree`; `for the renewals manager, the rules do not cover it`.
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|

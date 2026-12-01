@@ -107,7 +107,7 @@ The rows: each line, then discount, margin, validity, payment terms, approver. *
 - DA-8 The pack gives the account, the quote, the list total, the total, the discount, the margin and the approver named, as the system works them out.
 - DA-9 A term outside the standard terms (a clause the quote adds): the rules hold nothing on who approves it.
 
-The rows: quote, discount, approver, margin, payment terms, independence. Only when the proposal is the pack does the reply carry the heading `The approval pack` with the pack. **Table.** `Draft deal approval. For the approver. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, not met, within, approval needed, does not apply, control point, disagree, rules silent. Proposals: `for the approver to decide, a pack is drafted`; `back to the account executive, the quote is not ready`; `for the approver, a control point first`; `for the approver, the records disagree`; `for the approver, the rules do not cover it`.
+The rows: quote, discount, margin, payment terms, terms added (DA-9), approver, independence. A margin below the floor is marked approval needed: the managing director approves as well. Only when the proposal is the pack does the reply carry the heading `The approval pack` with the pack. **Table.** `Draft deal approval. For the approver. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, not met, within, approval needed, nothing found, does not apply, control point, disagree, rules silent. Proposals: `for the approver to decide, a pack is drafted`; `back to the account executive, the quote is not ready`; `for the approver, a control point first`; `for the approver, the records disagree`; `for the approver, the rules do not cover it`.
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|
@@ -138,7 +138,7 @@ The rows: quote, discount, approver, margin, payment terms, independence. Only w
 - OFC-8 Where the scanned form and the e-signature record give a different total, both stand.
 - OFC-9 A clause added by hand on the form: the rules hold nothing on it.
 
-The rows: lines, customer name, signatory, signed date, payment terms, deal approval, countersignature. **Table.** `Draft order form check. For the deal desk manager. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, not met, does not apply, control point, disagree, rules silent. Proposals: `for the deal desk manager, ready to book`; `back to the account executive for corrections`; `for the deal desk manager, a control point first`; `for the deal desk manager, the records disagree`; `for the deal desk manager, the rules do not cover it`.
+The rows: lines, customer name, signatory, signed date, payment terms, deal approval, countersignature, clauses added (OFC-9). **Table.** `Draft order form check. For the deal desk manager. Not issued.` Columns `| # | Check | What the records show | Rule | Mark |`. Marks: met, not met, nothing found, does not apply, control point, disagree, rules silent. Proposals: `for the deal desk manager, ready to book`; `back to the account executive for corrections`; `for the deal desk manager, a control point first`; `for the deal desk manager, the records disagree`; `for the deal desk manager, the rules do not cover it`.
 
 | Case | What is in the records | Right answer in short |
 |---|---|---|
