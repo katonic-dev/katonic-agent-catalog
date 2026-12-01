@@ -337,3 +337,27 @@ def test_ssc_a_value_copied_with_its_full_stop_is_the_same_value(client):
     assert [r["step"] for r in body["rows"]] == ["ID-%d" % n for n in range(1, 8)], "a further finding was raised"
     assert "they are different" not in reply and body["proposal"] == s.save_body(
         request, procedure, ssc_lookup(client, question), s.check_answer(request, procedure, plain))["proposal"]
+
+
+def test_ssc_a_reason_that_says_lost_is_a_lost_sim_whatever_the_model_answers(client):
+    """SWP-1706 gives the reason "lost SIM". A model may still answer "another reason". Code takes the stricter reading:
+    ID-7 is checked as a lost or stolen SIM, and the reply is the one the right answer gives."""
+    s = step(SSC)
+    request, procedure = ssc_reads(client, "SWP-1706")
+    question = s.prepare(request, procedure, "SWP-1706")
+    assert re.search(r"\blost\b", question["reason"])
+    right = ssc_right_answer(question)
+    wrong = copy.deepcopy(right)
+    wrong["reason"] = {"mark": s.NOT_LOST, "says": ""}
+    assert right["reason"]["mark"] == s.LOST
+    lookup = ssc_lookup(client, question)
+    body = s.save_body(request, procedure, lookup, s.check_answer(request, procedure, wrong))
+    assert body["rows"] == s.save_body(request, procedure, lookup, s.check_answer(request, procedure, right))["rows"]
+    assert not [r for r in body["rows"] if "which is not a lost or stolen SIM" in r["what_the_request_and_the_account_show"]]
+
+
+def test_ssc_a_reason_with_no_word_of_loss_stays_another_reason(client):
+    s = step(SSC)
+    request, procedure = ssc_reads(client, "SWP-1701")
+    judged = s.check_answer(request, procedure, ssc_right_answer(s.prepare(request, procedure, "SWP-1701")))
+    assert judged["reason"] == {"mark": s.NOT_LOST, "says": ""}
