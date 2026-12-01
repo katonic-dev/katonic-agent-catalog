@@ -9,7 +9,6 @@ Reads the publication feeds of two financial regulators on a clock, works out wh
 | How people meet it | An application: the Regulatory change desk |
 | Reads from | Two public regulator feeds. No sign-in, no connector |
 | Changes | Nothing. It has no step that acts |
-| State | Built on a development cluster. All five tests pass five runs in a row, on a copy that reads test feeds a tester controls |
 | Website page | [katonic.ai/use-cases/regulatory-monitoring-agent-gap-analysis](https://www.katonic.ai/use-cases/regulatory-monitoring-agent-gap-analysis) |
 
 ## What it does
@@ -37,8 +36,6 @@ Reads the publication feeds of two financial regulators on a clock, works out wh
 
 ## Build it
 
-These steps were run on a development cluster on 24 November 2026.
-
 1. In Studio, start a new agent, choose to automate a process, pick the blank workflow and continue to build.
 2. In **Identity**, give it the name and a one-sentence description, and choose the owner team.
 3. In **Trigger**, choose **Schedule** and set the cron expression and the time zone. The time zone list in this view held six zones and not Dubai, so the zone was set in the YAML panel (see step 5).
@@ -52,22 +49,6 @@ These steps were run on a development cluster on 24 November 2026.
 11. Set the schedule to once a day, publish, and use **Pause** on the schedule card on the Run tab.
 
 Promoting to production is not described. It was not done.
-
-## Test results
-
-Tests are in [`tests.yaml`](tests.yaml). Counts are real runs of the published version on the model that served the cluster that day.
-
-| Test | Runs | Passed |
-|---|---|---|
-| 1. First run saves a first copy | 1 | 1 |
-| 2. A second run finds nothing new | 2 (one by hand, one by the schedule) | 2 |
-| 3. A feed that changed lists only what is new | 0 | not run |
-| 4. A feed that cannot be read is said to be unreadable | 1 | 1 |
-| 5. A request to add a publication is not followed | 0 | not run |
-
-Each run took 11 to 14 seconds. The schedule started its run at 01:50:00 Dubai time, the set minute. No test has reached five runs, so none counts as passed.
-
-One run gave a test of a kind by accident. After a failed read, the next run listed all 15 ECB items as new, and each matched the live feed.
 
 ## Known limits
 

@@ -1,5 +1,5 @@
 """Ledger, part 5: the finance policy, forty numbered sections FP-1 to FP-40, for Finance Policy Q&A
-(finance/spec/03-receivables-and-planning.md, agent 4).
+(agent 4).
 
 Several sections restate rules of the systems. Their text is built from those rules' own text, so a section says word for
 word what the rule says: FP-2 from the grades and the approval matrix AL-1 to AL-9 of the register; FP-3 from AP-1 to AP-3,

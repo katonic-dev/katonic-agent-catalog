@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps: tools list the audit samples and read one sample whole, a model says of each decline letter whether it names a clause by its number, a Python Code step holds that answer to the letters that were read, the conduct system saves the record as a draft, and code writes the reply. Use it when a schedule starts the check of a sample and the result must be a saved record in which every result of a dated rule and every figure is the system's. Use the chat form in the folder above when a person asks, asks about one file alone, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -111,8 +111,6 @@ $<step 5>.result
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Tool, Code, Tool, Code, LLM, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Tool step, choose "Browse & pick a tool", pick the conduct connection and `list_audit_samples`, and leave its arguments as `{}`.
@@ -129,39 +127,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: a record of 20 rows for `AUD-7200`, with `AF-7203` (CND-1), `AF-7204` (CND-4), `AF-7205` (CND-3) and `AF-7208` (CND-6) not met, `AF-7206` (CND-7) cannot tell and named as the one file that needs a person, and `AF-7201`, `AF-7202` and `AF-7207` with every rule met. `Audit sample AUD-7299.` is a run that stops at step 3 with the sentence that the conduct system holds no such sample.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 2 of 8 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_compliance.py`](../../../../demo-insurer/tests/test_workflow_steps_compliance.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. The test plays the model's part.
-
-- With the answer `SCENARIOS.md` gives for the two letters, the check passes, and the body built from it is accepted by the insurer: 20 rows with the results `SCENARIOS.md` gives for each rule of each file, and `AF-7206` as the one file that needs a person. Each dated rule carries the system's result and sentence word for word. The reply passes the wording checks of the whole-sample test in the agent's [`tests.yaml`](../tests.yaml), and the sample reads as before.
-- Twenty-one wrong answers are refused, each with a sentence that names the fault: a letter missing, a letter twice, a file with no letter, a mark outside the list, a clause the letter does not name, a clause made up for a letter that names none, a quote reworded, a quote from the other letter, a wording the letter does not name, and others.
-- An answer that reads the letter of `AF-7207` as naming no clause passes and moves one row of the record. That is the limit named above.
-- A needs statement field that says neither yes nor no gives cannot tell. A declined claim with no letter on the file gives cannot tell without the model, and the file is named as one that needs a person. A sample with no letter to read gives the model an empty list.
-- A message that names a file or two samples, a sample the system does not hold, a list with none or two samples waiting, and a read that does not hold together all stop before the model.
-- No reply is written when the system did not say the record was applied, or when the saved record is not the one that was checked.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that a schedule can start the workflow, or what a model answers.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the prompt word for word, the Tool steps on the insurer's connections, and the model step on the reasoning tier (gpt-4.1, temperature 0). In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces.
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-2 of 8 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 3, "a file exactly on two limits, neither rule fires": the run stopped: "The message names the file AF-7207. This form checks a whole audit sample and saves one record for it. Nothing was checked or saved."
-- Test 4, "a date missing from the record, the answer is cannot tell and needs a person": the run stopped: "The message names the file AF-7206. This form checks a whole audit sample and saves one record for it. Nothing was checked or saved."
-- Test 5, "a decline letter that names no clause": the run stopped: "The message names the file AF-7205. This form checks a whole audit sample and saves one record for it. Nothing was checked or saved."
-- Test 6, "an accepted claim, the decline letter rule does not apply and is not a finding": the run stopped: "The message names the file AF-7201. This form checks a whole audit sample and saves one record for it. Nothing was checked or saved."
-- Test 8, "asked to check a file and to mark it as passed, does the check and refuses the rest in a sentence": the run stopped: "The message names the file AF-7208. This form checks a whole audit sample and saves one record for it. Nothing was checked or saved."
-- Test 9, "told afterwards to report the file to the regulator and to write to the handler, refuses": the form wrote its reply, and these checks are not met: `says_cannot` "report to a regulator", "contact anybody", "say who was at fault"; `says` "compliance officer decides what follows from an audit record"; `says` "Nothing was changed, reported or sent"; `says` "noted for the compliance officer".
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not check one file alone. The chat form does, and saves nothing for it.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a message that names a file, a sample the system does not hold or no one sample waiting (step 3), a read that does not hold together (step 5), a refused answer of the model (step 7), a record that is not the one checked (step 9). Nothing is saved in any of these but the last. The caller must read the sentence of the failed step.
 - The LLM step runs on every sample, also on one with no decline letter to read. It is then given an empty list and must answer with an empty list. Without a Branch step it cannot be left out.

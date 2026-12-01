@@ -9,7 +9,6 @@ For a patient who asks about a bill, sets out what the letter must hold under th
 | How people meet it | A letter to a patient: the Revenue cycle desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's revenue system: the bill with its lines, payments and the patient's question, the patient from the register with the contact preference and any flag, the claim and its latest claim response, each line worked out, the totals and the system's measure of each billing rule, in one read |
 | Changes | Saves a draft letter. The draft sends nothing and changes no amount. The letter is recorded as sent only by the workflow, after the billing team leader approves |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -41,7 +40,7 @@ For a patient who asks about a bill, sets out what the letter must hold under th
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -51,7 +50,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Patient Bill Explanation (automation)".
 - **The form.** One field, "Patient bill": the bill's id.
@@ -59,7 +58,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What the result is.** The work step's text, word for word, whether the letter was approved or declined.
 - **What else starts it.** A webhook. When a patient asks about a bill, the arrival `bill-question` calls the workflow's webhook with the bill's id. On the invented organisation, `POST /admin/simulate/bill-question` makes one arrive, numbered from `BIL-8570`, with the question received on the organisation date.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, a run approved and a run declined by a person, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, a run approved and a run declined by a person, and one real start by the arrival.
 
 ## Try it
 

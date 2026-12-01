@@ -6,8 +6,6 @@ This page lists every case the invented organisation holds, what each is for, an
 
 The right answers are written for the organisation date **2026-11-30** (`HEALTH_TODAY=2026-11-30`). The organisation has a pinned date and no clock. A date in the data is a day counted from the organisation date. Every count of days, working days, weeks, lengths of stay, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is the healthcare pack, [healthcare/spec/00-organisation-and-rules.md](../healthcare/spec/00-organisation-and-rules.md) and its area files. Where this page and the design differ, this page is right.
-
 Sections: [registry](#registry-system-registry), [access](#access-system-access), [inpatient](#inpatient-system-inpatient), [revenue](#revenue-system-revenue), [quality](#quality-system-quality).
 
 ## Registry (system: registry)

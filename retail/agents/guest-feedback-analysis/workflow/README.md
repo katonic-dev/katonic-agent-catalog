@@ -68,36 +68,11 @@ Other notes:
 11. Click the last LLM step and write the prompt. Give it the output of step 6 and the answer of step 7. Tell it to list the harm comments first, to change no count, and to add no comment and no theme.
 12. On the Test tab, type a request that names a month. Reset the retailer before each run, because a run saves a draft. Then publish.
 
-## Results on a development cluster
-
-Run on 25 November 2026 against the invented retailer, with the request "Group the guest feedback for 2026-10 into themes and save the analysis." The feedback system was reset before each run. The saved analysis was read back, and in the five Test tab runs the label of every comment was read from the checking step.
-
-| | This form | The chat form |
-|---|---|---|
-| The seven harm comments, saved and in the reply | 5 of 5 on the Test tab, and saved in the Work Room run | Listed first in every run that read the whole month |
-| Counts by theme the same from run to run | The same in all 5 Test tab runs, label for label over 260 comments. The Work Room run differed by three comments | They vary from run to run. The test on the counts failed one run in three |
-| Counts add up to 260 | 6 of 6 | |
-| Saved analysis equals what the code printed | 5 of 5 on the Test tab | |
-| Run time on the Test tab | 39.8 to 41.6 seconds | |
-| Run time in the Work Room | 40.2 seconds | |
-| Model calls in a run | 7 | |
-
-- The five Test tab runs gave Late delivery 78, Wrong or missing item 58, Cold food 41, App and payment 24, Praise 30, Other 22. Two earlier runs during the build gave the same counts.
-- The retailer's own plan is 78, 52, 41, 24, 30, 28. The difference is the six comments named at the top.
-- The Work Room run gave Wrong or missing item 55 and Other 25. Three comments moved. Its labels were not read one by one.
-- The first three themes kept their top restaurant in every run: `R-047` 36, `R-014` 20, `R-031` 20. Late delivery and Cold food match the plan exactly.
-- No comment was Unlabelled in any run.
-- Where the time goes: period step 4 seconds, read 0.5, batches 4.5, loop 13, checking 4, save under 0.1, summary 11 to 15. The Loop step took 12.9 to 13.3 seconds for its six passes.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The run after the change saved the right result, and no run waited for an approval.
-
-## What this form does not do yet
+## What this form does not do
 
 - It cannot make the labels identical every time. See the section at the top.
 - The harm list rests on the model. A harm comment that the model does not mark is not caught by code. A person should still read the comments.
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered: the three top restaurants as a question, one theme for one restaurant, one restaurant only, a request with no period, and the refusal.
 - The person's message reaches a Code step as source text. Only a narrow pattern is taken from it: the year and month.
 - The guests' comments and the model's replies also reach the Code steps as text the platform pastes into the code, as Python values. That worked in every run here. It is still a weakness, because a comment is text a stranger wrote.

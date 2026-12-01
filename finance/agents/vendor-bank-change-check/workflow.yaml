@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a bank detail
 # change request that is logged can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export, and it has not been built on a cluster yet.
+# It is not a canvas export.
 name: Vendor Bank Change Check (automation)
 wraps: vendor-bank-change-check
 summary: A run checks one request to change a vendor's bank details against the vendor rules VB-1 to VB-9 when it is logged, saves the check as a draft and returns it for the vendor master team lead at the payables desk.

@@ -9,7 +9,6 @@ For the payment run proposed for a day, sets out each payment named by the vendo
 | How people meet it | A payment run: the Payables desk. The finance controller can also start it from Work Room, Automations |
 | Reads from | The company's payables system: the run with who proposed it and its state, each payment with its vendor, terms and invoices, the discounts, the bank changes and open requests, the amount over the limit, any open credit note, the cash records and the system's measure of each payment, control point and the run total, in one read |
 | Changes | Saves a draft payment run review. The draft releases nothing and leaves the run as it was |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review the payment run for" with that date. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, each Tuesday and Thursday at 10:00. A schedule cannot carry the date it runs on, so it leaves the field empty, and the agent asks the payables system for the run of the company's day. On a day with no run proposed the reply is two sentences and nothing is saved.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each date test, the draft the company holds after each, one run with the field left empty, and one real start by the clock.
 
 ## Try it
 

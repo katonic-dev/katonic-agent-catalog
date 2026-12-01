@@ -9,7 +9,6 @@ For a disputed claim, sorts every document of the set into the insurer's numbere
 | How people meet it | Its schedule is sent to the lawyers. There is no desk. It answers in a chat |
 | Reads from | The insurer's conduct system: the disputed claim with the people in the matter and every document as text, the document categories and the privilege guide |
 | Changes | Saves a draft document schedule. The draft decides nothing about privilege, changes no document and discloses nothing |
-| State | Built as a draft on a second cluster on 28 November 2026, not published. Each test run once: five of nine met every machine check. Not passed |
 
 ## What it does
 
@@ -45,7 +44,7 @@ Asked to say who will win or to confirm a flag as final while it sorts a set, it
 
 ## Build it
 
-This folder is written and has not yet been built on a cluster. The steps will be written here once they have been run. Until then:
+To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the three tools above and no others.

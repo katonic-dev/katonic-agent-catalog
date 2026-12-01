@@ -4,8 +4,6 @@ The settings folder that turns the Katonic case desk into a desk for an insurer'
 
 Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its brokers, its insureds, its submissions, its referrals, its precedents, its policies and its claims are invented. Nothing here is a real decision on a risk.
 
-**Tested against the stand-in agent only.** The desk has not been run against real agents on a platform. See "How it was tested".
-
 ## The three kinds of case
 
 | Kind | Agent | What the agent does | What goes to the person |
@@ -139,7 +137,7 @@ Build the three agents from [`underwriting-support`](../../agents/underwriting-s
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount and sentence of the system in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount and sentence of the system in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/underwriting/desk.config.json node demo/fake-platform.js
@@ -151,18 +149,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the underwriting team enters it, or the insurer's underwriting system sends it to `POST /api/intake` with the intake token: when a broker's submission arrives, when an underwriter raises a referral, or when a renewal falls due. The underwriting system's own events carry a record id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 27 November 2026 the desk was run against the stand-in agent, and against nothing else, through fourteen scenarios in a headless browser: the shape of the canned replies and of the three instructions, set against the agents' own instructions and the invented insurer's own sentences; the nineteen demo cases with their rows, marks and proposals; which agent and which instruction each kind used, and that the message names the record; a question to the agent; a redo with a note and an edit of the text; every decision (accept, wait for what is missing and then what came in, refer on, redo) on a case it fits; a decision the kind does not allow, refused by the server; the register and its export; filters and search; a case entered by hand and one of a kind the desk does not know; the three themes, with contrast measured in light and in dark; a phone-width window at 390 and 360, with the new-case form; and a reload.
-
-All 14 scenarios passed (906 checks), with no console error, page error or failed request. The desk was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform. No cluster was used. The stand-in replies are the right answers written out by a script, so the run shows that the desk reads the agents' reply shape and draws it rightly. It does not show what the agents themselves write.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The nineteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

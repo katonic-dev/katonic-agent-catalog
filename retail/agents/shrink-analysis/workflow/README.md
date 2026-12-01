@@ -39,31 +39,9 @@ Notes on the code:
 8. Click the LLM step and write the prompt. Give it the output of step 7 and the answer of step 8. Tell it to add no store and no line, remove none and change no figure, and to end on the fixed last line of the chat form.
 9. On the Test tab, type a request that names a month. Reset the retailer before each run, because a run saves a draft. Then publish.
 
-## Results on a development cluster
+## What this form does not do
 
-Run on 25 November 2026 against the invented retailer, with the request "Run the shrink analysis for 2026-10." The stock system was reset before each run and the saved analysis was read back after it.
-
-| | This form | The chat form |
-|---|---|---|
-| Whole-period analysis saved right | 6 of 6 runs that completed | 3 of 6 |
-| Runs that did not complete | 2 of 8 | |
-| Saves in a run | One | |
-| Run time on the Test tab | 15.7 to 18.6 seconds | |
-| Run time in the Work Room | 22.4 seconds | |
-
-- Right means both stores, `S-106` and `S-103`, and the three lines, every time. The chat form left `S-106` out in its three misses.
-- Five of the completed runs were on the Test tab and one in the Work Room. In all six the reply held 850.85, 489.24, 2.44, 6.68, 5.81, 5.48 and 1.33, and no cashier id or approver id.
-- The two runs that did not complete stopped because the sandbox did not start. Nothing was saved in either.
-- `step.py` has one guard more than the text that ran on the cluster: it stops, with nothing to save, when the till read says it holds more rows than it gave. The text that ran on the cluster would add up a part of the till rows and say nothing. One read at a limit of 500 holds a month of up to 500 till rows.
-- In the Work Room run the period step took 4.7 seconds, the four reads 0.3 to 0.9 seconds each, the second Code step 3.9 seconds, the save 0.06 seconds and the reply 9.0 seconds.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
-
-On 25 November 2026 the save was changed from an HTTP request step to the connection's own save tool. The runs after the change, one in the test page and one in the Work Room on the published workflow, saved the right result, and no run waited for an approval. Earlier the same day a change on the cluster had stopped this workflow's Code step from starting, because of the size of its inputs. That was corrected on the platform, and the workflow as first published then ran right twice.
-
-## What this form does not do yet
-
-- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. On the development cluster the save tool was auto-approved, because it saves a draft only and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
+- The save is the connection's own tool, and that tool writes. A workflow whose Tool step writes can be published only with an Approve step before it, or with a tool approval policy that auto-approves that tool. Auto-approve the save tool: it saves a draft only, and a person decides afterwards. With an Approve step instead, every run waits for a person before the draft is saved.
 - A step's code and its inputs together can be at most 256 KB on the platform as it was built here. This workflow hands its Code step 180 till rows and is well inside that. A period with several thousand till rows would be refused, with a message that says so. The cure then is to read fewer fields, or to split the rows over a Loop.
 - A workflow does one job on one message. The question, follow-up and refusal tests of the folder above are not covered: a question about one store, a request with no period, and the request to say who is at fault.
 - The person's message reaches a Code step as source text. Only a narrow pattern is taken from it: the year and month.

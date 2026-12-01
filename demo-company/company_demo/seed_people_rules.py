@@ -1,10 +1,9 @@
 """People: the rules of the HR groups as text, the grade table and the contract templates, in one place.
 
-Group 1 (hr/spec/01-hiring-and-onboarding.md): RQ-1 to RQ-7, SC-1 to SC-6, OF-1 to OF-9, ON-1 to ON-9. Group 3
-(hr/spec/03-employee-relations.md): GR-1 to GR-7, PB-1 to PB-7, OB-1 to OB-9. The grade table is `pp_grade_table`, which
+Group 1: RQ-1 to RQ-7, SC-1 to SC-6, OF-1 to OF-9, ON-1 to ON-9. Group 3: GR-1 to GR-7, PB-1 to PB-7, OB-1 to OB-9. The grade table is `pp_grade_table`, which
 groups 2 and 3 read as well.
 
-Group 2's rules (hr/spec/02-pay-and-time.md) are not built yet. The handbook copies some of them word for word, so their
+Group 2's rules are not built yet. The handbook copies some of them word for word, so their
 texts are held here (LR_RULES, TO_RULES, PC_RULES, ROSTERS_TEXT, PAYROLL_CALENDAR_TEXT) for its builder to import, and the
 handbook reads them from here. Two words of the area file are written otherwise in every text held as data: no text of the
 data names a day of the week, so "Monday to Friday" is "the first five days of the week" and "a Sunday" is "the seventh
@@ -201,7 +200,7 @@ OB_RULES = [
 ]
 
 # ------------------------------------------------------------------ group 2's rules, held here for the handbook
-# hr/spec/02-pay-and-time.md. Not yet served by a system: its builder imports these texts.
+#. Not yet served by a system: its builder imports these texts.
 LR_RULES = [
     ("LR-1", "The days of a request are counted on the employee's work week: Saturdays, Sundays, a day the work week does "
              "not hold and the public holidays of Meridia are left out. A public holiday inside a request is not counted, "

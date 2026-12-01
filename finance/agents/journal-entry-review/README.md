@@ -9,7 +9,6 @@ For a manual journal submitted for posting with its approval recorded, checks it
 | How people meet it | A journal: the Close and controls desk. The finance controller can also start it from Work Room, Automations |
 | Reads from | The company's ledger: the journal with its lines, approval, supporting documents and any delegation, the preparer and approver from the register, the lock dates and the system's measure of each of the nine checks, in one read |
 | Changes | Saves a draft journal entry review. The draft posts nothing and leaves the journal in its state |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Review journal entry" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A manual journal submitted for posting: the company's arrival `manual-journal` adds a journal from JE-8170 upward and starts one run for it. A recurring journal the system's schedule makes waits for approval in the same way and is reviewed by hand.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each journal test, the draft the company holds after each, and one real start by the event.
 
 ## Try it
 

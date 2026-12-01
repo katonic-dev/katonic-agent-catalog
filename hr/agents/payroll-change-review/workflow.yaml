@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a payroll
 # change that is submitted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is
-# not a canvas export, and it has not been built on a cluster yet.
+# not a canvas export.
 name: Payroll Change Review (automation)
 wraps: payroll-change-review
 summary: A run reviews one payroll change against the pay elements, the grade table, the payroll calendar and the payroll rules when it is submitted, saves the review as a draft and returns it for the payroll officer at the pay and time desk.

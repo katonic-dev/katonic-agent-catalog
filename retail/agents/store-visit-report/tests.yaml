@@ -2,7 +2,6 @@
 # Right answers come from the area manager visits section of demo-retailer/SCENARIOS.md (the invented retailer at its
 # starting data, retailer date 2026-11-24) and from retail/policy-library/brand-standards-v2.0.md (version 2.0).
 # Reset the retailer before each run: a test that writes a report saves a draft, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no tools and no knowledge source attached.

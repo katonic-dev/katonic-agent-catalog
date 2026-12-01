@@ -112,7 +112,7 @@ Build the three agents from [`customer-onboarding`](../../agents/customer-onboar
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/onboarding-and-review/desk.config.json node demo/fake-platform.js
@@ -124,16 +124,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the onboarding team enters it, or the bank's onboarding system sends it to `POST /api/intake` with the intake token. The bank's own events for new onboarding applications and for reviews that fall due carry a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through thirteen scenarios in a headless browser, on ports 8423 (stand-in), 8433 (recording proxy) and 3428 (desk): the nine demo cases with their rows, marks and proposals against the right answers in the invented bank's scenarios, which agent and which instruction each kind used, a question to the agent, a redo with a note and an edit of the text, every decision on a case it fits (approve with and without a reason, ask for more with its letter and the reply, refer to Compliance, decline, send the rating change for approval), the server refusing a decline on a review and a rating change on an application, the register and its export, filters and search by kind, id and name, a case entered by hand for each kind and one with a kind the desk does not know, the three themes, a phone-width window at 390 and 360, and a reload. It also checked that no identity number appears in full and no date appears as 2026-11-24 anywhere a person reads. All thirteen passed (319 checks) after two rounds of fixes. It was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three drafting instructions |
 | `cases.json` | The nine demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case |

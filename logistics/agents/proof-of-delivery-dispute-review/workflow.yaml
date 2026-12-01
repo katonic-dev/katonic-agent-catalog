@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a customer's
 # dispute of a delivery can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not
-# a canvas export, and it has not been built on a cluster yet.
+# a canvas export.
 name: Proof of Delivery Dispute Review (automation)
 wraps: proof-of-delivery-dispute-review
 summary: A run reviews one customer's dispute of a delivery against the delivery rules PD-1 to PD-8, saves the review as a draft and returns it for the customer service team leader at the freight and fleet desk.

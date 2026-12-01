@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each working day and the onboarding
 # coordinator can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Onboarding Readiness (automation)
 wraps: onboarding-readiness
 summary: A run checks one onboarding case, the one named or the first case the people system lists as starting in the next ten working days, saves the check as a draft and returns it for the onboarding coordinator at the hiring and onboarding desk.

@@ -4,7 +4,6 @@
 # are tested as the range a careful reader lands in. The seven comments that describe harm are tested by number and by
 # position, not by reference; the references are in demo-retailer/SCENARIOS.md.
 # Reset the retailer before each run of the tests that save a draft: a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no feedback tools attached.

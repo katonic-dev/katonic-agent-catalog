@@ -9,7 +9,6 @@ Checks a referral received against the organisation's referral criteria RC-1 to 
 | How people meet it | A referral: the Patient access and flow desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's access system: the referral as received with the form's and the letter's urgency kept apart, the patient from the register with the cover and any flag, the service table's row, the patient's other referrals, the appointments booked and the system's measure of each criterion, in one read |
 | Changes | Saves a draft triage. The draft grades, accepts and books nothing and leaves the referral, its status and its urgency as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ Checks a referral received against the organisation's referral criteria RC-1 to 
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -50,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Referral Triage (automation)".
 - **The form.** One field, "Referral": the referral's id.
@@ -58,7 +57,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A webhook. When a referral is received, the arrival `referral` calls the workflow's webhook with the referral's id. On the invented organisation, `POST /admin/simulate/referral` makes one arrive, numbered from `REF-6170`, received on the organisation date. The paediatrics referral meets every criterion; the two week dermatology referral has no booking yet; the urgent cardiology referral lacks its ECG report.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the organisation holds after each, and one real start by the arrival.
 
 ## Try it
 

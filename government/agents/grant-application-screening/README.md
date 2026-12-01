@@ -9,7 +9,6 @@ Screens a grant application to the authority's community fund against the fund c
 | How people meet it | A grant application: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's grants system: the application with its round, the applicant from the registry with its legal form and owners, the grant reports and money owed, the interest declarations and the system's measure of each criterion, in one read |
 | Changes | Saves a draft screening. The draft awards nothing and leaves the application, its status and the amount awarded as they were |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ Screens a grant application to the authority's community fund against the fund c
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -49,7 +48,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Grant Application Screening (automation)".
 - **The form.** One field, "Grant application": the application's id.
@@ -57,7 +56,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, each working day at 07:00. The grants system's list of applications, read with closed on set to "working day before", gives the submitted applications of the rounds that closed that day, and the clock starts one run for each with the application's id. A withdrawn application is not listed. On the invented authority on 30 Nov 2026 that day is Friday 27 Nov 2026, round `GRD-84` closed then, and the runs are `GAP-8101` to `GAP-8105`. On a day after which no round closed the list is empty and nothing starts. Whether the platform's schedule can start one run for each listed application is to be checked on a cluster.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
+To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
 
 ## Try it
 

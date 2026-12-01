@@ -1,7 +1,7 @@
 """Ledger, part 3: the intercompany balances IC-<period>-<pair> at each month end from May to October of the company year,
 the intercompany journals JE-8131 to JE-8145 with their links, and the intercompany rules IR-1 to IR-7.
 
-Cases (finance/spec/02-close-and-controls.md, agent 3): the six months before the company's month. A month is counted back
+Cases (agent 3): the six months before the company's month. A month is counted back
 from the company date's month, so the six months move with the date. The rates the currency charges are translated at
 are the ledger's (seed_ledger_journals.build_rates).
 """

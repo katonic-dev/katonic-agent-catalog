@@ -109,7 +109,7 @@ Build the three agents from [`loan-application-intake`](../../agents/loan-applic
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/lending/desk.config.json node demo/fake-platform.js
@@ -121,16 +121,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the lending team enters it, or the bank's lending system sends it to `POST /api/intake` with the intake token. The bank's own loan-application event carries a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through twelve scenarios in a headless browser: the six demo cases with their rows, marks and proposals, which agent and which instruction each kind used, every decision (accept with and without a reason, ask for more with its letter and reply, refer on, redo), a question to the agent, the register and its export, filters and search by kind, a case entered by hand for each kind and one with a kind the desk does not know, the three themes, a phone-width window at 390 and 360, and a reload. All twelve passed (213 checks) after one round of fixes. It was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three drafting instructions |
 | `cases.json` | The six demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

@@ -1,11 +1,9 @@
-# The canvas of this workflow in the form the workflow builder reads. It is written after the one canvas
-# that was built and run on a development cluster, Settlement Calculation, with this agent's name, field and
-# message in place. This one has not been built on a cluster yet.
+# The canvas of this workflow in the form the workflow builder reads. It follows the canvas of
+# Settlement Calculation, with this agent's name, field and message in place.
 #
 # To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
 # put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Complaint Handling agent as its specialist. This was done once on a development cluster, on
-# 28 November 2026, for Claim Summary: the builder took the canvas, the agent was picked, and the workflow ran.
+# Complaint Handling agent as its specialist.
 # If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
 #
 # The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it
