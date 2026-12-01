@@ -1,0 +1,18 @@
+# Order Form Check, Code step 1: the one order form id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+ORDER_FORM_ID = r"\bORF-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_order_form_id(message):
+    """The one order form id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ORDER_FORM_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one order form by its id, for example ORF-1901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_order_form_id(message), end="")

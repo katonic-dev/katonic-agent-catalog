@@ -1,0 +1,18 @@
+# Deal Approval Pack, Code step 1: the one opportunity id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+OPPORTUNITY_ID = r"\bOPP-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_opportunity_id(message):
+    """The one opportunity id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(OPPORTUNITY_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one opportunity by its id, for example OPP-1511. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_opportunity_id(message), end="")
