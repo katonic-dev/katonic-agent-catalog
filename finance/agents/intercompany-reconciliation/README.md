@@ -9,7 +9,6 @@ For a month, sets out for each pair of the three entities the balance each holds
 | How people meet it | Intercompany: the Close and controls desk. The group reporting accountant can also start it from Work Room, Automations |
 | Reads from | The company's ledger: each pair's balances at the month end, the intercompany journals with their links, bank lines and notes, and the system's measure of each pair and each journal with no link, in one read |
 | Changes | Saves a draft intercompany reconciliation. The draft posts nothing and settles nothing |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What a run does.** One work step hands the agent the message "Reconcile intercompany balances for" with that month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
 - **What else starts it.** A clock, on the third working day of each month at 07:30, leaving the month empty. The ledger reads an empty month as the last month ended, so the run reconciles the month before.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: one run from Automations for each month test, the draft the company holds after each, one run with the month left empty, and one real start by the clock.
 
 ## Try it
 

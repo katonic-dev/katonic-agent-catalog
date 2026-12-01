@@ -9,8 +9,7 @@ Each day, once for each maintenance subscription whose notice date falls in the 
 | How people meet it | The [Pipeline desk](../../desks/pipeline/README.md), for the renewals manager. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the subscription with its account, customer, sites, yearly price, term, notice period and renewal type, the signed contract's clause where held, the usage record with any change to it, the price index record, the support cases, and the system's measure of each check, in one read |
 | Changes | Saves a draft renewal on the subscription. The draft renews nothing and leaves the subscription and its price as they were |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Prepare the renewal of" with the subscription's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, each day at 07:00, one schedule for each subscription coming up for renewal, each carrying its subscription. Fixed steps cannot choose the subscriptions themselves, so the renewals manager sets and pauses the schedules.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the renewals manager.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

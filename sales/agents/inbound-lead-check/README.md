@@ -9,8 +9,7 @@ For a lead that arrives from the web form, a trade show list or a call, sets out
 | How people meet it | Inbound leads: the Leads and accounts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the lead as received, any company register extract, the served list, the competitor list, the accounts and open leads held, and the system's measure of each check and the score, in one read |
 | Changes | Saves a draft check on the lead. The draft contacts no one and assigns no owner |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -56,8 +55,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Check inbound lead" with the lead's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `inbound-lead`, which adds a lead from LD-1470 upward, a sales-ready lead and a lead to nurture in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

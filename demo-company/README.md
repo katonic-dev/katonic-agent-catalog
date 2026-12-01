@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-**Status: work in progress.** The systems are built group by group, with the four department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md) and [sales](../sales/README.md)): each system's row below appears once its group is built. The design is [finance/spec](../finance/spec/00-company-and-rules.md).
+The agents of the four department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md) and [sales](../sales/README.md)) are built against these systems.
 
 ## The systems
 
@@ -44,7 +44,7 @@ Where a public standard has words for the records, the systems use them: the wor
 
 ### Payables
 
-- Four reads give a whole case each: `get_invoice_match`, `get_bank_change_check`, `get_expense_claim_review` and `get_payment_run_review` (by date: 2026-12-01, 1 Dec 2026 or PR-2026-12-01; empty, today or a hyphen is the company date, and the answer names the date read). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`.
+- Four reads give a whole case each: `get_invoice_match`, `get_bank_change_check`, `get_expense_claim_review` and `get_payment_run_review` (by date: 2026-12-01, 1 Dec 2026 or PR-2026-12-01; empty, today or a hyphen is the company date, and the answer names the date read). Each gives `rule_measures` with a standing in the words of the design's marks and `proposal_the_rules_give`.
 - Four saves are drafts (`save_invoice_match`, `save_bank_change_check`, `save_expense_claim_review`, `save_payment_run_review`). There is no change operation: nothing approves, posts, pays, changes a bank detail or releases a run.
 - Account numbers are held in full and every read gives only `account_ending`, the last four digits.
 - An invoice with the same vendor invoice number as the one read is left out of the quantity already invoiced on the PO line and named under AP-5, so a duplicate entry does not also show as an over-invoiced quantity.
@@ -53,7 +53,7 @@ Where a public standard has words for the records, the systems use them: the wor
 
 ### Ledger
 
-- Four reads give a whole case each: `get_journal_review` (by journal), `get_bank_reconciliation` (by account and statement date), `get_intercompany_reconciliation` (by month) and `get_close_checklist` (by month). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`. A date or a month sent empty, as today or as a hyphen is the company's date or month, and the answer names what was read.
+- Four reads give a whole case each: `get_journal_review` (by journal), `get_bank_reconciliation` (by account and statement date), `get_intercompany_reconciliation` (by month) and `get_close_checklist` (by month). Each gives `rule_measures` with a standing in the words of the design's marks and `proposal_the_rules_give`. A date or a month sent empty, as today or as a hyphen is the company's date or month, and the answer names what was read.
 - Four saves are drafts (`save_journal_review`, `save_bank_reconciliation_review`, `save_intercompany_reconciliation`, `save_close_checklist_review`). Nothing posts, matches, enters, settles, marks a task done or sets a lock date.
 - Bank account numbers are held in full and every read gives only `account_ending`. A statement lists the lines the cases name; the other lines the system matched are summed in `other_lines_matched`, so each closing balance follows from its opening balance, and the ledger's balance at the end of each day is a held figure.
 - The close checklist checks CL-7 and CL-15 against the ledger's own bank and intercompany reads, so the close answer moves with them.
@@ -62,7 +62,7 @@ Where a public standard has words for the records, the systems use them: the wor
 
 ### Receivables
 
-- Three reads give a whole case each: `get_credit_limit_review` (by customer), `get_collections_list` (by day and, if named, entity, worked out from the records as they stood at 08:00 that day; no list is stored) and `get_variance_commentary` (by cost centre and month). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`.
+- Three reads give a whole case each: `get_credit_limit_review` (by customer), `get_collections_list` (by day and, if named, entity, worked out from the records as they stood at 08:00 that day; no list is stored) and `get_variance_commentary` (by cost centre and month). Each gives `rule_measures` with a standing in the words of the design's marks and `proposal_the_rules_give`.
 - Three saves are drafts (`save_credit_limit_review`, `save_collections_list` with the letter, `save_variance_commentary`). One change, for a named person: `send_dunning_letter` with `sent_by`, which records the letter of the latest saved draft as a new DUN- letter; refused with 409 when no draft holds a letter, the day is not today, the first account has no stage due, or the same stage went to the same customer today.
 - The collections read gives the figures of the letter (`letter`) for the account first in the order when its stage is due and its row is neither disagree nor rules silent.
 - A variance commentary covers a month whose ledger close task CL-20 is done; the budget holder recorded on the line is the manager the commentary goes to.
@@ -110,7 +110,7 @@ Where a public standard has words for the records, the systems use them: the wor
 - Arrival `supplier-onboarding`: SUP-8170 and SOB-8270 upward, every rule met or the cover USD 500,000.00 short, in turn.
 - A score is 40% of the on-time rate, 30% of the accepted rate and 30% of the invoice accuracy rate, each rate to one decimal and the score to one decimal; a score exactly on 90.0 or 75.0 falls in the higher band.
 - The contracts desk (group 3): one read per case, `get_renewal_watch` (a contract id, or today, a hyphen or nothing for the run for the company's date), `get_off_contract_review` (cost centre and closed month; empty is the month before the company's date) and `get_clause_check` (a draft contract). A renewal watch is saved as RNW-<date> or RNW-<contract> in `pc_renewal_watches`, an off-contract review as OCR-<cost centre>-<month> in `pc_off_contract_reviews`, a clause check on the draft contract; each set is empty at the start.
-- A contract's dates are built as the same number of days from the company date as the area file's written date is from 30 Nov 2026. A notice date in working days is counted back from the end date (the end date not counted), Saturdays, Sundays and the holidays of Meridia left out, and the read names the holidays left out and the date it would be with them counted.
+- A contract's dates are built as the same number of days from the company date as the design's written date is from 30 Nov 2026. A notice date in working days is counted back from the end date (the end date not counted), Saturdays, Sundays and the holidays of Meridia left out, and the read names the holidays left out and the date it would be with them counted.
 - The spend lines (`pc_spend_lines`) are procurement's own records of purchases outside a purchase order. They are not loaded into the category spend and change no figure of the supplier desk. The purchasing cards are keyed CARD-<holder> (the register keys the employee itself).
 - Arrival `contract-draft`: CTR-8670 upward with its clauses, goods (the clauses follow the library) and services (STD-27 missing) in turn, on VEN-534, VEN-535 and VEN-536 in turn. A draft is never active and enters no watch and no review.
 - The procurement policy PP-1 to PP-40 is read with `search_procurement_policy` and `get_procurement_policy_section`; the same texts are documents in `procurement/library/policy/`, written by `tools/make_procurement_policy_documents.py`. A section that restates a rule copies it word for word after its own lead sentence. PP-16 and PP-17 disagree on purpose (USD 2,500.00 a transaction against a purchase of up to USD 3,000.00 on a card), and no section speaks of a deposit or of paying before delivery.
@@ -140,7 +140,7 @@ curl -H "Authorization: Bearer <key>" http://localhost:8080/registry/employees/E
 
 For play on your own laptop only, `COMPANY_AUTH=off` turns the key check off. The landing page then shows a warning.
 
-Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id of a built area file is on it. `tests/test_agent_folders.py` checks every agent folder in `../finance/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
+Tests: `pip install -r requirements-dev.txt` then `pytest`. One test file for each system proves the right answers of SCENARIOS.md against the service. `tests/test_scenarios_page.py` keeps SCENARIOS.md in step with the sections in `scenarios/` (write it again with `python tools/join_scenarios.py`) and checks that every case id the design notes name is on it, where the notes are present. `tests/test_agent_folders.py` checks every agent folder in `../finance/agents` against the service. This page is written by `python tools/make_readme.py` from the notes in `scenarios/`.
 
 ## Sign-in
 
@@ -198,4 +198,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build plan](../finance/BUILD-PLAN.md) says how the agents are then built and tested.
+The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../finance/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

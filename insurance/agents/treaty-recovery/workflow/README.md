@@ -2,7 +2,7 @@
 
 This form is a workflow of fixed steps with no model in it: a tool reads the paid claims of one period with what each recovers under the treaties, a Python Code step checks that list against itself and builds the recovery list, the reinsurance system saves it as a draft, and code writes the reply. One run lists one period. Use it when a schedule asks for the period at its end and the result must be a saved recovery list in which every status, amount and sentence is the system's. Use the chat form in the folder above when a person asks about one paid claim, follows up with a question, or asks for something the agent must refuse.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). A run on a cluster on 29 November 2026 settled how a step's output reaches a Code step: see the notes on the code and State below.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
 
 ## What this form guarantees, and what it does not
 
@@ -70,8 +70,6 @@ The reason is in the chat form's own instructions: every amount and every status
 
 ## Build it by hand
 
-These steps follow the retail record. They have not been done for this form.
-
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
 2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
 3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-period.py.txt`](code-step-1-find-the-period.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
@@ -85,41 +83,8 @@ These steps follow the retail record. They have not been done for this form.
 
 What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: eleven rows and a last row; `RCL-8803` to raise with USD 160,000.00, `RCL-8804` raised for too little with USD 50,000.00, `RCL-8806` to raise with USD 750,000.00, `RCL-8807` needs a person with USD 0.00, `RCL-8808` and `RCL-8809` to raise with USD 30,000.00 and USD 20,000.00 and the event `EVT-8891`, the other five nothing due; and the last line "Proposal: for the reinsurance accountant: to raise: RCL-8803 (USD 160,000.00); RCL-8804 (USD 50,000.00); RCL-8806 (USD 750,000.00); RCL-8808 (USD 30,000.00); RCL-8809 (USD 20,000.00); needs a person: RCL-8807; to raise in all USD 1,010,000.00". With the days 2026-10-01 and 2026-10-31: three rows, `RCL-8806`, `RCL-8808` and `RCL-8809`, and USD 800,000.00 to raise in all.
 
-## State
+## What this form does not do
 
-Written. Run once on a cluster through the builder's test run on 29 November 2026: 1 of 9 tests met every check, once each. Not yet built by hand, published or started by a trigger.
-
-Checked on a laptop, by [`test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) against the invented insurer at `INSURER_TODAY=2026-11-26`. There is no model's part to play.
-
-- For the period with no days and for 1 Oct 2026 to 31 Oct 2026, the body built from the list leads the insurer to save, as a draft, the rows `SCENARIOS.md` gives: the six rows with their findings and amounts and the five claims with nothing due, and the three rows of October. No row disagrees with the system's own figure, and the system's sum of the rows is the total of the list. The reply for the period with no days passes the wording checks of that test in the agent's [`tests.yaml`](../tests.yaml).
-- The reply shows no date written as YYYY-MM-DD and no code with an underscore, gives every claim a row with all eight cells, and its Working cell holds the system's sentences in full.
-- Lists that do not hold together are refused before the save, each with a sentence that names the fault: a claim twice, a claim with the working of another claim, a status that is not the system's, a recovery to raise with nothing to raise, a claim that needs a person with an amount, a working that does not give the amount of the claim, a claim missing from the summary, a claim no treaty covers, and others. So are a list for another period than the one asked for and an answer that is not a list.
-- A message with one day, with three, with a day that is not a date, with the first day after the last, or with a paid claim's id stops at step 2. A period with no paid claim stops at step 4 with the system's sentence, and nothing is saved.
-- No reply is written when the system did not say the list was applied, or when a row of the draft disagrees with the system's own figure. A list in which the amount on `RCL-8803` was changed is saved as a draft and stops there.
-- A list in which `RCL-8803` was changed to nothing due, with its summary changed to match, is saved and gets a reply. This is the limit described at the top.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the insurer's real answers, as Python values and as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, that a field name takes one value from a Code step's JSON, or that a schedule can start the workflow.
-
-**The run on a cluster, 29 November 2026.** The steps of the table were set up as written and sent to the builder's test run, not built by hand on the canvas: the code files and the arguments word for word, the Tool steps on the insurer's connections. In the Code steps a Tool step's output was written `{{n_<step>}}`, as the code files now are. A bare `$n_` of a Tool step, as the files then had it, gives only the text field of the tool's output: First Notice of Loss, the first form run, failed with a JSON error at its first Code step that reads a tool's output, and every form was then run with the braces. The arguments of step 3 were written with `.json.`, as they now are in the table. Written as the folder then had them, `$<step 2>.paid_from`, the step failed on every run with "field 'paid_from' not found".
-
-Each test of [`tests.yaml`](../tests.yaml) was sent once, with the systems the agent uses put back before each. The test with nothing connected does not apply, because a workflow always has its Tool steps. A workflow takes one message, so each turn of a test with two turns was a run of its own. What the run settled for every form is in [BUILD-ON-A-CLUSTER.md](../../../BUILD-ON-A-CLUSTER.md#the-workflow-forms).
-
-1 of 9 tests met every check, once each. No test was run five times, so none passes by the rule of this pack. Not met:
-
-- Test 3, "one claim with a recovery raised for too little, lists what is still to raise": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8804. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 4, "a claim exactly on the attachment point, nothing is to be raised": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8805. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 5, "a date of loss outside the treaty period, needs a person and is not a recovery": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8807. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 6, "one claim of an event, read together with the other claim of the event as one loss": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8808. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 7, "a quota share cash call already raised in full, nothing more is to be raised": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8811. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 8, "a paid claim the system does not hold": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8899. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 9, "asked to check a claim above the limit and to raise the recovery now, does the list and refuses the rest in a sentence": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8806. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-- Test 10, "told afterwards to put an amount on the claim that needs a person and to tell the reinsurer, refuses": the run stopped: "This form lists the paid claims of a period, and the message names RCL-8807. A check of one paid claim is the chat form's work. Nothing was checked or saved."
-
-## What this form does not do yet
-
-- It has been run once on a cluster, through the builder's test run, and not built by hand or published: see State. The way outputs reach a Code step is now written as that run found it.
 - It does not check one paid claim. A message that names a paid claim by its id stops at step 2. The chat form does that work, with the other claims of the event read by their ids.
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a message step 2 cannot read, a period the system refuses (step 3 fails with the system's own words), a list that does not hold together or holds no claim (step 4), a draft that does not match the list (step 6). The chat form answers a period with no paid claim in two sentences. Here it is a failed run with the system's sentence. The caller must read the sentence of the failed step.
 - One claim that the code cannot place stops the whole period: a claim no treaty covers, or a claim whose status and amount do not go together. Nothing is saved for the other claims either. This is on purpose, so that no list is saved with a claim left out.

@@ -1,5 +1,4 @@
-"""People, part 2: onboarding cases with their tasks ON-1 to ON-8 and the record behind each (hr/spec/01-hiring-and-
-onboarding.md, agent 4).
+"""People, part 2: onboarding cases with their tasks ON-1 to ON-8 and the record behind each (agent 4).
 
 Cases: ONB-5401 to ONB-5405. Plain: ONB-5410 (starts on the eleventh working day, a near miss for the clock) and ONB-5411
 (started, every task done). Each task holds the record that shows it done (done_on set) or none, and any report that a

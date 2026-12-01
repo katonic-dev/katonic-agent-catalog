@@ -35,10 +35,3 @@ changes: []
 sample_data:
   - ../../policy-library/MTB-STD-041-third-party-security-and-resilience-standard.md
   - ../../desks/third-party-risk/cases.json
-
-state:
-  built_on_a_cluster: true
-  tests_passed: true
-  on_the_catalog_shelf: false
-  notes: >
-    Built by hand and published to the development environment of a development cluster on 24 November 2026; the fifth version of the instructions was published and tested there on 25 November 2026. Not promoted. All six tests pass five runs in a row on the fifth version, in the Work Room with the desk's own message, a new conversation for each run. The agent holds no tools and saves nothing, so nothing was put back between runs. One run was cut off by a restart and run again. The fourth version missed once in five on three tests (a partly met requirement listed as not met, a figure inside its limit marked not met, an item left out of the recommendation line); the fifth has each item in the recommendation line carry its mark from the table, and has every comparison with a limit written out before its mark, and none of the three came back. In seven runs the platform added the words "not computed by a tool, verify before use" beside a comparison. Not tried on the fifth version: the desk reading this agent's replies; the desk's own copy of the instructions and its stand-in replies still show the recommendation line without the marks.

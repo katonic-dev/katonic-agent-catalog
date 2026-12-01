@@ -2,7 +2,7 @@
 account (cheques, payment files, direct debits, receipts, transfers), the matches the system or a person made, and the bank
 rules BR-1 to BR-9.
 
-Cases (finance/spec/02-close-and-controls.md, agent 2): 1010 on the days 3 and 31 before the company date, 1030 on the
+Cases (agent 2): 1010 on the days 3 and 31 before the company date, 1030 on the
 days 4 and 3, 1015 and 1040 on the day 3. Plain records: a statement of each account for every working day from the day 28
 to the day 3 and for the day 31, every line matched except those the cases name; the lines of the intercompany settlements
 BSL-8261 to BSL-8264. No statement is held for a day that is not a working day, and none for the company date.

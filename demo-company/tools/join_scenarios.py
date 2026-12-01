@@ -30,8 +30,6 @@ This page lists every case the invented organisation holds, what each is for, an
 
 The right answers are written for the company date **2026-11-30** (`COMPANY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, tolerances, balances, days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is the finance and HR packs, [finance/spec/00-company-and-rules.md](../finance/spec/00-company-and-rules.md) and its area files. Where this page and the design differ, this page is right.
-
 Sections: {links}.
 """
 

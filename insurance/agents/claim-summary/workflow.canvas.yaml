@@ -1,12 +1,10 @@
-# The canvas of this workflow, in the form the workflow builder holds it. It was built on a development cluster on
-# 28 November 2026, published and run there: the same three steps, two connections, field,
-# message and result. The step ids and titles are tidied, and the id of the agent is a placeholder, because a
+# The canvas of this workflow, in the form the workflow builder holds it: three steps, two connections, a field,
+# a message and a result. The step ids and titles are tidied, and the id of the agent is a placeholder, because a
 # published agent has a different id on every cluster.
 #
 # To use it: publish the chat agent first. Then New agent, "Automate a process", "Blank workflow", open YAML,
 # put this text in place of what is there, and press Apply. Open the Agent step and pick your published
-# Claim Summary agent as its specialist. This was done once on a development cluster, on
-# 28 November 2026, for Claim Summary: the builder took the canvas, the agent was picked, and the workflow ran.
+# Claim Summary agent as its specialist.
 # If yours does not take it, build the three steps by hand as insurance/BUILD-ON-A-CLUSTER.md says.
 #
 # The start here is by hand, with the form. The file workflow.yaml beside this one says what else starts it

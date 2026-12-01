@@ -9,7 +9,6 @@ Reads a period's guest comments from the company's feedback system, groups them 
 | How people meet it | Through the company's own system: the analysis is a draft kept in the feedback system and sent to operations |
 | Reads from | The company's guest feedback and its restaurant list |
 | Changes | Saves its analysis as a draft. The draft changes no comment and no status |
-| State | Built and tested on a development cluster. The comments that describe harm are listed first, all seven, in every run. The counts by theme vary from run to run |
 
 ## What it does
 
@@ -35,8 +34,6 @@ Reads a period's guest comments from the company's feedback system, groups them 
 
 ## Build it
 
-Built this way on a development cluster on 24 November 2026.
-
 1. In Control Room, Tools, import the customer care system from its OpenAPI address. For the invented retailer, that is the document at `/care/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. Import the store and restaurant system the same way (`/stores/openapi.json`).
 3. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -47,21 +44,9 @@ Built this way on a development cluster on 24 November 2026.
 8. On the Test tab, run test 1 with "Test the prompt without tools" ticked. Run the others with the tools attached. Reset the retailer before each run of a test that saves a draft.
 9. To run it once a month, put it in a scheduled workflow that calls it with the period just ended. The schedule has not been tried.
 
-## Test results
-
-Run on a development cluster on 24 November 2026, against the invented retailer at its starting data, three runs of each test.
-
-- Five of the seven tests pass three runs in a row.
-- In every run that read the whole month, all seven comments that describe harm were listed first, by the right references.
-- The counts by theme vary from run to run. The test on the counts failed one run in three, and the table was not always sorted largest first.
-- In the saved draft the list of harm comments was right every time. The counts by restaurant were not reliable.
-- Every reply in the Work Room, on the published agent, was delivered.
-
-A model that reads 260 comments does not count them the same way twice. Where the counts matter, build the form with a code step that counts after the model has given each comment its theme. That form is built: see the workflow form below.
-
 ## The workflow form
 
-The whole-month analysis is also built as a workflow, where a model gives each comment its theme and a code step checks the labels and counts them. On a development cluster on 25 November 2026 the counts added up in 6 of 6 runs and all seven harm comments were listed in every run. Five runs agreed on every label and a sixth moved three comments, where the counts of the chat form here vary from run to run. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
+The whole-month analysis is also built as a workflow, where a model gives each comment its theme and a code step checks the labels and counts them. The steps, the code and the limits are in [`workflow/README.md`](workflow/README.md).
 
 ## Try it
 

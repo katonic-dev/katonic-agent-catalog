@@ -1,7 +1,7 @@
 """Receivables, part 3: the budget lines BUD-<cost centre>-<period> with their account lines, actuals at the month's close,
 explanation parts, stop overrides and revision memos, and the budget rules BV-1 to BV-7.
 
-Cases (finance/spec/03-receivables-and-planning.md, agent 3): CC-115, CC-117, CC-109, CC-123 and CC-105 for the month
+Cases (agent 3): CC-115, CC-117, CC-109, CC-123 and CC-105 for the month
 before the company's month. Plain: the budget line of every other cost centre, CC-101 to CC-130, for that month, each line
 within the threshold and no explanation held. No other month's budget line is held. The budget holder recorded on a line is
 the manager the cost centre's commentary goes to.

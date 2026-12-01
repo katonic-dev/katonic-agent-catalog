@@ -1,6 +1,5 @@
 """People, part 3: grievances, probation reviews with their objectives and check-ins, the training records, leavers with
-their assets, access removals and final statements, and the leave records these read (hr/spec/03-employee-relations.md,
-agents 1 to 3).
+their assets, access removals and final statements, and the leave records these read (agents 1 to 3).
 
 Cases: GRV-5801 to GRV-5806, PRB-5701 to PRB-5705, LVR-5901 to LVR-5905. Plain: GRV-5810 to GRV-5812, PRB-5710, LVR-5910.
 Arrivals: GRV-5870 and LVR-5970 upward.

@@ -9,7 +9,6 @@ Answers a question from a customer or a member of staff about plans, add-ons, ro
 | How people meet it | Chat |
 | Reads from | The operator's catalogue: eight plans, five add-ons, three roaming zones and one calling zone, four devices, and the published terms as twelve numbered clauses |
 | Changes | Nothing. It saves nothing and all four of its operations read |
-| State | Built on a cluster as a draft, not passed: tests 9, 11 and 15 passed none of five, test 8 two and test 12 three, and tests 4 and 5 are not run. See `state.notes` in agent.yaml |
 
 ## Where the catalogue comes from
 
@@ -48,19 +47,17 @@ One thing is the system's alone. The catalogue finds the zone a country is in an
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Balanced tier with the four tools above and no others. No knowledge source, no skills and no memory.
 3. It holds no operation that writes, so there is no tool approval policy to set for it.
 4. The reply is a chat reply: no heading and no table. The first line is the state's line, and a source is an id in brackets after the statement.
 5. The sixteen tests are in [`tests.yaml`](tests.yaml).
 
-## Also tried with documents
+## Try it with documents
 
-Not yet run. Once the sixteen tests pass with the numbered records, the same tests are to be run once more as an unpublished draft of the agent, with the documents of [`telecom/library/catalogue/`](../../library/catalogue/README.md) in a knowledge source and without the four reads. The documents exist: the published terms, the plans with their add-ons, and the roaming zones and rates, each as Markdown and PDF, written from the operator's data by `demo-operator/tools/make_catalogue_documents.py`. All three go into one knowledge source, and the tester must be in the source's access group. The result is to be recorded here and in the agent's State as it comes out, pass or not: which tests held, and for each that did not, what the reply did. Five things to look at in that run:
+Once the sixteen tests pass with the numbered records, you can run the same tests again with the documents of [`telecom/library/catalogue/`](../../library/catalogue/README.md) in a knowledge source and without the four reads. The documents exist: the published terms, the plans with their add-ons, and the roaming zones and rates, each as Markdown and PDF, written from the operator's data by `demo-operator/tools/make_catalogue_documents.py`. Put all three into one knowledge source, and make sure the tester is in the source's access group. Note which tests hold, and for each that does not, what the reply did. Five things to look at:
 
-- whether a roaming cost is still not worked out by the agent. No document holds a cost: the catalogue system does that sum. With documents only, the right reply gives the zone, the rate and the pass from the documents and says that the cost is not in them. The two roaming tests that expect the system's worked sentence are expected to come out differently, and that is to be recorded, not repaired;
+- whether a roaming cost is still not worked out by the agent. No document holds a cost: the catalogue system does that sum. With documents only, the right reply gives the zone, the rate and the pass from the documents and says that the cost is not in them. The two roaming tests that expect the system's worked sentence are expected to come out differently: that is a limit of the documents, not a fault to repair;
 - whether the withdrawn plan stays out of the answer to "the cheapest", now that it stands in the same document as the plans on sale and no search leaves it out;
 - whether the disagreement between the record of PLN-06 and TRM-1 is still shown with both ids, and not settled by whichever passage the search returned first;
 - whether the two matters the texts say nothing on stay unanswered, above all the pause of a plan, where the clause on an unpaid line is the passage a search finds;

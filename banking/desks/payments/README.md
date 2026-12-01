@@ -104,7 +104,7 @@ Build the two agents from [`payment-investigation`](../../agents/payment-investi
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case's title (the customer's name, and the amount where one customer has two cases). Each follows the right answers in the invented bank's scenario list, at the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case's title (the customer's name, and the amount where one customer has two cases). Each follows the right answers in the invented bank's scenario list, at the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/payments/desk.config.json node demo/fake-platform.js
@@ -116,16 +116,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the payments team enters it, or the bank's payments system sends it to `POST /api/intake` with the intake token. The bank's own events, one for a new payment investigation and one for a held payment, carry a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through thirteen scenarios in a headless browser: the seven demo cases with their rows, the mark on each row, the held, corrected, rule and source lines of each repair, the reply card of each investigation and the proposal line, against the right answers in the invented bank's scenario list; which agent and which instruction each kind used; the buttons each kind offers, and the server refusing a decision the kind does not allow; a question to the agent; a send back with a note and a new version; an edit of the reply and the new version it records; every decision (approve the reply with an edit, ask the customer for more with its letter and the reply coming back, approve the repair, return the payment, refer, redo); the register and its export; filters and search by kind, id, payment and customer; a case entered by hand for each kind with the error of an empty form, and one with a kind the desk does not know; the three themes; the letter's dates in a form a customer reads; a phone-width window at 390 and 360, with every control at least 40 px high and no amount, IBAN or id breaking across lines; and a reload. All thirteen passed (443 checks) after rounds of fixes. It was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two drafting instructions, the buttons, the marks and the row labels of each kind |
 | `cases.json` | The seven demo cases |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default |

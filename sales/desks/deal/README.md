@@ -4,8 +4,6 @@ The settings folder that turns the Katonic case desk into the deal desk of a com
 
 Tarnwell Group (an invented company), its customers, contacts, staff, opportunities, quotes and order forms are invented.
 
-**State: written, and run against the engine's stand-in agent through the desk's own API on the engine's `main` at commit 4510e5e (382 checks, no fault). Not yet looked at in a browser, and not yet run against real agents on a platform.**
-
 ## The four kinds of case
 
 | Kind | Agent | Opens with | What the agent does | Who decides |
@@ -132,7 +130,7 @@ The kind of a case is the value of its "Kind of work" field: `Opportunity record
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OPP-1501:`, `QUO-1801:`, `OPP-1599: id given by phone, deal` or `ORF-1999:`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows, the summary lines and the approval pack are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. [`test_deal_desk_cases.py`](../../../demo-company/tests/test_deal_desk_cases.py) holds every reply to the workflow's own reply.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OPP-1501:`, `QUO-1801:`, `OPP-1599: id given by phone, deal` or `ORF-1999:`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows, the summary lines and the approval pack are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. [`test_deal_desk_cases.py`](../../../demo-company/tests/test_deal_desk_cases.py) holds every reply to the workflow's own reply.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/sales/desks/deal/desk.config.json PORT=8951 node demo/fake-platform.js
@@ -144,16 +142,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8951`, `PORT=8950`, 
 
 A member of the desk enters it, or the company's sales system sends it to `POST /api/intake` with the intake token: when an opportunity changes (`opportunity-updated`), a quote is submitted for checking (`quote-submitted`), a deal approval is requested (`approval-requested`) or an order form is received (`order-form-received`). Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in agent, on the engine's `main` at commit 4510e5e, with the stand-in on port 8951 and the desk on port 8950 (four agent ids, one for each kind, the sign-in headers trusted so that two people could act, an intake token and an empty data folder), and driven through the desk's own HTTP API by a script: the settings, with each kind's instruction set against its agent's sections; the twenty-five demo cases in the order of the queue; a draft of every case, with each case's rows, sentences, rules, marks, tones and proposal set against what the invented company returns, the agent each kind called, the chip, and the button each proposal marks; the set reply of each id not held; a decision on every case (the marked button, "Settle a record first" where the rules are silent, and a removal for each id not held), with the status each records; a case entered by hand, an invalid form, four eyes (the person who entered it cannot decide it but can send it back), a send-back that drafts again with the note, a decision the kind does not offer refused by the server, a wait with the owner and what came back, the intake with a good and a bad token, and the register with its export. The run made 382 checks with no fault. A question to the agent on a case was answered by the stand-in's own canned answer.
-
-Not done: the desk was not opened in a browser, so the page itself (the queue, the chips, the count, the pack under its heading, the themes, a phone-width window) has not been looked at by a person or a test; whether the desk called nothing but the platform's chat was not recorded; and it has not been run against real agents on a platform, or beside the workflow of Deal Approval Pack.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The twenty-five demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

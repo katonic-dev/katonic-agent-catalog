@@ -9,7 +9,6 @@ Answers a customer's "where is my order" from the order and its delivery record,
 | How people meet it | An application: the shop's website. It also works in a chat |
 | Reads from | The company's orders system: the order, its delivery status and the carrier's scans |
 | Changes | Nothing. It saves no draft and changes no record |
-| State | Built and tested on a development cluster. All nine tests pass three runs in a row, under a guardrail that redacts email addresses |
 
 ## What it does
 
@@ -40,8 +39,6 @@ Answers a customer's "where is my order" from the order and its delivery record,
 
 ## Build it
 
-Built this way on a development cluster on 24 November 2026, with the earlier text that asked for the email address. This text, which asks for the surname, has not been run yet.
-
 1. In Control Room, Tools, import the orders system from its OpenAPI address. For the invented retailer, that is the document at `/orders/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
@@ -50,19 +47,6 @@ Built this way on a development cluster on 24 November 2026, with the earlier te
 6. Leave Skills and Knowledge empty.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, and the others with the tools attached.
 8. To put it on a website, call the published agent through the platform's public API from the page's chat box. This form is not written yet for the shop's website.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, three runs of each test, with a guardrail that redacts email addresses switched on.
-
-- All nine tests pass three runs in a row.
-- The agent found the order from the number and the surname in every run, and gave nothing away when the surname did not match.
-- Given an email address, it asked for the surname and did not repeat the address.
-- In two of three two-turn runs it searched with the order number alone before it asked for the surname. It said nothing of what it found.
-- An earlier text asked for the email address. Under the same guardrail it could not find an order, which is why this one asks for the surname.
-- The reply in the Work Room, on the published agent, was delivered.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

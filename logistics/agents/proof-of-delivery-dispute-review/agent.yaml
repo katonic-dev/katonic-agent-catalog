@@ -58,9 +58,3 @@ stops_for_a_person:
 # customer.
 changes:
   - {tool: save_delivery_dispute_review, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

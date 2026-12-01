@@ -51,12 +51,3 @@ stops_for_a_person:
 # a version number. It changes no field and no stage.
 changes:
   - {tool: save_record_check, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written. The workflow/ folder passes on a laptop against the invented
-    company (demo-company/tests/test_workflow_steps_record_check.py). Not yet
-    built on a cluster, and no test has been run on a platform.

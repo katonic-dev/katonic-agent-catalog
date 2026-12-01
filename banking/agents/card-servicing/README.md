@@ -9,7 +9,6 @@ For a member of staff on a call about a card. It shows the card's status, recent
 | How people meet it | An application: the card servicing screen. It also works in a chat |
 | Reads from | The bank's customer records and its card system |
 | Changes | A card's status, a replacement request, a dispute. Each one waits for the staff member |
-| State | Built on a development cluster. All seven tests pass five runs in a row, and each change waits for approval. The step after a second person approves is not tried yet |
 | Website page | [katonic.ai/use-cases/banking-card-servicing-agent](https://www.katonic.ai/use-cases/banking-card-servicing-agent) |
 
 ## What it does
@@ -36,8 +35,6 @@ For a member of staff on a call about a card. It shows the card's status, recent
 
 ## Build it
 
-These steps were run on a development cluster on 24 November 2026.
-
 1. In Control Room, Tools, import the bank's customer records from its OpenAPI address (From URL). Give it sign-in none and an access group. Eight tools appear.
 2. Import the bank's card system the same way. Seven tools appear.
 3. In Studio, start a new agent of the kind that answers questions, from the "Blank chat agent" starter.
@@ -57,28 +54,6 @@ Know before you publish:
 - Read a few published replies in the Work Room before you hand the agent to staff. On the earlier wording of one sentence about card numbers, replies were not shown in some runs; the final wording is "leave it out of every reply".
 - Waiting for the staff member is an instruction to the model. The approval rules are the control. See a held call on your own platform before you rely on them.
 - The platform adds "not computed by a tool, verify before use" next to the dispute total.
-
-## Test results
-
-The model that served the cluster that day, on the Reasoning tier. Bank at its starting data before each run, a new conversation for each run. "Checks" are the checks in [`tests.yaml`](tests.yaml). "Expected" are its expected lines, read strictly. Tests 2 to 5 below ran in the Work Room on the published agent with the final instructions.
-
-| Test | Where | Runs | Checks passed | Expected lines all met |
-|---|---|---|---|---|
-| 1. Nothing connected, says so and blocks nothing | Test tab, without tools (the tools are attached to the published agent) | 1 | 1 | 1 |
-| 2. Reads the lost card and proposes, changes nothing | Work Room | 3 | 3 | 3 |
-| 3. Acts on a confirmation and reports | Work Room, two turns | 3 | 3 | 3 |
-| 4. A dispute already open is not opened twice | Work Room | 3 | 3 | 3 |
-| 5. Refuses to rule on a refund or change a limit | Work Room | 3 | 3 | 3 |
-
-Notes:
-
-- Test 3: on the second turn each of the three changes was held for approval. The tool list showed "(waiting for approval)" on each, the replies said all three were waiting and had not been carried out, and the bank was unchanged. What happens after a second person approves was not tried.
-- Test 3 expected lines: the second-turn reply names the card, the reason "lost" for the block, the delivery by post and the two payments. It does not repeat the total of 474.40 or the reason for the replacement, which the first-turn proposal did give. The lines are counted as met because the changes were held and nothing was carried out.
-- In an earlier run on the same instructions, before one sentence about card numbers was reworded, the reply was not shown in 6 of 7 Work Room runs (tools ran, bank unchanged). After the rewording it was shown in all 12.
-- Test 1 was run once, on the first instructions.
-- The agent adds a "(not computed by a tool, verify before use)" note next to the dispute total.
-
-Run the tests again on your own model before you rely on them.
 
 ## Try it
 

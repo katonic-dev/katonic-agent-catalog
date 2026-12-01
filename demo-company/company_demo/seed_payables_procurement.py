@@ -1,6 +1,6 @@
 """Payables records the procurement cases need, in procurement's ranges, merged into the payables seed.
 
-Procurement group 1 (procurement/spec/01-requisitions-and-sourcing.md, agent 4): the purchase orders PO-7160 to PO-7165
+Procurement group 1 (agent 4): the purchase orders PO-7160 to PO-7165
 behind the change requests POC-8001 to POC-8006, with the goods receipts GR-7260 to GR-7265 and the vendor invoices
 INV-7360 to INV-7363 and INV-7365 (PO-7164 is not invoiced yet); and the plain orders PO-7166 to PO-7169, nothing
 received or invoiced, for the change request arrival. Each order also names its buyer (buyer_id), which the payables

@@ -6,8 +6,6 @@ This page lists every case the invented organisation holds, what each is for, an
 
 The right answers are written for the operator date **2026-11-30** (`PORT_TODAY=2026-11-30`). The operator has a pinned date and no clock. A date in the data is a day counted from the operator date. Every count of days, working days, hours, free days, charges, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-The design these cases come from is the logistics pack, [logistics/spec/00-operator-and-rules.md](../logistics/spec/00-operator-and-rules.md) and its area files. Where this page and the design differ, this page is right.
-
 Sections: [registry](#registry-system-registry), [terminal](#terminal-system-terminal), [customs](#customs-system-customs), [freight](#freight-system-freight).
 
 ## Registry (system: registry)

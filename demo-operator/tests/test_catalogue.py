@@ -15,6 +15,13 @@ TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS = ROOT / "scenarios" / "catalogue.md"
 AREA_FILE = ROOT.parent / "telecom" / "spec" / "03-customer-care.md"
+
+
+def area_text():
+    """The design notes this test compares with. They are not shipped with every copy of the operator."""
+    if not AREA_FILE.is_file():
+        pytest.skip("the design notes are not next to this copy of the operator")
+    return AREA_FILE.read_text(encoding="utf-8")
 OPERATIONS = ["search_catalogue", "get_plan", "get_add_on", "get_device", "list_roaming_zones", "get_roaming_rates",
               "get_published_terms", "list_approved_retention_offers"]
 PLANS = {"PLN-01": ("Mobile Start", 24.00), "PLN-02": ("Mobile Plus", 31.00), "PLN-03": ("Mobile Max", 62.00),
@@ -402,7 +409,7 @@ def test_the_twelve_clauses_in_order_with_the_texts_of_the_design(client):
     assert terms["sentence"] == "The published terms are the 12 clauses TRM-1 to TRM-12 and nothing else."
     assert terms["what_the_terms_do_not_say"].endswith("Nothing is to be read into them, and staff decide.")
     if AREA_FILE.is_file():  # every clause is the design's sentence, word for word
-        design = AREA_FILE.read_text(encoding="utf-8")
+        design = area_text()
         for cid, clause in text.items():
             assert f"| {cid} | {clause} |" in design, cid
 
@@ -486,7 +493,7 @@ def test_the_six_approved_offers_carry_their_conditions_as_text_and_as_facts(cli
     assert body["items"][4]["exactly_on_the_limit"] == "A tenure of exactly 24 months meets it."
     assert not any("CH-2" in json.dumps(o) for o in body["items"]), "no offer is for a line on which only CH-2 is met"
     if AREA_FILE.is_file():
-        design = AREA_FILE.read_text(encoding="utf-8")
+        design = area_text()
         for oid, (what, who, *_rest) in wanted.items():
             assert f"| {what} | {who} |" in design and f"| {oid} " in design, oid
 
@@ -561,7 +568,7 @@ def test_every_case_of_the_design_is_in_the_scenarios_file():
     for needle in wanted:
         assert needle in text, needle
     if AREA_FILE.is_file():
-        section = AREA_FILE.read_text(encoding="utf-8").split("## System: catalogue")[1].split("## System: care")[0]
+        section = area_text().split("## System: catalogue")[1].split("## System: care")[0]
         named = set(re.findall(r"\b(?:PLN|ADD|TRM|OFR)-\d+\b", section))
         assert not sorted(n for n in named if n not in text)
     assert chr(0x2014) not in text

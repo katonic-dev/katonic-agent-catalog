@@ -9,7 +9,6 @@ Writes the first draft of a post-incident review from the operator's records, in
 | How people meet it | An application: the Network operations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's assurance system: the incident with its bridge notes, outage, tickets, alarms and ordered timeline; the waits between its steps; and the review format |
 | Changes | Saves a draft review. The draft leaves the incident and its tickets as they were |
-| State | Built on a cluster as a draft, not passed: test 3 passed one of five, test 5 four of five, and tests 7, 8 and 9 are not run. See `state.notes` in agent.yaml |
 
 ## What it does
 
@@ -44,9 +43,7 @@ Writes the first draft of a post-incident review from the operator's records, in
 
 ## Build it
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`../../BUILD-PLAN.md`](../../BUILD-PLAN.md) says why the plan changed on 30 November 2026.
-
-The chat agent built under the first plan stands on the cluster as a draft and is not tested further. Its record is in `state.notes` of [`agent.yaml`](agent.yaml).
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 

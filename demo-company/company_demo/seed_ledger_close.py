@@ -1,7 +1,7 @@
 """Ledger, part 4: the close checklist, the twenty close tasks CL-1 to CL-20 of each month from June to November of the
 company year (counted back from the company's month), and the close rules CK-1 to CK-8.
 
-Cases (finance/spec/02-close-and-controls.md, agent 4): the company's month (its close window holds the company date) and
+Cases (agent 4): the company's month (its close window holds the company date) and
 the months one, two, four and five before it; the month three before it is a plain record. The checklist records start
 five months before the company's month. WD-2 is the third last working day of a month, WD0 its last, WD1 to WD5 the first
 five working days of the next month; working days leave out Saturdays, Sundays and the holidays of Meridia.

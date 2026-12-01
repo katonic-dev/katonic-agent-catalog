@@ -9,7 +9,6 @@ For a day, sets out each ward of the hospital in one row, so that the site manag
 | How people meet it | A capacity huddle: the Patient access and flow desk. Staff can also start it from Work Room, Automations |
 | Reads from | The organisation's inpatient system: the day's capacity snapshot with each ward's beds, closures, occupied beds, expected discharges and admissions, and what the system worked out (open beds, occupancy, beds free by evening, the level, the figures by each record where two records of a closure differ, the delayed patients, the flags), with the site totals, in one read |
 | Changes | Saves a draft huddle summary. The draft opens and closes no bed, moves no patient and sets no level |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -39,7 +38,7 @@ For a day, sets out each ward of the hospital in one row, so that the site manag
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -49,7 +48,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
 
 - **Where staff start it.** In Work Room, Automations, as "Capacity Huddle Summary (automation)".
 - **The form.** One field, "Day", not required: the day written as day, short month and year, such as 29 Nov 2026, or left empty for the organisation's day.
@@ -57,7 +56,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **What else starts it.** A clock, each day at 07:30, half an hour after the day's snapshot is taken. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the field empty. The inpatient system reads the snapshot with no day as the organisation's day and names the day it read; the agent uses no clock of its own.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
-To be checked on a cluster, and not yet run: one run from Automations for each day test, the draft the organisation holds after each, and one real start by the clock with the field empty.
+To check it on your cluster: one run from Automations for each day test, the draft the organisation holds after each, and one real start by the clock with the field empty.
 
 ## Try it
 

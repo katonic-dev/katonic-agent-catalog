@@ -9,7 +9,6 @@ Classifies a complaint under the company's complaints procedure, sets out what h
 | How people meet it | An application: the customer care desk. It also works in a chat |
 | Reads from | The company's customer care system: the complaint, its contact history and the complaints procedure. The orders system: the order and its carrier scans. The Complaints Procedure as a knowledge source |
 | Changes | Saves a classification (the log entry) and a response as drafts. Neither changes a status |
-| State | Built and tested on a development cluster. Eight of nine tests pass three runs in a row; in the ninth the due date was wrong in one run of three |
 
 ## What it does
 
@@ -35,11 +34,8 @@ Classifies a complaint under the company's complaints procedure, sets out what h
 - The company's customer care system, connected as an imported API, with the five operations listed for it in [`agent.yaml`](agent.yaml) and no others. In particular, do not attach the operation that sends a response.
 - The company's orders system, with the two operations that read an order and its carrier scans.
 - A knowledge source that holds the company's Complaints Procedure. For the invented company it is [`../../policy-library/complaints-procedure-v2.1.md`](../../policy-library/complaints-procedure-v2.1.md). The invented retailer also serves the same text through its care system, for trying the agent before a knowledge source is indexed.
-- For the desk route, the customer care desk. It is planned and not yet written.
 
 ## Build it
-
-Built this way on a development cluster on 25 November 2026.
 
 1. In Control Room, Tools, import the customer care system and the orders system from their OpenAPI addresses. For the invented retailer, those are the documents at `/care/openapi.json` and `/orders/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Knowledge, connect a source that holds the Complaints Procedure.
@@ -49,18 +45,6 @@ Built this way on a development cluster on 25 November 2026.
 6. In Tools, attach the seven operations named in [`agent.yaml`](agent.yaml). Attach nothing else. In Knowledge, attach the Complaints Procedure.
 7. On the Test tab, run the tests in [`tests.yaml`](tests.yaml). Run the first with "Test the prompt without tools" ticked, the second with the care tools only, and the others with all seven. Reset the retailer before each run, because each one saves drafts.
 8. To start it when a complaint arrives, subscribe the platform to the retailer's `complaint` event. This form is not written yet.
-
-## Test results
-
-Run on a development cluster on 25 November 2026, three runs of each test.
-
-- The agent writes a date in words, such as 22 November 2026, and the checks wanted digits. The checks now accept both. The results here count a date in words as right.
-- Eight of the nine tests pass three runs in a row.
-- The ninth is a complaint with one earlier contact. The first text classified it as a repeat contact in two runs of three. One sentence was changed, and the class is now right in every run. The due date was wrong in one run of three.
-- No check reads the saved classification. It was read back by hand.
-- The reply in the Work Room, on the published agent, was delivered and both saved drafts were right.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

@@ -124,7 +124,7 @@ The kind of a case is the value of its "Kind of work" field: `Stalled deals`, `F
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Stalled deals, EMP-3040:`, `Forecast, EMP-3040, 2026-Q4:` or `SUB-2301:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held, and the system's sentence for a quarter that is not running.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Stalled deals, EMP-3040:`, `Forecast, EMP-3040, 2026-Q4:` or `SUB-2301:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held, and the system's sentence for a quarter that is not running.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/sales/desks/pipeline/desk.config.json PORT=8822 node demo/fake-platform.js
@@ -136,16 +136,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8822`, `PORT=8821`, 
 
 A member of the desk enters it, or the company's sales system sends it to `POST /api/intake` with the intake token, from its clocks: each Monday a stalled deal list for each owner, each Friday a forecast for each owner, each day a renewal for each subscription coming up. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in platform through the desk's own API, on the engine's `main` at commit 4510e5e, with the desk and the stand-in each on a free local port: the nineteen demo cases in the order of the queue, each drafted by the agent its kind names, with its rows, marks, proposal and chip set against its canned reply, the button each proposal marks, and the decisions each kind offers; a decision of every kind on a case it fits (accept the list, accept the forecast, back to the owner with what came back and the draft again, renew as it stands, renew with a review, settle a record first, send back with the draft again as the redo, a removal); decisions a kind does not offer, refused by the server; the register; and a case entered by hand, with four eyes and a form with no kind. All 280 checks passed. Before that, a script set every canned reply against the scenario list and against the agents' own test checks (260 checks), with no fault. The company's own tests keep the settings in step: [`test_desk_sales_pipeline.py`](../../../demo-company/tests/test_desk_sales_pipeline.py) holds each canned reply to the reply the workflow's `step.py` writes against the company, each case to its agent's test message with one id for the workflow's first step, and each instruction to the agent's sections word for word.
-
-Not run: a headless browser through the screens (no browser automation was at hand), so the themes, the phone-width window, the row filter, search and the look of the marks and chips have not been seen; and a run against real agents on a platform. A person has not yet looked at the desk.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The nineteen demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

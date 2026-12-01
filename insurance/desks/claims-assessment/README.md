@@ -135,7 +135,7 @@ Build the three agents from [`coverage-check`](../../agents/coverage-check/READM
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount, clause and working line in it is what the invented insurer returns when it is started with the date 26 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount, clause and working line in it is what the invented insurer returns when it is started with the date 26 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/claims-assessment/desk.config.json node demo/fake-platform.js
@@ -147,18 +147,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the claims team enters it, or the insurer's claims system sends it to `POST /api/intake` with the intake token: when a claim reaches assessment, when its invoices are in, or when a handler asks for a letter. The claims system's own events carry a claim id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 26 November 2026 the desk was run against the stand-in through fourteen scenarios in a headless browser: the shape of the canned replies and of the three instructions, set against the agents' own instructions; the thirteen demo cases with their rows, marks, cards and proposals; which agent and which instruction each kind used, and that the message names the claim; a question to the agent; a redo with a note and an edit of a letter; every decision (accept, wait for what is missing and then what came in, refer on, redo) on a case it fits, and on the two short replies; a decision the kind does not allow, refused by the server; the register and its export; filters and search; a case entered by hand and one of a kind the desk does not know; the three themes, with contrast measured in light and in dark; a phone-width window at 390 and 360; and a reload.
-
-On the engine with the change of pull request 4, all 14 scenarios passed (536 checks). On the engine in `main`, before that change, 12 of the 14 passed (458 of 536 checks), and the 78 checks that failed all came from the table reader. The desk was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against real agents on a platform. The coverage check agent is not yet built on a cluster.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The thirteen demo cases. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

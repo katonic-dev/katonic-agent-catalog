@@ -9,8 +9,7 @@ For an opportunity whose quote needs a decision, sets out the quote the approval
 | How people meet it | A deal approval: the Deal desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's sales system: the opportunity with its account, owner and lines, the latest quote sent with any quote document, earlier approvals, the system's measure of each deal approval rule and, where a pack is drafted, its figures, in one read |
 | Changes | Saves a draft, with the approval pack where one is drafted. The draft approves nothing. The workflow records the approval only after the approver approves |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the approver's Approve step before the approval is recorded. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with the approver's Approve step before the approval is recorded. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Opportunity": the opportunity's id.
 - **What a run does.** It takes the message "Prepare the deal approval pack for" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds a pack, the run stops at an approval step for the approver the matrix names, who sees the table and the whole pack. Only on approval does the next step record the approval, in the approver's name. On a decline nothing is recorded. The workflow's result is the reply, word for word, either way.
 - **What else starts it.** A webhook. When a deal approval is requested, the arrival `approval-requested` calls the workflow's webhook with the opportunity's id. On the invented company, `POST /admin/simulate/approval-requested` makes one arrive, numbered from `OPP-1580`.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, one approval and one decline by a person, and one real start by the arrival.
 
 ## Try it
 

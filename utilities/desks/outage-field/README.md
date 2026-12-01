@@ -138,7 +138,7 @@ The kind of a case is the value of its "Kind of work" field: `Outage`, `Customer
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OUT-7001 triage:` or `SWP-8002:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, time, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OUT-7001 triage:` or `SWP-8002:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, time, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/utilities/desks/outage-field/desk.config.json PORT=4732 node demo/fake-platform.js
@@ -150,20 +150,10 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:4732`, `PORT=4731`, 
 
 A member of the desk enters it, or the utility's systems send it to `POST /api/intake` with the intake token: the outage system when an outage is opened or changes, when a switching plan is submitted and when an outage is restored, and the assets system when a work order is raised. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
 
-## How it was tested
-
-On 29 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 4731 and the stand-in on 4732: the shape of the canned replies and of the five instructions, set against the agents' own instructions and tests; the twenty-six demo cases in the order of the queue, with their rows, marks, tones, cards and proposals, each checked against the outage and assets sections of the invented utility's scenario list and against what the utility returns; the life-support and priority chips; which agent and which instruction each kind used, and that the message names the record; a question to the agent; a send-back with a note and an edit of the notices; every decision (accept the triage, approve and decline the notices, accept a switching review, return to the planner and the planner's answer, accept for the review meeting with the review downloaded, ready to schedule, a point to settle and what was settled, send back) on a case it fits; decisions the kind does not allow, refused by the server; the register and its export; filters and search; a case entered by hand, an invalid form and a kind the desk does not know; the three themes, with the contrast of every mark and chip measured in light and in dark; a phone-width window at 390 and 360; and a reload.
-
-The first run passed 12 of the 15 scenarios (664 of 671 checks); the failures were wrong expectations in the test script. After the design review the settings changed (labels on the life-support and priority fields, shorter labels in the case text, wording in the canned replies). The final run passed all 15 scenarios (671 checks), with no console error, page error or failed request. The same day the switching and review agents gained a "#" column so that the engine reads their tables as rows; the desk's two instructions and canned replies followed, and the whole run was repeated: all 15 scenarios passed (699 checks), with the switching plan reviews and post-outage reviews checked row by row. After the notification agent gave each notice a heading of its own, each notice became a card of its own and the whole run was repeated again: all 15 scenarios passed (708 checks).
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder, the long phone pages cut into pieces.
-
-Not yet done: a run against real agents on a platform. None of the five agents is built on a cluster yet.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the five instructions |
 | `cases.json` | The twenty-six demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

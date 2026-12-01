@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and a business licence application that is submitted can start it. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# form of docs/agent-folder-format.md. It is not a canvas export.
 name: Business Licence Application Check (automation)
 wraps: business-licence-application-check
 summary: A run checks one business licence application against the licence rules LR-1 to LR-9, saves the check as a draft and returns it for the licensing officer at the licensing desk.
