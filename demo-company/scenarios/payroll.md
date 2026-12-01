@@ -1,6 +1,6 @@
 ## Payroll (system: payroll)
 
-The payroll system holds the pay elements, the payroll calendar, payroll changes with the payroll rules PC-1 to PC-7, payslips, the overtime conditions and the overtime approvals, and the variable pay plans with their results and the plan rules VP-1 to VP-8 (HR group 2, [hr/spec/02-pay-and-time.md](../hr/spec/02-pay-and-time.md), agents 2 and 4). It reads the register and the people system (the records behind a pay change's reason, the facts beside the register) and changes none of it.
+The payroll system holds the pay elements, the payroll calendar, payroll changes with the payroll rules PC-1 to PC-7, payslips, the overtime conditions and the overtime approvals, and the variable pay plans with their results and the plan rules VP-1 to VP-8. It reads the register and the people system (the records behind a pay change's reason, the facts beside the register) and changes none of it.
 
 Operations: `get_payroll_rules` (pay elements, calendar, overtime conditions, plans, rules), `get_payslip`, `list_payroll_changes`, `get_payroll_change` (parameter `change_id`, the MCP read), `get_payroll_change_review`, `list_payroll_change_reviews`, `save_payroll_change_review`; `get_variable_pay_check` (the quarter's read), `list_variable_pay_checks`, `save_variable_pay_check`.
 

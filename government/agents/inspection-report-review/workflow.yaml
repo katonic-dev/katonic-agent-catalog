@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each working day and staff can
 # start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Inspection Report Review (automation)
 wraps: inspection-report-review
 summary: A run reviews one inspection report filed the working day before, saves its follow-ups as a draft and returns them for the environmental health manager or the building control officer at the licensing desk.

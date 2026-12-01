@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each working day for each bank account
 # and the treasury accountant can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Bank Reconciliation Exceptions (automation)
 wraps: bank-reconciliation-exceptions
 summary: A run sets out the exceptions of one bank account on one statement date against the bank rules BR-1 to BR-9, saves the review as a draft and returns it for the treasury accountant at the close and controls desk.

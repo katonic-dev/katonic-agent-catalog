@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every count, every date and every mark is the support system's.** Each row is the system's name, sentence, rule and standing, copied. Code counts no contact and reads no article's date.
 - **The rows are the topics that were counted, in the rules' order.** The first row is the topics answered by a current article, then one row for each other topic counted in the month, by its number (KG-9), and every topic counted is in one of them. A read that leaves a topic out, holds one twice or holds the rows in another order stops the run.
 - **Every mark is one of the seven, and the threshold holds.** A standing outside the list stops the run, and so does a topic marked gap with fewer than 3 contacts, or marked below the threshold with 3 or more (KG-1: 3 included), as the read's own count gives them. A gap that names no example contact stops it too.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, gap, and review due or draft held, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, gap, and review due or draft held, as the design orders them, and stops the run when the system's proposal is another.
 - **A disagreement chooses neither and a silence says so.** A row marked disagree that does not say neither is chosen, and a row marked rules silent that does not say the rules hold nothing, each stops the run.
 - **A month that has not ended saves nothing.** The system's read gives its set reply; the check step stops with that sentence and the sentence that nothing was listed or saved, before the save.
 - **A read for another month saves nothing.** The run stops with one sentence that names the two months, before the save.
@@ -88,26 +88,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (October 2026, September 2026, August 2026), with the rule that must not fire (TP-13 asked exactly 3 times, a gap), the article to review (KB-16), the draft held (KB-38), the records that disagree (KB-12 and KB-27) and the contacts coded Other; and the month that has not ended (November 2026), as a stopped run with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to write and publish an article, the question of which return window is right, the follow-up question on the threshold, the question of who coded the contacts Other), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_support_knowledge_gap.py`](../../../../demo-company/tests/test_workflow_steps_support_knowledge_gap.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The three months pass the check, and the body built from each is posted to the company and saved as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- November 2026 stops at the check with the system's set reply and the sentence that nothing was listed or saved; the company refuses a save for it with 409.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a topic left out of every row, a standing outside the marks, a mark against the count (2 contacts marked gap, 3 marked below the threshold), a gap with no example, a proposal the marks do not give, a row with no sentence, a disagreement that does not say neither is chosen, a silence that does not say the rules hold nothing, a read for another month. Nothing is saved.
-- A message with no month, or with two, stops before the read. The words last month read October 2026 and save it by its name.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that marks TP-15 a gap passes the check, and the company saves it, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values, once as JSON and once with the read as an MCP tool's output.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the field.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a month that has not ended (step 4 with the system's set reply), a message that names no month (step 2), a month written in a way the system cannot read (step 3 fails with the system's own words) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to write and publish an article and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

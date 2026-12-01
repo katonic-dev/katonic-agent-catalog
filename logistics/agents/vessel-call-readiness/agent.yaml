@@ -57,9 +57,3 @@ stops_for_a_person:
 # berth plan as they were.
 changes:
   - {tool: save_vessel_call_readiness, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: ""

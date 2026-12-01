@@ -46,4 +46,4 @@ Nothing in a section loosens what the agent's own instructions forbid. The agent
 
 ## State
 
-These sections are written and not yet in the three agent folders. No agent has been run with them. Each of the three agents needs a run with its section before the desk is pointed at it.
+Add each section to its agent's instructions, and run the agent's tests again with it, before you point the desk at the agent.

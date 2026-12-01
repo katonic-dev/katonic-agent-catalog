@@ -1,0 +1,54 @@
+id: stalled-deal-list
+name: Stalled Deal List
+pack: sales
+area: Pipeline, forecast and renewals
+summary: >
+  Each Monday, once for each account owner, or for one owner by hand, lists
+  every open opportunity of the owner in order of close date: its stage, its
+  close date, its last activity and the days since it against the stage's
+  limit, as the sales system works them out. A close date that has passed,
+  an activity recorded more than 7 days after its date, the activities and
+  the calendar giving a different last date, and a deal on hold each take
+  the mark the rules give, accusing no one. It prepares the list for the
+  sales director. It contacts no one and changes no deal.
+
+type: workflow
+form: scheduled
+started_by: A clock each Monday at 07:00, once for each account owner, or a member of the sales team by hand, for one owner
+
+meets_people_through: application
+application: Pipeline desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the owner's employee id and
+# reads the reply. One read gives the whole list on the company's date: the
+# owner from the register and the list's id, then under what the company worked
+# out each open opportunity in order of close date with its stage, close date,
+# last activity and days since it, one row for each with a rule, a standing and
+# a sentence, a sentence that lists the rows by standing, then the proposal the
+# rules give. So the agent holds no operation of the register and reads no
+# opportunity apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one owner's open opportunities with every stalled deal rule worked out, and to save a draft list
+    operations:
+      - get_stalled_deals
+      - save_stalled_deal_list
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales director decides which deals are followed up, and with whom. The agent contacts no owner and no customer and changes no deal's stage, close date or next step.
+  - Where an opportunity's activities and the calendar's meeting record give a different last date, the agent shows the days each way and chooses neither. The sales director settles it.
+  - Where an opportunity is on hold at the customer's request, the agent gives the system's sentence that the rules hold nothing on its days, marks the row rules silent, and the sales director decides.
+  - An activity recorded more than 7 days after its own date is named as a control point in its opportunity's row, with both dates. The agent accuses no one and names no motive.
+
+# Saving a list is a draft kept as STL-<owner>-<date> with its author, a time and
+# a version number. It contacts no one and leaves every deal as it was.
+changes:
+  - {tool: save_stalled_deal_list, waits_for_approval: false}

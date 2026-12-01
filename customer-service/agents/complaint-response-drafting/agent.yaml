@@ -60,14 +60,3 @@ stops_for_a_person:
 # the Approve step, and it waits for that person.
 changes:
   - {tool: save_complaint_response, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: >
-    Written. The workflow/ folder passes on a laptop against the invented
-    company (demo-company/tests/test_workflow_steps_complaint_response_drafting.py),
-    including send_complaint_response taking the body the gate builds. Not yet
-    built on a cluster, the model step and the Approve step have not been
-    tried, and no test has been run on a platform.

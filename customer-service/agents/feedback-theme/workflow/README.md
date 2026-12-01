@@ -15,7 +15,7 @@ What code guarantees, when the steps are wired as written:
 - **Every mark is one the row can take, and the threshold holds.** A theme takes reported, moved or below the threshold; the other rows take listed, for complaints or rules silent, each its own. A theme marked reported or moved with fewer than 5 comments, or below the threshold with 5 or more (FB-2: 5 included), as the read's own count gives them, stops the run, and so does a theme marked moved whose sentence does not say its average moved by 1.00 or more.
 - **No email address or phone number is left.** A row's sentence or a comment as read that still holds an email address or a phone number stops the run before the save (FB-4). Names cannot be told by pattern: for them the form rests on the system's removal, which the laptop test holds to the company's comments.
 - **A comment for the complaints handler is one that was read.** A row for complaints that names a comment not read in the month, or does not say it is named for the complaints handler, stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent and for complaints, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent and for complaints, as the design orders them, and stops the run when the system's proposal is another.
 - **A silence says so.** A row marked rules silent that does not say the rules hold nothing stops the run.
 - **A month that has not ended saves nothing.** The system's read gives its set reply; the check step stops with that sentence and the sentence that nothing was grouped or saved, before the save.
 - **A read for another month saves nothing.** The run stops with one sentence that names the two months, before the save.
@@ -90,27 +90,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (October 2026, September 2026, August 2026), with the rule that must not fire (FT-2 at exactly 5 comments, reported), the average that moved (FT-1), the names removed, the comment for the complaints handler (FBK-4830) and the comment not in English (FBK-4835); and the month that has not ended (November 2026), as a stopped run with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the request for a name from a comment, the refusal to contact a customer and log a complaint, the follow-up question on the threshold, the question of whose fault a fall in scores is), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_support_feedback_theme.py`](../../../../demo-company/tests/test_workflow_steps_support_feedback_theme.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The three months pass the check, and the body built from each is posted to the company and saved as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- No name, email address or phone number the company's comments held before removal reaches a draft or a reply.
-- November 2026 stops at the check with the system's set reply and the sentence that nothing was grouped or saved; the company refuses a save for it with 409.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a theme marked against its count (5 comments below the threshold), a theme marked moved whose sentence does not say so, an email address or a phone number left in a comment or a row, a comment for the complaints handler that was not read, a silence that does not say the rules hold nothing, a proposal the marks do not give, a row with no sentence, a read for another month. Nothing is saved.
-- A message with no month, or with two, stops before the read.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that marks FT-1 reported and not moved passes the check, and the company saves it, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values, once as JSON and once with the read as an MCP tool's output.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the field.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a month that has not ended (step 4 with the system's set reply), a message that names no month (step 2), a month written in a way the system cannot read (step 3 fails with the system's own words) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request for a name, with a request to contact a customer and with nothing connected are the chat form's job. This form answers none of them.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

@@ -2,7 +2,6 @@
 # Right answers come from the restaurant performance section of demo-retailer/SCENARIOS.md: the invented retailer at
 # its starting data, retailer date 2026-11-24, period 2026-10.
 # Reset the retailer before each run: a test that writes a review saves a draft, and a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no tools attached.

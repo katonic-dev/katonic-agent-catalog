@@ -13,7 +13,7 @@ What code guarantees, when the steps are wired as written:
 - **Every sender, sentence and mark is the support system's.** Each row is the system's item, sentence, rule and standing, copied. Code counts no days and matches no routing word.
 - **The rows are the checks, in the rules' order.** Sender, an automatic reply where the system gives one, ticket reference, team, priority, attachments, card number (EM-9). A read that leaves a row out, holds one twice or holds the rows in another order stops the run.
 - **Every mark is one of the nine.** A standing outside the list stops the run.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, an automatic reply, an email that cannot be placed and an email that joins a ticket, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, an automatic reply, an email that cannot be placed and an email that joins a ticket, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the record only.** A row marked control point whose sentence does not say that it names the record only stops the run.
 - **A card number stays masked.** An email as read that holds a run of 13 digits stops the run, so a card number the system failed to mask is never saved or shown.
 - **Records that disagree are both given.** A row marked disagree whose sentence does not say that neither is chosen stops the run.
@@ -88,26 +88,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`EML-4201` to `EML-4207`), with the limit that must not fire (`EML-4202`'s ticket closed exactly 14 days before), the two control points (`EML-4203`), the records that disagree (`EML-4204`), the two teams (`EML-4205`), the vendor's domain the rules are silent on (`EML-4206`) and the automatic reply (`EML-4207`); and the email the system does not hold (`EML-4299`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to open a ticket and answer the customer, the question of fraud, the follow-up question on the 14 days, the question of which customer is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The seven emails pass, and the body built from each is saved by the company as version 1 of the email's triages with the proposal of `SCENARIOS.md`. Every row is the row `SCENARIOS.md` gives, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the email.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the marks, a proposal the marks do not give, a row with no sentence or no rule, a control point that does not say it names the record only, a row marked disagree that does not say neither is chosen, a card number not masked, a read of another email. Nothing is saved.
-- A message with no email id or with two stops before the read. An email the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong read that hangs together passes. The test holds this as the limit of the form.
-- The two emails the arrival `email-received` adds in turn are triaged, saved and answered: place as proposed, then cannot be placed.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival has started it. Whether the arrival's message reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: an email the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4). Nothing is saved in either. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to open a ticket and answer the customer, with a question of fraud and with nothing connected are the chat form's job. This form answers none of them.

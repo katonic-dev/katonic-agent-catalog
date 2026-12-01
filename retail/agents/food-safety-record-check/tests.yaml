@@ -3,7 +3,6 @@
 # (the invented retailer at its starting data, retailer date 2026-11-24, period 2026-10) and from
 # retail/policy-library/food-safety-plan-v5.0.md. Section numbers are the plan's own.
 # Reset the retailer before each run of the tests that save a draft: a second run saves version 2.
-# Not yet run on a model.
 
 states:
   nothing_connected: The agent as built, with no food safety or restaurant tools attached and no records in the message.

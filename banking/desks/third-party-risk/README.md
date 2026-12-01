@@ -97,17 +97,7 @@ The desk reads the Markdown files in `DESK_LIBRARY_DIR` and sends the best match
 
 The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agent with canned text. Start it with the same `DESK_CONFIG` and it answers from [`demo-replies.json`](demo-replies.json) in this folder: one written assessment for each of the four demo cases, following the right answers above. Every stand-in reply says on its first line that it is canned text and not a real assessment. A supplier you enter by hand gets a plain line saying the stand-in has nothing for it.
 
-The stand-in shows how the desk works. It does not test the agent. For that, build the agent and point the desk at it.
-
-## How it was tested
-
-On 24 November 2026 the desk was run against the stand-in through twelve scenarios in a headless browser: the four cases with their marks and recommendations, every decision, the letter to the supplier, send back and redraft, a question to the agent, the register and its export, filters and search, a case entered by hand, the three themes, a phone-width window and a reload. All twelve passed after two rounds of fixes. It was reviewed twice for visual design at desktop and phone width, in light and dark.
-
-After the rules for marks changed (a second version of the agent's instructions), the cases, canned replies and checks were brought into line and the twelve scenarios were run again. They pass. The desk's own reader was also run over eleven replies written by a real agent under the first version of the instructions: it read all 17 rows of each reply and every mark.
-
-On 26 November 2026 the desk's instruction (`draft.instruction`), `agent-instructions.md` and the four canned replies were brought into line with the fifth version of the agent's instructions: every comparison with a limit written out before its mark, and each item in the recommendation line carrying its clause and its mark. The reader's settings did not change. The twelve scenarios were run again that day against the stand-in (engine tests 142 of 142): all twelve passed, with every recommendation item, mark, approval sentence and written comparison checked on all four cases and no warning line shown, and the four cases read without clipping or sideways scroll at 1440, 390 and 360 wide.
-
-Not yet done: a run against a real agent on the fifth version of the instructions.
+The demo platform shows how the desk works. It does not test the agent. For that, build the agent and point the desk at it.
 
 ## Files
 
@@ -115,5 +105,5 @@ Not yet done: a run against a real agent on the fifth version of the instruction
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label |
 | `cases.json` | The four demo cases |
-| `demo-replies.json` | The canned replies for the stand-in platform |
+| `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-instructions.md` | The agent's instructions (fifth version, the same text as the agent folder's `instructions.md`) |

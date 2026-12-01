@@ -4,8 +4,7 @@
 # and builds the question, one model step writes a sentence for each point raised, a Code step holds those sentences to
 # the read and writes the final response round them, a Tool step saves the draft, a Code step writes the reply, and a
 # Code step lets only a response ready to approve go on. It is not a chat agent with a workflow that wraps it. Written by
-# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a
-# cluster yet.
+# hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
 # This is the customer service pack's one workflow that shows a hold. The steps only draft and save. Recording the
 # response as sent is a change for the complaints handler (or the customer service lead): it is a step of this

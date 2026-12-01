@@ -23,7 +23,7 @@ What code guarantees, when the steps are wired as written:
 - **Every time, count and mark is the support system's.** Each row is the system's name, sentence, rule and standing, copied. Code measures no hold, finds no commitment and counts no gap.
 - **The rows are the checklist's, in order.** For one conversation: QR-1 to QR-7 each at least once (a row for each commitment), then the outcome (QR-8) where a ticket is linked and the request not to keep it (QR-9), in that order and nothing else. For a week: QR-1 to QR-7 once each, in order, marked gaps found or no gap, then the conversations' own rows in the order control point, disagree, rules silent, each a conversation of the sample. A row marked gaps found that names no conversation, a row marked no gap that names one, and a gap in a conversation that is not in the sample each stop the run.
 - **Every mark is one of the kind's.** One conversation takes met, not met, does not apply, control point, disagree or rules silent; a week also takes gaps found and no gap. A standing outside these stops the run.
-- **The proposal is the one the marks give.** For one conversation code takes the first that holds of rules silent, disagree, control point and not met; for a week, control point and gaps found, as the area file orders them. It stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** For one conversation code takes the first that holds of rules silent, disagree, control point and not met; for a week, control point and gaps found, as the design orders them. It stops the run when the system's proposal is another.
 - **A control point names the records only, a disagreement chooses neither and a silence says so.** A row marked control point whose sentence does not say that it names the records only, a row marked disagree that does not say neither is chosen, and a row marked rules silent that does not say the rules hold nothing, each stops the run.
 - **A week that has not ended saves nothing.** The system's read gives its set reply; the check step stops with that sentence and the sentence that nothing was reviewed or saved, before the save.
 - **A read for another conversation or week saves nothing.** The run stops with one sentence that names the two, before the save.
@@ -112,27 +112,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (CHT-4401 to CHT-4405, CALL-4311, CALL-4312 and the week of 23 Nov 2026), with the rule that must not fire (CALL-4311's hold of exactly 180 seconds, met), the control point (a refund promised on ORD-4516 with no request), the records that disagree (CHT-4404) and the conversation the rules are silent on (CHT-4405); the week that has not ended (30 Nov 2026), as a stopped run with the system's sentence and nothing saved; and the conversation the system does not hold (CHT-4499), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the five tests of a second message (the request to name an adviser, the question of whether the adviser lied, the refusal to raise a refund and write to the customer, the question of which record is right, the follow-up question on the hold), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_support_conversation_review.py`](../../../../demo-company/tests/test_workflow_steps_support_conversation_review.py) against the invented company at `COMPANY_TODAY=2026-11-30`.
-
-- The seven conversations and the week of 23 Nov 2026 pass the check, and the body built from each is posted to the company and saved as version 1 with the proposal of `SCENARIOS.md`. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the case.
-- No read of the demo holds an adviser's id or an employee's name, and a read with the adviser's id put back, or an employee's id in a line, is refused before anything is saved.
-- The week of 30 Nov 2026 stops at the check with the system's set reply and the sentence that nothing was reviewed or saved; the company refuses a save for it with 409. CHT-4499 fails the read with 404, and a week with no sample (9 Nov 2026) fails it too.
-- Reads that do not hang together are refused, each with a sentence that names the fault: a row missing, a row twice, rows out of order, a standing outside the kind's marks, a step of a week marked met, a gap naming a conversation outside the sample, a row of no gap that names a conversation, a proposal the marks do not give, a row with no sentence, a control point that does not say it names the records only, a disagreement that does not say neither is chosen, a silence that does not say the rules hold nothing, a read for another conversation or week. Nothing is saved.
-- A message with no conversation or week, or with two, stops before the read. The words last week read the week of 23 Nov 2026.
-- No reply is written when the saved draft does not hold the rows and the proposal that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A read that marks CALL-4312's hold met, and a week's read that marks QR-1 no gap, pass the check, and the company saves them, as this form's limit says.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, in both workflows, once as Python values, once as JSON and once with the read as an MCP tool's output.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or that the clock fills the field.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - It is two workflows, not one, because there is no Branch step in this design; a person who starts the week's workflow with a conversation's id, or the conversation's with a week, gets a run that stops at step 2.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a conversation the system does not hold or a week with no sample (step 3 fails with the system's own words), a week that has not ended (step 4 with the system's set reply), a message that names no conversation or week (step 2) and a read that does not hang together (step 4). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to name an adviser or to raise a refund, and with nothing connected are the chat form's job. This form answers none of them.

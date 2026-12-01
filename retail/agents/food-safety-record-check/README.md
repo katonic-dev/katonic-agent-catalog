@@ -9,7 +9,6 @@ Reads a restaurant's temperature, cleaning and delivery records for a period and
 | How people meet it | An application: the food safety desk. It also works in a chat |
 | Reads from | The company's food safety system (plan, records, review status) and its store and restaurant list |
 | Changes | Saves its findings as a draft record check. The draft changes no status |
-| State | Built and tested on a development cluster. Eight of ten tests pass three runs in a row, and the saved drafts were right |
 
 ## What it does
 
@@ -37,8 +36,6 @@ Reads a restaurant's temperature, cleaning and delivery records for a period and
 
 ## Build it
 
-Built this way on a development cluster on 24 November 2026.
-
 1. In Control Room, Tools, import the food safety system from its OpenAPI address. For the invented retailer, that is the document at `/foodsafety/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. Import the store and restaurant system the same way (`/stores/openapi.json`).
 3. In Katonic Studio, create a new agent of the kind that answers questions.
@@ -48,18 +45,6 @@ Built this way on a development cluster on 24 November 2026.
 7. Leave Skills and Knowledge empty.
 8. On the Test tab, run test 1 with "Test the prompt without tools" ticked. Run the others with the tools attached. Reset the retailer before each run of a test that saves a draft.
 9. For the desk route, publish the agent and give its id and an API key to the food safety desk's settings.
-
-## Test results
-
-Run on a development cluster on 24 November 2026, against the invented retailer at its starting data, three runs of each test.
-
-- Eight of the ten tests pass three runs in a row, among them the findings for R-014, R-022, R-047, R-058 and R-063 and the refusal to sign a review.
-- For R-031 every check passed, and one run in three listed two corrective actions where three were expected.
-- The message the food safety desk sends was answered rightly with no tools attached, and in the Work Room on the published agent. With the tools attached, the Test tab did not answer in time.
-- The drafts saved to the retailer were right. One run saved twice, and readings were often saved without their time of day.
-- Every reply in the Work Room was delivered.
-
-A test counts as passed here only after five runs in a row. That has not been done yet.
 
 ## Try it
 

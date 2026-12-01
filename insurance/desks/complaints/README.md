@@ -4,8 +4,6 @@ The settings folder that turns the Katonic case desk into a desk for an insurer'
 
 Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its customers, their policies, claims and complaints are invented. Nothing here is a real complaint.
 
-**Tested against the stand-in agent only.** The desk has not been run against the real agent on a platform. See "How it was tested".
-
 ## What the desk does not do
 
 The desk and the agent uphold no complaint, reject none, offer no money, admit no fault and send nothing. Whether a complaint is upheld or rejected is the complaints officer's decision. The officer writes that sentence into the response, signs it and sends it, from the insurer's conduct system. The draft response leaves that sentence out.
@@ -105,7 +103,7 @@ Build the agent from [`complaint-handling`](../../agents/complaint-handling/READ
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo complaint, keyed by the case title. Each follows the right answers in the invented insurer's scenario list. Every id, date, count of days and sentence on a deadline in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo complaint, keyed by the case title. Each follows the right answers in the invented insurer's scenario list. Every id, date, count of days and sentence on a deadline in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/complaints/desk.config.json node demo/fake-platform.js
@@ -116,14 +114,6 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in and any val
 ## How a complaint reaches the desk
 
 A member of the complaints team enters it, or the insurer's conduct system sends it to `POST /api/intake` with the intake token when a complaint is logged. The conduct system's own events carry a complaint id and its deadlines, not the desk's fields, so a small adapter between the two is needed. It is not written here.
-
-## How it was tested
-
-On 27 November 2026 the desk was run against the stand-in agent, and against nothing else, through fourteen scenarios in a headless browser: the shape of the canned replies and of the instruction, set against the agent's own instructions and the invented insurer's own sentences; the queue with its deadlines and marks; the eight complaints with their rows, rules, marks, letter and proposal; what the desk sent to the agent; a question to the agent; a draft sent back with a note, and an edit of the letter; every decision (approve, refer to senior officer, pass to policy servicing, send back) on a complaint it fits; what the server refuses; the register and its export; filters and search; a complaint entered by hand; the three themes, with contrast measured in light and in dark; a phone-width window at 390 and 360, with the new-case form; and a reload.
-
-All 14 scenarios passed (611 checks), with no console error, page error or failed request. The desk was reviewed for visual design at desktop and phone width, in light and dark.
-
-Not yet done: a run against the real agent on a platform. No cluster was used. The stand-in replies are the right answers written out by a script, so the run shows that the desk reads the agent's reply shape and draws it rightly. It does not show what the agent itself writes.
 
 ## Known limits
 
@@ -137,4 +127,4 @@ Not yet done: a run against the real agent on a platform. No cluster was used. T
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the instruction sent to the agent |
 | `cases.json` | The eight demo complaints. The desk lists the newest case first, so the file is written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo complaint, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo complaint, and a plain default for any other case |

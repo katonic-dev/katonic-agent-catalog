@@ -9,8 +9,7 @@ For an email that arrives at one of the company's service mailboxes, sets out ev
 | How people meet it | Inbound emails: the Contacts desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the email as received, with any card number masked, the contacts and service profiles, the vendors of the register, the tickets, the teams and their routing words, and the system's measure of each check, in one read |
 | Changes | Saves a draft triage on the email. The draft places, opens and answers nothing |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -57,8 +56,6 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 - **What a run does.** It takes the message "Triage email" with the email's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** The company's arrival `email-received`, which adds an email from EML-4270 upward, one placed as proposed and one that cannot be placed in turn.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

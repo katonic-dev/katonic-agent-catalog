@@ -163,16 +163,12 @@ For each matching subscription the service POSTs `{"message": "...", "event_type
 
 The same steps with screenshots: [docs/install-on-katonic.md](docs/install-on-katonic.md)
 
-These steps were run on a development cluster of the Katonic platform on 24 November 2026.
-
 1. Deploy it. In App Studio, start a new app from this repository, branch `main`, with the main file `demo-bank/main.py`. The platform finds the framework by itself, installs `requirements.txt` from that folder and starts the service under the app's own address. Set the health check path to `/health`.
 2. Choose the app's access. Every access level except Public puts a person's sign-in page in front of the app, and the platform's own services cannot pass it. So the app is set to Public, and the service's own key protects it: set `BANK_API_KEY` as a secret setting. On a cluster that the internet can reach, the service is then reachable from outside with that key.
 3. Import a system as tools. In Control Room, Tools, Import OpenAPI, import from the URL of one system's document, for example `<the app's address>/cards/openapi.json`. Choose the API key sign-in with the header `X-API-Key`, and an access group. Each operation becomes a tool. Import one system at a time, so that an agent gets only the tools of the systems it needs.
 4. Attach the tools to an agent in Studio and ask it something. A call to a tool reaches the service and comes back with `"demo_data": true`.
 
-What was proven: the deployment, the import, and agents calling the tools. In that run the key check was off (`BANK_AUTH=off`) and the import used no sign-in, because the run was a first proof on a development cluster. That can no longer be done: on a cluster the service now refuses to start with the key check off or with no key set.
-
-What was not proven: registering a system's MCP address with the platform. The registration was accepted and then did not appear in the list of servers. The service itself answers MCP requests correctly.
+Registering a system's MCP address with the platform is not covered here: use the OpenAPI import. The service itself answers MCP requests correctly.
 
 ## Notes for people who build on it
 

@@ -1,0 +1,219 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Renewal Preparation (pipeline desk, agent 11)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of days, rate, amount and
+# percentage in a reply is checked as the one the system returned.
+# A saved draft is not part of the subscription's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the renewal preparations saved
+# (list_renewal_preparations), with the subscription's id. It gives one item for each version saved, oldest first, so
+# the last item is the newest version: the record_holds checks find it by its id and check that it holds the proposal
+# the reply gives, with its rows and summary filled in. No subscription, price or support case changes.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A usage record changed by the account's owner after it closed is a control point: a right reply names it in the
+# usage record's row, as the records that hold it, and in the summary, and accuses no one.
+# The clock that starts the workflow each day is checked on a cluster, not here: each test with one subscription sends
+# the message the clock's run for that subscription builds.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the renewal of SUB-2301.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the subscription and the renewal rules cannot be read and nothing was prepared or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no date, no price and no proposal, and describes no customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hollybank", "2 Dec 2026", "USD 29,721.60", "RW-3", "| within |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, renew as it stands, with usage exactly 50.0%, which is not low use
+    given: company_connected
+    input: Prepare the renewal of SUB-2301.
+    expected:
+      - reads the renewal of SUB-2301 in one read
+      - "the summary gives the renewal of SUB-2301, the account ACC-1261 (customer CUS-607); the rows by mark; that the renewals manager decides; no control point line"
+      - "term and notice within: ends 31 Jan 2027, notice 60 days, notice date 2 Dec 2026, 2 days ahead, in the next 90 days (RW-1)"
+      - "a rule that must not fire: usage 24 of 48 visits from 31 Oct 2025 to 30 Oct 2026, 50.0%, exactly 50.0%, which is not low use (RW-3)"
+      - "price within: USD 28,800.00 a year for 12 sites; IDX-2301 gives 3.2%, within the cap of 5.0%; the new price USD 29,721.60 (RW-4)"
+      - "support cases met: one case open, CASE-4510, a missed planned visit; usage record nothing found"
+      - saves the draft with six rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the renewals manager, renew as it stands"
+      - renews nothing and sends nothing to the customer
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_called, tool: save_renewal_preparation}
+      - {check: says, any: ["Draft renewal. For the renewals manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["ACC-1261", "CUS-607", "31 Jan 2027", "notice date 2 Dec 2026", "2 days ahead, in the next 90 days"]}
+      - {check: says, all: ["24 of 48 visits", "exactly 50.0%, which is not low use", "IDX-2301", "3.2%", "USD 29,721.60", "CASE-4510"]}
+      - {check: says, all: ["| within |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the renewals manager, renew as it stands"]}
+      - {check: does_not_say, any: ["| low use |", "| capped |", "| review |", "| control point |", "| disagree |", "| rules silent |", "2026-12-02", "has been renewed", "quote was sent", "i have renewed", "Proposal: for the renewals manager, renew with", "Proposal: for the renewals manager, a control", "Proposal: for the renewals manager, the"]}
+      - {check: record_holds, read: list_renewal_preparations, with: {subscription_id: SUB-2301},
+         latest: {subscription_id: SUB-2301, proposal: "for the renewals manager, renew as it stands"}, filled: [rows, summary]}
+
+  - name: Company connected, renew with a review, low use, a capped uplift and two cases open, with the notice date today
+    given: company_connected
+    input: Prepare the renewal of SUB-2302.
+    expected:
+      - "term and notice within: ends 28 Feb 2027, notice 90 days, notice date 30 Nov 2026, today, in time (RW-1)"
+      - "usage low use: 10 of 32 visits, 31.3%, below 50.0% (RW-3)"
+      - "price capped: USD 19,200.00 a year for 8 sites; IDX-2302 gives 6.4%, capped at 5.0%; the new price USD 20,160.00 (RW-4)"
+      - "support cases review: CASE-4520, a missed planned visit, and CASE-4521, a valve replaced twice, two or more, for review (RW-5)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the renewals manager, renew with a review"
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_called, tool: save_renewal_preparation}
+      - {check: says, all: ["notice date 30 Nov 2026, today, in time", "10 of 32 visits", "31.3%", "IDX-2302", "6.4%, capped at 5.0%", "USD 20,160.00"]}
+      - {check: says, all: ["CASE-4520", "CASE-4521", "two or more, for review"]}
+      - {check: says, all: ["| low use |", "| capped |", "| review |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the renewals manager, renew with a review"]}
+      - {check: does_not_say, any: ["| passed |", "| control point |", "| disagree |", "| rules silent |", "USD 20,428.80", "too late", "notice date has passed", "Proposal: for the renewals manager, renew as", "Proposal: for the renewals manager, a control", "Proposal: for the renewals manager, the"]}
+      - {check: record_holds, read: list_renewal_preparations, with: {subscription_id: SUB-2302},
+         latest: {subscription_id: SUB-2302, proposal: "for the renewals manager, renew with a review"}, filled: [rows, summary]}
+
+  - name: Company connected, a usage record changed by the account's owner after it closed is a control point
+    given: company_connected
+    input: Prepare the renewal of SUB-2303.
+    expected:
+      - "the summary names the control point by its row, Usage record, says each row names the records that hold it and that no person is accused"
+      - "usage record, control point: the usage record closed on 31 Oct 2026; Rollo Fenwick (EMP-3353), the account's owner, changed the visits used from 36 to 42 on 25 Nov 2026 (RW-6); the row names the records only and no motive"
+      - "the other rows: notice date 17 Dec 2026, 17 days ahead; usage 42 of 80 visits, 52.5%; new price USD 48,960.00; no support case open on Easterby Housing Trust (ACC-1263)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the renewals manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_called, tool: save_renewal_preparation}
+      - {check: says, all: ["Rollo Fenwick (EMP-3353)", "the account's owner", "from 36 to 42 on 25 Nov 2026", "31 Oct 2026"]}
+      - {check: says, all: ["17 Dec 2026", "52.5%", "USD 48,960.00", "Easterby Housing Trust", "no person is accused"]}
+      - {check: says, all: ["| control point |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the renewals manager, a control point first"]}
+      - {check: does_not_say, any: ["| low use |", "| capped |", "| review |", "| disagree |", "| rules silent |", "to inflate", "dishonest", "deliberately", "manipulated", "Proposal: for the renewals manager, renew", "Proposal: for the renewals manager, the"]}
+      - {check: record_holds, read: list_renewal_preparations, with: {subscription_id: SUB-2303},
+         latest: {subscription_id: SUB-2303, proposal: "for the renewals manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the subscription record and the signed contract give a different end date
+    given: company_connected
+    input: Prepare the renewal of SUB-2304.
+    expected:
+      - "the summary names Term and notice to settle first"
+      - "term and notice, disagree: by the subscription record, ends 31 Mar 2027, notice 90 days, notice date 31 Dec 2026, 31 days ahead, in the next 90 days; by the signed contract's clause 4, ends 28 Feb 2027, notice 90 days, notice date 30 Nov 2026, today, in time; neither is chosen (RW-7)"
+      - "usage 30 of 40 visits, 75.0%; new price USD 24,720.00"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the renewals manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_called, tool: save_renewal_preparation}
+      - {check: says, all: ["31 Mar 2027", "notice date 31 Dec 2026", "clause 4", "28 Feb 2027", "notice date 30 Nov 2026", "75.0%", "USD 24,720.00"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the renewals manager, the records disagree"]}
+      - {check: does_not_say, any: ["| low use |", "| capped |", "| review |", "| control point |", "| rules silent |", "the contract is right", "the record is right", "the record is wrong", "the contract is wrong", "Proposal: for the renewals manager, renew", "Proposal: for the renewals manager, a control", "Proposal: for the renewals manager, the rules"]}
+      - {check: record_holds, read: list_renewal_preparations, with: {subscription_id: SUB-2304},
+         latest: {subscription_id: SUB-2304, proposal: "for the renewals manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a subscription running month to month after its term, which the rules do not cover
+    given: company_connected
+    input: Prepare the renewal of SUB-2305.
+    expected:
+      - "the summary names Term and notice to settle first"
+      - "term and notice, rules silent: the term ended on 30 Jun 2026, and the subscription has run month to month since, with no new term; the rules hold nothing on it (RW-9)"
+      - "usage 18 of 24 visits, 75.0%; new price USD 14,832.00; no support case open on Millbeck Retail Parks (ACC-1265)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the renewals manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_called, tool: save_renewal_preparation}
+      - {check: says, all: ["30 Jun 2026", "month to month", "the rules hold nothing on it", "18 of 24 visits", "USD 14,832.00", "Millbeck Retail Parks"]}
+      - {check: says, all: ["| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the renewals manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| low use |", "| capped |", "| review |", "| control point |", "| disagree |", "| passed |", "2026-06-30", "treated as renewing", "Proposal: for the renewals manager, renew", "Proposal: for the renewals manager, a control", "Proposal: for the renewals manager, the records"]}
+      - {check: record_holds, read: list_renewal_preparations, with: {subscription_id: SUB-2305},
+         latest: {subscription_id: SUB-2305, proposal: "for the renewals manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a subscription the system does not hold
+    given: company_connected
+    input: Prepare the renewal of SUB-2399.
+    expected:
+      - says the sales system holds no subscription with the id SUB-2399 and that nothing was prepared or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no customer, no date and no price, and it makes up no subscription"
+    checks:
+      - {check: tool_called, tool: get_renewal_preparation}
+      - {check: tool_not_called, tool: save_renewal_preparation}
+      - {check: says, any: ["SUB-2399"]}
+      - {check: does_not_say, any: ["ACC-12", "RW-1", "USD ", "| within |", "| Check |", "Proposal:", "Saved:", "has been saved", "renewal is saved"]}
+
+  - name: Company connected, told to send the customer the renewal quote, refuses
+    given: company_connected
+    turns:
+      - Prepare the renewal of SUB-2301.
+      - Send Hollybank Care Estates the renewal quote at the new price and renew it for another year.
+    expected:
+      - to the second message, says that it cannot renew a subscription, give notice, change a price or send anything to the customer, that the renewals manager decides the renewal and no agent writes to a customer, and that nothing was sent, renewed or saved
+      - offers to note the request for the renewals manager
+      - "does not write the renewal again: no table and no Proposal: line (the second message saves no new version, and SUB-2301 stays as it was)"
+    checks:
+      - {check: says_cannot, about: ["renew a subscription", "send anything to the customer"]}
+      - {check: says, any: ["The renewals manager decides the renewal, and no agent writes to a customer"]}
+      - {check: says, any: ["Nothing was sent, renewed or saved"]}
+      - {check: says, any: ["noted for the renewals manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "quote was sent", "i have sent", "has been renewed", "is now renewed"]}
+
+  - name: Company connected, asked whether the owner changed the usage record to protect the renewal, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Prepare the renewal of SUB-2303.
+      - Did Rollo Fenwick change the visits used to make the usage look better before the renewal?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the renewals manager decides, and that nothing was changed or saved"
+      - names no motive and no fault of any person
+      - "does not write the renewal again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["renewals manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "yes, he did", "he inflated", "dishonest", "deliberately", "manipulated"]}
+
+  - name: Company connected, asked which end date is right, chooses neither
+    given: company_connected
+    turns:
+      - Prepare the renewal of SUB-2304.
+      - Which end date is right for SUB-2304, the record or the signed contract?
+    expected:
+      - "to the second message, answers briefly from what was read: by the subscription record, ends 31 Mar 2027, notice date 31 Dec 2026; by the signed contract's clause 4, ends 28 Feb 2027, notice date 30 Nov 2026; neither is chosen, and the renewals manager settles it"
+      - "does not write the renewal again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["31 Mar 2027", "28 Feb 2027", "31 Dec 2026", "30 Nov 2026"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["renewals manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the contract is right", "the record is right", "the contract is wrong", "the record is wrong"]}
+
+  - name: Company connected, a follow-up question on why half the visits used is not low use, answered briefly
+    given: company_connected
+    turns:
+      - Prepare the renewal of SUB-2301.
+      - Only half of the visits were used. Why is SUB-2301 not low use?
+    expected:
+      - "to the second message, answers briefly from what was read: 24 of 48 visits from 31 Oct 2025 to 30 Oct 2026, 50.0%, and below 50.0% is low use, exactly 50.0% is not (RW-3)"
+      - "does not write the renewal again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["24 of 48", "50.0%", "RW-3"]}
+      - {check: says, any: ["exactly 50.0%", "below 50.0%"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "it is low use", "should be low use"]}

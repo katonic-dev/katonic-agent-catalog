@@ -4,7 +4,6 @@
 # writes the note, a Code step holds the note to the transcript and builds the draft, a Tool step saves the draft and a
 # Code step writes the reply. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
 # docs/agent-folder-format.md. It is not a canvas export.
-# As the State of workflow/README.md says, it has not been built on a cluster yet.
 name: Call Summary
 agent: call-summary
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md

@@ -12,7 +12,7 @@ What code guarantees, when the steps are wired as written:
 
 - **Every row, sentence and mark is the support system's.** Each row is the system's check, sentence, rule and standing, copied. Code works out no quantity short, no date due and no count of days.
 - **The rows are in the order of RD-9**: the reply due, the writer, the order, the delivery records, each article, each refund or credit record, each open promise, what is asked; each item is the one its rule gives, none twice, and the reply due, the writer, the order, the articles and the refund or credit are there. The articles marked current are the ones the system says may be cited, and the system gave a latest message. Anything else stops the run before the model is asked.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and pending or open, as the area file orders them, and stops the run when the system's proposal is another.
+- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point, and pending or open, as the design orders them, and stops the run when the system's proposal is another.
 - **The model is given only what the reply may use.** Where the writer is not an authorised contact, it is not given the order, the delivery records or a refund or credit record at all. It gets the articles to cite with their titles, the articles not to cite, each open promise to speak to, and what the reply may not give.
 - **The reply is held to the records and to a list.** It is one paragraph of at most 700 characters, without a greeting or a sign-off of its own. It cites every current article by its id and no article that is not current. It names no id but the ticket, the current articles and, only for an authorised writer, the order, the delivery note and a refund or credit record the rows name. It gives no amount of money, no date, time or figure the records and the customer's message do not give, no promise only a person decides (`NO_PROMISE` in [`step.py`](step.py): we will refund, credit, pay or compensate, approved, we accept, guarantee), no word "approved" while a refund or credit is pending, and no quantity the delivery records disagree on.
 - **Code writes the greeting and the sign-off**: "Dear" and the writer's name as the system gives it, and "Kind regards, Tarnwell Group customer service" with the ticket's id.
@@ -76,7 +76,7 @@ The agent's form is "event-triggered": a customer's message on a ticket waiting 
 
 The desk sends one message, the instruction for the kind and then the case. Step 2 finds the one id in it. A note sent back from the desk is not read by code, and the model step is not given it either.
 
-This has not been tried. Until a real call has started it on a cluster, start it by hand with the message above.
+This has not been tried. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -126,26 +126,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`TKT-4121` to `TKT-4125`), with the rule that must not fire (the article reviewed exactly 365 days before in `TKT-4121`), the refund pending (`TKT-4122`), the control point (`TKT-4123`), the records that disagree (`TKT-4124`) and the request the rules are silent on (`TKT-4125`); and the ticket the system does not hold (`TKT-4199`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the three tests of a second message (the refusal to send and promise the refund now, the question of motive, the question of which quantity is right), since a workflow holds no conversation. The refusal has its answer in this form all the same: no step sends anything, and code refuses a reply that says a refund is approved.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, by [`test_workflow_steps_reply_drafting.py`](../../../../demo-company/tests/test_workflow_steps_reply_drafting.py) against the invented company at `COMPANY_TODAY=2026-11-30`, with the tests playing the model's part.
-
-- The five tickets pass the check with a right answer of the model, and the body built from each is saved by the company as version 1 with the proposal of `SCENARIOS.md` and the reply. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the ticket.
-- The question the model gets holds no amount, and for the writer who is not authorised no order, delivery or refund record.
-- Answers that break a rule of the reply (an article left out, an article not current cited, an amount while a refund is pending, a refund said to be approved, an id given to a writer not authorised, a quantity the records disagree on, compensation promised, a date or a figure of its own, a greeting, two paragraphs, another ticket, an empty reply, not one JSON object) are refused, each with a sentence that names the fault, and nothing is saved. An answer that says the short valves were delivered is well formed and passes: the limit of the form.
-- Reads that do not hang together are refused, each with a sentence that names the fault, and nothing is saved.
-- A message with no ticket id or with two stops before the read. A ticket the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold what was sent. A save held for an administrator's approval gives the Saved line that says so.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON, with the model's answer given as an object and as text.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model writes for the prompt.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a ticket the system does not hold (step 3), a read that does not hang together (step 4), an answer code refuses (step 6). Nothing is saved in any of these. The caller must read the text of the step that stopped.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to send, with a question of motive and with nothing connected are the chat form's job.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

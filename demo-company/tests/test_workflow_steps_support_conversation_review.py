@@ -52,7 +52,7 @@ def test_a_code_step_takes_a_tool_steps_output_whole(form):
     w.check_a_code_step_takes_a_tool_steps_output_whole(form)
 
 
-def test_the_readme_names_every_code_step_and_says_how_far_it_was_run():
+def test_the_readme_names_every_code_step_and_keeps_no_record_of_our_own_runs():
     w.check_the_readme_names_every_code_step_and_says_how_far_it_was_run(ONE)
     readme = (w.workflow(ONE) / "README.md").read_text(encoding="utf-8")
     assert "two workflows" in readme and "Branch step" in readme

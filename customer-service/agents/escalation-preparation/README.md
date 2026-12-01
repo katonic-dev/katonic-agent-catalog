@@ -9,8 +9,7 @@ Each morning lists the open tickets that meet an escalation rule (age, repeat co
 | How people meet it | An escalation check or the day's list: the Resolutions desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the escalation check of one ticket, or the day's list of every open ticket that meets a rule, with the system's measure of each escalation rule, in one read |
 | Changes | Saves a draft, kept as ESC-<ticket> or ESC-<date>. The draft escalates nothing |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -55,8 +54,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Ticket (TKT-0000) or today": a ticket's id, or the word today for the day's list.
 - **What a run does.** It takes the message "Check ... for escalation." with that value; the clock sends "Prepare the escalation list for today." Each is a message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A clock, every day at 08:00, for the list of the company's date.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

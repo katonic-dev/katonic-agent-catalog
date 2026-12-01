@@ -1,11 +1,10 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and the approval of a change can start
-# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the planned work and
+# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the planned work and
 # the three notice templates, Code steps check the read, fill every notice and write the reply, and a Tool step saves
-# the draft. There is no model step: the change system gives every finding. It is not a chat agent with a workflow that
-# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not
-# been built on a cluster yet.
+# the draft. There is no model step: the change system gives every finding. Written by hand in
+# the plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
-# This is the pack's first workflow that shows a hold. The steps only draft and save. Recording the notices as sent is a
+# This workflow shows a hold. The steps only draft and save. Recording the notices as sent is a
 # change for the service manager: it is a step of this workflow, after an approval step, and the agent's own steps
 # never hold that tool.
 name: Planned Work Notification

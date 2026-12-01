@@ -9,8 +9,7 @@ For a refund request, sets out the order and its payment, the return window or t
 | How people meet it | A refund request: the Resolutions desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the refund request with its order, lines, reason, amount asked and the account it is asked to, and the system's measure of each refund rule, in one read |
 | Changes | Saves a draft. The draft refunds and credits nothing |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -56,8 +55,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Refund request": the request's id.
 - **What a run does.** It takes the message "Check refund request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
 - **What else starts it.** A webhook. When a refund is requested, the arrival `refund-requested` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/refund-requested` makes one arrive, numbered from `RFD-4670`.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and one real start by the arrival.
 
 ## Try it
 

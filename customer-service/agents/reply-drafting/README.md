@@ -9,8 +9,7 @@ For a ticket waiting on the service team, sets out when the reply is due, whethe
 | How people meet it | A reply: the Resolutions desk. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the ticket with its messages, history and promised updates, the latest message, the articles that may be cited and the system's measure of each reply rule, in one read |
 | Changes | Saves a draft, with the reply. The draft sends nothing |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with one model step for the words of the reply. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, with one model step for the words of the reply. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **The form.** One field, "Ticket": the ticket's id.
 - **What a run does.** It takes the message "Draft a reply for" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word. No step waits for a person: the adviser sends the reply from the service desk's own tool.
 - **What else starts it.** A call from the service desk's own tool, when a customer's message arrives on a ticket. The invented company raises no arrival for that.
-
-To be checked on a cluster, and not yet run: five runs from Automations for each right-answer test, the draft the company holds after each, and the model step's answers.
 
 ## Try it
 

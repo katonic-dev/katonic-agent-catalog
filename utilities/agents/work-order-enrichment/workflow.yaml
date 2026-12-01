@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
 # and a new work order can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export, and it has not been built on a cluster yet.
+# It is not a canvas export.
 name: Work Order Enrichment (automation)
 wraps: work-order-enrichment
 summary: A run prepares the summary of one work order from the utility's records, saves it as a draft and returns it for the planner at the outage and field desk.

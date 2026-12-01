@@ -1,7 +1,7 @@
 """Payables, part 2: vendor bank details (the account on file, its history and the phone number on file), bank change
 requests with their documents and callback records, the vendor rules VB-1 to VB-9, and the arrival of a bank change request.
 
-Cases (finance/spec/01-payables.md, agent 2): BCR-7401 to BCR-7405. Plain records: BCR-7411 to BCR-7414, changes already
+Cases (agent 2): BCR-7401 to BCR-7405. Plain records: BCR-7411 to BCR-7414, changes already
 applied. Account numbers are held in full here; every read gives only the last four digits.
 """
 

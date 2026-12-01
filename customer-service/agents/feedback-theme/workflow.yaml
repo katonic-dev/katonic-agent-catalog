@@ -3,7 +3,7 @@
 # workflow/README.md): a Code step takes the month from the message, a Tool step reads the month's feedback themes, a
 # Code step checks the read and builds the draft, a Tool step saves it, and a Code step writes the reply. There is no
 # model step. It is not a chat agent with a workflow that wraps it. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Feedback Theme
 agent: feedback-theme
 built_from: workflow/        # the steps and the code: workflow/README.md

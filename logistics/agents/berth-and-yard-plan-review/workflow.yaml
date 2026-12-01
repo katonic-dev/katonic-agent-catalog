@@ -1,6 +1,6 @@
 # The workflow that wraps the tested chat agent, so that a clock starts it each morning for that day's plan and the
 # terminal planning manager can start it from Work Room, Automations. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export, and it has not been built on a cluster yet.
+# docs/agent-folder-format.md. It is not a canvas export.
 name: Berth and Yard Plan Review (automation)
 wraps: berth-and-yard-plan-review
 summary: A run sets out one day's berth and yard plan against the plan rules PL-1 to PL-5, saves the review as a draft and returns it for the terminal planning manager at the port and terminal desk.

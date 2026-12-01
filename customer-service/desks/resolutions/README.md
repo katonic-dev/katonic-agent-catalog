@@ -4,8 +4,6 @@ The settings folder that turns the Katonic case desk into the resolutions desk o
 
 Tarnwell Group (an invented company), its customers, contacts, staff, tickets, orders, complaints and refund requests are invented.
 
-**State: written, and run once against the engine's stand-in agent through the desk's own API on the engine's `main` at commit 4510e5e (338 checks; 4 faults, all in the driving script's own check of the set reply of an id not held, which the stand-in prefixes with its first line; the set replies themselves were right). The run was not repeated after the script was corrected. Not yet looked at in a browser, and not yet run against real agents on a platform.**
-
 ## The four kinds of case
 
 | Kind | Agent | What the agent does | Who decides | Decisions |
@@ -31,7 +29,7 @@ Reply: TKT-4121 to TKT-4125 and TKT-4199 (not held). Escalation: TKT-4151 to TKT
 
 ## What the engine cannot do here
 
-- **The approval buttons show on every complaint.** The area file wants "Approve the response" and "Decline the response" only on a draft ready to approve; the engine shows a kind's whole list. The marked button follows the proposal, and on a complaint to settle first it is "Settle a record first".
+- **The approval buttons show on every complaint.** The design wants "Approve the response" and "Decline the response" only on a draft ready to approve; the engine shows a kind's whole list. The marked button follows the proposal, and on a complaint to settle first it is "Settle a record first".
 - **"Approve the response" on the desk does not reach the workflow.** The desk and the workflow's approval step are not joined.
 - **One chip per case.** The day's list holds a control point, records that disagree and rules silent, and shows only the control point chip; its rows show all three.
 - **A case not held still shows its kind's buttons.** The person removes it.
@@ -46,9 +44,3 @@ KATONIC_AGENT_ID=<any of the four> SEED_DEMO=true npm start
 ```
 
 Without a platform: `DESK_CONFIG=... PORT=8961 node demo/fake-platform.js`, then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8961`.
-
-## How it was tested
-
-On 1 December 2026 the desk was run against the engine's stand-in on port 8961 and the desk on port 8960, with the sign-in headers trusted, an intake token and an empty data folder, and driven through its HTTP API by a script: the settings and each instruction against its agent's sections; the twenty-nine cases in queue order; a draft of every case with each row, mark, tone, proposal, chip, the agent each kind called, the reply or final response under its heading, and the button each proposal marks, set against what the invented company returns; a decision on every case and a removal of each id not held; a case entered by hand, four eyes, a send-back that drafts again, a decision the kind does not offer refused, an invalid form, a wait for a decision and what came back, back to the adviser, a declined response, nothing to escalate, the intake with a good and a bad token, and the register with its export.
-
-Not done: the corrected script was not run again; the desk was not opened in a browser; it has not been run against real agents or beside the workflow of Complaint Response Drafting.

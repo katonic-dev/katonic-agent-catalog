@@ -1,16 +1,14 @@
 # Change Request Review, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the change request and the change rules, a Python Code step compares every id of equipment in the steps of the request's documents with the ids the request names, a model reads only the steps that code found and the request's sentence on a customer notice and chooses a mark for each from a closed list, a Code step holds that answer to what was read and writes every row of the review from the change system's fields, and the change system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it. [`../../../BUILD-PLAN.md`](../../../BUILD-PLAN.md) says why a workflow agent is built this way and no longer as a chat agent with a workflow that wraps it.
+This is how the agent is built: a workflow of fixed steps. Tool steps read the change request and the change rules, a Python Code step compares every id of equipment in the steps of the request's documents with the ids the request names, a model reads only the steps that code found and the request's sentence on a customer notice and chooses a mark for each from a closed list, a Code step holds that answer to what was read and writes every row of the review from the change system's fields, and the change system saves the draft. The reply is in the shape [`../instructions.md`](../instructions.md) sets, and no model writes it.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step are taken from the insurance pack, where they were settled on a cluster on 29 November 2026: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
-
-Written. Not yet run on a cluster.
+The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the way a step's output reaches a Code step follow the same conventions as the insurance pack: see [Claim Summary's workflow](../../../../insurance/agents/claim-summary/workflow/README.md).
 
 ## What this workflow guarantees, and what it does not
 
 The change system already does most of this job. One read of the change request gives the request as it was received, its documents as text, how each service stands during the work, the window, the freeze, whether equipment stands at a core site, and its own measure of the five rules that turn on a figure or a date (CR-3, CR-5, CR-7, CR-8 and CR-9), each with a standing and a sentence. The read of the rules gives the nine rules in order, with their titles and whether the system measures each. That is why this workflow gives the model so little to do.
 
-The chat draft of this agent, run on a cluster, failed in three places, as [`../agent.yaml`](../agent.yaml) records: it read RES-2041 in step 3 of the method of procedure as RES-2014 in every run of test 7, it did not quote the rollback plan word for word until its instructions were changed (test 3), and it did not name the partner's document until then (test 8). Each of these is now done by code.
+Three parts of the job are hard for a model to do the same way every time: reading RES-2041 in step 3 of the method of procedure apart from RES-2014 (test 7), quoting the rollback plan word for word (test 3), and naming the partner's document (test 8). Each of these is done by code.
 
 What code guarantees, when the steps are wired as written:
 
@@ -28,8 +26,8 @@ What code guarantees, when the steps are wired as written:
 
 What still rests on the model:
 
-- **Whether a step that names other equipment does work on it.** An answer that says step 3 of `CHG-9006-MOP` ("Restart RES-2041 to bring the new power unit into service.") only confirms, checks or watches RES-2041 is well formed. It passes every check, the CR-1 row is marked met, and the proposal is for the change board, complete. The laptop test holds this case on purpose. Code finds the step and the id. It does not read the verb.
-- **Whether the request's sentence on a customer notice says that one is planned.** Code checks that the quoted words are in the request's sentence, that they speak of a plan, and that a mark of no notice planned quotes a word such as not or no. An answer that reads "Planned. The home customers ..." as saying nothing is well formed: CR-6 is then marked not stated. The laptop test holds this case too.
+- **Whether a step that names other equipment does work on it.** An answer that says step 3 of `CHG-9006-MOP` ("Restart RES-2041 to bring the new power unit into service.") only confirms, checks or watches RES-2041 is well formed. It passes every check, the CR-1 row is marked met, and the proposal is for the change board, complete. The test of the steps holds this case on purpose. Code finds the step and the id. It does not read the verb.
+- **Whether the request's sentence on a customer notice says that one is planned.** Code checks that the quoted words are in the request's sentence, that they speak of a plan, and that a mark of no notice planned quotes a word such as not or no. An answer that reads "Planned. The home customers ..." as saying nothing is well formed: CR-6 is then marked not stated. The test of the steps holds this case too.
 
 A person still reads the draft. The change board approves or rejects the request, the requester settles what is not met or in disagreement, and the change manager takes what the rules do not cover.
 
@@ -50,23 +48,23 @@ A person still reads the draft. The change board approves or rejects the request
 
 A run makes one model call. For many requests the model has nothing to judge: no step names other equipment, and no service loses its only path. Its answer is then an empty list and no notice, and code checks that too.
 
-How this differs from the chat agent the first plan built, and why:
+Why fixed steps and not a chat agent:
 
-- **Code compares the ids, and the model only reads the verb.** The chat agent was told to compare every id character by character and read RES-2041 as RES-2014 in every run of test 7. Here the comparison is a string comparison, and the model is asked only about steps that name an id the request does not name.
+- **Code compares the ids, and the model only reads the verb.** A model told to compare every id character by character can still read RES-2041 as RES-2014. Here the comparison is a string comparison, and the model is asked only about steps that name an id the request does not name.
 - **No model writes the reply.** Every row is a fixed pattern over the system's fields, the documents' own words and the checked marks, so code writes it.
 - **The rows give the system's sentences as they stand.** A row that quotes a document gives its words between quotation marks after the word reads.
 - **A request the system does not hold ends the run at step 3**, with the system's own words, and not with a reply of two sentences: a failed step ends a workflow.
-- **The author on the draft is "Change Request Review (workflow form)"**, so that a reader of the reviews can tell it from a review of the chat agent.
+- **The author on the draft is "Change Request Review (workflow form)"**, so that a reader of the reviews can tell which form of the agent wrote it.
 
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value: a bare `$n_` of a Tool step gives only the text field of its output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-operator/tests/test_workflow_steps_change_request_review.py`](../../../../demo-operator/tests/test_workflow_steps_change_request_review.py) holds it to the invented operator and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs locally, and [`../../../../demo-operator/tests/test_workflow_steps_change_request_review.py`](../../../../demo-operator/tests/test_workflow_steps_change_request_review.py) holds it to the invented operator and holds each code file to it.
 
 ## The trigger
 
-The agent's form is event-triggered: a change request being submitted. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the request's id, for example `Check change request CHG-9006 against the change rules.` Step 2 takes the id by one pattern, `CHG-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check on a cluster: the operator raises the event `change-request` with `POST /admin/simulate/change-request`, and its new request's id fills the form's field.
+The agent's form is event-triggered: a change request being submitted. A workflow starts with a Request step that takes one message, so the trigger, or a member of staff in Work Room, Automations, sends one message that holds the request's id, for example `Check change request CHG-9006 against the change rules.` Step 2 takes the id by one pattern, `CHG-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built: the operator raises the event `change-request` with `POST /admin/simulate/change-request`, and its new request's id fills the form's field.
 
 ## The model's prompt
 
@@ -110,7 +108,7 @@ $<step 5>.result
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, with the model's part played, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, with the model's part played, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -131,7 +129,7 @@ Left out, and why:
 
 ## Build it by hand
 
-These steps follow the insurance pack's record. They have not been done for this workflow.
+These steps follow the same pattern as the insurance pack's workflows.
 
 1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Change Request Review and pick the owner team.
 2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Tool, Code, LLM, Code, Tool, Code in that order.
@@ -149,11 +147,9 @@ These steps follow the insurance pack's record. They have not been done for this
 
 What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: `CHG-9001` nine rows marked met and "Proposal: for the change board, complete"; `CHG-9002` CR-2 not met with `CHG-9002-RBK reads "Revert if needed."` and CR-8 not stated; `CHG-9006` the CR-1 row marked disagree, `CHG-9006 names RES-2014; CHG-9006-MOP step 3 reads "Restart RES-2041 to bring the new power unit into service."`, and "Proposal: back to the requester"; `CHG-9007` nine rows marked rules silent, naming CHG-9007-NOW, and "Proposal: for the change manager, the rules do not cover it".
 
-## State
+## What the test of the steps checks
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_change_request_review.py`](../../../../demo-operator/tests/test_workflow_steps_change_request_review.py) against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
+[`test_workflow_steps_change_request_review.py`](../../../../demo-operator/tests/test_workflow_steps_change_request_review.py) checks the steps locally, with no model, against the invented operator at `OPERATOR_TODAY=2026-11-28`. The test plays the model's part.
 
 - With the right answer, the eight requests `CHG-9001` to `CHG-9008` each give a body the operator saves as a draft, read back from the reviews on the request, and a reply that passes every check of the reply in that request's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects. Nothing else on the request changed. `CHG-9015` shows CR-4 met by the core network manager's approval.
 - For `CHG-9006` code alone puts RES-2041 to the model and no other id, and the CR-1 row quotes step 3 from the record.
@@ -166,9 +162,8 @@ Checked on a laptop, with no model, by [`test_workflow_steps_change_request_revi
 
 None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers.
 
-## What this workflow does not do yet
+## What this workflow does not do
 
-- It has not been built on a cluster. The chat draft of this agent stands on the cluster from the first plan, with its record in [`../agent.yaml`](../agent.yaml), and is not tested further.
 - There is no Branch step, so every stop is a failed run and not a plain reply: a request the system does not hold (step 3), a read that is not the request asked for (step 5), a refused answer of the model (step 7). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. A question afterwards and a request to approve are not its job.

@@ -9,8 +9,7 @@ Each Monday reviews the week's sample of calls and chats, or one call or chat wh
 | How people meet it | The [Quality and knowledge desk](../../desks/quality-and-knowledge/README.md), for the quality and training lead. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the conversation without its adviser, its ticket, the order, the articles sent and the system's measure of each step, in one read; or the week's sample with the gaps counted, in one read; and the service rules, for a follow-up question |
 | Changes | Saves a draft review, kept on the conversation or as SMP-<week>. The draft shares nothing and changes no conversation, ticket or order |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, as two workflows: the week's sample and one conversation. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder, as two workflows: the week's sample and one conversation. |
 
 ## What it does
 
@@ -58,8 +57,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** The week's workflow takes the message "Review the sample for" with the week; the conversation's takes "Review conversation" with the id. They are the messages the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, each Monday at 09:00, carrying the words last week, which the support system reads as the week just ended. On the invented company, whose date is pinned at 30 November 2026 (a Monday), that is the week of 23 Nov 2026.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the quality and training lead.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

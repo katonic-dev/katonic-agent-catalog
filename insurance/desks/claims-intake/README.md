@@ -143,7 +143,7 @@ Build the four agents from their folders under [`insurance/agents`](../../agents
 
 ## Without a platform
 
-The engine's stand-in platform answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each has the shape the agent's instructions set and follows the right answers in the invented insurer's scenario list. Each says that it comes from the stand-in, that nothing was saved, and, for a loss report, that registration was not asked for. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each has the shape the agent's instructions set and follows the right answers in the invented insurer's scenario list. Each says that it comes from the stand-in, that nothing was saved, and, for a loss report, that registration was not asked for. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/claims-intake/desk.config.json node demo/fake-platform.js
@@ -155,20 +155,10 @@ Then start the desk with `KATONIC_BASE_URL` pointing at the stand-in, any value 
 
 A member of the claims team enters it, or the insurer's claims system sends it to `POST /api/intake` with the intake token. The insurer's own events (a loss report arrived, a claim was registered, a document arrived) carry a message and an id, not the desk's fields, so a small adapter between the two is needed. It is not written here.
 
-## How it was tested
-
-On 26 November 2026 the desk was run against the stand-in through thirteen scenarios in a headless browser: the fourteen demo cases with their rows, marks, mark colours and proposals; which agent and which instruction each kind used, and that each message names its record; a question to the agent; a redo with a note and an edit of the text; every decision (accept, ask for more with its letter and the reply, refer on); a decision the kind does not allow; the register and its export; filters and search by kind, id and name; a case entered by hand for each kind and one of a kind the desk does not know; the themes; a phone-width window at 390 and 360; and a reload.
-
-Against the engine with the change of pull request 4 (the branch `feat/read-a-table-by-its-header`), all 13 scenarios pass (409 checks). Against the engine without it, 10 of 13 pass (342 of 409 checks): the marks are not read.
-
-It was reviewed for visual design at desktop and phone width, in light and dark, on the engine with the change.
-
-Not yet done: a run against real agents on a platform.
-
 ## Files
 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
 | `cases.json` | The fourteen demo cases, written last case first so that the loss reports lead the queue |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The canned reply of the engine's demo platform for each demo case, and a plain default for any other case |

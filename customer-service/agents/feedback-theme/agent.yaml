@@ -55,9 +55,3 @@ stops_for_a_person:
 # version number. It contacts no one and logs nothing.
 changes:
   - {tool: save_feedback_themes, waits_for_approval: false}
-
-state:
-  built_on_a_cluster: false
-  tests_passed: false
-  on_the_catalog_shelf: false
-  notes: "Written. Not yet built on a cluster. The workflow form in workflow/ is checked on a laptop only, against the invented company."

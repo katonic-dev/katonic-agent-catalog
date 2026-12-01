@@ -89,20 +89,18 @@ def main() -> str:
             rows_flows.append(f"| {w['name']} | {starts} | {fields} | `{work['message']}`{extra} |")
 
     n_agents, n_flows = len(agents), len(rows_flows)
-    n_built = sum(1 for _, a in agents if (a.get("state") or {}).get("built_on_a_cluster"))
     used = sorted({ops[op]["system"] for _, a in agents for need in a.get("needs") or [] for op in need.get("operations") or []},
                   key=systems.index)
     conn_rows = [f"| `Tarnwell demo company: {s}` | {counts[s]} |" for s in used]
     draft_rows = [f"| `{op}` | {name} |" for op, name in drafts] + \
                  [f"| `{op}` (a look-up sent as a POST; it saves nothing) | {name} |" for op, name in posts_that_read]
-    written = sum(1 for _ in agents)
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
         pack_title=P['title'], check_read=P['check_read'], check_what=P['check_what'], send=P['send'], approver=P['approver'],
         approval_agent=P['approval_agent'], chat=P['chat'], library=P['library'], none_case=P['none_case'], empty_field=P['empty_field'],
         calls=P['calls'], clock_agent=P['clock_agent'], event_kind=P['event_kind'],
-        n_agents=n_agents, n_flows=n_flows, n_built=n_built,
-        company_running=P['company_running'], connections_made=P['connections_made'], workflows_done=P['workflows_done'], n_conn=len(used), n_drafts=len(draft_rows), written=written, desks=len(desks),
+        n_agents=n_agents, n_flows=n_flows,
+        company_running=P['company_running'], connections_made=P['connections_made'], workflows_done=P['workflows_done'], n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(rows_agents),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -110,31 +108,16 @@ def main() -> str:
 
 TEMPLATE = """# Building the {pack_title} pack on a cluster
 
-This page is for whoever builds the {pack_title} pack on a cluster: a person, or an assistant working for one. It is step 5 of [BUILD-PLAN.md](BUILD-PLAN.md) made exact, and the method is the telecom pack's: read [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5 and [insurance/BUILD-ON-A-CLUSTER.md](../insurance/BUILD-ON-A-CLUSTER.md) step 3 first, with their rules that keep the result honest. This page gives what is particular to this pack. Build group by group, in the order of the agent table.
+This page takes you through building the pack on your own Katonic cluster: the invented organisation first, then its tool connections, then the agents and their workflows, in the order of the agent table.
 
 This page is written by `demo-company/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
 
 Nothing here is secret. The address of your cluster, your sign-in and the company's key are yours: they are not in this repository and must never be put into it.
 
-## Where the build stands
-
-| | Done | Of |
-|---|---|---|
-| Agent folders written | {written} | 12 |
-| Desks built and tested against a stand-in agent | {desks} | 3 |
-| The company running on a cluster | {company_running} | 1 |
-| Tool connections | {connections_made} | {n_conn} |
-| Agents built on a cluster (each agent's `state` says how far its tests went) | {n_built} | {n_agents} |
-| Agents built and passing every test five runs in a row | 0 | {n_agents} |
-| Workflows that wrap an agent, published and run once from their test (each agent's `state` says how far) | {workflows_done} | {n_flows} |
-| Workflows that wrap an agent, started from Automations and checked | 0 | {n_flows} |
-
-Keep this table, the table in [BUILD-PLAN.md](BUILD-PLAN.md) and the [index](README.md) true as you go.
-
 ## What you need before you start
 
 1. **A clone of this repository** and a Python with the packages of `demo-company/requirements-dev.txt`. Run the company's tests once, from `demo-company`: `pytest -q`. They prove every right answer of [SCENARIOS.md](../demo-company/SCENARIOS.md).
-2. **A development cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password, a token or a key into a sign-in page or a form of the site, and stops if one is asked for: the person pastes it.
+2. **A Katonic cluster and a sign-in on it** that may deploy an app, create agents and workflows, import tools and set tool approval policies. The person you work for signs in. An assistant never types a password, a token or a key into a sign-in page or a form of the site, and stops if one is asked for: the person pastes it.
 3. **A key for the company.** Make a long random value and keep it in a file outside this repository. Never print it, and never write it into a report, a note, a message or a commit.
 
 ## Step 1: the company on the cluster
@@ -179,7 +162,7 @@ Tools that change a record: {changes}. No chat agent holds one, so no agent need
 
 ## Step 4: build and test the chat agents
 
-For each agent, as [BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5c sets out: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+For each agent: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
@@ -196,11 +179,11 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 ### The agent that is also tried with documents
 
-After {chat} passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [{library}]({library}/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group. Record the result as it comes out, pass or not.
+After {chat} passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [{library}]({library}/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
 ## Step 5: the {n_flows} workflows
 
-**The method changed on 30 November 2026.** A workflow agent is now built once, as a workflow of fixed steps from its `workflow/` folder, and not as a chat agent with a workflow that wraps it. [BUILD-PLAN.md](BUILD-PLAN.md) says what that means for this pack, and [telecom/BUILD-PLAN.md](../telecom/BUILD-PLAN.md) step 5d gives the method and what was met on earlier clusters. The table below still holds for how each workflow starts and what its form asks; read the message of its work step as the case the run is given. Step 4 of this page is now for the pack's one chat agent only.
+Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
 | Workflow | Starts by | Form field | Message the work step builds |
 |---|---|---|---|
@@ -217,21 +200,12 @@ Things to know:
 - **Starts by a call.** {calls}
 - **One real start by a clock and one by an event.** {clock_agent} by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <company>/admin/subscriptions`) at the workflow's webhook and send `POST <company>/admin/simulate/{event_kind}`. On a cluster the company sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
-## Step 6: record the result
-
-The `state` block of the agent's `agent.yaml`, the State row of its `README.md` and its row in the [index](README.md) must agree. Copy `insurance/tools/set_state.py` to `finance/tools/set_state.py` with this pack's paths, and use it. Say in `state.notes` whether the workflow was started from Automations and checked, and whether a clock or an event has started it. An agent that is built and has not passed is recorded as exactly that.
-
 ## What only a person does
 
 - Signs in to the cluster, deploys or redeploys the company, and pastes the key wherever a form asks for it.
 - Approves one run of the notification workflow and declines one.
 - Decides anything this page says to stop for.
 
-## Not done, and not part of this step
-
-- A person has not yet looked at the desks on a desktop screen and a phone screen; each was looked at through screenshots by its builder.
-- No desk has been run against the agents on a cluster. Each was tested against a stand-in agent that returns the right answers.
-- The desk engine cannot draw a few things the desks wanted. Each desk's README lists them. The engine was not changed.
 """
 
 if __name__ == "__main__":

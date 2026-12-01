@@ -9,8 +9,7 @@ On the second day of each month, or for a month when a member of the customer se
 | How people meet it | The [Quality and knowledge desk](../../desks/quality-and-knowledge/README.md), for the customer service lead. Staff can also start it from Work Room, Automations |
 | Reads from | The company's support system: the month's comments with every name, email address and phone number removed, the themes with their words, the month before's, and the system's measure of each theme, in one read; and the service rules, for a follow-up question |
 | Changes | Saves a draft list, kept as FTH-<month>. The draft contacts no one and logs nothing |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Not yet run on a cluster |
-| State | Written. Not yet built on a cluster |
+| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. |
 
 ## What it does
 
@@ -59,8 +58,6 @@ The steps will be written here once they have been run on a cluster. None of the
 - **What a run does.** It takes the message "Group the feedback for" with the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
 - **What else starts it.** A clock, on the second day of each month at 07:00, carrying the words last month, which the support system reads as the month just ended.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the customer service lead.
-
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test, the draft the company holds after each, and one real start by the clock.
 
 ## Try it
 

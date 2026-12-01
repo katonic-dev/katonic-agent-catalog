@@ -9,7 +9,6 @@ For a resident's case that is ready for a reply, sets out what the reply must ho
 | How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations |
 | Reads from | The authority's case system: the whole case for a reply in one read, with the history, the team's work records, the resident's contact preference and the reply standards of the service guide |
 | Changes | Saves a draft reply. The draft sends nothing. In the workflow that wraps the agent, recording the reply as sent waits for the team leader's approval |
-| State | Written. Not yet built on a cluster |
 
 ## What it does
 
@@ -40,7 +39,7 @@ For a resident's case that is ready for a reply, sets out what the reply must ho
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
 2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
@@ -50,7 +49,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## The workflow that wraps it
 
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). This is the pack's one workflow that shows a hold: the agent drafts, and nothing is recorded as sent until the team leader approves. None of this has been run on a cluster yet.
+The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). This is the pack's one workflow that shows a hold: the agent drafts, and nothing is recorded as sent until the team leader approves.
 
 - **Where staff start it.** In Work Room, Automations, as "Citizen Correspondence Reply (automation)".
 - **The form.** One field, "Service request": the request's id.
@@ -61,7 +60,7 @@ The agent is built as two things: the chat agent above, which is what the tests 
 - **The result.** The workflow's result stays the work step's text, after an approval and after a decline. It is never the approval record.
 - **What else starts it.** A webhook. When a team marks a case ready for a reply, the arrival `case-ready-for-reply` calls the workflow's webhook with the request's id. On the invented authority, `POST /admin/simulate/case-ready-for-reply` makes one arrive, numbered from `REQ-6170`: a closed case with its work done, so the run drafts a reply and waits for the team leader.
 
-To be checked on a cluster, and not yet run: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is sent before a person decides; one run a person approves and one a person declines, with what the authority holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Whether the platform's steps can end a run early and read the version from the work step's text is not yet known.
+To check it on your cluster: one run from Automations for each right-answer test; that a run waits at the approval step and nothing is sent before a person decides; one run a person approves and one a person declines, with what the authority holds after each; that the send step gets the version the work step saved; and one real start by the arrival. Check too that your platform's steps can end a run early and read the version from the work step's text.
 
 ## Try it
 

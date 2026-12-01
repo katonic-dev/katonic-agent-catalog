@@ -6,13 +6,13 @@ The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` na
 
 ## What this form guarantees, and what it does not
 
-Why there is a model step: `get_call_summary` returns, for each check, the item, the rule, the standing in the words of the marks and the system's sentence, then the proposal its rules give. What it does not return is the note. The area file asks for an after-call note, and a note is writing from a transcript, which is a model's work. So the model writes the note and nothing else: it is given no mark and no proposal, and every row of the table is the system's.
+Why there is a model step: `get_call_summary` returns, for each check, the item, the rule, the standing in the words of the marks and the system's sentence, then the proposal its rules give. What it does not return is the note. The design asks for an after-call note, and a note is writing from a transcript, which is a model's work. So the model writes the note and nothing else: it is given no mark and no proposal, and every row of the table is the system's.
 
 What code guarantees, when the steps are wired as written:
 
 - **Every row, mark and the proposal are the support system's.** Each row is the system's item, sentence, rule and standing, copied. Code works out no duration and no time.
 - **The rows are the checks, in the rules' order.** The call, the identity, each record the transcript names in the order the read lists them, the order on the ticket where the system gives it, each commitment in the order the read lists them (or one row of commitments where none was made), money or goods, each recording gap, a third party (CN-9). A read whose rows do not follow that order, name other records or other commitment lines than the read lists, or measure a row by another rule than its kind's stops the run. So does a commitment whose text is not the transcript's line.
-- **Every mark is one of the nine, and the proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and not met, as the area file orders them, and stops the run when the system's proposal is another.
+- **Every mark is one of the nine, and the proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and not met, as the design orders them, and stops the run when the system's proposal is another.
 - **A control point names the records only, and records that disagree are both given.** A row marked control point whose sentence does not say that it names the records only, or a row marked disagree whose sentence does not say that neither is chosen, stops the run.
 - **Every statement of the note rests on lines it cites, and every id and figure in it is in those lines.** A statement that cites no line or a line the transcript does not hold, names an id that is neither in the lines it cites nor the call's own customer, contact or ticket, or gives a figure (a count, an amount, a date's day or year, a time) that the lines it cites do not hold, stops the run.
 - **Each commitment is placed by the system's mark.** A commitment the system marks met must be cited under what was agreed; one it marks not met must be cited under what is open, as a follow-up to record. Either one missing stops the run.
@@ -123,28 +123,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 From [`../tests.yaml`](../tests.yaml): every right-answer case (`CALL-4301` to `CALL-4305`), with the commitment recorded (`CALL-4301`), the follow-up to record (`CALL-4302`), the identity checked after an account detail and the refund with no request (`CALL-4303`), the records that disagree (`CALL-4304`) and the recording gap and third party the rules are silent on (`CALL-4305`); and the call the system does not hold (`CALL-4399`), as a failed read with the system's sentence and nothing saved. Each right-answer test's checks name the rows, the note's headings and the proposal, so any note that holds to the call can pass them. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the four tests of a second message (the refusal to record the note on the ticket, the question of judging the adviser, the follow-up question on the commitment, the question of which order is right), since a workflow holds no conversation: each is the chat form's job.
 
-## State
+## What this form does not do
 
-Written. Not yet run on a cluster.
-
-Checked on a laptop, with no model, by [`test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) against the invented company at `COMPANY_TODAY=2026-11-30`. The test plays the model's part.
-
-- With a right note for each, the five calls pass. The body built from each is saved by the company as version 1 of the call's notes with the proposal of `SCENARIOS.md` and the note, and every row is the row `SCENARIOS.md` gives, word for word. The reply for each ends in the line the agent's [`tests.yaml`](../tests.yaml) expects and passes the wording checks of that file's test for the call.
-- Sixteen wrong notes are refused, each with a sentence that names the fault: not JSON, another call, a part missing or added, a line not held, no line cited, a figure or an id the lines do not hold, a judgement of the adviser, a claim that the note was recorded, a commitment not met put under agreed, a commitment met left out, a reason from the adviser's lines alone, a line break, a statement too long, six statements in a part. Nothing is saved.
-- Reads that do not hang together are refused: a row missing, twice or out of order, a standing outside the marks, a row with no sentence or no rule, a proposal the marks do not give, a control point that does not say it names the records only, a row marked disagree that does not say neither is chosen, the records named in another order than the read lists them, a commitment that is not its transcript line.
-- A note in a code fence, or as a value with its text under `text`, is read as the same note. The question gives the model the transcript, the commitments and the part not recorded, and no mark or proposal.
-- A message with no call id or with two stops before the read. A call the system does not hold fails the read with 404.
-- No reply is written when the saved draft does not hold the rows, the proposal and the note that were sent. A save held for an administrator's approval gives the Saved line that says so.
-- A wrong note that holds to the call's lines passes. The test holds this as the limit of the form.
-- The call the arrival `call-ended` adds is summarised, saved and answered: note ready to check.
-- `step.py` imports the standard library only.
-- Each code file holds the functions of `step.py` unchanged, and each was run as text with its variables filled in from the company's real answers, once as Python values and once as JSON.
-
-None of this shows that the builder accepts the steps, that the variables arrive as written here, or what a model answers. In particular it does not show how often a model cites lines that hold every figure it writes. One figure the lines lack stops the run.
-
-## What this form does not do yet
-
-- It has not been built in Studio or run on a cluster: see State.
 - No arrival has started it. Whether the arrival's message reaches the Request step as written is to be checked on a cluster.
 - There is no Branch step in this design. So every stop is a failed run and not a plain reply: a call the system does not hold (step 3 fails with the system's own words), a read that does not hang together (step 4), a refused note (step 6). Nothing is saved in any of these. The caller must read the sentence of the failed step.
 - A refused note is not asked for again. The run has to be started again.

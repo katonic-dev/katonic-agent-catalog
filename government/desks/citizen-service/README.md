@@ -99,7 +99,7 @@ REQ-6199 is also the id the reply agent's tests use for a request not held; the 
 
 ## Which engine it needs
 
-The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at its `main` of 26 November 2026 or later (commit 4510e5e). That version is not published yet. The settings use `routing` with decisions, marks, mark hints and row labels for each kind, `draft.sections` with two cards, `draft.markIcons`, `draft.quietMarks`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `options`, and `waitingStatuses` with the reply settings.
+The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later. The settings use `routing` with decisions, marks, mark hints and row labels for each kind, `draft.sections` with two cards, `draft.markIcons`, `draft.quietMarks`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `options`, and `waitingStatuses` with the reply settings.
 
 ## Run it
 
@@ -122,7 +122,7 @@ The kind of a case is the value of its "Kind of work" field: `Service request`, 
 
 ## Without a platform
 
-The engine's stand-in platform answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `REQ-6101:`). Each follows its agent's Output section and the right answers of the invented authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved or sent.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `REQ-6101:`). Each follows its agent's Output section and the right answers of the invented authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved or sent.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/government/desks/citizen-service/desk.config.json PORT=8622 node demo/fake-platform.js
@@ -132,17 +132,7 @@ Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8622`, `PORT=8621`, 
 
 ## How a case reaches the desk
 
-A member of the desk enters it, or the authority's systems send it to `POST /api/intake` with the intake token: the case system when a service request arrives and when a case is ready for a reply, the benefits system when an application is submitted. Their events carry an id, not the desk's fields, so a small adapter is needed. It is not written here.
-
-## How it was tested
-
-On 30 November 2026 the desk was run against the stand-in through fifteen scenarios in a headless browser, on the engine's `main` at commit 4510e5e, with the desk on port 8621 and the stand-in on 8622: the shape of the canned replies and of the three instructions, set against the agents' own instructions and tests, and each proposal set against the scenario list; the eighteen demo cases in the order of the queue, with their rows, marks, proposals and the two cards; the three vulnerable residents' chips and rows; which agent and which instruction each kind used; a question to the agent; a send-back with a note and an edit of a reply; every decision on a case it fits, with the two waits and what came back; decisions a kind does not offer, refused by the server; the register and its export; filters and search; a case entered by hand, with an invalid form and four eyes; the themes; a phone-width window at 390 and 360; and a reload.
-
-The first run passed 11 of 15 scenarios (412 of 421 checks). One failure was a wrong canned reply: REQ-6124 was proposed for approval when no work is done and none is booked; it now proposes a holding reply, with "What was done" marked not yet. One was the order of the buttons on an application. The rest were wrong expectations in the test script. After the design review the settings changed (the recorded rows made quiet, shorter wording of the vulnerable resident in the head, a shorter register label for an approved reply, the case history written as sentences). The final run passed all 15 scenarios (422 checks) with no console error, page error or failed request.
-
-A person has not yet looked at the desk. The look so far is the test's own screenshots at 1440 and 390 wide, in light and in dark, read at full size by the builder, the long phone pages cut into pieces.
-
-Not yet done: a run against real agents on a platform.
+A member of the desk enters it, or the authority's systems send it to `POST /api/intake` with the intake token: the case system when a service request arrives and when a case is ready for a reply, the benefits system when an application is submitted. Their events carry an id, not the desk's fields, so a small adapter is needed. This folder does not include one.
 
 ## Files
 
@@ -150,4 +140,4 @@ Not yet done: a run against real agents on a platform.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three instructions |
 | `cases.json` | The eighteen demo cases, written last to first |
-| `demo-replies.json` | The stand-in's canned reply for each demo case, and a plain default for any other case |
+| `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |

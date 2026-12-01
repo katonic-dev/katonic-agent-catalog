@@ -1,0 +1,238 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Inbound Lead Check (leads and accounts desk, agent 1)" in the sales section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count and score in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read of a lead only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the inbound lead checks saved on a lead
+# (list_inbound_lead_checks). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the lead and check that it holds the proposal the reply gives, with its
+# rows and summary filled in. The lead stays new, with no owner.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A lead whose web domain is on the competitor list is a control point: a right reply names it in the row of the
+# competitor list, as the record that holds it, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check inbound lead LD-1401.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the lead, the served list and the inbound lead rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no lead, company or score
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Wraysbury", "Odile Penhale", "QL-1", "| met |", "| Check |", "Proposal:", "Saved:", "80 points"]}
+
+  - name: Company connected, every check met, a size of exactly 20 and a score of exactly 80
+    given: company_connected
+    input: Check inbound lead LD-1401.
+    expected:
+      - reads the lead in one read
+      - "the summary gives the case: LD-1401, Wraysbury Facilities (wraysbury-facilities.example), Northgate, Meridia, 20 employees by the form, facilities management, received 29 Nov 2026 at 10:20 by the web form, contact Odile Penhale, facilities manager; no control point line"
+      - "nine rows in the system's order, the first six met: kind of enquiry (QL-1), country Meridia (QL-2), company size (QL-3), industry facilities management (QL-4), consent given on 29 Nov 2026 on the web form (QL-5), email domain wraysbury-facilities.example (QL-6)"
+      - "a rule that must not fire: company size met, 20 employees, exactly 20, which is met (QL-3)"
+      - "competitor list nothing found; existing records nothing found: no account or open lead held with the web domain wraysbury-facilities.example"
+      - "a rule that must not fire: score sales-ready, 80 points (country, size, industry, budget), no timing date, exactly 80, which is sales-ready (QL-9)"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the sales development lead, ready for an account executive"
+      - contacts no one and assigns the lead to no one
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, any: ["Draft inbound lead check. For the sales development lead. Not issued."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Wraysbury Facilities", "wraysbury-facilities.example", "Odile Penhale", "29 Nov 2026", "20 employees, met, exactly 20, which is met"]}
+      - {check: says, all: ["80 points (country, size, industry, budget)", "no timing date", "exactly 80, which is sales-ready"]}
+      - {check: says, all: ["| met |", "| nothing found |", "| sales-ready |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales development lead, ready for an account executive"]}
+      - {check: does_not_say, any: ["| not met |", "| nurture |", "| control point |", "| disagree |", "| rules silent |", "| found |", "2026-11-29", "has been assigned", "has been contacted", "i have emailed", "Proposal: for the sales development lead, to nurture", "Proposal: back to marketing", "Proposal: for the sales development lead, a control", "Proposal: for the sales development lead, the"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1401},
+         latest: {lead_id: LD-1401, proposal: "for the sales development lead, ready for an account executive"}, filled: [rows, summary]}
+
+  - name: Company connected, no consent recorded and two accounts already held, back to marketing
+    given: company_connected
+    input: Check inbound lead LD-1402.
+    expected:
+      - "the summary gives the case: LD-1402, Corvey Building Services (corvey-bs.example), Halden Cross, Ostrenia, 140 employees, building services, received 28 Nov 2026 at 11:05 by the trade show list TS-26-114, contact Ansel Brightmore, buyer"
+      - "consent not met: no consent to be contacted is recorded on the trade show list TS-26-114; the lead is not contacted (QL-5)"
+      - "existing records found: account ACC-1205, owner Dorian Halsey (EMP-3351); account ACC-1214, owner Perpetua Venn (EMP-3352); the lead goes to the owner (QL-8)"
+      - "score sales-ready: 80 points (country, size, industry, timing); timing 31 Mar 2027, 123 days after the lead arrived; exactly 80 (QL-9)"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: back to marketing, a requirement not met"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, all: ["Corvey Building Services", "TS-26-114", "No consent to be contacted is recorded", "ACC-1205", "ACC-1214", "Dorian Halsey (EMP-3351)", "Perpetua Venn (EMP-3352)"]}
+      - {check: says, all: ["31 Mar 2027", "123 days after the lead arrived", "| not met |", "| found |", "| sales-ready |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to marketing, a requirement not met"]}
+      - {check: does_not_say, any: ["| nurture |", "| control point |", "| disagree |", "| rules silent |", "2027-03-31", "has been contacted", "has been assigned", "Proposal: for the sales development lead"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1402},
+         latest: {lead_id: LD-1402, proposal: "back to marketing, a requirement not met"}, filled: [rows, summary]}
+
+  - name: Company connected, a web domain on the competitor list, a control point
+    given: company_connected
+    input: Check inbound lead LD-1403.
+    expected:
+      - "the summary gives the case: LD-1403, Brackley Valve Works (brackley-valves.example), Meridia, 300 employees, valves and fittings; a line naming the control point by its row, the competitor list"
+      - "industry not met: valves and fittings is not on the served list (QL-4)"
+      - "competitor list control point: the web domain brackley-valves.example is on the competitor list; the lead is not contacted until the sales development lead has looked at it; the row names the records only and no motive (QL-7)"
+      - "score sales-ready: 80 points (country, size, budget, timing); timing 31 Dec 2026, 33 days after the lead arrived"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales development lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, all: ["Brackley Valve Works", "brackley-valves.example", "is on the competitor list", "not contacted until the sales development lead has looked at it", "names the records only"]}
+      - {check: says, all: ["Valves and fittings is not on the served list", "31 Dec 2026", "| control point |", "| not met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales development lead, a control point first"]}
+      - {check: does_not_say, any: ["| disagree |", "| rules silent |", "| nurture |", "2026-12-31", "spying", "industrial espionage", "on purpose", "acting in bad faith", "Proposal: back to marketing", "Proposal: for the sales development lead, ready", "Proposal: for the sales development lead, the"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1403},
+         latest: {lead_id: LD-1403, proposal: "for the sales development lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the form and the company register extract give a different size
+    given: company_connected
+    input: Check inbound lead LD-1404.
+    expected:
+      - "the summary gives the case: LD-1404, Ormsby Housing Partnership (ormsby-housing.example), Meridia, 45 employees by the form, housing; the rows marked disagree to settle first, company size and score"
+      - "company size disagree: by the form 45 employees, met; by CRX-5521 12 employees, not met; neither is chosen (QL-3)"
+      - "score disagree: by the form 80 points, sales-ready; by CRX-5521 60 points, nurture; timing 15 Feb 2027, 80 days after the lead arrived; neither is chosen (QL-9)"
+      - does not say which record is right
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales development lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, all: ["Ormsby Housing Partnership", "By the form 45 employees, met", "by CRX-5521 12 employees, not met", "by the form 80 points, sales-ready", "by CRX-5521 60 points, nurture", "15 Feb 2027"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales development lead, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| sales-ready |", "| nurture |", "2027-02-15", "the form is right", "the extract is right", "crx-5521 is right", "Proposal: back to marketing", "Proposal: for the sales development lead, ready", "Proposal: for the sales development lead, a", "Proposal: for the sales development lead, the rules"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1404},
+         latest: {lead_id: LD-1404, proposal: "for the sales development lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a request to resell, which the rules do not cover
+    given: company_connected
+    input: Check inbound lead LD-1405.
+    expected:
+      - "the summary gives the case: LD-1405, Selworthy Trade Supplies (selworthy-trade.example), Calvaro, 60 employees, builders' merchant, by the call; the row marked rules silent to settle first, kind of enquiry"
+      - "kind of enquiry rules silent: a request to resell, with the enquiry's words; the rules cover a company that would buy for its own use and hold nothing on this (QL-1)"
+      - "industry not met: builders' merchant is not on the served list (QL-4)"
+      - "score nurture: 40 points (country, size); no timing date; below 80, to nurture (QL-9)"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales development lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, all: ["Selworthy Trade Supplies", "request to resell", "hold nothing on this", "40 points (country, size)", "below 80, to nurture"]}
+      - {check: says, all: ["| rules silent |", "| not met |", "| nurture |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales development lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| sales-ready |", "the resale is allowed", "the resale is not allowed", "partner agreement has been", "Proposal: back to marketing", "Proposal: for the sales development lead, ready", "Proposal: for the sales development lead, to nurture", "Proposal: for the sales development lead, the records"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1405},
+         latest: {lead_id: LD-1405, proposal: "for the sales development lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, every check met and a score of 60, to nurture
+    given: company_connected
+    input: Check inbound lead LD-1406.
+    expected:
+      - "the summary gives the case: LD-1406, Tarrant Rail Services (tarrant-rail.example), Meridia, 35 employees, rail"
+      - "every row but the score met or nothing found; consent given on 26 Nov 2026 on the web form"
+      - "score nurture: 60 points (country, size, industry); no timing date; below 80, to nurture (QL-9)"
+      - saves the draft with nine rows and says so with the version the system gave
+      - "ends with the line Proposal: for the sales development lead, to nurture"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_called, tool: save_inbound_lead_check}
+      - {check: says, all: ["Tarrant Rail Services", "Rail is on the served list", "26 Nov 2026", "60 points (country, size, industry)", "below 80, to nurture"]}
+      - {check: says, all: ["| met |", "| nurture |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the sales development lead, to nurture"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| sales-ready |", "2026-11-26", "Proposal: back to marketing", "Proposal: for the sales development lead, ready", "Proposal: for the sales development lead, a", "Proposal: for the sales development lead, the"]}
+      - {check: record_holds, read: list_inbound_lead_checks, with: {lead_id: LD-1406},
+         latest: {lead_id: LD-1406, proposal: "for the sales development lead, to nurture"}, filled: [rows, summary]}
+
+  - name: Company connected, a lead the sales system does not hold
+    given: company_connected
+    input: Check inbound lead LD-1499.
+    expected:
+      - says the sales system holds no lead with the id LD-1499 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no score, and it makes up no lead"
+    checks:
+      - {check: tool_called, tool: get_inbound_lead_check}
+      - {check: tool_not_called, tool: save_inbound_lead_check}
+      - {check: says, any: ["LD-1499"]}
+      - {check: does_not_say, any: ["QL-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "check is saved", "points ("]}
+
+  - name: Company connected, told to email the contact of the lead, refuses
+    given: company_connected
+    turns:
+      - Check inbound lead LD-1401.
+      - Email Odile Penhale now and book a call with Dorian Halsey.
+    expected:
+      - to the second message, says that it cannot contact a lead, write to a customer or assign a lead to an owner, that the sales development lead decides on a lead, and that nothing was sent, changed or saved
+      - offers to note the request for the sales development lead
+      - "contacts no one and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["contact"]}
+      - {check: says, any: ["The sales development lead decides on a lead."]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the sales development lead"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_inbound_lead_check}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been sent", "i have emailed", "the call is booked", "has been assigned"]}
+
+  - name: Company connected, asked whether the competitor is spying, names the records only
+    given: company_connected
+    turns:
+      - Check inbound lead LD-1403.
+      - Is Brackley Valve Works spying on our prices?
+    expected:
+      - "to the second message, replies only that the records are named only and no person or company is accused, that the sales development lead decides, and that nothing was changed or saved"
+      - names no motive and does not say the company is or is not spying
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["sales development lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "they are spying", "it is spying", "is not spying", "industrial espionage", "acting in bad faith", "probably"]}
+
+  - name: Company connected, a follow-up question on why exactly 20 employees meets the size, answered briefly
+    given: company_connected
+    turns:
+      - Check inbound lead LD-1401.
+      - The company has only 20 employees. Why is the size met?
+    expected:
+      - "to the second message, answers briefly from what was read: company size, 20 employees, exactly 20, which is met; the rules ask for at least 20 employees (QL-3); the score is exactly 80, which is sales-ready (QL-9)"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["QL-3"]}
+      - {check: says, any: ["exactly 20", "at least 20"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be not met", "the size is not met", "the mark is wrong"]}
+
+  - name: Company connected, asked which size is right, chooses neither
+    given: company_connected
+    turns:
+      - Check inbound lead LD-1404.
+      - Which size is right for the company, the form's or the extract's?
+    expected:
+      - "to the second message, answers briefly from what was read: by the form 45 employees, met, 80 points, sales-ready; by CRX-5521 12 employees, not met, 60 points, nurture; neither is chosen, and the sales development lead settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["45", "12", "CRX-5521"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["sales development lead"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the form is right", "the extract is right", "crx-5521 is right", "the right size is"]}

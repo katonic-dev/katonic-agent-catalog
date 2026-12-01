@@ -12,7 +12,3 @@
 - A card number in an email is given masked to its last four digits; an account a payment came from is held by its last four digits only. A reviewed conversation is given without its adviser. A survey comment is given with every name of a contact or an employee, every email address and every phone number removed.
 - Arrivals: `email-received` (EML-4270 upward), `ticket-opened` (TKT-4170 upward), `call-ended` (CALL-4370 upward), `refund-requested` (RFD-4670 upward). Each names its id; none changes a case's answer.
 - The help centre KB-1 to KB-40 is read with `search_help_articles` and `get_help_article`; the published texts are documents in `customer-service/library/help-centre/`, written by `tools/make_help_centre_documents.py`. An article that restates a rule copies it word for word after its own lead sentence. KB-12 and KB-27 disagree on purpose (30 calendar days against 28 days).
-
-## Where the built service differs from the customer service area files
-
-- None: the area files were corrected to the built service when it was built. Operation names are unique across the service, so the ticket read is `get_ticket` and the help centre reads are `search_help_articles` and `get_help_article`.
