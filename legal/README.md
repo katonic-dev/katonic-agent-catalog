@@ -2,7 +2,7 @@
 
 A department starter pack: twelve agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
 
-**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)). The legal system, the agent folders and the desks are not yet written.** The State column says where each agent stands.
+**Status: the design is written ([spec](spec/00-company-and-rules.md), and the [open-source review](OPEN-SOURCE-REVIEW.md)). The legal system of the invented company ([`demo-company/`](../demo-company/README.md), every right answer proved by its tests) and the legal policy as documents ([`library/policy/`](library/policy/README.md)) are written; the agent folders and the desks are not yet written.** The State column says where each agent stands.
 
 - To read the design, start at [the shared company file](../finance/spec/00-company-and-rules.md), then [legal's own frame](spec/00-company-and-rules.md). The files `01` to `03` give one group each, and `04` gives the desks.
 - To do the build, read [BUILD-PLAN.md](BUILD-PLAN.md).
