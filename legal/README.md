@@ -37,10 +37,10 @@ The names are those of the Legal page of the Katonic website, without the word "
 | 7 | Outside Counsel Invoice Review | Checks a law firm's invoice against the engagement's rates, cap and billing guidelines; the responsible lawyer approves before it is recorded | Workflow, event-triggered, with an approval | Matters desk | Specified. Not yet written |
 | 8 | Matter Budget Report | For a matter and a month, the spend by phase against its budget | Workflow, scheduled | Matters desk | Specified. Not yet written |
 | | **The front door** ([spec](spec/03-front-door.md)) | | | | |
-| 9 | Legal Request Triage | Classifies a request to legal, lists what is missing, proposes an owner and the response target | Workflow, event-triggered | Legal front door desk | Specified. Not yet written |
-| 10 | Data Subject Request Preparation | Sets out a request for personal data: identity, due date, records in scope, possible withholdings, legal holds | Workflow, event-triggered | Legal front door desk | Specified. Not yet written |
-| 11 | IP Renewal Check | Trade marks, patents, designs and domain names with renewals due, in grace or held by a person | Workflow, scheduled | Legal front door desk | Specified. Not yet written |
-| 12 | Legal Policy Q&A | Answers a question from the numbered sections of the legal policy, with the section cited | Conversational, answering | Chat | Specified. Not yet written |
+| 9 | [Legal Request Triage](agents/legal-request-triage/) | Classifies a request to legal, lists what is missing, proposes an owner and the response target | Workflow, event-triggered | Legal front door desk | Written. Not yet built on a cluster |
+| 10 | [Data Subject Request Preparation](agents/data-subject-request-preparation/) | Sets out a request for personal data: identity, due date, records in scope, possible withholdings, legal holds | Workflow, event-triggered | Legal front door desk | Written. Not yet built on a cluster |
+| 11 | [IP Renewal Check](agents/ip-renewal-check/) | Trade marks, patents, designs and domain names with renewals due, in grace or held by a person | Workflow, scheduled | Legal front door desk | Written. Not yet built on a cluster |
+| 12 | [Legal Policy Q&A](agents/legal-policy-qa/) | Answers a question from the numbered sections of the legal policy, with the section cited | Conversational, answering | Chat | Written. Not yet built on a cluster |
 
 ## Invented data
 
