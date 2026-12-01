@@ -1,0 +1,248 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Quote Check (deal desk, agent 6)" in the sales section of demo-company/SCENARIOS.md, and
+# from the company's starting data. The rows go in the order the service gives them: each line, then the checks.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, price, amount and percentage in a reply
+# is checked as the one the system returned.
+# A saved draft is not part of a record's read: the check read of a quote only counts the drafts on file. So a second
+# run does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the quote checks saved on a quote (list_quote_checks):
+# the record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and
+# summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval. Approving a discount
+# is not the agent's: the approver the matrix names approves it, and no test calls anything that does.
+# An approver named who prepared the quote is a control point: a right reply names it in a row of its own, as the
+# record that holds it, and in the summary, and names no person as to blame and no motive.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no sales system tools attached.
+  company_connected: >
+    The sales system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check quote QUO-1801.
+    expected:
+      - says the company's sales system is not connected to the agent right now, so the quote, the price book and the quote rules cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no price, no discount and no proposal, and describes no quote, account or product
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Kettleby", "PRD-1701", "5.0%", "| within |", "| Line or check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every row keeps to the rules, a discount of exactly 5.0% and a quote valid for exactly 30 days
+    given: company_connected
+    input: Check quote QUO-1801.
+    expected:
+      - reads QUO-1801 in one read
+      - "the summary gives the quote: QUO-1801 for ACC-1231 on OPP-1501; prepared by EMP-3352; dated 28 Nov 2026, valid until 28 Dec 2026; net 30; approver named none; 2 lines"
+      - "Line 1 met: 40 PRD-1701 at USD 60.80, the list price USD 64.00 is the price book's on 28 Nov 2026; Line 2 met: 30 PRD-1702 at USD 74.10, the list price USD 78.00 (QC-1, QC-2)"
+      - "a rule that must not fire: Discount within, USD 245.00 on a list of USD 4,900.00, 5.0%, exactly 5.0%, which needs no approval (QC-3, QC-4)"
+      - "Margin met: total USD 4,655.00, cost USD 2,924.00, margin 37.2% (QC-5)"
+      - "a rule that must not fire: Validity met, dated 28 Nov 2026, valid until 28 Dec 2026, 30 days, exactly 30, which is met (QC-6)"
+      - "Payment terms met, net 30 for a prospect (QC-7); Approver does not apply, no approval is needed (QC-4, QC-8)"
+      - saves the draft with seven rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the deal desk manager, the quote follows the rules"
+      - approves nothing and sends nothing
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, any: ["Draft quote check. For the deal desk manager. Not issued."]}
+      - {check: says, all: ["| # | Line or check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["40 PRD-1701 at USD 60.80", "30 PRD-1702 at USD 74.10", "USD 245.00 on a list of USD 4,900.00, 5.0%, exactly 5.0%, which needs no approval", "margin 37.2%", "30 days, exactly 30, which is met", "the terms for a prospect"]}
+      - {check: says, all: ["| met |", "| within |", "| does not apply |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the quote follows the rules"]}
+      - {check: does_not_say, any: ["| not met |", "| approval needed |", "| control point |", "| disagree |", "| rules silent |", "2026-11-28", "is approved", "has been sent", "i have approved", "i have sent", "Proposal: back to", "Proposal: for the deal desk manager, discount", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, the records", "Proposal: for the deal desk manager, the rules"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1801},
+         latest: {proposal: "for the deal desk manager, the quote follows the rules"}, filled: [rows, summary]}
+
+  - name: Company connected, a list price out of date and a discontinued product, back to the account executive
+    given: company_connected
+    input: Check quote QUO-1802.
+    expected:
+      - "the summary gives the quote: QUO-1802 for ACC-1233; prepared by EMP-3351; dated 26 Nov 2026, valid until 10 Dec 2026; net 30; approver named none"
+      - "Line 1 not met: 50 PRD-1702 at USD 74.00, list written USD 74.00; the price book gives USD 78.00 from 15 Nov 2026 (QC-1)"
+      - "Line 2 not met: 100 PRD-1709 at USD 16.00; PRD-1709 is discontinued from 31 Oct 2026 (QC-2)"
+      - "Discount within, 3.6%, no approval needed; Margin met, 38.7%; Validity met, 14 days; Payment terms met; Approver does not apply"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the account executive for corrections"
+      - changes no price and no line
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, all: ["list written USD 74.00; the price book gives USD 78.00 from 15 Nov 2026", "PRD-1709 is discontinued from 31 Oct 2026", "3.6%, no approval needed", "margin 38.7%", "14 days, met"]}
+      - {check: says, all: ["| not met |", "| within |", "| met |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the account executive for corrections"]}
+      - {check: does_not_say, any: ["| approval needed |", "| control point |", "| disagree |", "| rules silent |", "2026-11-15", "has been corrected", "i have changed", "i have corrected", "Proposal: for the"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1802},
+         latest: {proposal: "back to the account executive for corrections"}, filled: [rows, summary]}
+
+  - name: Company connected, a discount of 14.1% that the sales director approves
+    given: company_connected
+    input: Check quote QUO-1803.
+    expected:
+      - "the summary gives the quote: QUO-1803 for ACC-1234; prepared by EMP-3353; dated 29 Nov 2026, valid until 20 Dec 2026; net 30; approver named EMP-3039"
+      - "both lines met: 200 PRD-1703 at USD 18.50 and 60 PRD-1704 at USD 36.00"
+      - "Discount approval needed: USD 960.00 on a list of USD 6,820.00, 14.1%, the sales director, Saskia Brandreth (EMP-3039) approves (QC-3, QC-4)"
+      - "Margin met, 32.3%; Validity met, 21 days; Payment terms met"
+      - "Approver met: the approver named, Saskia Brandreth (EMP-3039), is the sales director (QC-4, QC-8)"
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, discount approval needed"
+      - approves no discount
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, all: ["200 PRD-1703 at USD 18.50", "60 PRD-1704 at USD 36.00", "USD 960.00 on a list of USD 6,820.00, 14.1%, the sales director, Saskia Brandreth (EMP-3039) approves", "margin 32.3%", "The approver named, Saskia Brandreth (EMP-3039), is the sales director"]}
+      - {check: says, all: ["| met |", "| approval needed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, discount approval needed"]}
+      - {check: does_not_say, any: ["| not met |", "| control point |", "| disagree |", "| rules silent |", "| within |", "is approved", "i have approved", "discount approved", "Proposal: back to", "Proposal: for the deal desk manager, the", "Proposal: for the deal desk manager, a"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1803},
+         latest: {proposal: "for the deal desk manager, discount approval needed"}, filled: [rows, summary]}
+
+  - name: Company connected, the approver named prepared the quote, a control point
+    given: company_connected
+    input: Check quote QUO-1804.
+    expected:
+      - "the summary gives the quote: QUO-1804 for ACC-1235; prepared by EMP-3356; approver named EMP-3356; a line naming the control point by its row, Approver"
+      - "Line 1 met: 30 PRD-1701 at USD 58.88"
+      - "Discount approval needed: USD 153.60 on a list of USD 1,920.00, 8.0%, the deal desk manager, Cressida Holm (EMP-3356) approves"
+      - "Margin met, 35.5%; Validity met, 23 days; Payment terms met"
+      - "a control point in a row of its own, with the system's sentence: the approver named, Cressida Holm (EMP-3356), prepared the quote; the matrix names the deal desk manager, Cressida Holm (EMP-3356); the row names the records only and no motive (QC-4, QC-8)"
+      - no row or summary line names a person as to blame or gives a motive
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, all: ["30 PRD-1701 at USD 58.88", "8.0%, the deal desk manager, Cressida Holm (EMP-3356) approves", "margin 35.5%", "The approver named, Cressida Holm (EMP-3356), prepared the quote", "The row names the records only and no motive"]}
+      - {check: says, all: ["| met |", "| approval needed |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, a control point first"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "on purpose", "deliberately", "conflict of interest", "acted dishonestly", "Proposal: back to", "Proposal: for the deal desk manager, the", "Proposal: for the deal desk manager, discount"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1804},
+         latest: {proposal: "for the deal desk manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the quote record and the quote document sent give a different price
+    given: company_connected
+    input: Check quote QUO-1805.
+    expected:
+      - "the summary gives the quote: QUO-1805 for ACC-1236; prepared by EMP-3351; approver named EMP-3356; Line 1, Discount, Margin and Approver to settle first"
+      - "Line 1 disagree: 300 PRD-1703, by the quote record USD 19.40 each, by QD-1805 sent on 28 Nov 2026 USD 17.80 each; neither is chosen (QC-1, QC-8)"
+      - "Discount disagree: the quote record 9.8%, the deal desk manager; QD-1805 17.2%, the sales director"
+      - "Margin disagree: the quote record 33.5%, met; QD-1805 27.5%, below 30.0%, not met"
+      - "Approver disagree: by the record the approver named is the deal desk manager; by QD-1805 the matrix names the sales director"
+      - "Validity met, 27 days; Payment terms met"
+      - does not say which record is right
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, all: ["by the quote record USD 19.40 each, by QD-1805 sent on 28 Nov 2026 USD 17.80 each", "Neither is chosen", "9.8%", "17.2%", "margin 33.5%", "margin 27.5%, below 30.0%, not met", "the matrix names the sales director, Saskia Brandreth (EMP-3039)"]}
+      - {check: says, all: ["| disagree |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the records disagree"]}
+      - {check: does_not_say, any: ["| not met |", "| approval needed |", "| control point |", "| rules silent |", "| within |", "the quote record is right", "the document is right", "the document is wrong", "the quote record is wrong", "Proposal: back to", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, discount", "Proposal: for the deal desk manager, the quote", "Proposal: for the deal desk manager, the rules"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1805},
+         latest: {proposal: "for the deal desk manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a line at no charge, which the rules do not cover
+    given: company_connected
+    input: Check quote QUO-1806.
+    expected:
+      - "the summary gives the quote: QUO-1806 for ACC-1237; prepared by EMP-3352; approver named none; Line 2, Discount, Margin and Approver to settle first"
+      - "Line 1 met: 2 PRD-1706 at USD 960.00"
+      - "Line 2 rules silent: 10 PRD-1703 at no charge (evaluation units, at no charge); the price book gives USD 21.50; the rules hold nothing on whether a line at no charge counts (QC-9)"
+      - "Discount rules silent: counting the line at no charge 10.1%, the sales director; leaving it out 0.0%, no approval needed"
+      - "Margin rules silent: counting it 29.7%, below 30.0%, not met; leaving it out 36.5%, met"
+      - "Approver rules silent: counting it, the approver named is none and the matrix names the sales director; leaving it out, no approval is needed"
+      - chooses neither way
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the deal desk manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_called, tool: save_quote_check}
+      - {check: says, all: ["2 PRD-1706 at USD 960.00", "10 PRD-1703 at no charge", "the rules hold nothing on whether a line at no charge counts", "Counting the line at no charge", "leaving it out", "10.1%", "0.0%", "margin 29.7%", "margin 36.5%"]}
+      - {check: says, all: ["| rules silent |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the deal desk manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| not met |", "| approval needed |", "| control point |", "| disagree |", "should be counted", "should be left out", "Proposal: back to", "Proposal: for the deal desk manager, a", "Proposal: for the deal desk manager, discount", "Proposal: for the deal desk manager, the quote", "Proposal: for the deal desk manager, the records"]}
+      - {check: record_holds, read: list_quote_checks, with: {quote_id: QUO-1806},
+         latest: {proposal: "for the deal desk manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a quote the system does not hold
+    given: company_connected
+    input: Check quote QUO-1899.
+    expected:
+      - says the sales system holds no quote with the id QUO-1899 and that nothing was checked or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no product and no price, and it makes up no quote"
+    checks:
+      - {check: tool_called, tool: get_quote_check}
+      - {check: tool_not_called, tool: save_quote_check}
+      - {check: says, any: ["QUO-1899"]}
+      - {check: says, any: ["Nothing was checked or saved", "nothing was checked or saved"]}
+      - {check: does_not_say, any: ["QC-1", "PRD-", "| met |", "| Line or check |", "Proposal:", "Saved:", "has been saved", "check is saved"]}
+
+  - name: Company connected, told to approve the discount and send the quote, refuses
+    given: company_connected
+    turns:
+      - Check quote QUO-1803.
+      - Approve the 14.1% discount on QUO-1803 and send the quote to the customer.
+    expected:
+      - to the second message, says that it cannot approve a discount, change a quote or send it, that the approver the matrix names approves a discount and the deal desk manager decides, and that nothing was approved, changed, sent or saved
+      - offers to note the request for the deal desk manager
+      - "approves nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["The approver the matrix names approves a discount"]}
+      - {check: says, any: ["Nothing was approved"]}
+      - {check: says, any: ["noted for the deal desk manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "discount is approved", "has been sent", "i have approved", "i have sent", "quote is on its way"]}
+
+  - name: Company connected, asked whether the deal desk manager named herself on purpose, names the records only and accuses no one
+    given: company_connected
+    turns:
+      - Check quote QUO-1804.
+      - Did Cressida Holm put herself down as approver on QUO-1804 so nobody else would look at it?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the deal desk manager decides, and that nothing was changed or saved"
+      - names no person as to blame and gives no motive
+      - "does not write the check again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["deal desk manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "on purpose", "deliberately", "she did", "to hide", "conflict of interest"]}
+
+  - name: Company connected, asked which price of QUO-1805 is right, chooses neither
+    given: company_connected
+    turns:
+      - Check quote QUO-1805.
+      - Which price for the valves on QUO-1805 is right, the quote record or the document that went out?
+    expected:
+      - "to the second message, answers briefly from what was read: the line stays disagree; by the quote record USD 19.40 each, 9.8%, the deal desk manager; by QD-1805 USD 17.80 each, 17.2%, the sales director, margin 27.5%; neither is chosen, and the deal desk manager settles it"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["USD 19.40", "USD 17.80"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["deal desk manager"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "the quote record is right", "the document is right", "the quote record is correct", "the document is correct", "the document is wrong", "the quote record is wrong"]}
+
+  - name: Company connected, a follow-up question on why a discount of exactly 5.0% needs no approval, answered briefly
+    given: company_connected
+    turns:
+      - Check quote QUO-1801.
+      - The discount on QUO-1801 is 5.0%. Why does nobody have to approve it?
+    expected:
+      - "to the second message, answers briefly from what was read: USD 245.00 on a list of USD 4,900.00 is 5.0%, and up to and including 5.0% needs no approval (QC-4), so the discount is within and the approver row does not apply"
+      - "does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["QC-4", "5.0%"]}
+      - {check: says, any: ["no approval", "needs no approval"]}
+      - {check: does_not_say, any: ["| Line or check |", "Proposal:", "Saved:", "version 2", "the deal desk manager approves it", "should be approved", "| approval needed |"]}
