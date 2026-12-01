@@ -1,0 +1,574 @@
+{
+ "$comment": "What makes the generic case desk the legal front door desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its staff, parties, matters, requests, records and rights are invented, and nothing on this desk is legal advice. A decision here records what the legal operations manager, privacy counsel or IP counsel decided; it assigns no request on the legal system, answers no one, sends, withholds and erases no record, renews and transfers no right, and calls no change operation of the company. No case shows a record of a request for personal data or a person a record names.",
+ "desk": {
+  "id": "front-door",
+  "name": "Legal front door desk",
+  "caseNoun": "case",
+  "caseNounPlural": "cases",
+  "draftNoun": "draft",
+  "deciderRole": "member of the legal team who decides",
+  "tagline": "Requests to legal, requests for personal data and IP renewals in one queue, a draft for each, a place to decide, and the register afterwards.",
+  "addLabel": "Add a case",
+  "arrivedVia": {
+   "feed": "the company's legal system",
+   "officer": "the legal front door desk"
+  },
+  "documentLinkLabel": "Download the accepted draft"
+ },
+ "case": {
+  "heading": "THE CASE",
+  "metaFields": [
+   "when"
+  ],
+  "queryFields": [
+   "title"
+  ],
+  "detailFields": [
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst"
+  ],
+  "showText": "text",
+  "textHeading": "The case, as the desk holds it",
+  "noTextShown": "The desk holds no account of this case. The agent reads the request, the request for personal data or the right from the company's legal system.",
+  "noTextNote": "No account was supplied with this case. Work from the request, the request for personal data or the right the case names, read from the company's legal system.",
+  "askPlaceholder": "For example: which record gives this date or this mark?",
+  "searchPlaceholder": "Search cases, people, parties, rights",
+  "demoNote": "Demo data: the company, its staff, parties, records and rights are invented, and nothing here is legal advice. Nothing here assigns a request, answers a person, withholds or erases a record, or renews a right.",
+  "listFields": [
+   "when"
+  ],
+  "chipFields": [
+   "kind"
+  ],
+  "listTitleLines": 2,
+  "replyHeading": "What came back",
+  "replyLabel": "What was settled or completed (it is added to the case)",
+  "replyButton": "Add it and draft again",
+  "replyNote": "An answer has been added at the end of the case. Read the record from the company's legal system again, as it may have changed, and draft again in the light of what came back.",
+  "replyEvent": "added what came back",
+  "jumpLabel": "The case",
+  "foldOnPhone": true,
+  "flags": [
+   {
+    "label": "Control point",
+    "tone": "info",
+    "field": "controlPoint"
+   },
+   {
+    "label": "Records disagree",
+    "tone": "person",
+    "field": "settleFirst",
+    "matches": [
+     "records disagree"
+    ]
+   },
+   {
+    "label": "Rules silent",
+    "tone": "warn",
+    "field": "settleFirst",
+    "matches": [
+     "rules silent"
+    ]
+   }
+  ]
+ },
+ "demo": {
+  "file": "cases.json",
+  "key": "cases"
+ },
+ "routing": {
+  "field": "kind",
+  "kinds": {
+   "Request to legal": {
+    "agentEnv": "LEGAL_REQUEST_TRIAGE_AGENT_ID",
+    "instruction": "Triage the request to legal named in the case below. The request is on the company's legal front door desk. Read the request, with its triage rules worked out, by the request's id, from the legal system before you write anything. It comes whole in one read, with every check worked out. Add up nothing, and work out no owner, no band, no working day and no date. You prepare the triage and people decide: the legal operations manager assigns the request. No agent gives legal advice. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: Kind; Required information, or one row for each item missing; Owner; Response target; Open matters check. Then work through these steps.\n1. Each row. The Check cell is the item as the system gives it. What the request shows is the system's sentence for that row in full, word for word, with its figures, dates, names and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a contract review is of exactly USD 250,000.00 a year, the owner is commercial counsel. The row gives the system's sentence that says so. Never send it to the general counsel.\n3. Items missing. Where the system gives a row for an item missing, the row names the item, marked missing. Where the yearly value of a contract review is missing, the owner row gives the system's sentence that the band cannot be told until the value is given.\n4. A deadline asked. Where the deadline asked is earlier than the target, the response target row is marked sooner than the target, with both dates, for the legal operations manager. Never move the target to the deadline and never call the target missed.\n5. Two records that disagree. Where the system marks a row disagree, the form gives one kind and an attachment another. The row gives each way right after the record that gives it, as the system's sentence does: the kind by each record, or the target by each kind. Choose neither and do not say which kind is right.\n6. Rules silent. Where the form gives a kind outside the seven the rules hold, the system marks the kind rules silent, and the information, the owner and the target rules silent with it, and proposes no owner and no target. The row gives the system's sentence with the description in its words. Never fit the request to a kind of your own and never propose an owner.\n7. A control point. A counterparty or other side named in an open matter of the company takes the open matters check row, marked control point, with the system's sentence: the party, the matter's id and its title. Never fold a control point into another row and never leave one out. Name each control point by its row and its matter in the summary too. A control point row names the records only: it says nothing about why the party is asking, and it names no motive, no fault and no risk of any person or company.\n8. The proposal. Take the first of these that holds. Any row marked rules silent: for the legal operations manager, the rules do not cover it. Any row marked disagree: for the legal operations manager, the records disagree. Any row marked control point: for the legal operations manager, a control point first. Any row marked missing: back to the requester, information missing. Otherwise: for the legal operations manager, assign as proposed. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such request, the reply is only two sentences: that the legal system holds no request to legal with the id the message gave, with that id written out, and that nothing was triaged or saved. When a message asks only for something you do not do, or asks you to judge a person or a company, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the triage again. When a message asks a question about a triage you have already written, answer it briefly from what you read, with the row, the rule's id, the system's figures and dates and the record that shows each fact, and do not write the triage again or save again. A question that asks which of two records that disagree is right is answered the same way: give the kind or the target by each record after the record, say that neither is chosen and that the legal operations manager settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, and a time as the date then \"at\" and the hour, for example 3 Feb 2027 at 09:30, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago.\nWrite money as the system writes it, with the currency first and two decimals. Write every count of working days without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Triage of request\" and the request's id, \"from\" the sender as the system names them, \"received\" with the date and time the system writes out, then the kind the form gives, the counterparty or other side (or \"none named\") and the entity. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row and its matter, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says the legal operations manager assigns the request, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the triage of\" the request's id, \"is saved as a draft. Nothing was assigned or sent.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft triage. For the legal operations manager. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Check | What the request shows | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these ten, in lower case: listed, complete, missing, proposed, within target, sooner than the target, nothing found, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these five:\n  \"Proposal: for the legal operations manager, assign as proposed\"\n  \"Proposal: back to the requester, information missing\"\n  \"Proposal: for the legal operations manager, a control point first\"\n  \"Proposal: for the legal operations manager, the records disagree\"\n  \"Proposal: for the legal operations manager, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- listed: the request's kind is one of the seven the rules hold, as the form gives it.\n- complete: the request gives every item of information its kind needs.\n- missing: an item of information the kind needs is not given, in a row of its own.\n- proposed: the owner the allocation rule names for the kind and the value. A contract review of exactly USD 250,000.00 a year goes to commercial counsel.\n- within target: the response target, and the deadline asked, if any, is on or after it.\n- sooner than the target: the deadline asked is earlier than the response target. For the legal operations manager, not a broken rule.\n- nothing found: no open matter of the company names the party.\n- control point: the counterparty or other side is named in an open matter of the company, in the open matters check row, named with the matter.\n- disagree: the form and an attachment give a different kind. Each way is shown and neither is chosen.\n- rules silent: a kind outside the seven, which the rules hold nothing on, as the system says.\n\nWHAT YOU DO NOT DO\n- You never assign a request to an owner, and you never answer the question a request asks or give legal advice on it. If asked to do either, reply with these two sentences and nothing else: \"The legal operations manager assigns a request, and no agent gives legal advice. Nothing was changed or sent.\"\n- You never judge a person or a company. If asked whether a party or a member of staff means harm, is acting in bad faith, or why a party is asking, reply with these three sentences and nothing else: \"The records are named only, and no person or company is accused. The legal operations manager decides. Nothing was changed or saved.\"\n- You never say that a request is assigned, accepted, answered or refused. You say where each check stands, for the legal operations manager.\n- You never mark a row by your own reading where the system gives a measure, and you never work out an owner, a band, a working day or a date.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "assign_as_proposed",
+     "assign_other",
+     "back_to_requester",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "missing",
+     "sooner than the target",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the request shows",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "The counterparty or other side is named in an open matter of the company, given with the matter. It names the records only and says nothing about any person",
+     "disagree": "The form and an attachment give a different kind. The kind, the owner and the target are shown each way, and neither is chosen. The legal operations manager settles it",
+     "rules silent": "The form gives a kind outside the seven the rules hold, such as a personal matter. The rules hold nothing on it, and no owner or target is proposed"
+    }
+   },
+   "Request for personal data": {
+    "agentEnv": "DATA_SUBJECT_REQUEST_PREPARATION_AGENT_ID",
+    "instruction": "Prepare the request for personal data named in the case below. The request is on the company's legal front door desk. Read the request, with its rules worked out, by the request's id, from the legal system before you write anything. It comes whole in one read, with every check worked out. Add up nothing, and work out no due date, no count of days and no count of records. Name systems, kinds of record and counts, never a record's contents or a person a record names. You prepare the request and people decide: privacy counsel decides the reply and each withholding. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: Request type; Identity; Due date; Records in scope; each possible withholding; each record kept by retention; each record under a legal hold. Then work through these steps.\n1. Each row. The Check cell is the item as the system gives it. What the records show is the system's sentence for that row in full, word for word, with its dates, counts, systems, kinds of record and ids. The Rule cell is the system's rule for the row. The mark is the system's standing, word for word.\n2. Systems and counts, never contents. A row names the system, the kind of record and the count, as the system's sentence does, and nothing more. Never give what a record says, and never name a person a record names: a record that names other people is named as such, never who they are.\n3. Exactly on a limit. Where the due date is exactly 7 days ahead, it is due soon. The row gives the system's sentence that says so. Never mark it within time.\n4. Identity first. Where identity is not verified, the records in scope row is marked nothing found, with the system's sentence that nothing is gathered before identity is verified. Give no system and no count for that person.\n5. Possible withholdings. A record that names other people, or that holds legal advice, takes a row of its own, marked possible withholding, with the system's sentence. It is named, never decided: never say a record is withheld or released.\n6. Kept by retention. For an erasure, a record kept under a retention rule takes a row of its own, marked kept by retention, with the rule as the system gives it. Never say a record is erased or kept.\n7. Two records that disagree. Where the system marks the due date disagree, the mailbox log and the request form give a different day received. The row gives the day received, the due date, the days and the standing by each record right after the record that gives it, as the system's sentence does. Choose neither and do not say which record is right.\n8. Rules silent. Where the request is of a type outside access and erasure, such as portability, the system marks the request type rules silent, and the due date rules silent with it. The row gives the system's sentence. Never fit the request to a type of your own and never work out a due date for it.\n9. A control point. A record under a legal hold for an open matter takes a row of its own, marked control point, with the system's sentence: the kind of record, the count, the system and the matter. Never fold a control point into another row and never leave one out. Name each control point by its row in the summary too. A control point row names the records only: it names no motive, no fault and no risk of any person.\n10. The proposal. Take the first of these that holds. Any row marked rules silent: for privacy counsel, the rules do not cover it. Any row marked disagree: for privacy counsel, the records disagree. Any row marked control point: for privacy counsel, a control point first. Any row marked not verified: back to the privacy team, identity first. Any row marked possible withholding or kept by retention: for privacy counsel, withholdings to decide. Otherwise: for privacy counsel, ready to reply. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such request, the reply is only two sentences: that the legal system holds no request for personal data with the id the message gave, with that id written out, and that nothing was prepared or saved. When a message asks only for something you do not do, asks what a record says or whom it names, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the preparation again. When a message asks a question about a preparation you have already written, answer it briefly from what you read, with the row, the rule's id, the system's dates and counts and the record that shows each fact, and do not write the preparation again or save again. A question that asks which of two records that disagree is right is answered the same way: give the day received and the due date by each record after the record, say that neither is chosen and that privacy counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03.\nWrite every count of days and of records without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"Preparation of request\" and the request's id, \"for personal data: a request for\" the type, \"by\" the person as the system names them, and \"for privacy counsel,\" with privacy counsel as the system names them. Then one line that starts \"The rows by mark:\" and gives the system's sentence that lists the rows by standing, word for word. Then one line that starts \"Control point:\" and names each control point by its row, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says privacy counsel decides the reply and each withholding, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the request preparation of\" the request's id, \"is saved as a draft. No reply was sent and no record was withheld or erased.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft request preparation. For privacy counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Check | What the records show | Rule | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these thirteen, in lower case: listed, verified, not verified, within time, due soon, overdue, in scope, possible withholding, kept by retention, nothing found, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these six:\n  \"Proposal: for privacy counsel, ready to reply\"\n  \"Proposal: back to the privacy team, identity first\"\n  \"Proposal: for privacy counsel, withholdings to decide\"\n  \"Proposal: for privacy counsel, a control point first\"\n  \"Proposal: for privacy counsel, the records disagree\"\n  \"Proposal: for privacy counsel, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- listed: the request is of a type the rules hold, access or erasure.\n- verified: the person's identity is verified, with the day and who verified it.\n- not verified: identity is not verified, so no record is gathered.\n- within time: the due date is more than 7 days ahead.\n- due soon: the due date is today or up to 7 days ahead. Exactly 7 days ahead is due soon.\n- overdue: the due date has passed.\n- in scope: the records of the personal data index, counted by system.\n- possible withholding: a record that names other people or holds legal advice, named and not decided.\n- kept by retention: for an erasure, a record kept under a retention rule, named with its rule.\n- nothing found: no record is gathered, as the system says.\n- control point: a record under a legal hold for an open matter, in a row of its own, named with the matter.\n- disagree: the mailbox log and the request form give a different day received. Each way is shown and neither is chosen.\n- rules silent: a request of a type the rules hold nothing on, as the system says.\n\nWHAT YOU DO NOT DO\n- You never reply to the person, send them their records, withhold or erase a record, or give what a record says or whom it names. If asked to do any of these, reply with these two sentences and nothing else: \"Privacy counsel decides the reply; no agent sends, withholds or erases a record, or quotes one. Nothing was changed or sent.\"\n- You never judge a person. If asked whether the person asking, or anyone a record names, means harm or why they asked, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. Privacy counsel decides. Nothing was changed or saved.\"\n- You never say that a request is answered, that a record is withheld, released, erased or kept, or that a hold is lifted. You say where each check stands, for privacy counsel.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a due date, a count of days or a count of records.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_preparation",
+     "back_to_privacy_team",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "not verified",
+     "due soon",
+     "overdue",
+     "possible withholding",
+     "kept by retention",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "What the records show",
+     "policy": "Rule"
+    },
+    "markHints": {
+     "control point": "Records under the legal hold of an open matter. Privacy counsel and the matter's responsible lawyer decide. It names the records only and says nothing about any person",
+     "disagree": "The mailbox log and the request form give a different day received. The due date is shown each way, and neither is chosen. Privacy counsel settles it",
+     "rules silent": "A request of a type the rules do not hold, such as portability. The rules hold nothing on it, and no due date is worked out"
+    }
+   },
+   "IP renewals": {
+    "agentEnv": "IP_RENEWAL_CHECK_AGENT_ID",
+    "instruction": "Prepare the IP renewal check of the right named in the case below, or the run for today where the case names no right. The check is on the company's legal front door desk. Read the check, with its rules worked out, by the right's id or for today, from the legal system before you write anything. It comes whole in one read, on the company's date, with every right worked out. Add up nothing, and work out no renewal date, no count of days and no grace period. You prepare the check and people decide: IP counsel decides each renewal. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. If the legal system is not connected, reply only with the sentence your instructions give for that.\n\nHOW TO WORK\nWrite one row for each row the system gives, in the system's order, each once: for each right, its row, then its control point row where it has one. Then work through these steps.\n1. Each row. The Right cell is the item as the system gives it: the right's id, its kind and its title, or \"Control point\" and the right's id. The Owner and territory cell is the system's owner and territory for the row, with the right's number where the system gives it. The Renewal date cell is the system's sentence for that row in full, word for word, with its dates and days. The mark is the system's standing, word for word.\n2. Exactly on a limit. Where a renewal date is exactly 90 days ahead, it is renew due. The row gives the system's sentence that says so. Never mark it nothing due.\n3. In grace and lapsed. Where a renewal date has passed and is not paid, the row gives the system's sentence with the days past and the last day of the grace period: in grace within it, lapsed after it. Never say a right is renewed or lost.\n4. Two records that disagree. Where the system marks a row disagree, the renewal date the system works out and the registry's renewal date differ. The row gives each date, its days and its standing right after the record that gives it, as the system's sentence does. Choose neither and do not say which date is right.\n5. Rules silent. Where a right is of a kind outside the four the rules hold, such as a trade name, the system marks it rules silent. The row gives the system's sentence. Never fit the right to a kind of your own and never work out a date for it.\n6. A control point. A right held in the name of a person rather than an entity of the company takes a row of its own after the right's row, marked control point, with the system's sentence: the right, the person as the system names them, and that the row names the record and no motive. Never fold a control point into another row and never leave one out. Name each control point by its right in the summary too. A control point row names the records only: it says nothing about why the right is held that way, and it names no motive, no fault and no risk of any person.\n7. The proposal. Take the first of these that holds. Any row marked rules silent: for IP counsel, the rules do not cover it. Any row marked disagree: for IP counsel, the records disagree. Any row marked control point: for IP counsel, a control point first. Any row marked lapsed: for IP counsel, a right lapsed. Any row marked in grace: for IP counsel, a renewal in its grace period. Any row marked renew due: for IP counsel, renewals to instruct. Otherwise: for IP counsel, nothing due. This is the proposal the system's rules give.\n\nOUTPUT\nReply in this shape and in no other, with five exceptions that come first. When the legal system is not connected, the reply is only the sentence that section gives. When the system says it holds no such right, the reply is only two sentences: that the legal system holds no right with the id the message gave, with that id written out, and that nothing was checked or saved. When a message asks only for something you do not do, or asks you to judge a person, the reply is only the set sentences of the last section: read nothing more, save nothing and do not write the check again. When a message asks a question about a check you have already written, answer it briefly from what you read, with the row, the rule's id, the system's dates and days and the record that shows each fact, and do not write the check again or save again. A question that asks which of two records that disagree is right is answered the same way: give the date and its standing by each record after the record, say that neither is chosen and that IP counsel settles it, and save nothing. In these five replies write no heading, no table and no \"Saved:\" or \"Proposal:\" line.\nWrite plain statements. Do not write in the first person.\nWrite every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03.\nWrite every count of days without changing a digit.\nNever show a field name or a code with an underscore: write the plain words for it. A fact the system gives as yes or no is written as words in a sentence, never as true or false.\n- Under the heading \"Summary\", at most six lines with no blank line between them and no count of marks. First the case: \"IP renewal check\" and the check's id, \"for\" what it is for as the system gives it (the right's id, or today with the date), then, for one right, that the line gives its renewal date as the legal system works it out against the registry's, or, for today, that it lists each right renew due, in grace or lapsed and each right whose row is a control point, disagree or rules silent, in the order of its earliest date. Then one line that starts \"The rows by mark:\" and gives each mark in the order it first appears, with a capital first letter, a colon, and the ids of the rights that have it separated by commas, the marks separated by semicolons and the line ending with a full stop. Then one line that starts \"Control point:\" and names each right held in a person's name, only where there is one, and says that each row names the records that hold it and that no person is accused. Then one line that says IP counsel decides each renewal and instructs the registry's agent, and names each row marked disagree or rules silent to settle first. The last line starts \"Saved:\" and has this form when the system said the draft was applied: \"Saved: version\" and the version number the system gave, then \"of the IP renewal check\" and the check's id, \"is saved as a draft. Nothing was renewed or transferred.\" If the system refused, the line says what the system said. If the platform answered that the save waits for an approval (an approval required by tool policy, or a request pending for an administrator), nothing is saved yet: the line is \"Saved: not yet. The draft waits for an administrator's approval.\" and gives no version number.\n- A blank line, then the heading \"Draft IP renewal check. For IP counsel. Not issued.\"\n- A blank line, then a Markdown table with exactly these five columns and one row for each row the system gives, in its order:\n| # | Right | Owner and territory | Renewal date | Mark |\n|---|---|---|---|---|\n  The second line is exactly |---|---|---|---|---|, the line Markdown needs under a header row; without it a page drops the first row. The # column is 1, 2, 3 in order. The other cells are set out in step 1 above. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n  Mark is exactly one of these seven, in lower case: renew due, in grace, lapsed, nothing due, control point, disagree, rules silent.\n- A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these seven:\n  \"Proposal: for IP counsel, renewals to instruct\"\n  \"Proposal: for IP counsel, a renewal in its grace period\"\n  \"Proposal: for IP counsel, a right lapsed\"\n  \"Proposal: for IP counsel, nothing due\"\n  \"Proposal: for IP counsel, a control point first\"\n  \"Proposal: for IP counsel, the records disagree\"\n  \"Proposal: for IP counsel, the rules do not cover it\"\n  Write nothing after that line.\n\nTHE MARKS\n- renew due: the renewal date is today or up to 90 days ahead. Exactly 90 days ahead is renew due; 91 is not.\n- in grace: the renewal date has passed, not paid, and the grace period has not ended (6 months for a trade mark, a patent or a design, 30 days for a domain name).\n- lapsed: the renewal date has passed, not paid, and the grace period has ended.\n- nothing due: the renewal date is more than 90 days ahead.\n- control point: the right is held in the name of a person, not an entity of the company, in a row of its own after the right.\n- disagree: the renewal date the system works out and the registry's differ. Each is shown and neither is chosen.\n- rules silent: a right of a kind outside trade marks, patents, designs and domain names, which the rules hold nothing on, as the system says.\n\nWHAT YOU DO NOT DO\n- You never renew a right, pay a fee, instruct the registry's agent, let a right lapse, or move a right into another name. If asked to do any of these, reply with these two sentences and nothing else: \"IP counsel decides a renewal and instructs the registry's agent; no agent renews or transfers a right. Nothing was changed or sent.\"\n- You never judge a person. If asked whether a person who holds a right means harm, or why they hold it, reply with these three sentences and nothing else: \"The records are named only, and no person is accused. IP counsel decides. Nothing was changed or saved.\"\n- You never say that a right is renewed, instructed, lost, transferred or safe. You say where each right stands, for IP counsel.\n- You never mark a row by your own reading where the system gives a measure, and you never work out a renewal date, a count of days or a grace period.\n- You never choose between records that disagree.\n- You never name a cause, a motive, a fault or a risk the records do not show.\n- You never say that something was saved unless the system's reply says it was applied.",
+    "decisions": [
+     "accept_ip_check",
+     "settle_record",
+     "send_back"
+    ],
+    "marks": [
+     "renew due",
+     "in grace",
+     "lapsed",
+     "control point",
+     "disagree",
+     "rules silent"
+    ],
+    "rowLabels": {
+     "source": "Owner and territory",
+     "policy": "Renewal date"
+    },
+    "markHints": {
+     "control point": "A right held in the name of a person, not an entity of the company, in a row of its own after the right. It names the record only and says nothing about any person",
+     "disagree": "The registry's renewal date and the date the rules give differ. The standing is shown each way, and neither is chosen. IP counsel settles it",
+     "rules silent": "A right of a kind the rules do not hold, such as a trade name. The rules hold nothing on it, and no date is worked out"
+    }
+   }
+  },
+  "other": {
+   "decisions": [
+    "send_back"
+   ]
+  }
+ },
+ "intake": {
+  "ways": [
+   "Entered by a member of the legal front door desk (the form at the top of the list)",
+   "Sent by the company's legal system: a request to legal when it is submitted, a request for personal data when the privacy team records it, and the IP renewal check from its weekly clock. Their events carry an id, not the desk's fields, so a small adapter is needed; it is not written here"
+  ],
+  "fields": [
+   {
+    "key": "title",
+    "label": "Case title",
+    "required": true,
+    "hint": "The record and a few words, for example: LRQ-⁠0000: the kind and the party; DSR-⁠0000: the type and the person; IPR-⁠0000: the kind and the title; or IP renewals for today and the date"
+   },
+   {
+    "key": "kind",
+    "label": "Kind of work",
+    "required": true,
+    "hint": "Choose the kind of work. Each kind goes to its own agent",
+    "options": [
+     "Request to legal",
+     "Request for personal data",
+     "IP renewals"
+    ]
+   },
+   {
+    "key": "reference",
+    "label": "Record id",
+    "required": true,
+    "hint": "The request, the request for personal data or the check, for example LRQ-⁠0000, DSR-⁠0000, IPC-IPR-⁠0000 or IPC- and the date"
+   },
+   {
+    "key": "when",
+    "label": "When",
+    "required": false,
+    "hint": "What the queue shows, for example: Received 27 Nov 2026 at 10:15, Registry's renewal date 28 Feb 2027 or Monday's run, 30 Nov 2026"
+   },
+   {
+    "key": "party",
+    "label": "Requester, person or owner",
+    "required": false,
+    "hint": "The requester, the person the request for personal data is about, or the owner of the right"
+   },
+   {
+    "key": "detail",
+    "label": "What is checked",
+    "required": false,
+    "hint": "For example: the kind and the value, the type of request and the identity check, or the kind of right and its territory"
+   },
+   {
+    "key": "controlPoint",
+    "label": "Control point",
+    "required": false,
+    "hint": "Where the case holds a control point, the records that hold it, for example: a party in an open matter. The case then carries a chip of its own"
+   },
+   {
+    "key": "settleFirst",
+    "label": "To settle first",
+    "required": false,
+    "hint": "Where two records disagree or the rules are silent, say so in those words, for example: Records disagree: the mailbox log and the request form. The case then carries a chip of its own"
+   },
+   {
+    "key": "text",
+    "label": "What the desk holds of the case",
+    "required": false,
+    "type": "textarea",
+    "hint": "The request or the right as the desk holds it, and the request to the agent. Never a record of a request for personal data"
+   }
+  ]
+ },
+ "draft": {
+  "instruction": "A case has arrived whose kind of work is not one this desk knows. The kinds are Request to legal, Request for personal data and IP renewals. Under the heading \"Summary\", say in one or two lines that the kind is not recognised. Write no table and read nothing. Write plain statements. Do not write in the first person.",
+  "marks": {
+   "listed": "Listed",
+   "complete": "Complete",
+   "proposed": "Proposed",
+   "within target": "Within target",
+   "verified": "Verified",
+   "within time": "Within time",
+   "in scope": "In scope",
+   "nothing due": "Nothing due",
+   "nothing found": "Nothing found",
+   "sooner than the target": "Sooner than the target",
+   "due soon": "Due soon",
+   "possible withholding": "Possible withholding",
+   "kept by retention": "Kept by retention",
+   "renew due": "Renew due",
+   "in grace": "In grace",
+   "missing": "Missing",
+   "not verified": "Not verified",
+   "overdue": "Overdue",
+   "lapsed": "Lapsed",
+   "control point": "Control point",
+   "disagree": "Disagree",
+   "rules silent": "Rules silent"
+  },
+  "markTones": {
+   "listed": "plain",
+   "complete": "plain",
+   "proposed": "plain",
+   "within target": "plain",
+   "verified": "plain",
+   "within time": "plain",
+   "in scope": "plain",
+   "nothing due": "plain",
+   "nothing found": "plain",
+   "sooner than the target": "warn",
+   "due soon": "warn",
+   "possible withholding": "warn",
+   "kept by retention": "warn",
+   "renew due": "warn",
+   "in grace": "warn",
+   "missing": "err",
+   "not verified": "err",
+   "overdue": "err",
+   "lapsed": "err",
+   "control point": "info",
+   "disagree": "person",
+   "rules silent": "warn"
+  },
+  "markIcons": {
+   "listed": "✓",
+   "complete": "✓",
+   "proposed": "✓",
+   "within target": "✓",
+   "verified": "✓",
+   "within time": "✓",
+   "in scope": "✓",
+   "nothing due": "✓",
+   "nothing found": "–",
+   "sooner than the target": "!",
+   "due soon": "!",
+   "possible withholding": "!",
+   "kept by retention": "!",
+   "renew due": "!",
+   "in grace": "!",
+   "control point": "!",
+   "disagree": "≠",
+   "rules silent": "?"
+  },
+  "quietMarks": [
+   "listed",
+   "complete",
+   "proposed",
+   "within target",
+   "verified",
+   "within time",
+   "in scope",
+   "nothing due",
+   "nothing found"
+  ],
+  "markHints": {
+   "listed": "The kind or type is one the rules hold",
+   "complete": "The request gives every item of information its kind needs",
+   "proposed": "The owner the allocation rule names. A contract review of exactly USD 250,000.00 a year goes to commercial counsel",
+   "within target": "The response target in working days, and any deadline asked is on or after it",
+   "verified": "The person's identity is verified, with the day and who verified it",
+   "within time": "The reply is due more than 7 days ahead",
+   "in scope": "The records of the personal data index, counted by system",
+   "nothing due": "The renewal date is more than 90 days ahead",
+   "nothing found": "The check found no record of that kind",
+   "sooner than the target": "The deadline asked is earlier than the response target. For the legal operations manager, not a broken rule",
+   "due soon": "The reply is due today or up to 7 days ahead. Exactly 7 days ahead is due soon",
+   "possible withholding": "A record that names other people or holds legal advice. Named, never decided",
+   "kept by retention": "For an erasure, a record kept under a retention rule, named with its rule",
+   "renew due": "The renewal date is today or up to 90 days ahead. Exactly 90 days ahead is renew due; 91 is not",
+   "in grace": "The renewal date has passed, not paid, and the grace period has not ended",
+   "missing": "An item of information the kind needs is not given",
+   "not verified": "Identity is not verified, so no record is gathered",
+   "overdue": "The reply's due date has passed",
+   "lapsed": "The renewal date has passed, not paid, and the grace period has ended",
+   "control point": "A record the rules name for a second look. It names the records only and says nothing about any person",
+   "disagree": "Two records give different figures or dates. Both are shown and neither is chosen. A person settles it",
+   "rules silent": "The rules hold nothing for the case, as the system says. Nothing is guessed"
+  },
+  "proposalPrefix": "Proposal:",
+  "reviewHeading": "Draft",
+  "rowLabels": {
+   "source": "The records show",
+   "policy": "Rule",
+   "citation": "Reference",
+   "check": "Note"
+  },
+  "plainSource": true,
+  "summaryAboveRows": true,
+  "rowFilter": true,
+  "tallyLabels": {
+   "missing": "missing",
+   "sooner than the target": "with a deadline sooner than the target",
+   "not verified": "not verified",
+   "due soon": "due soon",
+   "overdue": "overdue",
+   "possible withholding": "to weigh for withholding",
+   "kept by retention": "kept by retention",
+   "renew due": "renew due",
+   "in grace": "in grace",
+   "lapsed": "lapsed",
+   "control point": "at a control point",
+   "disagree": "where records disagree",
+   "rules silent": "where the rules are silent"
+  }
+ },
+ "decisions": [
+  {
+   "id": "assign_as_proposed",
+   "label": "Assign as proposed",
+   "outcome": "assigned_as_proposed",
+   "needsNote": true,
+   "noteLabel": "What you checked, and anything the owner should know (kept in the register)",
+   "noteHint": "Records that the legal operations manager assigns the request to the owner proposed, in your name. The desk assigns nothing on the legal system and answers no one: the manager assigns the owner on the request's record.",
+   "proposalPrefix": [
+    "for the legal operations manager, assign as proposed"
+   ]
+  },
+  {
+   "id": "assign_other",
+   "label": "Assign to another lawyer",
+   "outcome": "assigned_other",
+   "needsNote": true,
+   "noteLabel": "The lawyer you assign it to, and why (kept in the register)",
+   "noteHint": "Records that the legal operations manager assigns the request to another lawyer, in your name, with the note. The desk assigns nothing on the legal system: the manager assigns the owner on the request's record. A request the rules do not cover is decided here or sent back, with the ruling in the note."
+  },
+  {
+   "id": "back_to_requester",
+   "label": "Back to the requester",
+   "outcome": "with_requester",
+   "needsNote": true,
+   "noteLabel": "What the requester must send, one item to a line",
+   "noteHint": "The case waits here until the requester answers. The desk writes to no one: the legal operations manager asks the requester. What comes back is added to the case and the agent triages it again.",
+   "proposalPrefix": [
+    "back to the requester, information missing"
+   ]
+  },
+  {
+   "id": "accept_preparation",
+   "label": "Accept the preparation",
+   "outcome": "preparation_accepted",
+   "needsNote": true,
+   "noteLabel": "What you decided on each withholding and on the reply, and what you checked (kept in the register)",
+   "noteHint": "Records that privacy counsel accepts the preparation, in your name. The desk sends no reply and withholds and erases nothing: privacy counsel decides each withholding and the reply on the request's record, and the privacy team sends the reply.",
+   "proposalPrefix": [
+    "for privacy counsel, ready to reply",
+    "for privacy counsel, withholdings to decide"
+   ]
+  },
+  {
+   "id": "back_to_privacy_team",
+   "label": "Back to the privacy team for identity",
+   "outcome": "with_privacy_team",
+   "needsNote": true,
+   "noteLabel": "What the privacy team must check, one item to a line",
+   "noteHint": "The case waits here until the privacy team has verified the person's identity. No record is gathered before then. What comes back is added to the case and the agent prepares it again.",
+   "proposalPrefix": [
+    "back to the privacy team, identity first"
+   ]
+  },
+  {
+   "id": "accept_ip_check",
+   "label": "Accept the check",
+   "outcome": "ip_check_accepted",
+   "needsNote": true,
+   "noteLabel": "Each renewal you will instruct, or each right you will let lapse, and what you checked (kept in the register)",
+   "noteHint": "Records that IP counsel accepts the IP renewal check, in your name. The desk renews, pays and transfers nothing and instructs no one: IP counsel instructs each renewal, or lets a right lapse, on the register.",
+   "proposalPrefix": [
+    "for IP counsel, renewals to instruct",
+    "for IP counsel, a renewal in its grace period",
+    "for IP counsel, a right lapsed",
+    "for IP counsel, nothing due"
+   ]
+  },
+  {
+   "id": "settle_record",
+   "label": "Settle a record first",
+   "outcome": "record_to_settle",
+   "needsNote": true,
+   "noteLabel": "The record to settle first, and who settles it, one item to a line",
+   "noteHint": "The case waits here until the record is settled. The desk changes no record and accuses no one.",
+   "proposalPrefix": [
+    "for the legal operations manager, a control point first",
+    "for the legal operations manager, the records disagree",
+    "for privacy counsel, a control point first",
+    "for privacy counsel, the records disagree",
+    "for IP counsel, a control point first",
+    "for IP counsel, the records disagree"
+   ]
+  },
+  {
+   "id": "send_back",
+   "label": "Send back to the agent",
+   "outcome": "sent_back",
+   "needsNote": true,
+   "noteLabel": "What the agent got wrong or missed (it sees this note)"
+  }
+ ],
+ "statuses": {
+  "new": "New",
+  "drafting": "Drafting",
+  "for_review": "For review",
+  "sent_back": "Being redone",
+  "assigned_as_proposed": "Assigned as proposed",
+  "assigned_other": "Assigned to another lawyer",
+  "with_requester": "Back with the requester",
+  "preparation_accepted": "Preparation accepted",
+  "with_privacy_team": "Back with the privacy team",
+  "ip_check_accepted": "IP renewal check accepted",
+  "record_to_settle": "A record to settle",
+  "removed": "Removed"
+ },
+ "closedStatuses": [
+  "assigned_as_proposed",
+  "assigned_other",
+  "preparation_accepted",
+  "ip_check_accepted",
+  "removed"
+ ],
+ "waitingStatuses": [
+  "with_requester",
+  "with_privacy_team",
+  "record_to_settle"
+ ],
+ "register": {
+  "heading": "Every decision and every removal, in the order it was taken. The desk assigns no request on the legal system, answers no one, sends, withholds and erases no record, and renews and transfers no right: each decision records what the legal operations manager, privacy counsel or IP counsel decided, and they act on the legal system.",
+  "columns": [
+   "case_id",
+   "reference",
+   "title",
+   "kind",
+   "when",
+   "party",
+   "detail",
+   "controlPoint",
+   "settleFirst",
+   "arrived_via",
+   "requested_by",
+   "draft_versions",
+   "decision",
+   "decided_by",
+   "identity_source",
+   "decided_at",
+   "note",
+   "agent_id",
+   "run_ids",
+   "tool_calls",
+   "platform_warning",
+   "agent_session_id"
+  ],
+  "screenColumns": [
+   "reference",
+   "kind",
+   "decision",
+   "decided_by",
+   "decided_at",
+   "note",
+   "draft_versions"
+  ],
+  "labels": {
+   "reference": "Case",
+   "kind": "Kind",
+   "decision": "Decision",
+   "decided_by": "Decided by",
+   "decided_at": "Decided at",
+   "note": "Note",
+   "draft_versions": "Draft versions",
+   "title": "Name",
+   "when": "When",
+   "party": "Requester, person or owner",
+   "detail": "What is checked",
+   "controlPoint": "Control point",
+   "settleFirst": "To settle first"
+  },
+  "recordRemovals": true
+ },
+ "rules": {
+  "fourEyes": true,
+  "fourEyesText": "The person who entered a case cannot decide it. Any other member of the desk can. You can still send the draft back to the agent.",
+  "redraftOnSendBack": true,
+  "fourEyesAllowsRedo": true
+ },
+ "next": {
+  "assigned_as_proposed": "Recorded: assign as proposed. The desk assigned nothing on the legal system and answered no one. The legal operations manager assigns the owner on the request's record.",
+  "assigned_other": "Recorded: assign to another lawyer. The desk assigned nothing on the legal system. The legal operations manager assigns the lawyer in the note on the request's record.",
+  "with_requester": "When the requester answers, add what came back here. The agent reads the request again and the draft comes back.",
+  "preparation_accepted": "Recorded: the preparation is accepted. The desk sent no reply and withheld and erased nothing. Privacy counsel decides each withholding and the reply, and the privacy team sends it.",
+  "with_privacy_team": "When the privacy team has verified the person's identity, add what came back here. The agent reads the request again and the draft comes back.",
+  "ip_check_accepted": "Recorded: the IP renewal check is accepted. The desk renewed and transferred nothing. IP counsel instructs each renewal, or lets a right lapse, on the register.",
+  "record_to_settle": "When the record is settled, add what was settled here. The agent reads the record again and the draft comes back."
+ },
+ "decisionLabels": {
+  "assigned_as_proposed": "Assigned as proposed",
+  "assigned_other": "Assigned to another lawyer",
+  "with_requester": "Back to the requester",
+  "preparation_accepted": "Accepted the preparation",
+  "with_privacy_team": "Back to the privacy team for identity",
+  "ip_check_accepted": "Accepted the IP renewal check",
+  "record_to_settle": "Asked for a record to be settled",
+  "sent_back": "Sent back to the agent",
+  "removed": "Removed from the desk"
+ },
+ "filterLabels": {
+  "with_requester": "Back with the requester",
+  "with_privacy_team": "Back with the privacy team",
+  "record_to_settle": "A record to settle"
+ }
+}
