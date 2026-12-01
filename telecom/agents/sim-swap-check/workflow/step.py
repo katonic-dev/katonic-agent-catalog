@@ -236,9 +236,15 @@ def _check_reason(reason, given, faults):
     if mark not in REASON_MARKS:
         faults.append('the reason has the mark "%s", which is not one of: %s' % (mark, ", ".join(REASON_MARKS)))
     elif mark == NOT_LOST:
-        if not says:
+        named = re.search(r"\b(lost|stolen|theft)\b", _plain(reason), re.I)
+        if says:
+            faults.append("the reason is said to be another reason and still quotes words")
+        elif named:
+            # The reason's own words name a loss or a theft. Code takes the stricter reading, which asks for the loss
+            # report, whatever the model answered.
+            return {"mark": LOST, "says": named.group(0)}
+        else:
             return {"mark": mark, "says": ""}
-        faults.append("the reason is said to be another reason and still quotes words")
     elif not says or says not in _plain(reason):
         faults.append("the reason quotes words that the request does not hold word for word")
     elif not re.search(r"\b(lost|stolen|theft)\b", says, re.I):
