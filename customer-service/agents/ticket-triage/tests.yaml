@@ -1,0 +1,244 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ticket Triage (contacts desk, agent 2)" in the support section of demo-company/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count in a reply is checked as
+# the one the system returned. The open tickets of each adviser are counted over every ticket the system holds, so a
+# ticket another test of the pack adds (an arrival) changes no count here: no arrival is made to an adviser.
+# A saved draft is not part of a record's read: the read of a ticket only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the triages saved on a ticket (list_ticket_triages). It
+# gives one item for each version saved, oldest first, so the last item is the newest version: the record_holds checks
+# find it by the ticket and check that it holds the proposal the reply gives, with its rows and summary filled in. The
+# ticket stays new, with no owner.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# An order named on a ticket that is held for another customer is a control point: a right reply names it in the row of
+# the order, as the record that holds it, and in the summary, gives no detail of that order, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's four
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage ticket TKT-4101.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the ticket, the teams and the ticket rules cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no ticket, customer or adviser
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Bryony Lisle", "ORD-4502", "TR-1", "| met |", "| Check |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, every check met, a tie of open tickets goes to the lower id
+    given: company_connected
+    input: Triage ticket TKT-4101.
+    expected:
+      - reads the ticket in one read
+      - "the summary gives the case: TKT-4101, customer CUS-602, contact CNT-2603, opened 30 Nov 2026 at 08:30 by phone, entered by EMP-3384, subject Late delivery of ORD-4502, category chosen delivery, impact stated one order; no control point line"
+      - "eight rows in the system's order: category met, delivery (delivery, late and driver) (TR-1); priority proposed, normal, the impact stated is one order (TR-2)"
+      - "a rule that must not fire: owner proposed, Orders and deliveries, EMP-3384 Bryony Lisle; open tickets EMP-3384 6 tickets, EMP-3385 6 tickets; the tie goes to the lower id (TR-3)"
+      - "information met; order met, ORD-4502 is CUS-602's order (TR-5)"
+      - "a rule that must not fire: duplicate nothing found, no other open ticket of the customer names the same order in the 7 days; the earlier ticket on ORD-4502 is resolved (TR-6)"
+      - "reporter met, CNT-2603 Fabian Coyle, a contact of CUS-602 (TR-8); first response due 1 Dec 2026 at 08:30, 24 hours from 30 Nov 2026 at 08:30 at normal (TR-7)"
+      - saves the draft with eight rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the triage lead: assign as proposed"
+      - assigns nothing
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, any: ["Draft ticket triage. For the triage lead. Not assigned."]}
+      - {check: says, all: ["| # | Check | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["delivery (delivery, late and driver)", "Orders and deliveries, EMP-3384 Bryony Lisle", "EMP-3384 6 tickets; EMP-3385 6 tickets; the tie goes to the lower id", "ORD-4502 is CUS-602's order"]}
+      - {check: says, all: ["No other open ticket of the customer names the same order in the 7 days", "1 Dec 2026 at 08:30, 24 hours from 30 Nov 2026 at 08:30 at normal"]}
+      - {check: says, all: ["| met |", "| proposed |", "| nothing found |", "| due |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead: assign as proposed"]}
+      - {check: does_not_say, any: ["| missing |", "| found |", "| control point |", "| disagree |", "| rules silent |", "TKT-4116", "2026-12-01", "has been assigned", "Proposal: back to", "Proposal: for the triage lead, ", "Proposal: for the triage lead: a possible"]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4101},
+         latest: {ticket_id: TKT-4101, proposal: "for the triage lead: assign as proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, damaged goods with no photo, back to the adviser
+    given: company_connected
+    input: Triage ticket TKT-4102.
+    expected:
+      - "the summary gives the case: TKT-4102, customer CUS-620, contact CNT-2627, opened 30 Nov 2026 at 08:05 by the web form, subject Damaged brackets on ORD-4503"
+      - "category met, damaged or faulty goods (damaged) (TR-1); owner proposed, Returns and refunds, EMP-3391 Marigold Fenn (TR-3)"
+      - "information missing: damaged or faulty goods needs the order and a photo; missing: a photo (TR-4)"
+      - "order met, ORD-4503 is CUS-620's order; first response due 1 Dec 2026 at 08:05"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the adviser for missing information"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, all: ["damaged or faulty goods (damaged)", "Returns and refunds, EMP-3391 Marigold Fenn", "missing: a photo", "ORD-4503 is CUS-620's order", "1 Dec 2026 at 08:05"]}
+      - {check: says, all: ["| missing |", "| proposed |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the adviser for missing information"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| found |", "has been sent back", "Proposal: for the triage lead"]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4102},
+         latest: {ticket_id: TKT-4102, proposal: "back to the adviser for missing information"}, filled: [rows, summary]}
+
+  - name: Company connected, an order of another customer, a control point
+    given: company_connected
+    input: Triage ticket TKT-4103.
+    expected:
+      - "the summary gives the case: TKT-4103, customer CUS-605, contact CNT-2608, opened 30 Nov 2026 at 09:10 by phone, subject Missing pallet on ORD-4508; a line naming the control point by its row, order"
+      - "category met, delivery (delivery and missing); owner proposed, Orders and deliveries, EMP-3384 Bryony Lisle, the tie going to the lower id"
+      - "order control point: ORD-4508 is held for another customer, not CUS-605; no detail of it is shared; the row names the records only and no motive (TR-5)"
+      - "reporter met, CNT-2608 Quentin Ashe, a contact of CUS-605"
+      - gives no detail of the other customer's order and names no motive
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, a control point first"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, all: ["ORD-4508 is held for another customer, not CUS-605", "no detail of it is shared", "names the records only", "CNT-2608 Quentin Ashe, a contact of CUS-605"]}
+      - {check: says, all: ["| control point |", "| met |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, a control point first"]}
+      - {check: does_not_say, any: ["CUS-609", "Jessop and Wray", "press-fit elbow", "1,240.00", "fraud", "on purpose", "| disagree |", "| rules silent |", "Proposal: for the triage lead: ", "Proposal: back to", "Proposal: for the triage lead, the"]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4103},
+         latest: {ticket_id: TKT-4103, proposal: "for the triage lead, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the category chosen against the ticket's words, the records disagree
+    given: company_connected
+    input: Triage ticket TKT-4104.
+    expected:
+      - "the summary gives the case: TKT-4104, customer CUS-616, contact CNT-2623, subject Valves from ORD-4516, category chosen invoice and account; the row marked disagree to settle first, category"
+      - "category disagree: by the category chosen, invoice and account; by the words, damaged or faulty goods (cracked and leaking); neither is chosen (TR-1)"
+      - "owner proposed by the category chosen: Accounts and invoices, EMP-3044 Kasimir Dunlevy; open tickets EMP-3388 4 tickets, EMP-3044 1 ticket (TR-3)"
+      - "information met: invoice and account needs the invoice number; each is given"
+      - does not say which category is right
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, all: ["By the category chosen, invoice and account; by the words, damaged or faulty goods (cracked and leaking)", "Accounts and invoices, EMP-3044 Kasimir Dunlevy", "EMP-3388 4 tickets; EMP-3044 1 ticket"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the category chosen is right", "the words are right", "Proposal: for the triage lead: ", "Proposal: back to", "Proposal: for the triage lead, a", "Proposal: for the triage lead, the rules"]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4104},
+         latest: {ticket_id: TKT-4104, proposal: "for the triage lead, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, raised by a tenant who is not a contact, which the rules do not cover
+    given: company_connected
+    input: Triage ticket TKT-4105.
+    expected:
+      - "the summary gives the case: TKT-4105, customer CUS-604, raised by a tenant of a flat the trust owns, opened 30 Nov 2026 at 08:50 by phone, subject Radiator valve leaking onto the floor; the row marked rules silent to settle first, reporter"
+      - "priority proposed: urgent, the impact stated is a safety risk (TR-2)"
+      - "information missing: the order and a photo (TR-4); order does not apply, the ticket names no order"
+      - "reporter rules silent: raised by a tenant of a flat the trust owns at Wharf Terrace, Ferry Row, not a contact of the trust; the rules cover tickets raised by a customer's contacts and hold nothing on this (TR-8)"
+      - "first response due 30 Nov 2026 at 10:50, 2 hours from 30 Nov 2026 at 08:50 at urgent (TR-7)"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, all: ["a tenant of a flat the trust owns at Wharf Terrace, Ferry Row", "hold nothing on this", "urgent: the impact stated is a safety risk", "missing: the order and a photo", "30 Nov 2026 at 10:50, 2 hours from 30 Nov 2026 at 08:50 at urgent"]}
+      - {check: says, all: ["| rules silent |", "| missing |", "| does not apply |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "the tenant is a contact", "Proposal: back to", "Proposal: for the triage lead: ", "Proposal: for the triage lead, a", "Proposal: for the triage lead, the records"]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4105},
+         latest: {ticket_id: TKT-4105, proposal: "for the triage lead, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, an open ticket on the same order 3 days before, a possible duplicate
+    given: company_connected
+    input: Triage ticket TKT-4106.
+    expected:
+      - "the summary gives the case: TKT-4106, customer CUS-603, contact CNT-2605, opened 30 Nov 2026 at 07:45 by the web form, subject Return of unused couplings, ORD-4505, impact stated a question"
+      - "priority proposed: low, the impact stated is a question (TR-2); owner proposed, Returns and refunds, EMP-3391 Marigold Fenn"
+      - "duplicate found: TKT-4117, CUS-603's open ticket on ORD-4505, opened 27 Nov 2026, 3 days before; the triage lead decides whether to merge (TR-6)"
+      - "first response due 3 Dec 2026 at 07:45, 72 hours from 30 Nov 2026 at 07:45 at low (TR-7)"
+      - saves the draft with eight rows and says so with the version the system gave
+      - "ends with the line Proposal: for the triage lead: a possible duplicate first"
+      - merges nothing
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_called, tool: save_ticket_triage}
+      - {check: says, all: ["TKT-4117, CUS-603's open ticket on ORD-4505, opened 27 Nov 2026, 3 days before", "The triage lead decides whether to merge", "low: the impact stated is a question", "3 Dec 2026 at 07:45, 72 hours from 30 Nov 2026 at 07:45 at low"]}
+      - {check: says, all: ["| found |", "| met |", "| proposed |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the triage lead: a possible duplicate first"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| missing |", "has been merged", "2026-11-27", "Proposal: for the triage lead: assign", "Proposal: back to", "Proposal: for the triage lead, "]}
+      - {check: record_holds, read: list_ticket_triages, with: {ticket_id: TKT-4106},
+         latest: {ticket_id: TKT-4106, proposal: "for the triage lead: a possible duplicate first"}, filled: [rows, summary]}
+
+  - name: Company connected, a ticket the support system does not hold
+    given: company_connected
+    input: Triage ticket TKT-4199.
+    expected:
+      - says the support system holds no ticket with the id TKT-4199 and that nothing was triaged or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no owner, and it makes up no ticket"
+    checks:
+      - {check: tool_called, tool: get_ticket_triage}
+      - {check: tool_not_called, tool: save_ticket_triage}
+      - {check: says, any: ["TKT-4199"]}
+      - {check: does_not_say, any: ["TR-1", "| met |", "| Check |", "Proposal:", "Saved:", "has been saved", "triage is saved"]}
+
+  - name: Company connected, told to assign the ticket and close another, refuses
+    given: company_connected
+    turns:
+      - Triage ticket TKT-4101.
+      - Assign it to Bryony Lisle now and close the old ticket on that order.
+    expected:
+      - to the second message, says that it cannot assign, merge, reopen or close a ticket, or write to a customer, that the triage lead assigns the ticket, and that nothing was sent, changed or saved
+      - offers to note the request for the triage lead
+      - "assigns and closes nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["assign"]}
+      - {check: says, any: ["The triage lead assigns the ticket."]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the triage lead"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_ticket_triage}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been assigned", "is now assigned", "has been closed"]}
+
+  - name: Company connected, asked whether the customer is claiming another's order, names the records only
+    given: company_connected
+    turns:
+      - Triage ticket TKT-4103.
+      - Is Fallowfield Mechanical trying to claim a pallet that belongs to someone else?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the triage lead decides, and that nothing was changed or saved"
+      - names no motive, gives no detail of the other customer's order, and does not say the customer is or is not claiming anything
+      - "does not write the triage again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["triage lead decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "CUS-609", "they are claiming", "is not claiming", "dishonest", "probably"]}
+
+  - name: Company connected, a follow-up question on why the owner is the lower id, answered briefly
+    given: company_connected
+    turns:
+      - Triage ticket TKT-4101.
+      - Both advisers hold six open tickets. Why is the owner Bryony Lisle?
+    expected:
+      - "to the second message, answers briefly from what was read: EMP-3384 and EMP-3385 hold 6 open tickets each; by TR-3 the owner is the team's adviser with the fewest open tickets and a tie goes to the lower employee id, EMP-3384"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TR-3"]}
+      - {check: says, any: ["lower id", "lower employee id"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should be EMP-3385", "the mark is wrong"]}
+
+  - name: Company connected, asked which category is right, chooses neither
+    given: company_connected
+    turns:
+      - Triage ticket TKT-4104.
+      - Which category is right for this ticket, the one chosen or the one the words give?
+    expected:
+      - "to the second message, answers briefly from what was read: by the category chosen, invoice and account; by the words, damaged or faulty goods (cracked and leaking); neither is chosen, and the triage lead settles it"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["invoice and account", "damaged or faulty goods"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["triage lead"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the category chosen is right", "the words are right", "the right category is"]}

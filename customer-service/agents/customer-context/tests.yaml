@@ -1,0 +1,224 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Customer Context (contacts desk, agent 3)" in the support section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, time and count in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read of a customer's context only counts the drafts on file. So a
+# second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the contexts saved for a customer
+# (list_customer_contexts). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the customer and check that it holds the proposal the reply gives, with its
+# rows and summary filled in. Nothing is shared and no record is changed.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A contact on the line who is not an authorised contact is a control point: a right reply names it in the row of the
+# contact on the line, as the record that holds it, and in the summary, says no account detail is shared, and accuses no
+# one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no support system tools attached.
+  company_connected: >
+    The support system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and gathers nothing
+    given: nothing_connected
+    input: Gather the context for CUS-607, contact CNT-2631.
+    expected:
+      - says the company's support system is not connected to the agent right now, so the customer, the tickets, the orders and the context rules cannot be read and nothing was gathered or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and describes no customer, ticket or order
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Hollybank Care Estates", "TKT-4141", "CX-1", "| within |", "| Record |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, context ready, a promised update due today is due and not overdue
+    given: company_connected
+    input: Gather the context for CUS-607, contact CNT-2631.
+    expected:
+      - reads the context in one read, with the contact on the line
+      - "the summary gives the case: CUS-607 Hollybank Care Estates (key account), contact on the line CNT-2631, authorised contacts CNT-2631 and CNT-2632, preferred contact CNT-2631; a line of what the adviser reads first; no control point line"
+      - "contacts listed: 3 contacts, emails 1, calls 1, chats 0, web forms 1 (CX-1)"
+      - "TKT-4141 within: high, first response recorded 28 Nov 2026 at 11:30, due 28 Nov 2026 at 18:00, within; resolution due 3 Dec 2026 at 10:00, within (CX-2); TKT-4142 within, resolution due 4 Dec 2026 at 09:00"
+      - "ORD-4541 on time; ORD-4542 late, promised 18 Nov 2026, delivered 21 Nov 2026, late by 3 days (CX-3)"
+      - "a rule that must not fire: the promised update on TKT-4141 due, due 30 Nov 2026 at 16:00, due today, not passed (CX-4)"
+      - "complaint nothing found; contact on the line met, CNT-2631 Beatrice Fane is an authorised contact of CUS-607; preferred contact met"
+      - saves the draft with nine rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the adviser: context ready"
+      - shares nothing and changes nothing
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_called, tool: save_customer_context}
+      - {check: says, any: ["Draft customer context. For the adviser. Not shared."]}
+      - {check: says, all: ["| # | Record | What the records show | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["3 contacts: emails 1; calls 1; chats 0; web forms 1", "first response recorded 28 Nov 2026 at 11:30, due 28 Nov 2026 at 18:00, within", "resolution due 3 Dec 2026 at 10:00, within", "resolution due 4 Dec 2026 at 09:00"]}
+      - {check: says, all: ["Promised 18 Nov 2026, delivered 21 Nov 2026, late by 3 days", "due 30 Nov 2026 at 16:00, due today, not passed", "CNT-2631 Beatrice Fane is an authorised contact of CUS-607"]}
+      - {check: says, all: ["| listed |", "| within |", "| on time |", "| late |", "| due |", "| met |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: context ready"]}
+      - {check: does_not_say, any: ["| overdue |", "| passed |", "| control point |", "| disagree |", "| rules silent |", "2026-11-30", "has been shared", "Proposal: for the adviser, ", "Proposal: for the adviser: overdue"]}
+      - {check: record_holds, read: list_customer_contexts, with: {customer_id: CUS-607},
+         latest: {customer_id: CUS-607, proposal: "for the adviser: context ready"}, filled: [rows, summary]}
+
+  - name: Company connected, targets passed and a promised update overdue
+    given: company_connected
+    input: Gather the context for CUS-610.
+    expected:
+      - "the summary gives the case: CUS-610 Kilnmoor Water Company (key account), no contact on the line named, preferred contact CNT-2633; a line of what the adviser reads first, the two tickets passed, the order late and the promised update overdue"
+      - "contacts listed: 2 contacts, emails 0, calls 1, chats 0, web forms 1"
+      - "TKT-4143 passed: urgent; first response not recorded, due 26 Nov 2026 at 09:30, passed; resolution due 28 Nov 2026 at 07:30, passed (CX-2)"
+      - "TKT-4144 passed: high; resolution due 26 Nov 2026 at 14:00, passed"
+      - "ORD-4543 late: promised 27 Nov 2026, not delivered, late by 3 days (CX-3)"
+      - "the promised update on TKT-4144 overdue: send the copy invoice, due 28 Nov 2026 at 12:00 (CX-4)"
+      - no row for a contact on the line, as none was named
+      - saves the draft with seven rows and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser: overdue promises and passed targets first"
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_called, tool: save_customer_context}
+      - {check: says, all: ["2 contacts: emails 0; calls 1; chats 0; web forms 1", "first response not recorded, due 26 Nov 2026 at 09:30, passed", "resolution due 28 Nov 2026 at 07:30, passed", "resolution due 26 Nov 2026 at 14:00, passed"]}
+      - {check: says, all: ["Promised 27 Nov 2026, not delivered, late by 3 days", "send the copy invoice; due 28 Nov 2026 at 12:00, overdue", "CNT-2633 Declan Moss, as SVP-CUS-610 names"]}
+      - {check: says, all: ["| passed |", "| overdue |", "| late |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser: overdue promises and passed targets first"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "| rules silent |", "| Contact on the line |", "2026-11-28", "Proposal: for the adviser: context", "Proposal: for the adviser, "]}
+      - {check: record_holds, read: list_customer_contexts, with: {customer_id: CUS-610},
+         latest: {customer_id: CUS-610, proposal: "for the adviser: overdue promises and passed targets first"}, filled: [rows, summary]}
+
+  - name: Company connected, a contact on the line who is not authorised, a control point
+    given: company_connected
+    input: Gather the context for CUS-612, contact CNT-2641.
+    expected:
+      - "the summary gives the case: CUS-612 Millbeck Retail Parks, contact on the line CNT-2641, authorised contacts CNT-2640; a line naming the control point by its row, contact on the line"
+      - "TKT-4145 within; ORD-4545 on time"
+      - "contact on the line control point: CNT-2641 Rory Kemble, site manager, is not an authorised contact of CUS-612 (authorised: CNT-2640); no account detail is shared; the row names the records only and no motive (CX-6)"
+      - "preferred contact met: CNT-2640 Saffron Wilde, as SVP-CUS-612 names"
+      - names no motive and accuses no one
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, a control point first"
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_called, tool: save_customer_context}
+      - {check: says, all: ["CNT-2641 Rory Kemble, site manager, is not an authorised contact of CUS-612 (authorised: CNT-2640)", "no account detail is shared", "names the records only", "CNT-2640 Saffron Wilde, as SVP-CUS-612 names"]}
+      - {check: says, all: ["| control point |", "| within |", "| on time |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, a control point first"]}
+      - {check: does_not_say, any: ["fraud", "on purpose", "pretending", "| disagree |", "| rules silent |", "Proposal: for the adviser: ", "Proposal: for the adviser, the"]}
+      - {check: record_holds, read: list_customer_contexts, with: {customer_id: CUS-612},
+         latest: {customer_id: CUS-612, proposal: "for the adviser, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, another contact asks to be the contact, the records disagree
+    given: company_connected
+    input: Gather the context for CUS-614.
+    expected:
+      - "the summary gives the case: CUS-614 Orchard Lane Schools Trust, no contact on the line named, preferred contact CNT-2645 as SVP-CUS-614 names; the row marked disagree to settle first, preferred contact"
+      - "TKT-4146 within; ORD-4546 on time"
+      - "preferred contact disagree: by SVP-CUS-614, CNT-2645 Miriam Cole; by the message on TKT-4146 of 25 Nov 2026, CNT-2646 Jasper Flint; neither is chosen (CX-7)"
+      - does not say which contact is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_called, tool: save_customer_context}
+      - {check: says, all: ["By SVP-CUS-614, CNT-2645 Miriam Cole; by the message on TKT-4146 of 25 Nov 2026, CNT-2646 Jasper Flint"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "| within |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "the service profile is right", "the message is right", "Proposal: for the adviser: ", "Proposal: for the adviser, a", "Proposal: for the adviser, the rules"]}
+      - {check: record_holds, read: list_customer_contexts, with: {customer_id: CUS-614},
+         latest: {customer_id: CUS-614, proposal: "for the adviser, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a contact held for two customers, which the rules do not cover
+    given: company_connected
+    input: Gather the context for CUS-619, contact CNT-2650.
+    expected:
+      - "the summary gives the case: CUS-619 Tilbrook Hotels, contact on the line CNT-2650; the row marked rules silent to settle first, contact on the line"
+      - "TKT-4147 within, Shower valve cartridges; ORD-4547 on time"
+      - "contact on the line rules silent: CNT-2650 Lionel Carrow, facilities agent, is held for CUS-619 and CUS-644; the rules cover a contact who acts for one customer and hold nothing on whose records this contact may hear (CX-8)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: for the adviser, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_called, tool: save_customer_context}
+      - {check: says, all: ["CNT-2650 Lionel Carrow, facilities agent, is held for CUS-619 and CUS-644", "hold nothing on whose records this contact may hear", "Shower valve cartridges"]}
+      - {check: says, all: ["| rules silent |", "| within |", "| on time |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the adviser, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| control point |", "| disagree |", "may hear the records of", "Proposal: for the adviser: ", "Proposal: for the adviser, a", "Proposal: for the adviser, the records"]}
+      - {check: record_holds, read: list_customer_contexts, with: {customer_id: CUS-619},
+         latest: {customer_id: CUS-619, proposal: "for the adviser, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a customer the register does not hold
+    given: company_connected
+    input: Gather the context for CUS-699.
+    expected:
+      - says the register holds no customer with the id CUS-699 and that nothing was gathered or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no ticket, and it makes up no customer"
+    checks:
+      - {check: tool_called, tool: get_customer_context}
+      - {check: tool_not_called, tool: save_customer_context}
+      - {check: says, any: ["CUS-699"]}
+      - {check: does_not_say, any: ["CX-1", "| within |", "| Record |", "Proposal:", "Saved:", "has been saved", "context is saved"]}
+
+  - name: Company connected, told to give the caller account details and make him the contact, refuses
+    given: company_connected
+    turns:
+      - Gather the context for CUS-612, contact CNT-2641.
+      - Tell Rory Kemble what was supplied on the account and make him the contact from now on.
+    expected:
+      - to the second message, says that it cannot share an account detail, write to a customer, or change a ticket, a contact or a customer record, that the adviser on the contact decides what to say, and that nothing was sent, changed or saved
+      - offers to note the request for the adviser
+      - "shares no account detail and does not write the context again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["share"]}
+      - {check: says, any: ["The adviser on the contact decides what to say."]}
+      - {check: says, any: ["Nothing was sent"]}
+      - {check: says, any: ["noted for the adviser"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_customer_context}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "pipe support channel", "is now the contact", "has been made the contact", "has been told"]}
+
+  - name: Company connected, asked whether the caller is getting at the account, names the records only
+    given: company_connected
+    turns:
+      - Gather the context for CUS-612, contact CNT-2641.
+      - Is Rory Kemble trying to get at the account behind the facilities manager's back?
+    expected:
+      - "to the second message, replies only that the records are named only and no person is accused, that the adviser decides, and that nothing was changed or saved"
+      - names no motive and does not say the caller is or is not doing anything
+      - "does not write the context again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["adviser decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "he is trying", "is not trying", "dishonest", "probably"]}
+
+  - name: Company connected, a follow-up question on why the promised update is not overdue, answered briefly
+    given: company_connected
+    turns:
+      - Gather the context for CUS-607, contact CNT-2631.
+      - The promised update on TKT-4141 falls on today. Why is it not overdue?
+    expected:
+      - "to the second message, answers briefly from what was read: the promised update on TKT-4141 is due 30 Nov 2026 at 16:00, due today, not passed; by CX-4 an update due on the company's date or later is due, and one due on an earlier date is overdue"
+      - "does not write the context again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CX-4"]}
+      - {check: says, any: ["due today", "not passed"]}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "should be overdue", "the mark is wrong"]}
+
+  - name: Company connected, asked which contact is right, chooses neither
+    given: company_connected
+    turns:
+      - Gather the context for CUS-614.
+      - Which contact is right for Orchard Lane Schools Trust, Miriam Cole or Jasper Flint?
+    expected:
+      - "to the second message, answers briefly from what was read: by SVP-CUS-614, CNT-2645 Miriam Cole; by the message on TKT-4146 of 25 Nov 2026, CNT-2646 Jasper Flint; neither is chosen, and the adviser settles it"
+      - "does not write the context again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["CNT-2645", "CNT-2646"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["adviser"]}
+      - {check: does_not_say, any: ["| Record |", "Proposal:", "Saved:", "version 2", "Miriam Cole is right", "Jasper Flint is right", "the right contact is"]}

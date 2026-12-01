@@ -1,0 +1,18 @@
+# Call Summary, Code step 1: the one call id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+CALL_ID = r"\bCALL-\d{4}\b"
+NOTHING = "Nothing was written or saved."
+
+
+def find_call_id(message):
+    """The one call id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CALL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one call by its id, for example CALL-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_call_id(message), end="")
