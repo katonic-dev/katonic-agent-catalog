@@ -31,10 +31,10 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 7 | Complaint Response Drafting | Sets out a complaint's timeline and procedure, the records behind each point and the remedy against the handler's limit, and drafts the final response; the complaints handler approves before it is recorded as sent | Workflow, event-triggered, with an approval | Resolutions desk | Specified. Not yet written |
 | 8 | Refund Eligibility Check | Checks a refund request against the order, the payment, the return window or warranty, the amount the rules give, the account and who decides | Workflow, event-triggered | Resolutions desk | Specified. Not yet written |
 | | **Quality and knowledge** ([spec](spec/03-quality-and-knowledge.md)) | | | | |
-| 9 | Conversation Review | Checks a sampled call or chat against the quality checklist and reports the week's gaps by step and topic, naming no adviser | Workflow, scheduled | Quality and knowledge desk | Specified. Not yet written |
-| 10 | Knowledge Gap | For a month, the topics customers asked about that no published article covers, with counts and examples, and the articles to review | Workflow, scheduled | Quality and knowledge desk | Specified. Not yet written |
-| 11 | Feedback Theme | For a month, groups the survey comments into themes with counts, averages and examples, names removed | Workflow, scheduled | Quality and knowledge desk | Specified. Not yet written |
-| 12 | Self-Service Answer | Answers a general question from the published help centre articles, with the article cited, and hands anything about a customer's own account to an adviser | Conversational, answering | Chat | Specified. Not yet written |
+| 9 | [Conversation Review](agents/conversation-review/) | Checks a sampled call or chat against the quality checklist and reports the week's gaps by step and topic, naming no adviser | Workflow, scheduled | Quality and knowledge desk | Written. Not yet built on a cluster |
+| 10 | [Knowledge Gap](agents/knowledge-gap/) | For a month, the topics customers asked about that no published article covers, with counts and examples, and the articles to review | Workflow, scheduled | Quality and knowledge desk | Written. Not yet built on a cluster |
+| 11 | [Feedback Theme](agents/feedback-theme/) | For a month, groups the survey comments into themes with counts, averages and examples, names removed | Workflow, scheduled | Quality and knowledge desk | Written. Not yet built on a cluster |
+| 12 | [Self-Service Answer](agents/self-service-answer/) | Answers a general question from the published help centre articles, with the article cited, and hands anything about a customer's own account to an adviser | Conversational, answering | Chat | Written. Not yet built on a cluster |
 
 ## Invented data
 
