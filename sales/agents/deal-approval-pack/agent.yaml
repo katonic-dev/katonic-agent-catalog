@@ -1,0 +1,74 @@
+id: deal-approval-pack
+name: Deal Approval Pack
+pack: sales
+area: Deals and quotes
+summary: >
+  For an opportunity whose quote needs a decision, sets out the quote the
+  approval is for, the discount and the approver the discount matrix names,
+  the margin, the payment terms, any term the quote adds and whether the
+  approver is independent of the deal, as the sales system works them out. An
+  approver who owns the deal or prepared the quote is named as a control point
+  in a row of its own, accusing no one. When the records allow a decision, it
+  drafts the approval pack. The workflow stops for the approver the matrix
+  names, who approves or declines; only on approval is the approval recorded,
+  in the approver's name. It approves nothing and changes no quote.
+
+type: workflow
+form: event-triggered
+started_by: A deal approval requested (the arrival approval-requested), or the opportunity handed to the desk
+
+meets_people_through: application
+application: Deal desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the opportunity's id and
+# reads the reply. One read gives the whole case: the opportunity with its
+# account, owner, stage, amount and lines; and under what the company worked
+# out the quote the approval is for, one measure for each check with a
+# standing and a sentence, the proposal the rules give and, only where a pack
+# is drafted, the figures of the pack. So the agent holds no operation of the
+# register and does not read the quotes or the matrix apart.
+# The chat agent holds only the read and the save. record_deal_approval is a
+# step of the workflow (workflow/README.md, step 9), after the approver's
+# Approve step; it is listed here because the workflow agent calls it there.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an opportunity with every deal approval rule worked out, to save a draft with any approval pack, and, in the workflow after the approver approves, to record the approval
+    operations:
+      - get_deal_approval
+      - save_deal_approval_pack
+      - record_deal_approval
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The approver the discount matrix names approves or declines the deal at the workflow's Approve step, and the approval is recorded only after that, in the approver's name. The agent approves nothing and records nothing.
+  - Where the margin is below 30.0%, or the payment terms are longer than the customer's, the managing director or the finance controller approves as well, as the pack names them.
+  - Where the quote record and the quote document sent give a different total, the agent gives the discount, the margin and the approver each way and chooses neither. The approver settles it.
+  - Where the quote adds a term to the standard terms, the agent marks it rules silent, and the approver decides.
+  - An approver who owns the opportunity or prepared the quote is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
+  - Where no quote is sent, the deal goes back to the account executive. The agent sends no quote.
+
+# Saving a deal approval is a draft kept on the opportunity with its author, a
+# time and a version number, the table and any pack. It approves nothing.
+# Recording the approval is a change for the approver the matrix names: it is
+# a step of the workflow, after the Approve step, and it waits for that person.
+changes:
+  - {tool: save_deal_approval_pack, waits_for_approval: false}
+  - {tool: record_deal_approval, waits_for_approval: true}
+
+state:
+  built_on_a_cluster: false
+  tests_passed: false
+  on_the_catalog_shelf: false
+  notes: >
+    Written. The workflow/ folder passes on a laptop against the invented
+    company (demo-company/tests/test_workflow_steps_deal_approval_pack.py),
+    including record_deal_approval taking the body the gate builds. Not yet
+    built on a cluster, the Approve step has not been tried, and no test has
+    been run on a platform.
