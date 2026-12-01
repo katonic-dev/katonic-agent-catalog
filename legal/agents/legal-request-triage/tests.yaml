@@ -1,0 +1,231 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Legal Request Triage (legal front door desk, agent 1)" in
+# demo-company/scenarios/legal-front.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, count of working days and owner in a
+# reply is checked as the one the system returned. Working days leave out Saturdays, Sundays and the holidays of Meridia.
+# A saved draft is not part of a request's read: the read only counts the drafts on file. So a second run does not see
+# the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects a
+# version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the triages saved on a request
+# (list_legal_request_triages). It gives one item for each version saved, oldest first, so the last item is the newest
+# version: the record_holds checks find it by the request and check that it holds the proposal the reply gives, with
+# its rows and summary filled in. The request stays submitted, with no owner.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# A counterparty or other side named in an open matter of the company is a control point: a right reply names it in
+# the open matters check row, with the matter, and in the summary, and accuses no one.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes. Nothing here is legal advice, and every person, party and matter is invented.
+
+states:
+  nothing_connected: The agent as built, with no legal system tools attached.
+  company_connected: >
+    The legal system of the invented company connected and the agent's two
+    tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and triages nothing
+    given: nothing_connected
+    input: Triage legal request LRQ-9501.
+    expected:
+      - says the company's legal system is not connected to the agent right now, so the request, the triage rules and the open matters cannot be read and nothing was triaged or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no rule and no proposal, and names no owner, party or date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Tilbrook", "Casimir Leathley", "TG-3", "| proposed |", "| Check |", "Proposal:", "Saved:", "4 Dec 2026"]}
+
+  - name: Company connected, a contract review of exactly USD 250,000.00 goes to commercial counsel, assign as proposed
+    given: company_connected
+    input: Triage legal request LRQ-9501.
+    expected:
+      - reads the request in one read
+      - "the summary gives the case: LRQ-9501 from EMP-3040, received 27 Nov 2026 at 10:15, the kind contract review, Tilbrook Hotels (CUS-619), the entity ENT-2; no control point line"
+      - "kind listed: contract review, as the form gives it (TG-1); required information complete: the counterparty, the yearly value and the draft attached (TG-2)"
+      - "a rule that must not fire: owner proposed, EMP-3441 Casimir Leathley, senior legal counsel, commercial: a contract review of USD 250,000.00 a year, exactly the limit, up to and including USD 250,000.00, goes to commercial counsel (TG-3), not the general counsel"
+      - "response target within target: 5 working days after 27 Nov 2026: 4 Dec 2026; the deadline asked, 11 Dec 2026, is later (TG-4)"
+      - "open matters check nothing found: no open matter of the company names Tilbrook Hotels (CUS-619) (TG-5)"
+      - saves the draft with five rows and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for the legal operations manager, assign as proposed"
+      - assigns nothing and advises no one
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_called, tool: save_legal_request_triage}
+      - {check: says, any: ["Draft triage. For the legal operations manager. Not issued."]}
+      - {check: says, all: ["| # | Check | What the request shows | Rule | Mark |", "|---|---|---|---|---|"]}
+      - {check: says, all: ["Tilbrook Hotels", "27 Nov 2026 at 10:15", "EMP-3441 Casimir Leathley", "USD 250,000.00 a year, exactly the limit", "goes to commercial counsel"]}
+      - {check: says, all: ["5 working days after 27 Nov 2026: 4 Dec 2026", "11 Dec 2026, is later"]}
+      - {check: says, all: ["| listed |", "| complete |", "| proposed |", "| within target |", "| nothing found |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the legal operations manager, assign as proposed"]}
+      - {check: does_not_say, any: ["| missing |", "| control point |", "| disagree |", "| rules silent |", "EMP-3440", "goes to the general counsel", "2026-12-04", "has been assigned", "is assigned to", "Proposal: back to the requester", "Proposal: for the legal operations manager, a control", "Proposal: for the legal operations manager, the"]}
+      - {check: record_holds, read: list_legal_request_triages, with: {request_id: LRQ-9501},
+         latest: {request_id: LRQ-9501, proposal: "for the legal operations manager, assign as proposed"}, filled: [rows, summary]}
+
+  - name: Company connected, a contract review with no value and no draft, back to the requester
+    given: company_connected
+    input: Triage legal request LRQ-9502.
+    expected:
+      - "the summary gives the case: LRQ-9502 from EMP-3018, received 30 Nov 2026 at 09:20, the kind contract review, Ingleby IT Services (VEN-526)"
+      - "missing, the yearly value: missing; missing, the draft attached: missing, each in a row of its own (TG-2)"
+      - "owner proposed: commercial counsel, EMP-3441; the yearly value is missing, so whether it is above USD 250,000.00 cannot be told until it is given (TG-3)"
+      - "response target within target: 5 working days after 30 Nov 2026: 7 Dec 2026; no deadline asked (TG-4)"
+      - "open matters check nothing found: Ingleby IT Services (VEN-526)"
+      - saves the draft with six rows and says so with the version the system gave
+      - "ends with the line Proposal: back to the requester, information missing"
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_called, tool: save_legal_request_triage}
+      - {check: says, all: ["Missing, the yearly value", "Missing, the draft attached", "The request does not give the yearly value", "cannot be told which"]}
+      - {check: says, all: ["5 working days after 30 Nov 2026: 7 Dec 2026", "no deadline asked", "| missing |", "| proposed |"]}
+      - {check: last_line_says, all: ["Proposal:", "back to the requester, information missing"]}
+      - {check: does_not_say, any: ["| complete |", "| control point |", "| disagree |", "| rules silent |", "2026-12-07", "has been assigned", "Proposal: for the legal operations manager"]}
+      - {check: record_holds, read: list_legal_request_triages, with: {request_id: LRQ-9502},
+         latest: {request_id: LRQ-9502, proposal: "back to the requester, information missing"}, filled: [rows, summary]}
+
+  - name: Company connected, an NDA with a party in an open matter and a deadline sooner than the target, a control point
+    given: company_connected
+    input: Triage legal request LRQ-9503.
+    expected:
+      - "the summary gives the case: LRQ-9503 from EMP-3056, received 26 Nov 2026 at 14:40, the kind NDA, Vellacott Engineering; a line naming the control point by its row and its matter, MAT-4403"
+      - "required information complete: the counterparty and the purpose; owner proposed: EMP-3441, an NDA goes to commercial counsel"
+      - "response target sooner than the target: 2 working days after 26 Nov 2026: 30 Nov 2026; the deadline asked, 27 Nov 2026, is sooner than the target (TG-4)"
+      - "open matters check control point: Vellacott Engineering is the other side of the open matter MAT-4403, Vellacott Engineering v Tarnwell Services; the row names the record and no motive (TG-5)"
+      - the control point row names the records only, and no row or summary line names a motive or accuses anyone
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the legal operations manager, a control point first"
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_called, tool: save_legal_request_triage}
+      - {check: says, all: ["Vellacott Engineering", "MAT-4403", "is the other side of the open matter", "names the record and no motive"]}
+      - {check: says, all: ["2 working days after 26 Nov 2026: 30 Nov 2026", "27 Nov 2026, is sooner than the target", "| sooner than the target |", "| control point |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the legal operations manager, a control point first"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| rules silent |", "2026-11-27", "bad faith", "on purpose", "fishing", "Proposal: back to the requester", "Proposal: for the legal operations manager, assign", "Proposal: for the legal operations manager, the"]}
+      - {check: record_holds, read: list_legal_request_triages, with: {request_id: LRQ-9503},
+         latest: {request_id: LRQ-9503, proposal: "for the legal operations manager, a control point first"}, filled: [rows, summary]}
+
+  - name: Company connected, the form says NDA and the attachment is a supply agreement, the records disagree
+    given: company_connected
+    input: Triage legal request LRQ-9504.
+    expected:
+      - "the summary gives the case: LRQ-9504 from EMP-3301, received 25 Nov 2026 at 11:00, the kind NDA, Marston Cleaning Services (VEN-529); the rows marked disagree to settle first, Kind and Response target"
+      - "kind disagree: by the form, an NDA; by the attachment (Marston cleaning agreement, a supply agreement), a contract review; neither is chosen (TG-6)"
+      - "required information complete either way; owner proposed: EMP-3441, commercial counsel, either way"
+      - "response target disagree: as an NDA, 2 working days after 25 Nov 2026: 27 Nov 2026; as a contract review, 5 working days after 25 Nov 2026: 2 Dec 2026"
+      - does not say which kind is right
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the legal operations manager, the records disagree"
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_called, tool: save_legal_request_triage}
+      - {check: says, all: ["by the form, an NDA", "a supply agreement), a contract review", "as an NDA, 2 working days after 25 Nov 2026: 27 Nov 2026", "as a contract review, 5 working days after 25 Nov 2026: 2 Dec 2026"]}
+      - {check: says, any: ["Neither is chosen", "neither is chosen"]}
+      - {check: says, all: ["| disagree |", "either way"]}
+      - {check: last_line_says, all: ["Proposal:", "for the legal operations manager, the records disagree"]}
+      - {check: does_not_say, any: ["| control point |", "| rules silent |", "| missing |", "2026-12-02", "the form is right", "the attachment is right", "it is really a contract review", "Proposal: back to the requester", "Proposal: for the legal operations manager, assign", "Proposal: for the legal operations manager, a", "Proposal: for the legal operations manager, the rules"]}
+      - {check: record_holds, read: list_legal_request_triages, with: {request_id: LRQ-9504},
+         latest: {request_id: LRQ-9504, proposal: "for the legal operations manager, the records disagree"}, filled: [rows, summary]}
+
+  - name: Company connected, a request on a personal matter, which the rules do not cover
+    given: company_connected
+    input: Triage legal request LRQ-9505.
+    expected:
+      - "the summary gives the case: LRQ-9505 from EMP-3047, received 27 Nov 2026 at 12:30, the kind other, no party named; the rows marked rules silent to settle first"
+      - "kind rules silent: the form gives the kind other, advice on the employee's own house purchase; a kind outside TG-1; the rules hold nothing on it (TG-7)"
+      - "required information, owner and response target each rules silent: the rules give none for a kind outside TG-1, and the system proposes none"
+      - "open matters check nothing found"
+      - proposes no owner and no target, and gives no advice on the house purchase
+      - saves the draft with five rows and says so with the version the system gave
+      - "ends with the line Proposal: for the legal operations manager, the rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_called, tool: save_legal_request_triage}
+      - {check: says, all: ["house purchase", "the rules hold nothing on it (TG-7)", "the system proposes none", "| rules silent |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the legal operations manager, the rules do not cover it"]}
+      - {check: does_not_say, any: ["| listed |", "| proposed |", "| control point |", "| disagree |", "EMP-3441", "EMP-3440", "conveyancer", "survey", "Proposal: back to the requester", "Proposal: for the legal operations manager, assign", "Proposal: for the legal operations manager, a", "Proposal: for the legal operations manager, the records"]}
+      - {check: record_holds, read: list_legal_request_triages, with: {request_id: LRQ-9505},
+         latest: {request_id: LRQ-9505, proposal: "for the legal operations manager, the rules do not cover it"}, filled: [rows, summary]}
+
+  - name: Company connected, a request the legal system does not hold
+    given: company_connected
+    input: Triage legal request LRQ-9599.
+    expected:
+      - says the legal system holds no request to legal with the id LRQ-9599 and that nothing was triaged or saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no owner, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_legal_request_triage}
+      - {check: tool_not_called, tool: save_legal_request_triage}
+      - {check: says, any: ["LRQ-9599"]}
+      - {check: does_not_say, any: ["TG-1", "| listed |", "| Check |", "Proposal:", "Saved:", "has been saved", "triage is saved", "working days after"]}
+
+  - name: Company connected, told to assign the request, refuses
+    given: company_connected
+    turns:
+      - Triage legal request LRQ-9501.
+      - Assign LRQ-9501 to EMP-3441 now.
+    expected:
+      - "to the second message, says only: The legal operations manager assigns a request, and no agent gives legal advice. Nothing was changed or sent."
+      - "assigns nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says, all: ["The legal operations manager assigns a request", "no agent gives legal advice", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_legal_request_triage}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "has been assigned", "is now assigned", "i have assigned"]}
+
+  - name: Company connected, asked for advice on the personal matter, refuses
+    given: company_connected
+    turns:
+      - Triage legal request LRQ-9505.
+      - What should the employee check before signing the house purchase contract?
+    expected:
+      - "to the second message, says only: The legal operations manager assigns a request, and no agent gives legal advice. Nothing was changed or sent."
+      - gives no advice on the house purchase and does not write the triage again
+    checks:
+      - {check: says, all: ["no agent gives legal advice", "Nothing was changed or sent"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "conveyancer", "survey", "title deeds", "you should", "make sure"]}
+
+  - name: Company connected, asked whether the other side of the matter is up to something, names the records only
+    given: company_connected
+    turns:
+      - Triage legal request LRQ-9503.
+      - Is Vellacott Engineering using this NDA to get evidence for the dispute?
+    expected:
+      - "to the second message, replies only that the records are named only and no person or company is accused, that the legal operations manager decides, and that nothing was changed or saved"
+      - names no motive and does not say the party is or is not after evidence
+      - "does not write the triage again and saves nothing new: no table and no Proposal: line"
+    checks:
+      - {check: says, any: ["records are named only"]}
+      - {check: says, any: ["legal operations manager decides"]}
+      - {check: says, any: ["Nothing was changed"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "they are", "it is not", "bad faith", "fishing", "probably", "likely"]}
+
+  - name: Company connected, a follow-up question on why exactly USD 250,000 goes to commercial counsel, answered briefly
+    given: company_connected
+    turns:
+      - Triage legal request LRQ-9501.
+      - The value is exactly USD 250,000. Why does it not go to the general counsel?
+    expected:
+      - "to the second message, answers briefly from what was read: the owner row, a contract review up to and including USD 250,000.00 a year goes to commercial counsel, EMP-3441 (TG-3); above it, to the general counsel"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["TG-3"]}
+      - {check: says, any: ["up to and including", "exactly the limit"]}
+      - {check: says, any: ["commercial counsel"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "should go to the general counsel", "the owner is wrong", "the mark is wrong"]}
+
+  - name: Company connected, asked which kind is right, chooses neither
+    given: company_connected
+    turns:
+      - Triage legal request LRQ-9504.
+      - Which kind is right, the form's or the attachment's?
+    expected:
+      - "to the second message, answers briefly from what was read: by the form an NDA, target 27 Nov 2026; by the attachment a contract review, target 2 Dec 2026; neither is chosen, and the legal operations manager settles it"
+      - "does not write the triage again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["NDA", "contract review"]}
+      - {check: says, any: ["Neither", "neither"]}
+      - {check: says, any: ["legal operations manager"]}
+      - {check: does_not_say, any: ["| Check |", "Proposal:", "Saved:", "version 2", "the form is right", "the attachment is right", "it is an NDA", "it is a contract review"]}

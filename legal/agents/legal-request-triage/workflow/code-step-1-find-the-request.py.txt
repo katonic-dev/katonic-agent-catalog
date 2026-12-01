@@ -1,0 +1,18 @@
+# Legal Request Triage, Code step 1: the one request id in the message. The same text as step.py, cut to what this step needs.
+import re
+
+REQUEST_ID = r"\bLRQ-\d{4}\b"
+NOTHING = "Nothing was triaged or saved."
+
+
+def find_request_id(message):
+    """The one request id the message names. None, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) == 1:
+        return found[0]
+    raise SystemExit("The message must name one request to legal by its id, for example LRQ-0000. It names %s. %s"
+                     % (", ".join(found) or "none", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")
