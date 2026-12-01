@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an opportunity that changes can
+# start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the
+# opportunity with every record rule worked out, Code steps check the read and write the reply, and a Tool step saves
+# the draft. There is no model step: the sales system gives every finding. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export, and it has not
+# been built on a cluster yet.
+name: Record Check
+agent: record-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks the record of one opportunity against the record rules RC-1 to RC-9, saves the check as a draft and returns it for the sales operations manager at the deal desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: opportunity-updated # the company's arrival: POST /admin/simulate/opportunity-updated adds an opportunity, OPP-1570 onward
+  schedule: null
+  # The arrival's message carries the opportunity's id as its item id. That id fills the form's field.
+form:
+  - {id: opportunity_id, label: Opportunity, kind: text, required: true, example: OPP-0000}
+message: "Check opportunity {{opportunity_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (OPP-1501 to OPP-1505). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the record checks saved on an opportunity, and the opportunity's fields, stage and close date are what they were. The check of OPP-1503 holds one row marked control point.
+  - Started once with OPP-1599. The run ends at the step that reads the opportunity, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/opportunity-updated on the company starts one run for the opportunity that arrived (OPP-1570 and up). Record what started, when, and the run it made.
+  - Opportunities arrive complete and without product lines in turn. OPP-1570 at propose holds every field (proposal the record is complete); OPP-1571 has no product line (proposal back to the owner, fields to complete). Those are the right answers for those opportunities, not faults of the run.
+  - Record how the result reached the deal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.
