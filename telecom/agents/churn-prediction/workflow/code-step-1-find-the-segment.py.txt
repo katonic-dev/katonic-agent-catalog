@@ -1,0 +1,26 @@
+# Churn Prediction, Code step 1: the segment the message names. The same text as find_segment in step.py.
+import re
+
+SEGMENT_WORD = r"\b(consumers?|business(?:es)?)\b"
+LINE_ID = r"\bLIN-\d+\b"
+NOTHING_READ = "Nothing was read or saved."
+
+
+def find_segment(message):
+    """The one segment the message names, consumer or business. No segment stops the run with the two sentences the
+    instructions set. A message that names a line, or both segments, stops too: this workflow reads one segment's list."""
+    text = " ".join(str(message or "").split())
+    lines = sorted(set(re.findall(LINE_ID, text, re.I)))
+    if lines:
+        raise SystemExit("This workflow prepares the retention list of one segment, and the message names the line %s. A single "
+                         "line is not read here. %s" % (", ".join(l.upper() for l in lines), NOTHING_READ))
+    found = sorted({"business" if w.lower().startswith("business") else "consumer" for w in re.findall(SEGMENT_WORD, text, re.I)})
+    if not found:
+        raise SystemExit("Please name the segment the retention list is for, consumer or business. %s" % NOTHING_READ)
+    if len(found) > 1:
+        raise SystemExit("The message must name one segment, consumer or business, and it names both. %s" % NOTHING_READ)
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_segment(message), end="")
