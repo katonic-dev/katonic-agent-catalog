@@ -610,3 +610,18 @@ PROCUREMENT_2_ROWS = [
      "8 Aug 2023"),
 ]
 EMPLOYEE_PARTS.append(PROCUREMENT_2_ROWS)
+
+# ------------------------------------------------------------------ sales group 1
+# Sales group 1 (sales/spec/01-leads-and-accounts.md): EMP-3350 to EMP-3358, the sales team the sales pack's cases name.
+SALES_ROWS = [
+    ("EMP-3350", "Wilhelmina Corrow", "sales operations manager", "ENT-2", "DEP-20", "CC-119", "G5", "EMP-3039", "6 Mar 2019"),
+    ("EMP-3351", "Dorian Halsey", "account executive", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "14 Jun 2021"),
+    ("EMP-3352", "Perpetua Venn", "account executive", "ENT-2", "DEP-20", "CC-120", "G4", "EMP-3039", "2 Oct 2020"),
+    ("EMP-3353", "Rollo Fenwick", "account executive", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3039", "9 Jan 2023"),
+    ("EMP-3354", "Anouk Treharne", "sales development lead", "ENT-2", "DEP-20", "CC-119", "G4", "EMP-3350", "17 Apr 2022"),
+    ("EMP-3355", "Barnaby Coote", "partner manager", "ENT-2", "DEP-20", "CC-120", "G5", "EMP-3039", "5 Sep 2018"),
+    ("EMP-3356", "Cressida Holm", "deal desk manager", "ENT-2", "DEP-20", "CC-120", "G5", "EMP-3039", "21 Nov 2017"),
+    ("EMP-3357", "Lorcan Pryce", "renewals manager", "ENT-3", "DEP-24", "CC-128", "G5", "EMP-3054", "11 Feb 2020"),
+    ("EMP-3358", "Ysolde Marr", "sales development representative", "ENT-2", "DEP-20", "CC-119", "G2", "EMP-3354", "3 Mar 2025"),
+]
+EMPLOYEE_PARTS.append(SALES_ROWS)

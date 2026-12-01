@@ -9,7 +9,7 @@ Nothing here is secret. The address of your cluster, your sign-in and the compan
 | | Done | Of |
 |---|---|---|
 | Design written ([spec](spec/00-company-and-rules.md)) | 5 files | 5 |
-| The sales system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 0 | 3 |
+| The sales system of the invented company ([`demo-company/`](../demo-company/README.md)), by group | 3 | 3 |
 | Documents written from the data (`sales/library/policy/`) | 0 | 1 set |
 | Agent folders written (`sales/agents/`), each workflow agent with its `workflow/` | 0 | 12 |
 | Desks built (`sales/desks/`) | 0 | 3 |
