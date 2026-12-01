@@ -1,0 +1,54 @@
+id: duplicate-record-check
+name: Duplicate Record Check
+pack: sales
+area: Leads and accounts
+summary: >
+  For an account, sets out each other account that may be the same company,
+  by web domain, registration number and name, with whether it is a
+  duplicate, which record would survive a merge and the contacts,
+  opportunities and activities a merge would move, as the sales system works
+  them out. Two records that each hold an open opportunity with a different
+  owner are named as a control point in a row of their own, accusing no one.
+  It prepares the check for the sales operations manager. It merges nothing
+  and changes no record.
+
+type: workflow
+form: event-triggered
+started_by: An account being created (the arrival account-created), or the account handed to the desk
+
+meets_people_through: application
+application: Leads and accounts desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the account's id and reads
+# the reply. One read gives the whole case: the account with its web domain,
+# registration number, created date, owner and parent; and under what the
+# company worked out each candidate with what it shares and the open
+# opportunities on both records, one measure for each candidate, each control
+# point, the survivor and the records to move, each with a standing and a
+# sentence, and the proposal the rules give. So the agent holds no other read:
+# the contacts, opportunities and activities are counted in that read.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an account with every duplicate rule measured, and to save a draft duplicate check
+    operations:
+      - get_duplicate_check
+      - save_duplicate_check
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales operations manager decides whether to merge two records, and merges them in the sales system. The agent merges nothing and changes no record.
+  - Where two records share a web domain and give different registration numbers, the agent gives both and chooses neither. The sales operations manager settles it.
+  - Where a candidate is recorded as the parent or a subsidiary of the account, the rules hold nothing on group companies. The agent marks it rules silent, and the sales operations manager decides.
+  - Two records that each hold an open opportunity with a different owner are named as a control point in a row of their own, with the records that hold them. The agent names no person as at fault and no motive.
+
+# Saving a check is a draft kept on the account with its author, a time and a
+# version number. It merges nothing and changes the account in no other way.
+changes:
+  - {tool: save_duplicate_check, waits_for_approval: false}

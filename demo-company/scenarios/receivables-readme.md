@@ -4,7 +4,7 @@
 
 ## Things to know
 
-- Three reads give a whole case each: `get_credit_limit_review` (by customer), `get_collections_list` (by day and, if named, entity, worked out from the records as they stood at 08:00 that day; no list is stored) and `get_variance_commentary` (by cost centre and month). Each gives `rule_measures` with a standing in the words of the area file's marks and `proposal_the_rules_give`.
+- Three reads give a whole case each: `get_credit_limit_review` (by customer), `get_collections_list` (by day and, if named, entity, worked out from the records as they stood at 08:00 that day; no list is stored) and `get_variance_commentary` (by cost centre and month). Each gives `rule_measures` with a standing in the words of the design's marks and `proposal_the_rules_give`.
 - Three saves are drafts (`save_credit_limit_review`, `save_collections_list` with the letter, `save_variance_commentary`). One change, for a named person: `send_dunning_letter` with `sent_by`, which records the letter of the latest saved draft as a new DUN- letter; refused with 409 when no draft holds a letter, the day is not today, the first account has no stage due, or the same stage went to the same customer today.
 - The collections read gives the figures of the letter (`letter`) for the account first in the order when its stage is due and its row is neither disagree nor rules silent.
 - A variance commentary covers a month whose ledger close task CL-20 is done; the budget holder recorded on the line is the manager the commentary goes to.

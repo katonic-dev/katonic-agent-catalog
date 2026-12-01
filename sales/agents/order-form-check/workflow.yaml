@@ -1,0 +1,29 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an order form a customer returns
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the order
+# form with every order form rule worked out, Code steps check the read and write the reply, and a Tool step saves the
+# draft. There is no model step: the sales system gives every finding. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Order Form Check
+agent: order-form-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one order form a customer returned against its quote and the order form rules OFC-1 to OFC-9, saves the check as a draft and returns it for the deal desk manager at the deal desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: order-form-received # the company's arrival: POST /admin/simulate/order-form-received adds a form, ORF-1970 onward
+  schedule: null
+  # The arrival's message carries the order form's id as its item id. That id fills the form's field.
+form:
+  - {id: order_form_id, label: Order form, kind: text, required: true, example: ORF-0000}
+message: "Check order form {{order_form_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (ORF-1901 to ORF-1905). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on an order form, and the form is still received and not booked. The check of ORF-1903 holds one row marked control point.
+  - Started once with ORF-1999. The run ends at the step that reads the order form, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no model step, so no tier and no temperature are set on any step.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/order-form-received on the company starts one run for the order form that arrived (ORF-1970 and up). Record what started, when, and the run it made.
+  - Order forms arrive matching their quote and signed by a contact who is not a signatory in turn. ORF-1970 matches QUO-1890 (proposal ready to book); ORF-1971 is signed by a site manager (proposal back to the account executive for corrections). Those are the right answers for those forms, not faults of the run.
+  - Record how the result reached the deal desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked control point shows as a mark of its own.

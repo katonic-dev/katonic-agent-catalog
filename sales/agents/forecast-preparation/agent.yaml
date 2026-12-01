@@ -1,0 +1,56 @@
+id: forecast-preparation
+name: Forecast Preparation
+pack: sales
+area: Pipeline, forecast and renewals
+summary: >
+  Each Friday, once for each account owner, or for one owner and the quarter
+  running by hand, sets out the owner's forecast as the sales system works it
+  out: the quota, what is closed won, the commit with the stage of each
+  committed deal, the best case and the pipeline, the forecast and the gap to
+  the quota, and the owner's call against the forecast. A call submitted by
+  someone other than the owner is named as a control point, accusing no one.
+  Where the quota record and the quota letter differ, or a deal runs over
+  several years, both figures stand. It prepares the forecast for the sales
+  director. It submits and changes no call and no deal.
+
+type: workflow
+form: scheduled
+started_by: A clock each Friday at 15:00, once for each account owner, for the quarter running, or a member of the sales team by hand, for one owner and the quarter running
+
+meets_people_through: application
+application: Pipeline desk
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The desk, or the workflow, sends one message with the owner's employee id and
+# the quarter (or the word today) and reads the reply. One read gives the whole
+# forecast for the quarter running: the forecast's id, the owner and the
+# quarter's dates, then under what the company worked out the quota by each
+# record, closed won, the forecast each way, one row for each figure and check
+# with a rule, a standing and a sentence, a sentence that lists the rows by
+# standing, then the proposal the rules give. A quarter other than the one
+# running is refused by the system. So the agent holds no operation of the
+# register and reads no opportunity, quota or call apart.
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read one owner's forecast for the quarter running with every forecast rule worked out, and to save a draft forecast
+    operations:
+      - get_forecast_preparation
+      - save_forecast_preparation
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The sales director decides the team's forecast and submits it. The agent submits no call, changes no owner's call and changes no deal's amount, stage or forecast category.
+  - Where the quota record and the quota letter give a different quota, the agent shows the gap each way and chooses neither. The sales director settles it.
+  - Where a committed deal runs over several years, the agent gives the commit, the forecast and the call with the whole value and with the first year, as the system does, marks those rows rules silent, and the sales director decides.
+  - A call submitted by someone other than the owner is named as a control point in the call's row. The agent accuses no one and names no motive.
+
+# Saving a forecast is a draft kept as FCS-<owner>-<quarter> with its author, a
+# time and a version number. It submits no call and leaves every deal as it was.
+changes:
+  - {tool: save_forecast_preparation, waits_for_approval: false}
