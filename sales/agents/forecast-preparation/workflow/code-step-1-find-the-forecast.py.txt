@@ -1,0 +1,27 @@
+# Forecast Preparation, Code step 1: the forecast's id from the owner and the quarter in the message. The same text as step.py, cut to what this step needs.
+import re
+
+OWNER_ID = r"\bEMP-\d{4}\b"
+QUARTER = r"\b\d{4}-Q[1-4]\b"
+RUNNING = r"\s*(?:for\s*)?(?:today|-)?\s*\.?\s*"   # after the owner: nothing, today or a hyphen is the quarter running
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_forecast(message):
+    """The forecast's id: FCS-, the one owner id the message names and the one quarter, for example 2026-Q4. Where the
+    message gives nothing after the owner but today or a hyphen, the id is the owner's alone, and the system reads the
+    quarter running. No owner, two owners, two quarters or anything else in the quarter's place stops the run."""
+    text = message or ""
+    owners = sorted(set(re.findall(OWNER_ID, text)))
+    quarters = sorted(set(q.upper() for q in re.findall(QUARTER, text, re.I)))
+    if len(owners) == 1 and len(quarters) == 1:
+        return "FCS-%s-%s" % (owners[0], quarters[0])
+    if len(owners) == 1 and not quarters and re.fullmatch(RUNNING, re.split(OWNER_ID, text)[-1], re.I):
+        return "FCS-%s" % owners[0]
+    raise SystemExit("The message must name one account owner by the employee id and one quarter, for example EMP-0000 "
+                     "for 2026-Q4, or today for the quarter running. It names %s. %s"
+                     % (", ".join(owners + quarters) or "neither", NOTHING))
+
+
+message = r'''$trigger.message'''
+print(find_forecast(message), end="")
