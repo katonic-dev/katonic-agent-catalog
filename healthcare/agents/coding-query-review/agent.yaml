@@ -21,10 +21,10 @@ meets_people_through: application
 application: Revenue cycle desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the call when a coder raises a query, sends one message with the
 # query's id and reads the reply. One read gives the whole case: the query as
 # raised with its text, the date, the document and version it was raised on,
 # and each answer with its origin; and under what the organisation worked out
@@ -33,7 +33,7 @@ platform:
 # the status, the answer of record, whether the document was amended after
 # the query, the working days since it was raised, and one measure for each
 # item with a standing and a sentence. So the agent does not read the code
-# table, the coding rules or the register apart.
+# table, the coding rules or the register apart, and code writes every row.
 needs:
   - id: revenue-system
     kind: api
