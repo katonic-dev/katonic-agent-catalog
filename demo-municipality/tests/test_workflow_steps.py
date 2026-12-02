@@ -181,14 +181,16 @@ def form_shapes(field: str, value: str, sentence: str) -> list:
 
 
 def table_faults(reply: str) -> list:
-    """The rows of the reply's table that break its shape: five cells, the first the row's number, and no cell but an
-    empty one ("-") that starts with a dash."""
+    """The rows of the reply's table that break its shape: as many cells as the heading row, the first the row's number,
+    and no cell but an empty one ("-") that starts with a dash."""
+    heading = next((line for line in reply.splitlines() if line.startswith("| # ")), "| # | | | | |")
+    width = len(heading.strip().strip("|").split(" | "))
     rows = [line for line in reply.splitlines() if line.startswith("| ") and not line.startswith("| # ")]
     out = []
     for n, line in enumerate(rows, start=1):
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
-        if len(cells) != 5 or cells[0] != str(n):
-            out.append("row %d is not five cells numbered in order: %s" % (n, line))
+        if len(cells) != width or cells[0] != str(n):
+            out.append("row %d is not %d cells numbered in order: %s" % (n, width, line))
         out += ["row %d: a cell starts with a dash: %s" % (n, c) for c in cells if c.startswith("-") and c != "-"]
     return out
 

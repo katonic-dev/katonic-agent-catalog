@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and a building permit application that is submitted can start it. It is written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export.
-name: Building Permit Review (automation)
-wraps: building-permit-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a building permit application
+# that is submitted can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
+# system already measures every rule, so there is no model step. It is not a chat agent with a workflow that wraps it.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Building Permit Review
+agent: building-permit-review
+built_from: workflow/         # the steps and the code: workflow/README.md
 summary: A run reviews one building permit application against the building rules BR-1 to BR-9, saves the review as a draft and returns it for the building control officer at the licensing desk.
 trigger:
   kind: webhook
@@ -12,22 +14,15 @@ trigger:
   # The arrival's message carries the new application's id as its item id. That id fills the form's field.
 form:
   - {id: application_id, label: Building permit application, kind: text, required: true, example: BPA-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: building-permit-review
-    tier: reasoning
-    message: "Review building permit application {{application_id}}."
-  # No approval step and no tool step. Nothing in a run issues or refuses a permit: the building control
-  # officer decides, and no operation of the authority does it.
-result: work                           # the workflow's result is the work step's text
+message: "Review building permit application {{application_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (BPA-5301 to BPA-5305). A run passes when its result passes that test's checks.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (BPA-5301 to BPA-5305). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the reviews saved on a building permit application, and the status of the application is still awaiting review. The draft of BPA-5301 holds the row of its own that names RES-3131.
-  - Started once with BPA-5399. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started with BPA-5399. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/building-permit-application on the authority starts one run for the application that arrived (BPA-5351 and up). Record what started, when, and the run it made.
   - Applications arrive from three templates in turn, each with its neighbour notice sent 28 days before it arrives, so the comment period has ended and BR-9 is met. The first (a timber garden room at 11 Heron Close) and the third (a loft conversion at 13 Heron Close) meet every rule and end with the proposal that every rule is met. The second (a two-storey rear extension at 16 Gatehouse Road) fails BR-1 (52.8%) and BR-4 (east side 1.2 m) and ends with the proposal back to the applicant. Those are the right answers for those applications, not faults of the run.
   - Record how the result reached the licensing desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row, and whether the row marked vulnerable resident shows as a mark of its own.
