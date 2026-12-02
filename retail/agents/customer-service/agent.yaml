@@ -15,7 +15,9 @@ started_by: A new customer ticket arriving in the customer care system. A person
 meets_people_through: application
 application: Customer care desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, one model step names the article that states
+# the answer, Code steps check its quotes, write the reply from fixed sentences and the article's own text, save the
+# draft and write the reply in the shape instructions.md sets.
 platform:
   kind: chat
   tier: reasoning
@@ -24,12 +26,10 @@ needs:
   - id: customer-care
     kind: api
     required: true
-    label: The company's customer care system, to read a ticket, to search the help articles and past cases, and to save a reply as a draft
+    label: The company's customer care system, to read a ticket and the help articles, and to save a reply as a draft
     operations:
-      - list_customer_tickets
       - get_customer_ticket
       - search_help_articles
-      - search_past_cases
       - save_ticket_reply
   - id: help-articles
     kind: knowledge_source
