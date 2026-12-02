@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a clock starts it once a month and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the tolerance, the counts
+# of the period, the rows of each store that matters and the till rows, Code steps set every store and line against the
+# tolerance, save the analysis as a draft and write the reply. The analysis gives no cause, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md.
+name: Shrink Analysis
+agent: shrink-analysis
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets one month's stock loss, by store and by line, against the tolerance, adds what the tills hold for the stores beyond it as figures only, saves the analysis as a draft and returns it for the loss prevention lead.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "On the 2nd of every month at 06:00, after the stock counts of the month just ended", cron: "0 6 2 * *"}
+  # The clock sends the message below with no period; step 2 reads "last month" as the month before the day it runs.
+form:
+  - {id: period, label: Period (year and month), kind: text, required: true, example: "2026-10"}
+  - {id: store, label: One store to say more about (empty for none), kind: text, required: false, example: S-106}
+message: "Run the shrink analysis for {{period}}."   # what the Request step receives: the message the tests send
+clock_message: "Run the shrink analysis for last month."
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (2026-10, S-102 in 2026-10, S-106 in 2026-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the stock system holds the analysis the result says was saved, with the same stores and lines, read with the operation that gets the analyses of a month. No count changes.
+  - The Loop reads the rows of S-106 and S-103, and of S-102 when the message names it, and the Code step after it reads the Loop's list, given to it as "$n_for_each_store".
+  - Started with 2026-09. The run ends at the step that reads the counts by store, with the stock system's own words, and nothing is saved.
+  - Started with a message that names no period and with a message that asks who is stealing. Each run ends at the step that finds the period, with its sentence, and nothing is read or saved.
+  - Started from the published form, whose fields arrive as JSON text. The run finds the period and the store as it does from a typed message.
+  - One start by the clock. Record when it started, the period step 2 read and the run it made.
+  - The workflow's result is the last Code step's text, word for word.
