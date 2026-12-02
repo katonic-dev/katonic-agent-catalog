@@ -1,0 +1,43 @@
+# The workflow of this agent, so that a clock starts it each night and staff start it from Work Room, Automations. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the account from the message, or
+# none for the whole night's list, two Tool steps read the night's list of flagged accounts and the written fraud patterns,
+# code builds the question for one model step that reads only the notes on the accounts, Code steps hold the model's answer
+# to what was read and write every row, mark and proposed step and the reply, and a Tool step saves the draft. It is not a
+# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
+# canvas export.
+name: Fraud Detection
+agent: fraud-detection
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run prepares the draft fraud referrals for the accounts the night's screening put up, or for one account of that list, saves them as a draft and returns them for the fraud desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule:
+    in_words: Every night at 02:30, after the night's screening. The schedule leaves the form's field empty, so each run takes the whole night's list.
+    cron: "30 2 * * *"
+form:
+  # Not required. Left empty, it means the whole night's list: the clock leaves it empty. Staff fill it in to have one
+  # account of the list written up alone.
+  - {id: account_id, label: Account (leave empty for the whole night's list), kind: text, required: false, example: ACC-0000}
+# What the Request step receives: the message the tests send. With the field left empty the message is exactly
+# "Prepare the fraud referral for account ." and step 2 takes the whole night's list.
+message: "Prepare the fraud referral for account {{account_id}}."
+steps: []                    # no change waits for a person: the only save is a draft, and a decision is the fraud desk's
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+# The run's result is what the fraud desk reads: how it reaches the desk (the run's page in Automations, or a notice to the
+# desk) is set when you build the workflow.
+result_goes_to: The fraud desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each of the right-answer tests that workflow/README.md lists as answered (the field left empty, then ACC-1101, ACC-1103, ACC-1104 and ACC-1107). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved referral lists. The draft of a run with the field empty holds eight entries and names no account without an entry. The draft of a run for one account holds one entry and names the seven other accounts of the list.
+  - The operator holds no decision of the fraud desk after any run, and every line's status is as it was.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - For ACC-1101 and ACC-1103 the model is given an empty list of accounts to read. Record that its answer is an empty list and that the run goes on.
+  - Record what the message looks like when the field is left empty. If the platform writes a word such as null in the empty place, step 2 still takes the whole night's list, since it takes only an account id from the message. Record that the run did so.
+  - Started once with the field set to ACC-1190. The run ends at the step that checks the read, with the sentence that the account is not on the night's list, and nothing is saved.
+  - Record how the save's arguments had to be given, the three fields of the body or the body as the whole arguments.
+  - The workflow's result is the last Code step's text, word for word.
+  - The workflow has no step that records a decision or asks for a suspension. That is a change for a named member of the fraud desk and no step of the workflow reaches it.
+  - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule, and after every publish check that it is still paused.
+  - Record how the result reached the fraud desk, or that it did not.

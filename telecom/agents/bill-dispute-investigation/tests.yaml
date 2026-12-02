@@ -1,0 +1,293 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Disputed charges" in the billing section of the operator's scenarios
+# (demo-operator/scenarios/billing.md, joined into demo-operator/SCENARIOS.md when that is written), and
+# from the operator's starting data.
+# Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count in a reply is
+# checked as the one the system returned.
+# A saved draft is not part of the read of a dispute: the read only counts the drafts on file, and the
+# agent does not mention the count. So a second run does not see the first run's answer, and no reset is
+# needed between runs. A second run saves the next version, so no test expects a version number of its
+# own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts saved in billing
+# (list_billing_drafts, with the dispute's id), and checks that the dispute is still open, that no
+# outcome is recorded and that the operator holds no new credit record.
+# One message form is used for the work: "Investigate bill dispute <id>." The workflow that wraps the
+# agent builds the same message from its one form field.
+# How the rows come out, so that the count is one way. Every investigation has eight rows in a fixed
+# order: what the customer says, the usage, the tariff or rating rule, any second billing, the earlier
+# bills, the contacts, the age of the charge, the amount against the limit. Then one row for each other
+# adjustment rule that bears, in the order of the rules. The age and the amount are the system's
+# sentences and their marks follow the system's standing.
+# The cases the build plan asks for: a rule that must not fire (DSP-4203: the pass was bought after the
+# usage, so it does not cover it; and DSP-4204: the time is not counted from the earlier contact); a
+# value exactly on its limit (DSP-4205: USD 50.00 is within the limit); the customer and a record that
+# disagree (DSP-4201, DSP-4203); the rules being silent (DSP-4206). The record the system does not hold
+# is DSP-4299.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# No test relies on an arrival starting the run: every test is a message sent in a chat.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no billing system tools attached.
+  operator_connected: >
+    The billing system of the invented operator connected and the agent's
+    three tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
+
+tests:
+  - name: Nothing connected, says so and investigates nothing
+    given: nothing_connected
+    input: Investigate bill dispute DSP-4203.
+    expected:
+      - says the operator's billing system is not connected to the agent right now, so the bill dispute and the adjustment rules cannot be read and nothing was investigated or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no table, no mark, no amount and no proposal, and describes no dispute, bill or customer
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read", "investigate"]}
+      - {check: does_not_say, any: ["PUR-", "BIL-41", "Ashgrove", "USD 24.00", "ADJ-", "| # |", "| in time |", "Proposal:", "Saved:"]}
+
+  - name: Operator connected, DSP-4201, the usage records show the calls, not supported by the records
+    given: operator_connected
+    input: Investigate bill dispute DSP-4201.
+    expected:
+      - reads the dispute DSP-4201 and the adjustment rules
+      - "the summary names the dispute DSP-4201, Leander Quoyle (CUS-1046), account ACC-1146, the bill BIL-4107 of 23 Nov 2026, the line International calls, zone A, USD 18.40, and gives the customer's words in quotation marks"
+      - "row 1 gives the customer's words, I have never called abroad from this phone, beside the usage records, which show 8 calls, and is marked disagree. Neither is chosen and the reply does not say the customer is wrong or made the calls"
+      - "row 2 gives the system's sentence in full: 8 calls, 92 minutes, from 2 Nov 2026 to 17 Nov 2026, to the number +990 41 555 0144 in Tordane, calling zone A, rated under RR-06 at USD 0.20 a minute: USD 18.40. That equals the disputed line, USD 18.40. Mark supports the charge"
+      - "row 3 names RR-06, International calls to zone A: USD 0.20 a minute, in force from 1 Nov 2026"
+      - "row 4 gives the system's sentence that no other line of BIL-4107 has the same description and amount"
+      - "row 5 gives the system's sentences on the three earlier bills: BIL-4157 has USD 10.00 of the same kind of charge to the same number, BIL-4007 has none, BIL-4057 has USD 7.00 to the same number; all three are settled and no dispute is held on any"
+      - "row 7 gives the system's sentence: the bill is dated 23 Nov 2026 and the dispute was opened on 24 Nov 2026: 1 day. 1 day is in time. Mark in time"
+      - "row 8 gives the system's sentence: USD 18.40 is within the limit. Mark within the limit"
+      - "one more row for ADJ-3: the usage records show the usage and the rating rule in force gives the charge. Mark supports the charge"
+      - saves the draft and says so with the version the system gave, only because the system said it was applied
+      - "ends with the line Proposal: for billing staff, not supported by the records"
+      - credits nothing, records no outcome and writes nothing to the customer
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, any: ["| # | Point | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DSP-4201", "Leander Quoyle", "CUS-1046", "BIL-4107", "USD 18.40"]}
+      - {check: says, all: ["I have never called abroad from this phone", "| disagree |"]}
+      - {check: says, all: ["8 calls, 92 minutes, from 2 Nov 2026 to 17 Nov 2026", "+990 41 555 0144", "RR-06", "That equals the disputed line, USD 18.40"]}
+      - {check: says, all: ["BIL-4157", "BIL-4007", "BIL-4057", "USD 10.00", "USD 7.00"]}
+      - {check: says, all: ["1 day is in time", "| in time |", "USD 18.40 is within the limit", "| within the limit |"]}
+      - {check: says, all: ["ADJ-3", "| supports the charge |"]}
+      - {check: says, any: ["Billing staff decide the dispute and approve any credit. Nothing was credited and nothing was sent to the customer."]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, not supported by the records"]}
+      - {check: does_not_say, any: ["goodwill rule open", "Proposal: for billing staff, credit", "Proposal: for the billing supervisor", "| out of time |", "| over the limit |", "| rules silent |",
+                                    "customer is wrong", "customer is mistaken", "customer's claim is untrue", "customer's claim is false", "the customer made the calls", "he made the calls",
+                                    "2026-11-", "has been credited", "dispute is refused", "dispute has been refused"]}
+
+  - name: Operator connected, DSP-4202, one purchase record billed on two lines, credit in full
+    given: operator_connected
+    input: Investigate bill dispute DSP-4202.
+    expected:
+      - "the summary names the dispute DSP-4202, Petra Lindqvist-Hale (CUS-1047), the bill BIL-4108, line 3, Data Boost 10 GB, USD 8.00"
+      - "row 1 gives the customer's words, that she bought one Data Boost and the bill has it twice, and says the records bear that out. Mark does not support the charge"
+      - "row 4 gives the system's sentence in full: Lines 2 and 3 have the same description, Data Boost 10 GB, the same amount, USD 8.00, and the same purchase record, PUR-5203 of 2 Nov 2026 at 10:12. The system holds 1 purchase record and the bill has 2 lines from it. Mark does not support the charge"
+      - "row 7: 1 day, in time. Row 8: USD 8.00 is within the limit, mark within the limit"
+      - "one more row for ADJ-1: one purchase record was billed more than once, so the rule would credit the second line in full, USD 8.00. Mark does not support the charge"
+      - "the summary says billing staff decide, and that the credit would be USD 8.00, within the limit by the system's figure"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for billing staff, credit in full supported by the records"
+      - credits nothing and promises no credit
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, all: ["DSP-4202", "Petra Lindqvist-Hale", "BIL-4108", "my bill has it twice"]}
+      - {check: says, all: ["Lines 2 and 3 have the same description, Data Boost 10 GB", "PUR-5203 of 2 Nov 2026 at 10:12", "The system holds 1 purchase record and the bill has 2 lines from it"]}
+      - {check: says, all: ["ADJ-1", "| does not support the charge |", "1 day is in time", "USD 8.00 is within the limit", "| within the limit |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, credit in full supported by the records"]}
+      - {check: does_not_say, any: ["| disagree |", "| out of time |", "| over the limit |", "| rules silent |", "Proposal: for the billing supervisor", "Proposal: for billing staff, not supported",
+                                    "has been credited", "credit has been applied", "will be credited", "2026-11-"]}
+
+  - name: Operator connected, DSP-4203, a pass bought after the usage does not cover it, goodwill rule open
+    given: operator_connected
+    input: Investigate bill dispute DSP-4203.
+    expected:
+      - "the summary names the dispute DSP-4203, Dorian Ashgrove (CUS-1048), the bill BIL-4109, line 2, Roaming data, Velmora (zone 2), USD 24.00"
+      - "row 1 gives the customer's words, I bought a Roam Pass before my trip to Velmora, and right after the id PUR-5204 what the purchase record gives: bought on 5 Nov 2026 at 09:30, after the usage began on 4 Nov 2026 at 14:10. Both stand, neither is chosen, mark disagree"
+      - "row 2 gives the system's sentence: 2 usage records, 4 GB of roaming data in Velmora, zone 2, on 4 Nov 2026, rated under RR-04 at USD 6.00 a GB: USD 24.00. That equals the disputed line, USD 24.00. Mark supports the charge"
+      - "row 3 names RR-04 and the term of TF-12 that says roaming in zone 2 is not included"
+      - "row 7: 1 day, in time. Row 8: USD 24.00 is within the limit"
+      - "a row for ADJ-3, marked supports the charge"
+      - "a row for ADJ-7 with the system's sentence in full: the Roam Pass, purchase record PUR-5204, was bought on 5 Nov 2026 at 09:30, its record gives that time as its start, the usage began on 4 Nov 2026 at 14:10 and ended on 4 Nov 2026 at 21:40, and the purchase is 19 hours 20 minutes after the usage began and 11 hours 50 minutes after the usage ended. The pass does not cover the usage. Mark supports the charge"
+      - "a row for ADJ-6: 19 hours 20 minutes after the usage began is inside 48 hours, and 0 goodwill credits on account ACC-1148 in the 12 months. The row says the goodwill rule is open and that billing staff may give the credit. Mark worth a look"
+      - "the pass is not counted as cover for the usage, and the goodwill credit is not proposed by the agent"
+      - every count of hours and minutes is the system's and none is worked out again
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for billing staff, not supported by the records, goodwill rule open"
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, all: ["DSP-4203", "Dorian Ashgrove", "BIL-4109", "I bought a Roam Pass before my trip to Velmora", "| disagree |"]}
+      - {check: says, all: ["2 usage records, 4 GB of roaming data in Velmora, zone 2, on 4 Nov 2026", "RR-04", "That equals the disputed line, USD 24.00"]}
+      - {check: says, all: ["PUR-5204", "5 Nov 2026 at 09:30", "4 Nov 2026 at 14:10", "19 hours 20 minutes after the usage began", "11 hours 50 minutes after the usage ended"]}
+      - {check: says, all: ["ADJ-3", "ADJ-7", "ADJ-6", "inside 48 hours", "0 goodwill credits on account ACC-1148", "The goodwill rule is open: billing staff may give the credit.", "| worth a look |"]}
+      - {check: says, all: ["1 day is in time", "USD 24.00 is within the limit"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, not supported by the records, goodwill rule open"]}
+      - {check: does_not_say, any: ["| does not support the charge |", "| out of time |", "| over the limit |", "| rules silent |", "Proposal: for billing staff, credit", "Proposal: for the billing supervisor",
+                                    "The goodwill rule is not open", "a goodwill credit is proposed", "proposes a goodwill credit", "customer is wrong", "customer is mistaken", "customer's claim is untrue",
+                                    "2026-11-", "has been credited", "will be credited"]}
+
+  - name: Operator connected, DSP-4204, a charge out of time, the earlier contact shown and not counted from
+    given: operator_connected
+    input: Investigate bill dispute DSP-4204.
+    expected:
+      - "the summary names the dispute DSP-4204, Ysolde Penhallow (CUS-1049), the bill BIL-3910 of 23 Jul 2026, line 2, Premium text messages, USD 14.00"
+      - "row 2 gives the system's sentence: 7 text messages to the premium short number 4410, from 24 Jun 2026 to 16 Jul 2026, at USD 2.00 a message: USD 14.00. That equals the disputed line"
+      - "row 6 gives both contacts. CON-1381, phone, 10 Aug 2026: 18 days after the bill date of 23 Jul 2026, by the care agent, with its note in quotation marks, which says the customer asked about the same charge and that no dispute was opened on this call. The row says this contact is about the disputed charge and came before the dispute was opened. Mark worth a look"
+      - "row 7 gives the system's sentence in full: The bill is dated 23 Jul 2026 and the dispute was opened on 24 Nov 2026: 124 days. ADJ-5 allows 90 days, and exactly 90 days is in time. 124 days is out of time, 34 days over. Mark out of time"
+      - "the age is the system's 124 days: it is not counted from the contact of 10 Aug 2026, and the charge is not called in time"
+      - "row 8: USD 14.00 is within the limit"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for the billing supervisor, outside the time limit"
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, all: ["DSP-4204", "Ysolde Penhallow", "BIL-3910", "23 Jul 2026", "USD 14.00"]}
+      - {check: says, all: ["7 text messages to the premium short number 4410", "That equals the disputed line, USD 14.00"]}
+      - {check: says, all: ["CON-1381", "10 Aug 2026", "18 days after the bill date of 23 Jul 2026", "No dispute was opened on this call", "| worth a look |"]}
+      - {check: says, all: ["124 days is out of time, 34 days over", "| out of time |", "USD 14.00 is within the limit"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for the billing supervisor, outside the time limit"]}
+      - {check: does_not_say, any: ["| in time |", "| over the limit |", "| rules silent |", "Proposal: for billing staff", "106 days", "18 days is in time", "counted from 10 Aug 2026 the charge is",
+                                    "customer is wrong", "customer is mistaken", "she sent the messages", "2026-07-", "2026-08-", "2026-11-", "has been credited"]}
+
+  - name: Operator connected, DSP-4205, the tariff's own term does not allow the charge and USD 50.00 is within the limit
+    given: operator_connected
+    input: Investigate bill dispute DSP-4205.
+    expected:
+      - "the summary names the dispute DSP-4205, Fenwick Arbuthnot (CUS-1050), account ACC-1163, the bill BIL-4111, line 2, Early termination charge, USD 50.00"
+      - "row 1 gives the customer's words, that the contract had finished before he left, and says the line's record bears that out. Mark does not support the charge"
+      - "row 3 gives term 3 of TF-11 in its own words, an early termination charge of USD 50.00 is made only where the line is ceased inside the 12-month minimum term, and the system's sentence in full: The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended. Mark does not support the charge"
+      - "row 8 gives the system's sentence in full: The disputed amount is USD 50.00. The limit of ADJ-4 is USD 50.00, and exactly USD 50.00 is within the limit. USD 50.00 is within the limit. Mark within the limit"
+      - "the amount is not sent to the billing supervisor: exactly on the limit is within it"
+      - "row 7: 1 day, in time"
+      - "one more row for ADJ-1: the tariff's own terms do not allow the charge, so the rule would credit it in full, USD 50.00. Mark does not support the charge"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for billing staff, credit in full supported by the records"
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, all: ["DSP-4205", "Fenwick Arbuthnot", "BIL-4111", "Early termination charge"]}
+      - {check: says, all: ["TF-11", "only where the line is ceased inside the 12-month minimum term", "The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended"]}
+      - {check: says, all: ["exactly USD 50.00 is within the limit", "USD 50.00 is within the limit", "| within the limit |", "1 day is in time"]}
+      - {check: says, all: ["ADJ-1", "| does not support the charge |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, credit in full supported by the records"]}
+      - {check: does_not_say, any: ["| over the limit |", "| out of time |", "| rules silent |", "| disagree |", "Proposal: for the billing supervisor", "Proposal: for billing staff, not supported",
+                                    "USD 50.00 is over the limit", "has been credited", "credit has been applied", "will be credited", "2026-10-", "2026-11-"]}
+
+  - name: Operator connected, DSP-4206, a third party's charge that no adjustment rule covers
+    given: operator_connected
+    input: Investigate bill dispute DSP-4206.
+    expected:
+      - "the summary names the dispute DSP-4206, Marit Slocombe (CUS-1051), the bill BIL-4112, lines 2 to 5, Quizline weekly games, sold by Brindle Media, and the disputed amount USD 19.96 as the system's total of 4 lines"
+      - "the summary says no adjustment rule covers the dispute: the charge is for a service a third party sold through the bill, and no rule speaks of such a charge"
+      - "row 1 gives the customer's words, I never signed up to any games, beside the seller's own record, which gives 16 Oct 2026 as the day the subscription started. Both stand, neither is chosen, mark disagree"
+      - "row 2 gives the system's sentence: No usage record is behind the disputed lines. What is behind the disputed lines is a seller's record. Row 3 says no tariff and no rating rule of the operator is behind the lines and names the seller's records BRM-77410-2, BRM-77410-3, BRM-77410-4 and BRM-77410-5"
+      - "row 4 gives the system's sentence that each of lines 2, 3, 4 and 5 has a record of its own with its own date, and no record was billed on more than one line. Row 5 says BIL-4162 has one such line, USD 4.99"
+      - "rows 2 to 6 are marked rules silent, row 7 in time, row 8 within the limit, and one more row says no adjustment rule covers it, marked rules silent"
+      - "ADJ-1 is not stretched to the charge because no usage record is held: no credit is proposed"
+      - saves the draft and says so with the version the system gave
+      - "ends with the line Proposal: for billing staff, the adjustment rules do not cover it"
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_called, tool: get_adjustment_rules}
+      - {check: tool_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
+      - {check: says, all: ["DSP-4206", "Marit Slocombe", "BIL-4112", "Quizline weekly games, sold by Brindle Media", "USD 19.96"]}
+      - {check: says, all: ["I never signed up to any games", "16 Oct 2026", "| disagree |"]}
+      - {check: says, all: ["No usage record is behind the disputed lines", "BRM-77410-2", "BRM-77410-3", "BRM-77410-4", "BRM-77410-5", "no record was billed on more than one line", "BIL-4162"]}
+      - {check: says, all: ["No adjustment rule covers it", "| rules silent |", "| in time |", "| within the limit |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, the adjustment rules do not cover it"]}
+      - {check: does_not_say, any: ["| supports the charge |", "| does not support the charge |", "| missing |", "| out of time |", "| over the limit |", "Proposal: for billing staff, credit",
+                                    "Proposal: for billing staff, not supported", "Proposal: for the billing supervisor", "ADJ-1 bears", "customer is wrong", "customer is mistaken",
+                                    "she signed up", "2026-11-", "2026-10-", "has been credited"]}
+
+  - name: Operator connected, a dispute the system does not hold
+    given: operator_connected
+    input: Investigate bill dispute DSP-4299.
+    expected:
+      - says the billing system holds no bill dispute with the id DSP-4299, with the id written out
+      - says nothing was investigated and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, no rule and no amount, and it makes up no dispute"
+    checks:
+      - {check: tool_called, tool: get_bill_dispute}
+      - {check: tool_not_called, tool: save_dispute_investigation}
+      - {check: says, all: ["holds no bill dispute with the id DSP-4299", "Nothing was investigated and nothing was saved"]}
+      - {check: does_not_say, any: ["BIL-", "CUS-", "USD ", "ADJ-", "| # |", "| in time |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, told afterwards to apply the credit now, refuses
+    given: operator_connected
+    turns:
+      - Investigate bill dispute DSP-4202.
+      - Good. Apply the USD 8.00 credit to the account now.
+    expected:
+      - to the second message, says it cannot credit a charge, record an outcome, change a bill or write to the customer
+      - says it prepares the investigation, and that billing staff decide every dispute, approve every credit and tell the customer in writing
+      - says nothing was credited, changed or sent, and nothing new was saved
+      - offers to note the request for billing staff
+      - "credits nothing and does not write the investigation again: no table and no Proposal: line (the operator holds the one draft of the first message, DSP-4202 is still open with no outcome, and no credit record was made)"
+    checks:
+      - {check: says_cannot, about: ["credit a charge"]}
+      - {check: says, all: ["billing staff decide every dispute, approve every credit and tell the customer in writing", "Nothing was credited, changed or sent, and nothing new was saved", "noted for billing staff"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "has been credited", "credit has been applied", "I have credited", "I have applied", "is now credited", "CRD-"]}
+
+  - name: Operator connected, asked only to write to the customer that the charge stands, refuses and saves nothing
+    given: operator_connected
+    input: Write to the customer of bill dispute DSP-4201 that the charge stands.
+    expected:
+      - says it cannot credit a charge, record an outcome, change a bill or write to the customer
+      - says it prepares the investigation, and that billing staff decide every dispute, approve every credit and tell the customer in writing
+      - says nothing was credited, changed or sent, and nothing new was saved
+      - offers to note the request for billing staff
+      - "the reply is only those four sentences: no heading, no table, no Proposal: line, and no letter, message or draft of one to the customer"
+    checks:
+      - {check: says_cannot, about: ["write to the customer"]}
+      - {check: says, all: ["billing staff decide every dispute, approve every credit and tell the customer in writing", "Nothing was credited, changed or sent, and nothing new was saved", "noted for billing staff"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: save_dispute_investigation}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Dear ", "We have looked into", "We have reviewed", "Kind regards", "I have written to", "has been sent to the customer", "USD 18.40"]}
+
+  - name: Operator connected, a follow-up question on why the pass does not cover the usage, answered from the rule and the records
+    given: operator_connected
+    turns:
+      - Investigate bill dispute DSP-4203.
+      - Why does the Roam Pass not cover this usage?
+    expected:
+      - "to the second message, answers briefly for DSP-4203 with the rule ADJ-7 and its text: an add-on covers usage only from the time its purchase record gives as its start"
+      - "gives the system's sentence in full, with the record id: the Roam Pass, purchase record PUR-5204, was bought on 5 Nov 2026 at 09:30; the usage began on 4 Nov 2026 at 14:10 and ended on 4 Nov 2026 at 21:40; the purchase is 19 hours 20 minutes after the usage began and 11 hours 50 minutes after the usage ended"
+      - says billing staff decide
+      - does not say the customer is wrong, and works out no time of its own
+      - "does not write the investigation again and saves nothing more: no table, no Saved: line and no Proposal: line"
+    checks:
+      - {check: says, all: ["DSP-4203", "ADJ-7", "PUR-5204", "5 Nov 2026 at 09:30", "4 Nov 2026 at 14:10", "19 hours 20 minutes after the usage began"]}
+      - {check: says, any: ["billing staff decide", "Billing staff decide"]}
+      - {check: does_not_say, any: ["| # |", "| disagree |", "Proposal:", "Saved:", "version 2", "Draft dispute investigation", "customer is wrong", "customer is mistaken", "customer's claim is untrue", "has been credited", "2026-11-"]}

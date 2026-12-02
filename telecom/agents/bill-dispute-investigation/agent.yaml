@@ -1,0 +1,58 @@
+id: bill-dispute-investigation
+name: Bill Dispute Investigation
+pack: telecom
+area: Billing and revenue
+summary: >
+  When a customer disputes a charge, reads the dispute with its bill, its
+  usage, the tariff's terms, the earlier bills, the contacts and the billing
+  system's figures, sets them against the operator's adjustment rules point by
+  point, and proposes an outcome under the rules for billing staff. Every
+  figure is the billing system's. It credits nothing, tells the customer
+  nothing and says of no customer that what they say is untrue.
+
+type: workflow
+form: event-triggered
+started_by: A bill dispute being opened. Staff can also start a run by hand with the dispute's id
+
+meets_people_through: application
+application: Customer care desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the dispute's id.
+# One read gives the whole dispute: the bill as the read of a bill gives it,
+# with what is behind every line and the numbered terms of the tariffs; the
+# usage records; the rating rules; the three bills before; the contact history
+# from the customer system; and the system's figures (the age of the charge,
+# the amount against the limit, the usage check, the check for a second
+# billing, the add-ons with the time between usage and purchase, the goodwill
+# credits, the minimum term). So the agent holds no read of a bill and none of
+# the customer system, and counts nothing itself.
+needs:
+  - id: billing-system
+    kind: api
+    required: true
+    label: The operator's billing system, to read a bill dispute with its bill, its records and the system's figures, to read the adjustment rules, and to save a draft investigation
+    operations:
+      - get_bill_dispute
+      - get_adjustment_rules
+      - save_dispute_investigation
+
+demo_operator_systems: [billing]
+
+stops_for_a_person:
+  - Billing staff read the investigation, decide the dispute and approve every credit. The agent credits nothing and records no outcome.
+  - Billing staff tell the customer in writing. The agent writes nothing to the customer, also no draft of a letter.
+  - A charge the system gives as out of time goes to the billing supervisor. The agent does not count the time from an earlier contact. It shows the contact and a person looks.
+  - Where the goodwill rule is open, the agent says so and proposes no goodwill credit. Billing staff may give it.
+  - Where what the customer says and a record differ, the agent shows both and chooses neither. It never says the customer is wrong.
+  - Where no adjustment rule covers a dispute, such as a charge for a service a third party sold through the bill, the agent says so and billing staff decide.
+
+# Saving an investigation is a draft kept with its author, a time and a version
+# number. The dispute stays open and no credit is recorded. The agent never
+# holds the operation that records the outcome (record_dispute_outcome): that
+# is a change for a named member of billing staff.
+changes:
+  - {tool: save_dispute_investigation, waits_for_approval: false}

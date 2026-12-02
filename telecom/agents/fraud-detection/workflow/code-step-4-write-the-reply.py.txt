@@ -1,0 +1,386 @@
+# Fraud Detection, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+WHOLE = "the whole night's list"
+PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
+MET, NOT_MET, UNTOLD = "met", "not met", "cannot be told"
+STANDINGS = (MET, NOT_MET, UNTOLD)
+EXPLAINED, SILENT, DISAGREE, WORTH = "explained on the record", "patterns silent", "disagree", "worth a look"
+REFER, NO_REFERRAL, PERSON = "refer", "no referral", "needs a person"
+EXPLAINS, POINT, NOTHING_BORNE = "explains a pattern that is met", "raises a point no pattern covers", "bears on nothing"
+JUDGED_MARKS = (EXPLAINS, POINT, NOTHING_BORNE)
+NOT_BEHIND = ("lines_outside_the_period", "line_opening_records_that_give_none", "registrations_in_the_period")
+AUTHOR = "Fraud Detection (workflow form)"
+HEADING = "Draft fraud referrals. For the fraud desk. Not issued."
+PROPOSAL = "for the fraud desk"
+DECIDES = ("The fraud desk decides on every account. A pattern that is met is a reason for the fraud desk to look, not a "
+           "finding about any person. No line is suspended and no customer is contacted.")
+NOT_READ = "The system gives the pattern as met and does not read the note."
+NO_PATTERN = "None of the written patterns covers this."
+NEITHER = "Neither is chosen."
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("list_id", "screened_on", "count", "items", "sentence", "accounts_with_a_pattern_met")
+ITEM_KEYS = ("account_id", "account", "customer", "lines", "notes_on_the_account", "measurement_worked_out", "also_worked_out",
+             "decision_of_the_fraud_desk")
+PATTERN_KEYS = ("pattern_id", "measured", "threshold", "standing", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _quoted(text):
+    """The words of a record between quotation marks, as the record holds them."""
+    return '"%s"' % _plain(text)
+
+
+def when(iso):
+    """2026-09-14 as 14 Sep 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def _day_of(words):
+    """14 Sep 2026 as 2026-09-14, to compare two days."""
+    day, month, year = words.split()
+    return "%s-%02d-%02d" % (year, MONTHS.index(month) + 1, int(day))
+
+
+def _behind(pattern):
+    """The ids of the records behind a value that is met, as the system gives them: never a line outside the period."""
+    out = []
+
+    def walk(node, key=""):
+        if key in NOT_BEHIND:
+            return
+        if isinstance(node, dict):
+            if isinstance(node.get("id"), str) and node["id"] not in out:
+                out.append(node["id"])
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+
+    walk(pattern.get("records_behind") or {})
+    return out
+
+
+def _titles(patterns):
+    return {p["id"]: _plain(p["title"]) for p in patterns["items"]}
+
+
+def checked_read(listing, patterns, asked=WHOLE):
+    """The two reads as Python values, or a stop. The list must hold every part the referrals are written from and agree
+    with itself, the written patterns must be FP-1 to FP-7, and an account asked for by its id must be on the list."""
+    listing, patterns = _loaded(listing), _loaded(patterns)
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The night's list was not read. %s" % NOTHING)
+    if not isinstance(patterns, dict) or not isinstance(patterns.get("items"), list):
+        raise SystemExit("The written fraud patterns were not read. %s" % NOTHING)
+    given = [p.get("id") for p in patterns["items"] if isinstance(p, dict) and _plain(p.get("title")) and _plain(p.get("test"))]
+    if tuple(given) != PATTERN_IDS:
+        raise SystemExit("The written fraud patterns read are %s, each with a title and a test, and not FP-1 to FP-7 in order. %s"
+                         % (", ".join(str(g) for g in given) or "none", NOTHING))
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the night's list does not hold %s, so the referrals cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    items = listing["items"]
+    if not items and listing["count"] == 0:
+        raise SystemExit("%s No referral was written and nothing was saved." % _sentence(listing["sentence"]))
+    if listing["count"] != len(items):
+        raise SystemExit("The read of the night's list gives %s accounts and lists %d. %s" % (listing["count"], len(items), NOTHING))
+    faults, ids = [], []
+    for n, item in enumerate(items, start=1):
+        lacks = [key for key in ITEM_KEYS if key not in item] if isinstance(item, dict) else list(ITEM_KEYS)
+        if lacks:
+            faults.append("account %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        aid, m = item["account_id"], item["measurement_worked_out"] or {}
+        ids.append(aid)
+        if not re.fullmatch(r"ACC-\d+", str(aid)) or (item["account"] or {}).get("id") != aid:
+            faults.append("%s is not the id of the account it is given with" % aid)
+            continue
+        if not _plain((item["customer"] or {}).get("name")) or not item["lines"]:
+            faults.append("%s has no customer or no line" % aid)
+        measured = m.get("patterns") or []
+        if [p.get("pattern_id") for p in measured] != list(PATTERN_IDS) or any(k not in p for p in measured for k in PATTERN_KEYS):
+            faults.append("the measurement of %s is not FP-1 to FP-7 in order, each with its value, threshold, standing and sentence" % aid)
+            continue
+        for p in measured:
+            if p["standing"] not in STANDINGS:
+                faults.append('%s of %s has the standing "%s", which is not one of: %s' % (p["pattern_id"], aid, p["standing"], ", ".join(STANDINGS)))
+            elif not _plain(p["sentence"]):
+                faults.append("%s of %s has no sentence" % (p["pattern_id"], aid))
+            elif p["standing"] == MET and not _behind(p):
+                faults.append("%s of %s is met and the read names no record behind it" % (p["pattern_id"], aid))
+            elif p["standing"] == UNTOLD and not _plain(p["measured"]).startswith(UNTOLD):
+                faults.append("%s of %s cannot be told and is given a value" % (p["pattern_id"], aid))
+        if m.get("patterns_met") != [p["pattern_id"] for p in measured if p["standing"] == MET] or not _plain(m.get("sentence")):
+            faults.append("the patterns met on %s are not the patterns whose standing is met, or the account has no sentence" % aid)
+        calls = (item["also_worked_out"] or {}).get("outgoing_calls_by_day")
+        if not isinstance(calls, list) or sorted(c.get("line_id") for c in calls) != sorted(ln.get("id") for ln in item["lines"]):
+            faults.append("the calls by day of %s are not one for each of its lines" % aid)
+        compared = (item["also_worked_out"] or {}).get("addresses_compared") or {}
+        if compared.get("same") not in (True, False, None) or not _plain(compared.get("sentence")):
+            faults.append("the addresses of %s are not compared with a sentence" % aid)
+        for note in item["notes_on_the_account"] or []:
+            if not (isinstance(note, dict) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(note.get("date"))[:10])
+                    and _plain(note.get("author_role")) and _plain(note.get("text"))):
+                faults.append("a note on %s has no date, no author's role or no text" % aid)
+    if len(ids) != len(set(ids)):
+        faults.append("an account is listed twice")
+    met = [i["account_id"] for i in items if isinstance(i, dict) and (i.get("measurement_worked_out") or {}).get("patterns_met")]
+    if not faults and listing["accounts_with_a_pattern_met"] != met:
+        faults.append("the accounts with a pattern met, %s, are not the accounts whose measurement has one" % (", ".join(listing["accounts_with_a_pattern_met"]) or "none"))
+    if not _plain(listing["sentence"]):
+        faults.append("the read has no sentence on the list")
+    if faults:
+        raise SystemExit("The read of the night's list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    if asked != WHOLE and asked not in ids:
+        raise SystemExit("%s is not on the list of the night's screening of %s. This workflow writes up only the accounts on that "
+                         "list, so nothing was measured and nothing was saved." % (asked, when(listing["screened_on"])))
+    return listing, patterns
+
+
+def in_scope(listing, asked=WHOLE):
+    """The accounts this run writes up: the whole list, in its order, or the one account asked for."""
+    return [item for item in listing["items"] if asked == WHOLE or item["account_id"] == asked]
+
+
+def _notes(item):
+    """The notes on an account, each with an id of the account and its place: ACC-0000 note 1."""
+    return [dict(note, note_id="%s note %d" % (item["account_id"], n)) for n, note in enumerate(item["notes_on_the_account"] or [], start=1)]
+
+
+def _used_on_or_after(item, line, iso):
+    """True when the system's calls by day give the line one call or more on the note's day or after it."""
+    sentence = next((c["sentence"] for c in item["also_worked_out"]["outgoing_calls_by_day"] if c["line_id"] == line), "")
+    days = re.findall(r"\b(\d+) on (\d{1,2} (?:%s) \d{4})\b" % "|".join(MONTHS), sentence or "")
+    return any(int(count) > 0 and _day_of(day) >= str(iso)[:10] for count, day in days)
+
+
+def check_answer(listing, patterns, answer, asked=WHOLE):
+    """The model's answer held to what was read. Every note it was given is judged once, with one of the three marks.
+    "explains a pattern that is met" names a pattern the system gives as met on that account and quotes the note letter
+    for letter. "raises a point no pattern covers" names a line of the account that the system's calls by day show in use
+    on the note's day or after it, and quotes the note letter for letter. "bears on nothing" quotes nothing. Any fault
+    stops the run before the save."""
+    listing, patterns = checked_read(listing, patterns, asked)
+    answer = _loaded(answer)
+    asked_notes = {n["note_id"]: (item, n) for item in in_scope(listing, asked) for n in _notes(item)}
+    if not isinstance(answer, dict) or not isinstance(answer.get("notes"), list):
+        raise SystemExit("The model's answer holds no list of notes. %s" % NOTHING)
+    judged, faults = {}, []
+    for entry in answer["notes"]:
+        entry = entry if isinstance(entry, dict) else {}
+        nid = _plain(entry.get("note_id"))
+        mark = _plain(entry.get("mark")).lower()
+        quote = str(entry.get("quote") or "").strip()
+        pattern = _plain(entry.get("pattern_id")).upper()
+        line = _plain(entry.get("line_id")).upper()
+        if nid not in asked_notes:
+            faults.append("the answer judges %s, which is not a note it was given" % (nid or "an entry with no note id"))
+            continue
+        if nid in judged:
+            faults.append("the answer judges %s twice" % nid)
+            continue
+        item, note = asked_notes[nid]
+        if mark not in JUDGED_MARKS:
+            faults.append('the mark of %s, "%s", is not one of: %s' % (nid, mark, "; ".join(JUDGED_MARKS)))
+        elif mark == NOTHING_BORNE and (quote or pattern or line):
+            faults.append("%s is marked %s and still quotes the note or names a pattern or a line" % (nid, mark))
+        elif mark != NOTHING_BORNE and (not quote or len(quote) > 300 or quote not in note["text"]):
+            faults.append("the words given for %s are not in the note letter for letter" % nid)
+        elif mark == EXPLAINS and pattern not in item["measurement_worked_out"]["patterns_met"]:
+            faults.append("%s is said to explain %s, which the system does not give as met on %s" % (nid, pattern or "no pattern", item["account_id"]))
+        elif mark == EXPLAINS and line:
+            faults.append("%s is said to explain a pattern and also names a line" % nid)
+        elif mark == POINT and line not in [ln["id"] for ln in item["lines"]]:
+            faults.append("%s is said to raise a point on %s, which is not a line of %s" % (nid, line or "no line", item["account_id"]))
+        elif mark == POINT and pattern:
+            faults.append("%s is said to raise a point no pattern covers and also names %s" % (nid, pattern))
+        elif mark == POINT and not _used_on_or_after(item, line, note["date"]):
+            faults.append("%s is said to raise a point on %s, and the system's calls by day show no call of %s on %s or after"
+                          % (nid, line, line, when(note["date"])))
+        else:
+            judged[nid] = {"mark": mark, "pattern_id": pattern if mark == EXPLAINS else "", "line_id": line if mark == POINT else "",
+                           "quote": quote}
+    left = [nid for nid in asked_notes if nid not in judged]
+    if left and not faults:
+        faults.append("the answer leaves out %s" % ", ".join(left))
+    if faults:
+        raise SystemExit("The model's answer was not used: %s. %s" % ("; ".join(faults), NOTHING))
+    return judged
+
+
+def _note_words(note):
+    return "Note of %s by the %s: %s" % (when(note["date"]), _plain(note["author_role"]), _quoted(note["text"]))
+
+
+def _row(point, pattern_id, measured, record, mark):
+    return {"pattern_or_point": _plain(point), "pattern_id": pattern_id, "measured_against_the_threshold": _plain(measured) or "-",
+            "what_the_record_shows": _plain(record), "mark": mark}
+
+
+def account_rows(item, titles, judged):
+    """The rows of one account, in the order the instructions set: each pattern that is met; the account as a whole when
+    nothing is met; each point a note raises; two records that disagree; each pattern that cannot be told. A note that
+    bears on nothing, and a decision of the fraud desk already recorded, end the record cell of the first row."""
+    measured = item["measurement_worked_out"]["patterns"]
+    notes = _notes(item)
+    marks = {n["note_id"]: judged.get(n["note_id"], {"mark": NOTHING_BORNE}) for n in notes}
+    rows = []
+    for p in measured:
+        if p["standing"] != MET:
+            continue
+        beside = [n for n in notes if marks[n["note_id"]]["mark"] == EXPLAINS and marks[n["note_id"]]["pattern_id"] == p["pattern_id"]]
+        record = [_sentence(p["sentence"]), "Records: %s." % ", ".join(_behind(p))]
+        record += [_note_words(n) for n in beside] + ([NOT_READ] if beside else [])
+        rows.append(_row("%s %s" % (p["pattern_id"], titles[p["pattern_id"]]), p["pattern_id"],
+                         "%s against %s" % (p["measured"], p["threshold"]), " ".join(record), EXPLAINED if beside else MET))
+    if not rows:
+        told = [p for p in measured if p["standing"] == NOT_MET and p["measured"] != "no pair" and not re.match(r"0 ", p["measured"])]
+        rows.append(_row("no pattern met", "", "; ".join("%s %s against %s" % (p["pattern_id"], p["measured"], p["threshold"]) for p in measured),
+                         " ".join([_sentence(item["measurement_worked_out"]["sentence"])] + [_sentence(p["sentence"]) for p in told]), NOT_MET))
+    lines = {ln["id"]: ln for ln in item["lines"]}
+    calls = {c["line_id"]: c["sentence"] for c in item["also_worked_out"]["outgoing_calls_by_day"]}
+    for n in notes:
+        if marks[n["note_id"]]["mark"] == POINT:
+            line = marks[n["note_id"]]["line_id"]
+            rows.append(_row("Note of %s set beside the calls of %s" % (when(n["date"]), line), "", "-",
+                             " ".join([_note_words(n), _sentence(calls[line]), "%s: %s." % (line, _plain(lines[line]["status"])), NO_PATTERN]),
+                             SILENT))
+    compared = item["also_worked_out"]["addresses_compared"]
+    if compared["same"] is False:
+        rows.append(_row("Service address: the account and the line-opening records", "", "-",
+                         "%s %s" % (_sentence(compared["sentence"]), NEITHER), DISAGREE))
+    for p in measured:
+        if p["standing"] == UNTOLD:
+            rows.append(_row("%s %s" % (p["pattern_id"], titles[p["pattern_id"]]), p["pattern_id"],
+                             "%s against %s" % (p["measured"], p["threshold"]), _sentence(p["sentence"]), WORTH))
+    tail = [_note_words(n) for n in notes if marks[n["note_id"]]["mark"] == NOTHING_BORNE]
+    decision = item["decision_of_the_fraud_desk"]
+    if decision:
+        tail.append("Decision of the fraud desk already recorded: %s, by %s (%s)."
+                    % (_plain(decision.get("decision")), _plain(decision.get("decided_by")), _plain(decision.get("id"))))
+    if tail:
+        rows[0]["what_the_record_shows"] = _plain(" ".join([rows[0]["what_the_record_shows"]] + tail))
+    return rows
+
+
+def proposed(rows):
+    """One proposed step for the whole account, from the marks of its rows."""
+    marks = {r["mark"] for r in rows}
+    if marks & {EXPLAINED, SILENT, DISAGREE}:
+        return PERSON
+    return REFER if MET in marks else NO_REFERRAL
+
+
+def entries(listing, patterns, judged, asked=WHOLE):
+    """One entry for each account of the run, in the order of the list."""
+    titles = _titles(patterns)
+    out = []
+    for item in in_scope(listing, asked):
+        rows = account_rows(item, titles, judged)
+        out.append({"account_id": item["account_id"], "proposed": proposed(rows), "rows": rows})
+    return out
+
+
+def _why(entry):
+    """The reason for a proposed step, in a few words."""
+    rows = entry["rows"]
+    if entry["proposed"] == PERSON:
+        why = ["a note beside %s" % r["pattern_id"] for r in rows if r["mark"] == EXPLAINED]
+        why += ["a note the patterns are silent on" for r in rows if r["mark"] == SILENT]
+        why += ["two records disagree" for r in rows if r["mark"] == DISAGREE]
+        return ", ".join(why)
+    if entry["proposed"] == REFER:
+        return "%s met" % " and ".join(r["pattern_id"] for r in rows if r["mark"] == MET)
+    return "no pattern met"
+
+
+def summary_lines(listing, patterns, judged, asked=WHOLE):
+    """The lines under the heading Summary, without the line that says whether the draft was saved."""
+    made = entries(listing, patterns, judged, asked)
+    if asked == WHOLE:
+        def named(step):
+            return [e for e in made if e["proposed"] == step]
+        return [_sentence(listing["sentence"]),
+                "Proposed refer: %s" % (", ".join(e["account_id"] for e in named(REFER)) or "none"),
+                "Proposed needs a person: %s" % ("; ".join("%s (%s)" % (e["account_id"], _why(e)) for e in named(PERSON)) or "none"),
+                "Proposed no referral: %s" % (", ".join(e["account_id"] for e in named(NO_REFERRAL)) or "none"),
+                DECIDES]
+    item, entry = in_scope(listing, asked)[0], made[0]
+    return ["Account %s, %s (%s). %s The account is on the night's list."
+            % (item["account_id"], _plain(item["customer"]["name"]), item["customer"]["id"], _sentence(item["measurement_worked_out"]["sentence"])),
+            "Proposed: %s (%s)." % (entry["proposed"], _why(entry)), DECIDES]
+
+
+def save_body(listing, patterns, judged, asked=WHOLE):
+    """The body of save_fraud_referral: one entry for each account of the run, the summary and the author."""
+    listing, patterns = checked_read(listing, patterns, asked)
+    return {"entries": entries(listing, patterns, judged, asked), "summary": "\n".join(summary_lines(listing, patterns, judged, asked)),
+            "drafted_by": AUTHOR}
+
+
+def render_reply(listing, patterns, judged, saved, asked=WHOLE):
+    """The reply in the shape the instructions set. Written only when the system says the draft was applied, the draft it
+    holds is the body that was checked, and the system's own measurement at the time of the save gives as met exactly the
+    patterns the draft marks met or explained on the record."""
+    listing, patterns = checked_read(listing, patterns, asked)
+    saved = _loaded(saved)
+    body = save_body(listing, patterns, judged, asked)
+    draft = (saved or {}).get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version") or not _plain(saved.get("message")):
+        raise SystemExit("The fraud system did not say that the draft referral list was saved: %s %s"
+                         % (_plain((saved or {}).get("detail") if isinstance(saved, dict) else "") or "no answer.", NOTHING))
+    held = [(e.get("account_id"), e.get("proposed"), e.get("rows")) for e in draft.get("entries") or []]
+    if held != [(e["account_id"], e["proposed"], e["rows"]) for e in body["entries"]] or draft.get("summary") != body["summary"] \
+            or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved draft, version %s, is not the referral list that was checked. No reply was written. Read the saved "
+                         "fraud referral lists before relying on it." % draft["version"])
+    others = [i["account_id"] for i in listing["items"] if asked != WHOLE and i["account_id"] != asked]
+    differ = [e["account_id"] for e in draft["entries"] if sorted((e.get("measurement_worked_out_by_the_system") or {}).get("patterns_met") or [])
+              != sorted(r["pattern_id"] for r in e["rows"] if r["mark"] in (MET, EXPLAINED))]
+    if differ or draft.get("accounts_on_the_list_with_no_entry") != others:
+        raise SystemExit("The fraud system's own record of the saved draft, version %s, does not agree with it%s. No reply was written. "
+                         "Read the saved fraud referral lists before relying on it."
+                         % (draft["version"], ": the patterns met on %s differ" % ", ".join(differ) if differ else ""))
+    out = ["Summary"] + summary_lines(listing, patterns, judged, asked) + ["Saved: %s" % _plain(saved["message"]),
+                                                                          "", HEADING, "",
+                                                                          "| # | Account | Pattern or point | Measured against the threshold | What the record shows | Proposed | Mark |",
+                                                                          "|---|---|---|---|---|---|---|"]
+    names = {i["account_id"]: "%s %s" % (i["account_id"], _plain(i["customer"]["name"])) for i in listing["items"]}
+    n = 0
+    for entry in body["entries"]:
+        for r in entry["rows"]:
+            n += 1
+            out.append("| %d | %s | %s | %s | %s | %s | %s |" % (n, names[entry["account_id"]], r["pattern_or_point"],
+                                                               r["measured_against_the_threshold"], r["what_the_record_shows"],
+                                                               entry["proposed"], r["mark"]))
+    return "\n".join(out + ["", "Proposal: " + PROPOSAL])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_flagged_accounts}}
+patterns = {{n_get_fraud_patterns}}
+answer = $n_read_the_notes
+asked = "$n_find_the_account.result"
+saved = {{n_save_fraud_referral}}
+print(render_reply(listing, patterns, check_answer(listing, patterns, answer, asked), saved, asked), end="")

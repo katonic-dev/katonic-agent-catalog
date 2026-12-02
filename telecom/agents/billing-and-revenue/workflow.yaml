@@ -1,0 +1,34 @@
+# The workflow of this agent, so that a closed bill cycle starts it and staff start it from Work Room, Automations. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the run's id from the message,
+# a Tool step reads the run, a Code step groups the rows by the likely cause their records show and writes every cell from
+# the system's fields, a Tool step saves the draft and has the system add up each group, and a Code step writes the reply.
+# There is no model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Billing & Revenue
+agent: billing-and-revenue
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one revenue assurance run, groups its rows by likely cause, saves the findings as a draft with the system's count and total of each group, and returns them for the revenue assurance team at the revenue assurance desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: bill-cycle-closed   # the operator's arrival: POST /admin/simulate/bill-cycle-closed adds a further run, RA-4304 onward
+  schedule: null
+  # The agent's form is scheduled: a run follows each bill cycle. The cycle closes on a day of the month and its
+  # comparison is made some days later, so what starts the workflow is the arrival of the comparison, not a clock of
+  # the workflow's own. The arrival's message carries the new run's id as its item id. That id fills the form's field.
+form:
+  - {id: run_id, label: Revenue assurance run, kind: text, required: true, example: RA-0000}
+message: "Prepare the revenue assurance findings for run {{run_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. record_billing_correction is held for a named member of the revenue assurance team and no step reaches it
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+# The agent is behind the revenue assurance desk. How a run's result reaches the desk (the desk reads the run, or the
+# desk itself sends the message) is set when you build the workflow.
+result_goes_to: The revenue assurance desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (RA-4301, RA-4302 and RA-4303). A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts saved in billing. The draft names no row in no group, and the count and total the system added to each group is the one in the result's table.
+  - Started once with RA-4399. The run ends at the step that reads the run, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
+  - The operator holds no correction after any run, and every row of every run says no correction recorded. The workflow has no step that records one.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/bill-cycle-closed on the operator starts one run for the run that arrived. Record what started, when, and the run it made.
+  - Record how the result reached the revenue assurance desk, or that it did not.

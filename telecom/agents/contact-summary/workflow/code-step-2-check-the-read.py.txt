@@ -1,0 +1,47 @@
+# Contact Summary, Code step 2: check the transcript that was read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was summarised or saved."
+READ_KEYS = ("id", "kind", "started", "ended", "case_id", "account_id", "care_agent", "turns", "added_by_the_operator")
+ADDED_KEYS = ("turn_count", "length_minutes", "customer", "account", "case")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(transcript, asked_for=""):
+    """The read of the transcript as a Python value, or a stop: it must be the transcript asked for and hold every part
+    the reply is written from, with its turns numbered 1 and up."""
+    transcript = _loaded(transcript)
+    if not isinstance(transcript, dict) or not transcript.get("id"):
+        raise SystemExit("The transcript was not read. %s" % NOTHING)
+    if asked_for and transcript["id"] != asked_for:
+        raise SystemExit("The message names %s and the transcript that was read is %s. %s" % (asked_for, transcript["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in transcript]
+    missing += [key for key in ADDED_KEYS if key not in (transcript.get("added_by_the_operator") or {})]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the summary cannot be written from it. %s"
+                         % (transcript["id"], ", ".join(missing), NOTHING))
+    numbers = [turn.get("turn") for turn in transcript["turns"] or []]
+    if not numbers or numbers != list(range(1, len(numbers) + 1)):
+        raise SystemExit("The turns of %s are not numbered 1 to %d in order. %s" % (transcript["id"], len(numbers), NOTHING))
+    if not transcript["added_by_the_operator"].get("case"):
+        raise SystemExit("The read of %s gives no case. %s" % (transcript["id"], NOTHING))
+    return transcript
+
+
+def prepare(transcript, asked_for=""):
+    """Check the read, then build what the model is given: the transcript's id, whether it was a call or a chat, and its
+    turns, each with its number, its speaker and its text. It is given nothing else: not the account, not the case and
+    not the notes on the case, so that no figure of theirs can reach a row."""
+    transcript = checked_read(transcript, asked_for)
+    return {"transcript_id": transcript["id"], "kind": transcript["kind"],
+            "turns": [{"turn": t["turn"], "speaker": t.get("speaker", ""), "text": t.get("text", "")} for t in transcript["turns"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+transcript = {{n_get_transcript}}
+print(json.dumps(prepare(transcript, "$n_find_the_transcript.result")), end="")

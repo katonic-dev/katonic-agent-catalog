@@ -1,0 +1,78 @@
+# SIM Swap Check, Code step 2: check the request and the procedure that were read, and print the look-up's arguments and what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+STEP_IDS = ("ID-1", "ID-2", "ID-3", "ID-4", "ID-5", "ID-6", "ID-7")
+NOTHING = "Nothing was checked or saved."
+READ_KEYS = ("id", "status", "received", "channel", "shop", "line_id", "phone_number", "account_id", "requester", "reason",
+             "loss_report_reference", "identity_check", "documents", "fraud_desk_decision", "decision", "added_by_the_operator")
+ADDED_KEYS = ("received_written_out", "line", "account", "matches", "authorised_sentence", "requester_is_recorded_as_authorised",
+              "account_changes", "account_changes_sentence", "contacts_of_the_last_30_days", "last_sim_change")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _steps(procedure):
+    procedure = _loaded(procedure)
+    return procedure.get("items") if isinstance(procedure, dict) else procedure
+
+
+def checked_reads(request, procedure, asked_for=""):
+    """The two reads as Python values, or a stop: the request must be the one asked for and hold every part the check is
+    written from, and the procedure must be the seven steps the code knows how to write, each given once, with the hours
+    of ID-5 as a figure."""
+    request, steps = _loaded(request), _steps(procedure)
+    if not isinstance(request, dict) or not request.get("id"):
+        raise SystemExit("The SIM swap request was not read. %s" % NOTHING)
+    if asked_for and request["id"] != asked_for:
+        raise SystemExit("The message names %s and the SIM swap request that was read is %s. %s" % (asked_for, request["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in request]
+    missing += [key for key in ADDED_KEYS if key not in (request.get("added_by_the_operator") or {})]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the check cannot be written from it. %s"
+                         % (request["id"], ", ".join(missing), NOTHING))
+    added = request["added_by_the_operator"]
+    if not isinstance(added["account"], dict) or not isinstance(added["line"], dict):
+        raise SystemExit("The read of %s gives no account or no line, so the check cannot be written from it. %s" % (request["id"], NOTHING))
+    ids = [d.get("id") for d in request["documents"] or []]
+    if len(ids) != len(set(ids)) or not all(ids):
+        raise SystemExit("The documents of %s cannot be told apart by their ids. %s" % (request["id"], NOTHING))
+    if not isinstance(steps, list) or not all(isinstance(s, dict) and s.get("id") for s in steps):
+        raise SystemExit("The identity procedure was not read. %s" % NOTHING)
+    given = [s["id"] for s in steps]
+    if len(given) != len(set(given)):
+        raise SystemExit("The identity procedure gives a step more than once. %s" % NOTHING)
+    if set(given) != set(STEP_IDS):
+        raise SystemExit("The identity procedure has the steps %s, and the code writes the steps %s only. %s"
+                         % (", ".join(given), ", ".join(STEP_IDS), NOTHING))
+    limit = next(s for s in steps if s["id"] == "ID-5").get("limit") or {}
+    if limit.get("unit") != "hours" or not isinstance(limit.get("value"), int):
+        raise SystemExit("The identity procedure gives no limit in hours for ID-5. %s" % NOTHING)
+    return request, steps
+
+
+def limit_hours(steps):
+    return next(s for s in steps if s["id"] == "ID-5")["limit"]["value"]
+
+
+def prepare(request, procedure, asked_for=""):
+    """Check the reads, then build what the next steps are given: the three arguments of the network's look-up, and what
+    the model reads, which is the requester's name, the account holder's name, the reason and each document with its kind
+    and its text. Nothing else: every row is written by code from the system's fields."""
+    request, steps = checked_reads(request, procedure, asked_for)
+    added = request["added_by_the_operator"]
+    return {"request_id": request["id"], "phoneNumber": request["phone_number"], "maxAge": limit_hours(steps),
+            "requester_name": (request["requester"] or {}).get("name") or "",
+            "account_holder_name": (added.get("customer") or {}).get("name") or "",
+            "reason": request["reason"] or "",
+            "documents": [{"document_id": d["id"], "kind": d.get("kind") or "", "shows": d.get("shows") or ""}
+                          for d in request["documents"] or []]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+request = {{n_get_sim_swap_request}}
+procedure = {{n_get_identity_procedure}}
+print(json.dumps(prepare(request, procedure, "$n_find_the_request.result")), end="")
