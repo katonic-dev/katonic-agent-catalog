@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a call can
-# start it when a carrier invoice arrives. It is written by hand in the plain form of docs/agent-folder-format.md. It
-# is not a canvas export.
-name: Carrier Invoice Audit (automation)
-wraps: carrier-invoice-audit
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a call when a carrier invoice arrives
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads
+# the invoice's audit, Code steps write every row from the freight system's fields and sentences and save the draft.
+# The system already gives every standing and sentence, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md. It is not a canvas export.
+name: Carrier Invoice Audit
+agent: carrier-invoice-audit
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run audits one carrier invoice against the carrier's contract and the audit rules AU-1 to AU-9, saves the audit as a draft and returns it for the freight payables officer at the freight and fleet desk.
 trigger:
   kind: call                 # a call from the freight system when a carrier invoice arrives
@@ -14,22 +17,14 @@ trigger:
   # fills the form's field. The arrival adds an invoice from CIN-7270 upward, its lines on SHP-7150 to SHP-7159.
 form:
   - {id: invoice_id, label: Carrier invoice, kind: text, required: true, example: CIN-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: carrier-invoice-audit
-    tier: reasoning
-    message: "Audit carrier invoice {{invoice_id}}."
-  # No approval step and no tool step. Nothing in a run approves, disputes or pays an invoice or writes to the
-  # carrier: the freight payables officer does, and no operation of the operator does it.
-result: work                 # the workflow's result is the work step's text
+message: "Audit carrier invoice {{invoice_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (CIN-7201 to CIN-7205). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (CIN-7201 to CIN-7205). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the audits saved on a carrier invoice, and the invoice is as it was. The draft of CIN-7203 holds line 1 marked duplicate, line 3 marked shipment not held and the row Duplicates marked duplicate.
-  - Started once with CIN-7299. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with CIN-7299. The run ends at the step that reads the invoice, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
   - The start by a call. With the workflow's call address given to the operator as a subscription, POST /admin/simulate/carrier-invoice makes one call for the invoice that arrived (CIN-7270 and up). Record how the call reached the workflow, the id that filled the form, when it started and the run it made. If the platform can start this workflow only by hand, record that.
   - Invoices arrive in turn on SHP-7150 to SHP-7159. CIN-7270, Greyfell Transport's on SHP-7150 with a base of 440.00 and fuel of 61.60, ends with every line within the tolerance; the next bills SHP-7151 with its base USD 12.00 over the card and ends with lines outside the tolerance, and so on, every second arrival billing its base USD 12.00 high. Those are the right answers for those invoices, not faults of the run.
   - Record how the result reached the freight and fleet desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the rows Duplicates and Invoice total among them.
