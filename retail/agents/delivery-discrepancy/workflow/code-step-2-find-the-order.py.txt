@@ -1,0 +1,44 @@
+# Delivery Discrepancy, Code step 2: the order on the note and the invoice to read. The same text as step.py.
+import json
+
+NOTHING = "Nothing was checked and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_note(note, asked=""):
+    """The read of the delivery note, held to the note asked for and to the parts the check is written from."""
+    note = _loaded(note)
+    if not isinstance(note, dict) or not note.get("note_number"):
+        raise SystemExit("The read of the delivery note did not come back as one note. %s" % NOTHING)
+    if asked and note["note_number"] != asked:
+        raise SystemExit("The message names %s and the note that was read is %s. %s" % (asked, note["note_number"], NOTHING))
+    missing = [k for k in ("po_number", "receipt_id", "supplier_name", "delivered_on", "lines") if not note.get(k)]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (note["note_number"], ", ".join(missing), NOTHING))
+    return note
+
+
+def find_order(note, invoices, asked=""):
+    """The order the note names, and the invoice to read, as JSON text: {"po_number": ..., "invoice_number": ...}. The
+    invoice is the latest that refers to the order. When none does, the earliest invoice the system holds is read in its
+    place, because a Tool step cannot be left out, and the later steps use an invoice only when it is for this order."""
+    note, invoices = checked_note(note, asked), _loaded(invoices)
+    rows = (invoices or {}).get("items") if isinstance(invoices, dict) else None
+    if not rows:
+        raise SystemExit("The list of supplier invoices was not read or holds none. %s" % NOTHING)
+    mine = sorted((r for r in rows if r.get("po_number") == note["po_number"]),
+                  key=lambda r: (r.get("invoice_date", ""), r["invoice_number"]))
+    stand_in = sorted(rows, key=lambda r: (r.get("invoice_date", ""), r["invoice_number"]))[0]
+    return json.dumps({"po_number": note["po_number"], "invoice_number": (mine[-1] if mine else stand_in)["invoice_number"],
+                       "invoices_for_the_order": [r["invoice_number"] for r in mine]})
+
+
+true, false, null = True, False, None
+note = {{n_get_delivery_note}}
+invoices = {{n_list_supplier_invoices}}
+print(find_order(note, invoices, "$n_find_the_note.result"), end="")
