@@ -19,10 +19,10 @@ meets_people_through: application
 application: Quality and compliance desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the arrival of a privileges request, sends one message with the
 # file's id and reads the reply. One read gives the whole file: the file as
 # held with the registration and each record of it, the indemnity, the
 # training, the logbook, the qualifications, the references and the
@@ -32,7 +32,7 @@ platform:
 # the logbook counts, one measure for each requirement with a standing and a
 # sentence, the items within 90 days and the proposal the rules give. So the
 # agent holds no read of the privileges register or the privileges rules apart,
-# and no search of files.
+# and no search of files, and code writes every row.
 needs:
   - id: quality-system
     kind: api
