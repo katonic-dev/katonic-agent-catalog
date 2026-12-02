@@ -28,46 +28,30 @@ Checks a leave request when it is submitted against its leave type and the leave
 - Count days, a balance or members at work of its own, or mark a row by its own reading.
 - Say what evidence or a note says, who a dependant is or why leave is needed.
 - Use, guess or give age, family, health or any other protected trait, or judge a person.
-- Guarantee the same words on every run. The check is a draft for the line manager. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the employee, the leave type, the leave record, the team, the block lists and the time sheet days, so the agent reads neither the register nor the rules apart.
-- The Pay and time desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the employee, the leave type, the leave record, the team, the block lists and the time sheet days, so the workflow reads neither the register nor the rules apart.
+- A tool approval policy that auto-approves `save_leave_request_check`: it saves a draft only.
+- The Pay and time desk, which sends the request's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_leave_request_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft leave request check. For the line manager. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Rule cell is never a dash) with one row for each rule and each personal data point, and a last line that starts "Proposal:".
-5. The fourteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Leave Request Check (automation)".
-- **The form.** One field, "Leave request": the request's id.
-- **What a run does.** One work step hands the agent the message "Check leave request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a leave request is submitted, the arrival `leave-request-submitted` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/leave-request-submitted` makes one arrive, numbered from `LV-5570`: annual or family care leave between 28 Dec and 31 Dec 2026 with every rule met, so its result ends with the proposal for the line manager, every rule met.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `LV-5501`: annual leave that takes the balance to minus 2.0, inside the minus 3.0 the type allows, with the team exactly at its minimum on two days. Proposal: every rule met.
 - `LV-5502`: three days on the warehouse's block list with an approver the list does not name, and one day short of cover. Proposal: a rule not met.
 - `LV-5503`: sick leave over Charter Day, 5 working days by the request and 4 by a time sheet that shows a day worked, and a note withheld. Proposal: the records disagree.
 - `LV-5504`: family care leave of 3 working days without the statement of the need, given only as its category. Proposal: back to the employee for the evidence the leave type asks.
 - `LV-5505`: a part-time contract's annual leave, on which the grade table says nothing: rules silent. Proposal: the rules do not cover it.
-- `LV-5599`: the system holds no such request. Two sentences, and nothing is saved.
+- `LV-5599`: the system holds no such request. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
