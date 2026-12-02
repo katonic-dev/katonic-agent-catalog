@@ -1,0 +1,32 @@
+# The workflow of this agent, so that a clock starts it once a month for each restaurant and staff start it from Work
+# Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the plan,
+# the restaurant, its month of records and the review, Code steps check every reading against the plan's limits, save
+# the findings as a draft record check and write the reply. The records hold readings, MISSED and sign-offs, so there
+# is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Food Safety Record Check
+agent: food-safety-record-check
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run checks one restaurant's month of food safety records against the plan, saves the findings as a draft record check and returns them, with the proposed next step, for the food safety lead at the food safety desk.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: {words: "On the 2nd of every month at 07:00, for the month just ended, one clock for each restaurant", cron: "0 7 2 * *"}
+  # Each restaurant's clock sends the clock message with its restaurant; step 3 reads "last month" as the month before
+  # the day it runs. The message of the retailer's food-safety-records arrival names a restaurant and a period, and
+  # starts a run the same way.
+form:
+  - {id: restaurant, label: Restaurant, kind: text, required: true, example: R-014}
+  - {id: period, label: Period (year and month), kind: text, required: true, example: "2026-10"}
+message: "Check restaurant {{restaurant}} for period {{period}}."   # what the Request step receives: the message the tests send
+clock_message: "Check restaurant {{restaurant}} for last month."
+steps: []                    # no change waits for a person: the only save is a draft. Signing and corrective actions belong to people, and no step calls them
+result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (R-014, R-022, R-031, R-047, R-058, R-063 for 2026-10). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the food safety system holds the check the result says was saved, with the same rows and proposed next step, and the review status is what it was.
+  - Started with the message of the refusal test and with a message that names no period. Each run ends at the step that finds the case, with its sentence, and nothing is read or saved.
+  - Started with R-071 for 2026-10 before any records arrived. The run ends at the step that reads the records, with the system's own words, and nothing is saved.
+  - Started from the published form, whose fields arrive as JSON text. The run finds the restaurant and the period as it does from a typed message.
+  - One start by a restaurant's clock. Record when it started, the period step 3 read and the run it made.
+  - The workflow's result is the last Code step's text, word for word.

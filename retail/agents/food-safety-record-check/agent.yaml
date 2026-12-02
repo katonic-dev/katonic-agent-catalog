@@ -18,6 +18,9 @@ started_by: >
 meets_people_through: application
 application: Food safety desk
 
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps check every reading against the plan,
+# save the findings and write the reply in the shape instructions.md sets. There is no model step. The food safety
+# desk, which sends the records inside its message, calls the chat form built from instructions.md.
 platform:
   kind: chat
   tier: reasoning
@@ -29,7 +32,6 @@ needs:
     label: The company's food safety system, to read the plan, the records and the review status, and to save findings as a draft
     operations:
       - get_food_safety_plan
-      - list_record_periods
       - get_food_safety_records
       - get_record_review
       - save_record_check
@@ -37,7 +39,7 @@ needs:
     kind: api
     required: true
     label: The company's store and restaurant list, to give a restaurant's name, town and area manager
-    operations: [list_sites, get_site]
+    operations: [get_site]
 
 demo_retailer_systems: [foodsafety, stores]
 
