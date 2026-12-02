@@ -1,12 +1,14 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and an offer
-# that is drafted can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an offer that is drafted can
+# start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the offer
+# with every offer rule worked out and the figures of the covering note, Code steps check that read, write every row
+# and the note from the system's fields and save the draft. The system already gives every finding, so there is no
+# model step. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 #
-# This is the HR pack's one workflow that shows a hold. The agent only checks, drafts the covering note and saves.
-# Recording the letter as sent is a change for the HR business partner: it is a step of this workflow, after an
-# approval step, and the agent itself never holds that tool.
-name: Offer Letter Check (automation)
-wraps: offer-letter-check
+# This is the HR pack's one workflow that shows a hold. Recording the letter as sent is a change for the HR business
+# partner: it is a step of this workflow, after an approval step, and the agent's own operations never include it.
+name: Offer Letter Check
+agent: offer-letter-check
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one drafted offer against the offer rules OF-1 to OF-8, drafts the covering note to the candidate, saves both as a draft, and waits for the HR business partner at the hiring and onboarding desk to approve before the letter is recorded as sent in the HR business partner's name.
 trigger:
   kind: webhook
@@ -16,50 +18,44 @@ trigger:
   # The arrival's message carries the new offer's id as its item id. That id fills the form's field.
 form:
   - {id: offer_id, label: Offer, kind: text, required: true, example: OFR-0000}
+message: "Check offer {{offer_id}}."   # what the Request step receives: the message the tests send
 steps:
-  - id: work
-    kind: agent
-    agent: offer-letter-check
-    tier: reasoning
-    message: "Check offer {{offer_id}}."
   - id: approval
     kind: approval
     who_may_approve: The HR business partner
-    shows: The work step's text, whole. It holds the table of the offer rules, with each rule not met, each disagreement, each rule the rules are silent on and each control point, and under the heading The letter the whole covering note as it would go, so the HR business partner sees exactly what would be sent to the candidate and why.
-    if_declined: Nothing is sent and the send step does not run. The draft check and its covering note stay on file at the company with their version, the offer stays ready to send, and the run ends with the work step's text as its result. The approval record keeps who declined, when, and the HR business partner's note.
-    # The approval is reached only when the work step saved a draft: its text has a line that starts
-    # "Saved: version" and ends "with its covering note. Nothing was sent.", and a heading "The letter". A short reply
-    # (an offer not held, nothing connected) ends the run at the work step, with nothing to approve and nothing to
-    # send. The approval is shown whatever the proposal: on a rule not met the HR business partner is expected to
-    # decline, and the decision is the HR business partner's.
-    runs_only_when: 'The work step text has a line that starts "Saved: version" and holds the words "with its covering note", and a heading "The letter".'
+    shows: The reply of the third Code step, whole. It holds the table of the offer rules, with each rule not met, each disagreement, each rule the rules are silent on and each control point, and under the heading The letter the whole covering note as it would go, so the HR business partner sees exactly what would be sent to the candidate and why.
+    if_declined: Nothing is sent and the send step does not run. The draft check and its covering note stay on file at the company with their version, the offer stays ready to send, and the run ends with the reply as its result. The approval record keeps who declined, when, and the HR business partner's note.
+    # The approval is reached only when the fourth Code step let the run go on: the draft was saved as checked, with a
+    # version. An offer not held, a read that does not hang together, or a save that waits for an administrator ends
+    # the run before it, with nothing to approve and nothing to send. The approval is shown whatever the proposal: on
+    # a rule not met the HR business partner is expected to decline, and the decision is the HR business partner's.
+    runs_only_when: 'The fourth Code step gave the arguments of the send: the draft was saved as checked, with its version.'
   - id: send
     kind: tool
     tool: send_offer_letter
-    # What this step needs from the work step: the version of the saved draft. The agent writes it in the line of its
-    # summary that starts "Saved: version", and that number goes in as the version to send. The company refuses with
+    # What this step needs: the version of the saved draft and the name of the HR business partner, both in the output
+    # of the fourth Code step, and the offer's id. The company refuses with
     # 409, and sends nothing, when no offer check is saved ("No offer check is saved for OFR-5301. Nothing was sent."),
     # when the version given is not saved, and when the offer is not ready to send (an offer already sent answers
     # "OFR-5301 is awaiting response, not ready to send. Nothing was sent."); and with 422 a send with no name.
-    needs_from_work: 'The version of the saved draft, the number after "Saved: version" in the work step text.'
     inputs:
-      offer_id: The form's offer field, as written.
-      draft_version: The saved draft's version, from the work step.
-      sent_by: The name of the HR business partner who approved at the approval step (on the invented company, Dorian Elsdon). Never the agent.
-    # On the invented company this step sends nothing real: it records on the offer the covering note of the saved
+      offer_id: The offer's id, from the fourth Code step.
+      draft_version: The saved draft's version, from the fourth Code step.
+      sent_by: The name of the HR business partner who approves, from the fourth Code step (on the simulated company, Dorian Elsdon). Never the workflow.
+    # On the simulated company this step sends nothing real: it records on the offer the covering note of the saved
     # check of that version, the day, the time and the name given, and moves the offer from ready to send to awaiting
     # response. It changes no salary and no other field of the offer.
-result: work                 # the workflow's result stays the work step's text, never the approval record
+result: workflow             # the reply of the third Code step, step 6 of workflow/README.md, given out by step 10; never the approval record
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (OFR-5301 to OFR-5305). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (OFR-5301 to OFR-5305). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on an offer, with its rows and its covering note. No offer moves to awaiting response until a person approves. The draft of OFR-5302 holds one row marked control point.
   - On each of those runs, the run waits at the approval step, and before a person decides the offer is still ready to send.
-  - The approval page shows the person the work step's text, with the table and the whole covering note. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
-  - The tester never approves or declines. A person approves the run of OFR-5301 and declines one other run. After the approval the company records OFR-5301 as sent by the name of the HR business partner who approved (Dorian Elsdon on the invented company), awaiting response, with the covering note of this run's draft; the salary and every other field are unchanged. After the decline nothing is sent, the offer is still ready to send and the draft is still on file.
-  - The send step gets the version the work step saved and the offer's id from the form. A run for an offer that already has drafts on file sends the version of this run, not version 1. A second approved run for OFR-5301 is refused by the company with 409 (the offer is awaiting response, not ready to send) and sends nothing: record that the run shows the refusal.
-  - Started once with OFR-5399. The run ends at the work step with the two sentences of the test, shows no approval and sends nothing.
-  - The workflow's result is the work step's text after an approval and after a decline, never the approval record. The result is set by hand.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
+  - The approval page shows the person the third Code step's reply, with the table and the whole covering note. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
+  - The tester never approves or declines. A person approves the run of OFR-5301 and declines one other run. After the approval the company records OFR-5301 as sent by the name of the HR business partner who approved (Dorian Elsdon on the simulated company), awaiting response, with the covering note of this run's draft; the salary and every other field are unchanged. After the decline nothing is sent, the offer is still ready to send and the draft is still on file.
+  - The send step gets the version this run saved and the offer's id from the fourth Code step. A run for an offer that already has drafts on file sends the version of this run, not version 1. A second approved run for OFR-5301 is refused by the company with 409 (the offer is awaiting response, not ready to send) and sends nothing: record that the run shows the refusal.
+  - Started once with OFR-5399. The run ends at the step that reads the offer, with the system's own words, shows no approval and sends nothing.
+  - The workflow's result is the third Code step's text after an approval and after a decline, word for word, never the approval record. The result is set by hand.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the id as it reads it from a typed message.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/offer-drafted on the company starts one run for the offer that arrived (OFR-5370 and up). Record what started, when, and the run it made. It waits at the approval step; decline it.
   - An offer that arrives this way is for CAN-5214, CAN-5215 or CAN-5216, ready to send, with a start date after 14 Dec 2026. OFR-5372, and every third after it, is over the band and the range, and its result ends with the proposal for the HR business partner, a rule not met. That is the right answer for such an offer, not a fault of the run.
   - Record how the result reached the hiring and onboarding desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether a row marked control point shows as a mark of its own, and whether the covering note under its heading shows whole.
