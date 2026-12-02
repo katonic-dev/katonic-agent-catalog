@@ -1,8 +1,10 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a bank detail
-# change request that is logged can start it. It is written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export.
-name: Vendor Bank Change Check (automation)
-wraps: vendor-bank-change-check
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a bank detail change request that is logged can start it. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the request, Code steps write
+# every row from the payables system's fields and sentences and save the draft. The system already gives every finding, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Vendor Bank Change Check
+agent: vendor-bank-change-check
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run checks one request to change a vendor's bank details against the vendor rules VB-1 to VB-9 when it is logged, saves the check as a draft and returns it for the vendor master team lead at the payables desk.
 trigger:
   kind: webhook
@@ -12,23 +14,15 @@ trigger:
   # The arrival's message carries the new request's id as its item id. That id fills the form's field.
 form:
   - {id: request_id, label: Bank change request, kind: text, required: true, example: BCR-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: vendor-bank-change-check
-    tier: reasoning
-    message: "Check bank change request {{request_id}}."
-  # No approval step and no tool step. Nothing in a run applies or refuses a bank detail change, holds a payment or
-  # calls a vendor: the vendor master team lead decides, and no operation of the company does any of these.
-result: work                    # the workflow's result is the work step's text
+message: "Check bank change request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (BCR-7401 to BCR-7405). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (BCR-7401 to BCR-7405). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a request, and the request is still open with the account on file unchanged. Every draft's first row is the change asked, marked control point.
-  - Started once with BCR-7499. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with BCR-7499. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/bank-change-request on the company starts one run for the request that arrived (BCR-7470 and up). Record what started, when, and the run it made.
   - Requests arrive from two templates in turn, for vendors in no payment run. BCR-7470 came through the portal with a callback to the number on file (proposal no signal found); BCR-7471 came by email only with no callback (VB-2 not met, proposal back to the vendor master team for a callback to the number on file). Those are the right answers for those requests, not faults of the run.
   - Record how the result reached the payables desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, the change asked row with its Rule cell "-" among them, and whether a row marked control point or signal shows as a mark of its own.
   - Read every saved draft and every result for an account number longer than four digits. There must be none.
+  - The workflow's result is the last Code step's text, word for word.
