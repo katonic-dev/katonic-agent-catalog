@@ -72,9 +72,25 @@ def _date(iso):
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
+def form_words(message):
+    """The words of the form's fields where the run was started from the published form, which gives the form as JSON
+    text such as {"region": "Tallowby"}. None for any other message."""
+    try:
+        form = json.loads(message)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(form, dict):
+        return None
+    return " ".join(" ".join(str(value).split()) for value in form.values() if value is not None).strip()
+
+
 def find_region(message):
     """The region the message names after "maintenance proposal for", or all regions. No region stops the run with the two
     sentences the instructions set. The system says whether it holds the name."""
+    words = form_words(message)
+    if words is not None:
+        # The form's field holds the region alone: it is read as "maintenance proposal for <the field>".
+        message = words if re.search(ASKED_FOR, words, re.I) or not words else "maintenance proposal for %s" % words
     found = re.search(ASKED_FOR, " ".join(str(message or "").split()), re.I)
     if not found or not found.group(1).strip():
         raise SystemExit("Please name the region the maintenance proposal is for, or all regions. %s" % NOTHING_READ)
