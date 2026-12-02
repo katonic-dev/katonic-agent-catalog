@@ -1,0 +1,62 @@
+# Restaurant Performance Review, Code step 1: the restaurant, the period and the two months before. The same text as find_review in step.py.
+import json
+import re
+
+SITE_ID = r"\b[RS]-\d{3}\b"
+NOTHING = "No review was written and nothing was saved."
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+NOT_MINE = (r"\b(who|blame|blamed|fault|why|reason|replace|replaced|fire|fired|dismiss|sack|cut|reduce|change|roster|"
+            r"discipline|warn|should)\b")
+CANNOT = ("Cannot give a reason the figures do not give, judge a colleague or take an action. The area manager draws the "
+          "conclusions and agrees the actions with the restaurant.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _month_before(period, n):
+    y, m = int(period[:4]), int(period[5:7]) - n
+    while m < 1:
+        y, m = y - 1, m + 12
+    return "%d-%02d" % (y, m)
+
+
+def find_review(message, periods):
+    """The restaurant, the period and the two months before it, as JSON text: {"site_id": "R-047", "period": "2026-10",
+    "before_1": "2026-09", "before_2": "2026-08"}. A month before that the system lists no figures for is given as the
+    period itself, so that its read is made and not used. A message with no period takes the latest the system lists.
+    The site and the period are taken by their patterns from anywhere in the text, so the bare value, a sentence, the
+    builder's test form and the published form as JSON are all read alike. A message that asks why, who is to blame or
+    for an action stops with the set sentences, and so do no restaurant, two restaurants and two periods."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, text, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    sites = sorted(set(re.findall(SITE_ID, text)))
+    if len(sites) != 1:
+        raise SystemExit("Which restaurant should be reviewed? Name one by its number, such as R-047. The message names %s. %s"
+                         % (", ".join(sites) if sites else "none", NOTHING))
+    found = set("%s-%s" % (y, m) for y, m in re.findall(r"\b(20\d\d)-(0[1-9]|1[0-2])\b", text))
+    for name, year in re.findall(r"\b(" + "|".join(MONTH_NAMES) + r")\s+(20\d\d)\b", text, re.I):
+        found.add("%s-%02d" % (year, MONTH_NAMES.index(name.lower()) + 1))
+    held = [r["period"] for r in (_loaded(periods) or {}).get("items") or []]
+    if len(found) > 1:
+        raise SystemExit("The message must name one period or none, and it names %s. %s" % (", ".join(sorted(found)), NOTHING))
+    if not found:
+        latest = [r["period"] for r in (_loaded(periods) or {}).get("items") or [] if r.get("is_latest")] or sorted(held, reverse=True)
+        if not latest:
+            raise SystemExit("The performance system lists no period with figures. %s" % NOTHING)
+        found = {latest[0]}
+    period = found.pop()
+    before = [_month_before(period, n) for n in (1, 2)]
+    return json.dumps({"site_id": sites[0], "period": period, "before_1": before[0] if before[0] in held else period,
+                       "before_2": before[1] if before[1] in held else period})
+
+
+true, false, null = True, False, None
+periods = {{n_list_performance_periods}}
+# The message and the form's two fields, read together.
+message = r'''$trigger.message $trigger.restaurant $trigger.period'''
+print(find_review(message, periods), end="")
