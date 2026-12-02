@@ -11,32 +11,36 @@ summary: >
 type: workflow
 form: scheduled
 started_by: >
-  A clock: each audit cycle it works through the test plan as a batch. It can
-  also be asked for one control test by its id
+  A clock: each audit cycle it runs once for each open control test, with the
+  test's id. Staff can also start a run for one control test by its id
 
 meets_people_through: bank-system
 application: null
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
+# Built as the fixed steps of workflow/ (see workflow/README.md). One message, or
+# the form's field, names the control test. A Tool step reads the test with its
+# evidence plan; four Tool steps read, for the systems in scope, the access
+# reviews, the sampled change records, the recovery tests and every ticket, each
+# list row being the whole record; a Tool step saves the evidence pack as a draft.
+# The workflow calls these six operations and no other. list_control_tests,
+# get_ticket, get_change_record, get_access_review and get_recovery_test are left
+# out: no step calls them, since a run works on the one test its message names and
+# the list reads already give every record in full.
 needs:
   - id: audit-system
     kind: api
     required: true
     label: The bank's audit system, to read control tests and the records used as evidence, and to save an evidence pack as a draft
     operations:
-      - list_control_tests
       - get_control_test
-      - search_tickets
-      - get_ticket
-      - list_change_records
-      - get_change_record
       - list_access_reviews
-      - get_access_review
+      - list_change_records
       - list_recovery_tests
-      - get_recovery_test
+      - search_tickets
       - save_evidence_pack
 
 demo_bank_systems: [audit]

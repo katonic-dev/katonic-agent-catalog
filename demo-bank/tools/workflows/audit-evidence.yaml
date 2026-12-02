@@ -1,0 +1,88 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. Every list read is given the systems in scope, so that it
+# returns every record of the plan in one call; search_tickets is given no words, so every ticket of those systems
+# comes back.
+
+name: Audit Evidence
+connection: audit
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_test
+    kind: code
+    title: Find the control test
+    file: code-step-1-find-the-test.py.txt
+    does: the one control test id in the message
+    runs: [find_test_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.test_id'''
+      print(find_test_id(message), end="")
+  - id: n_get_control_test
+    kind: tool
+    title: Read the control test
+    args: {test_id: $n_find_the_test.result}
+  - id: n_plan_the_reads
+    kind: code
+    title: Plan the reads
+    file: code-step-2-plan-the-reads.py.txt
+    does: check the read and the plan, and print the systems in scope and the sampled changes
+    runs: [checked_test, plan]
+    tail: |
+      test = {{n_get_control_test}}
+      print(json.dumps(plan(checked_test(test, "$n_find_the_test.result"))), end="")
+  - id: n_list_access_reviews
+    kind: tool
+    title: Read the access reviews
+    args: {system: $n_plan_the_reads.json.systems}
+  - id: n_list_change_records
+    kind: tool
+    title: Read the change records
+    args: {system: $n_plan_the_reads.json.systems, change_ids: $n_plan_the_reads.json.change_ids}
+  - id: n_list_recovery_tests
+    kind: tool
+    title: Read the recovery tests
+    args: {system: $n_plan_the_reads.json.systems}
+  - id: n_search_tickets
+    kind: tool
+    title: Read the tickets
+    args: {system: $n_plan_the_reads.json.systems}
+  - id: n_build_the_pack
+    kind: code
+    title: Build the evidence pack
+    file: code-step-3-build-the-pack.py.txt
+    does: hold the four reads to the plan, mark each item found or missing and print every field of the save
+    runs: [save_body]
+    tail: |
+      test = {{n_get_control_test}}
+      reviews = {{n_list_access_reviews}}
+      changes = {{n_list_change_records}}
+      recoveries = {{n_list_recovery_tests}}
+      tickets = {{n_search_tickets}}
+      print(json.dumps(save_body(test, reviews, changes, recoveries, tickets)), end="")
+  - id: n_save_evidence_pack
+    kind: tool
+    title: Save the draft
+    args: {test_id: $n_find_the_test.result, evidence_found: $n_build_the_pack.json.evidence_found,
+           evidence_missing: $n_build_the_pack.json.evidence_missing, exceptions: $n_build_the_pack.json.exceptions,
+           notes: $n_build_the_pack.json.notes, drafted_by: $n_build_the_pack.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the pack was saved
+    runs: [render_reply]
+    tail: |
+      test = {{n_get_control_test}}
+      reviews = {{n_list_access_reviews}}
+      changes = {{n_list_change_records}}
+      recoveries = {{n_list_recovery_tests}}
+      tickets = {{n_search_tickets}}
+      saved = {{n_save_evidence_pack}}
+      print(render_reply(test, reviews, changes, recoveries, tickets, saved), end="")
