@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a grievance
-# that is raised can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
-name: Grievance Case Triage (automation)
-wraps: grievance-case-triage
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a grievance that is raised can
+# start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the grievance,
+# Code steps check that read, write every row from the system's fields and sentences and save the draft. The system
+# already gives every finding, so there is no model step. Written by hand in the plain form of
+# docs/agent-folder-format.md. It is not a canvas export.
+name: Grievance Case Triage
+agent: grievance-case-triage
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run triages one grievance when it is raised, saves the triage as a draft and returns it for the employee relations lead at the employee relations desk.
 trigger:
   kind: webhook
@@ -12,22 +15,15 @@ trigger:
   # The arrival's message carries the new grievance's id as its item id. That id fills the form's field.
 form:
   - {id: grievance_id, label: Grievance, kind: text, required: true, example: GRV-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: grievance-case-triage
-    tier: reasoning
-    message: "Triage grievance case {{grievance_id}}."
-  # No approval step and no tool step. Nothing in a run appoints a hearer, closes a grievance or changes its status:
-  # the employee relations lead and the hearer do that, and no operation of the company does it.
-result: work                  # the workflow's result is the work step's text
+message: "Triage grievance case {{grievance_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (GRV-5801 to GRV-5806). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (GRV-5801 to GRV-5806). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the triages saved on a grievance, and the grievance is in the state it was. The draft of GRV-5803 holds one row marked specialist route and one marked personal data point; the draft of GRV-5802 holds one row marked conflict of interest.
-  - Started once with GRV-5899. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with GRV-5899. The run ends at the step that reads the grievance, with the system's own words, and nothing is saved.
+  - Started once from the published form, whose field reaches the first Code step as JSON. The run reads the form as it reads a typed message.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/grievance-raised on the company starts one run for the grievance that arrived (GRV-5870 and up). Record what started, when, and the run it made.
   - A grievance that arrives this way is raised by EMP-3047, EMP-3052, EMP-3053 or EMP-3208 in turn, received today in the HR team's log, about no person, never in the harassment category, and every second one asks for the formal stage in writing. Its result marks every step due, the hearer no conflict, and ends with the proposal for the employee relations lead, the informal stage as routed, or the formal stage as routed. That is the right answer for such a grievance, not a fault of the run.
   - Record how the result reached the employee relations desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether a row marked conflict of interest, specialist route or personal data point shows as a mark of its own.

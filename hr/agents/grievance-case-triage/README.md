@@ -30,37 +30,21 @@ Sets out a grievance when it is raised, from the records and the grievance rules
 - Appoint a hearer, close a grievance, record an outcome or change a status.
 - Read or ask for the raiser's statement, the evidence, a witness account or a withheld note.
 - Use, guess or give a protected trait, or name the raiser of a related grievance.
-- Guarantee the same words on every run. The triage is a draft for the employee relations lead. Run the tests on your own model before you rely on it.
+- Write the reply with a model. Code writes every row and every line from the people system's fields and sentences.
 
 ## What you set up
 
-- A model for the Reasoning tier.
 - The company's people system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The triage read already gives the raiser, the people named, the line managers and the related grievances, so the agent does not list grievances. Do not attach the grievance list: it gives every grievance with its raiser, and the agent must not name the raiser of a related grievance.
-- The Employee relations desk, which sends the grievance's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- A tool approval policy that auto-approves `save_grievance_triage`: it saves a draft only.
+- The Employee relations desk, which sends the grievance's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
-
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_grievance_triage` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft grievance triage. For the employee relations lead. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Point cell is never a dash) with one row for each point, and a last line that starts "Proposal:".
-5. The fifteen tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Grievance Case Triage (automation)".
-- **The form.** One field, "Grievance": the grievance's id.
-- **What a run does.** One work step hands the agent the message "Triage grievance case" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a grievance is raised, the arrival `grievance-raised` calls the workflow's webhook with the grievance's id. On the invented company, `POST /admin/simulate/grievance-raised` makes one arrive, numbered from `GRV-5870`.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+This agent is a workflow of fixed steps with no model step. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. The reply keeps the shape [`instructions.md`](instructions.md) sets, which is the contract the desk reads.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `GRV-5801`: the informal stage, the meeting booked on its last date (in time), a resolved grievance of the same raiser listed and not counted. Proposal: the informal stage as routed.
 - `GRV-5802`: a grievance about the raiser's line manager, whose own manager is in conflict too. Proposal: a hearer to appoint.
@@ -68,9 +52,9 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `GRV-5804`: the form handed to the line manager and the HR team's log give different dates of receipt; every last date in disagreement. Proposal: the records disagree.
 - `GRV-5805`: raised by a person who has already left, on which the rules say nothing. Proposal: the rules do not cover it.
 - `GRV-5806`: the formal stage with Charter Day left out of every count, and the hearing overdue. Proposal: the formal stage as routed.
-- `GRV-5899`: the system holds no such grievance. Two sentences, and nothing is saved.
+- `GRV-5899`: the system holds no such grievance. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
