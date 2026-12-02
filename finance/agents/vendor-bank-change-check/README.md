@@ -28,46 +28,36 @@ Checks a request to change a vendor's bank details when it is logged, so that th
 - Call a vendor, or anyone else.
 - Give more of an account than its last four digits.
 - Say who sent a request or why, call a request a fraud, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The check is a draft for the vendor master team lead. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
+- No model: the workflow has no model step.
 - The company's payables system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check read already gives the vendor, the account on file, the open invoices and the earlier changes, so the agent reads neither the register nor the rules apart.
-- The Payables desk, which sends the request's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- The Payables desk, which sends the request's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. None of them has been run yet. Until then:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_bank_change_check` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft bank change check. For the vendor master team lead. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Signal cell is never a dash, and the change asked row's Rule cell is "-") with the change asked and one row for each rule, and a last line that starts "Proposal:".
-5. The eleven tests are in [`tests.yaml`](tests.yaml).
+The workflow has no model step: the company's read gives every finding, figure and sentence the reply needs, and code writes the reply in the shape [`instructions.md`](instructions.md) sets. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml). None of this has been run on a cluster yet.
-
-- **Where staff start it.** In Work Room, Automations, as "Vendor Bank Change Check (automation)".
+- **Where staff start it.** In Work Room, Automations, as "Vendor Bank Change Check".
 - **The form.** One field, "Bank change request": the request's id.
-- **What a run does.** One work step hands the agent the message "Check bank change request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A webhook. When a bank detail change request is logged, the arrival `bank-change-request` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/bank-change-request` makes one arrive, numbered from `BCR-7470`.
+- **What else starts it.** A webhook. When a bank detail change request is logged, the arrival `bank-change-request` calls the workflow's webhook with the request's id. On the simulated company, `POST /admin/simulate/bank-change-request` makes one arrive, numbered from `BCR-7470`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `BCR-7401`: by email from a domain one letter off the one on file, a new account in another country, a payment due in 2 working days, and a callback to the number in the email's signature, not the number on file. Proposal: back to the vendor master team for a callback to the number on file.
 - `BCR-7402`: an earlier change exactly 90 days ago, a signal; a payment due on the 6th working day, not one. Proposal: signals to weigh.
 - `BCR-7403`: an earlier change 91 days ago, one over the limit, and nothing else. Proposal: no signal found.
 - `BCR-7404`: the signed form gives the account ending 4471, the email text the account ending 4417: disagree. Proposal: the records disagree.
 - `BCR-7405`: a request to add a second account, not to replace the one on file: rules silent. Proposal: the rules do not cover it.
-- `BCR-7499`: the system holds no such request. Two sentences, and nothing is saved.
+- `BCR-7499`: the system holds no such request. The run stops with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 

@@ -25,7 +25,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's form, sends one message with the
 # request's id and reads the reply. One read gives the whole case: the request
 # with the vendor, how it came, when it was received, who logged it, the
 # sender's email address, what it asks, each document with the account details
