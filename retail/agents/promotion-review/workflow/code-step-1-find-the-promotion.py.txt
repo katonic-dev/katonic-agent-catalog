@@ -1,0 +1,51 @@
+# Promotion Review, Code step 1: the one finished promotion the message names, and its months. The same text as find_promotion in step.py.
+import json
+import re
+
+PROMOTION_ID = r"\bPM-\d+\b"
+NOTHING = "No review was written and nothing was saved."
+NOT_MINE = r"\b(cancel\w*|again|repeat\w*|success\w*|fail\w*|worked|should|recommend\w*|stop|change)\b"
+CANNOT = ("Cannot draw a conclusion about a promotion, say whether to run it again, or cancel or change one. The category "
+          "manager draws the conclusions.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_promotion(message, promotions):
+    """The one promotion the message names, with the first and the last month of its days, as JSON text. The id is taken
+    by its pattern from anywhere in the text, so the bare id, a sentence, the builder's test form, the published form as
+    JSON and the arrival's message are all read alike. A message that asks for a conclusion or to cancel or change a
+    promotion stops with the set sentences. A message that names no promotion lists the finished ones and asks which,
+    and a promotion that is still running stops with the day it ends."""
+    text = " ".join(str(message or "").split())
+    rows = (_loaded(promotions) or {}).get("items") or []
+    if re.search(NOT_MINE, re.sub(PROMOTION_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(PROMOTION_ID, text)))
+    if len(named) != 1:
+        done = sorted((r for r in rows if r.get("status") == "finished"), key=lambda r: r["promotion_id"])
+        raise SystemExit("Which promotion is meant? The message must name one, and it names %s. The finished promotions: %s. %s"
+                         % (", ".join(named) if named else "none",
+                            "; ".join("%s, %s %s, %s to %s" % (r["promotion_id"], r["sku"], _plain(r["name"]), r["start_date"],
+                                                               r["end_date"]) for r in done) or "none", NOTHING))
+    row = [r for r in rows if r.get("promotion_id") == named[0]]
+    if not row:
+        raise SystemExit("The pricing system holds no promotion %s. %s" % (named[0], NOTHING))
+    if row[0].get("status") != "finished":
+        raise SystemExit("Promotion %s is still running until %s and has no result to review. %s" % (named[0], row[0]["end_date"], NOTHING))
+    return json.dumps({"promotion_id": named[0], "first_month": row[0]["start_date"][:7], "last_month": row[0]["end_date"][:7]})
+
+
+true, false, null = True, False, None
+promotions = {{n_list_promotions}}
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.promotion'''
+print(find_promotion(message, promotions), end="")
