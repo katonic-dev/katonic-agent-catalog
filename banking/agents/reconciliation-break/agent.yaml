@@ -17,23 +17,29 @@ meets_people_through: application
 application: Reconciliation desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the break's id and reads the reply. The
-# agent reads the break, its candidates, the matching rules and the ledger and
-# statement entries from the reconciliation system, and searches them.
+# Built as the fixed steps of workflow/ (see workflow/README.md). One message, or
+# the form's field, names the break. A Tool step reads the break, which gives each
+# candidate entry in full with the matcher's reason and the checks the matcher
+# ran; a Tool step reads the rule the break is tested against; four Tool steps
+# search the ledger and the statement (for the item's amount on each side, the
+# account's ledger five days either side of the value date, and the ledger for
+# the reference); a Tool step saves the draft proposal.
+# The workflow calls these five operations and no other. list_reconciliation_breaks,
+# get_ledger_entry and get_statement_entry are left out: no step calls them, since
+# the break's read already gives each candidate in full and the searches give every
+# entry they find. post_break_resolution is a change for a person with the
+# authority, and the workflow never holds it.
 needs:
   - id: reconciliation-system
     kind: api
     required: true
-    label: The bank's reconciliation system, to read a break with its candidates, the matching rules, one ledger or statement entry, and to search the ledger and statement entries by account, amount, value date and reference, and to save a draft proposal
+    label: The bank's reconciliation system, to read a break with its candidates and a matching rule, to search the ledger and statement entries by account, amount, value date and reference, and to save a draft proposal
     operations:
-      - list_reconciliation_breaks
       - get_reconciliation_break
       - get_reconciliation_rule
-      - get_ledger_entry
-      - get_statement_entry
       - search_ledger_entries
       - search_statement_entries
       - propose_break_resolution
@@ -42,7 +48,7 @@ demo_bank_systems: [recon]
 
 stops_for_a_person:
   - A person approves every posting. The agent proposes the match, the adjusting entry or the reversal and posts nothing.
-  - Where no entry could belong to the item, the agent says so, lists what was checked, and refers the break to the Reconciliation Team lead. It does not match it, write it off or adjust it.
+  - Where no entry could belong to the item, or no rule settles the break, the agent says so, lists what was checked, and refers the break to the Reconciliation Team lead. It does not match it, write it off or adjust it.
   - A break the rules cannot settle is never forced. A person decides.
 
 # Saving a proposal is a draft kept with its author, a time and a version

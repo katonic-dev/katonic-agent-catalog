@@ -1,0 +1,33 @@
+# The workflow of this agent, so that each new break starts it and staff start it from Work Room, Automations. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the break's id from the
+# message, Tool steps read the break, the rule it is tested against and four searches of the ledger and the statement,
+# a Code step applies the rule and writes every row from the reconciliation system's fields, a Tool step saves the
+# draft and a Code step writes the reply. The rules are tests on figures and dates, so there is no model step.
+# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+name: Reconciliation Break
+agent: reconciliation-break
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run tests one reconciliation break against the bank's matching rules, saves the proposed match, adjusting entry, reversal or referral as a draft, and returns it for the reconciliation analyst at the reconciliation desk.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: reconciliation-break   # the bank's arrival: POST /admin/simulate/reconciliation-break adds a new break, BRK-4101 onward
+  schedule: null
+  # The agent's form is scheduled: a reconciliation run finishes and leaves unmatched items. A run of this workflow
+  # works on one break, so what starts it is the bank's announcement of each break, not a clock of its own. The
+  # arrival's message carries the new break's id as its item id. That id fills the form's field.
+form:
+  - {id: break_id, label: Reconciliation break, kind: text, required: true, example: BRK-0000}
+message: "Propose a resolution for reconciliation break {{break_id}}."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
+steps: []                    # no change waits for a person: the only save is a draft. post_break_resolution is for a person with the authority, and no step reaches it
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+result_goes_to: The reconciliation desk
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (BRK-4001 to BRK-4005), with POST /admin/reset/recon on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_reconciliation_break under proposals, and its resolution, entries and rule are the ones in the test's record_holds check. The break is still open and no entry is matched, posted or reversed.
+  - Started once with BRK-4099. The run ends at the step that reads the break, with the system's own words, and nothing is saved.
+  - Started once with BRK-3901, a resolved break. The run ends at the step that plans the checks, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that the lists (matched_entry_ids, evidence) arrive as lists.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/reconciliation-break on the bank starts one run for the break that arrived. Record what started, when, and the run it made. The four templates come in turn and give a match, a match with an adjusting entry, a reversal and a referral.
+  - Record how the result reached the reconciliation desk, or that it did not.
