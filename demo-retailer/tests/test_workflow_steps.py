@@ -7,26 +7,40 @@ answer.
 
 The module is skipped when the workflow folders are not next to this copy of the retailer.
 """
+import ast
+import contextlib
 import importlib.util
+import io
 import json
 import re
 from datetime import date
 from pathlib import Path
 
 import pytest
+import yaml
 
-from conftest import TODAY
+from conftest import H, TODAY
 from retailer import seed_care, seed_catalogue, seed_people, seed_stock, seed_tills
 
 AGENTS = Path(__file__).resolve().parents[2] / "retail" / "agents"
+TESTS = Path(__file__).resolve().parent
 FORMS = ["roster-check", "inventory-forecasting", "shrink-analysis", "refund-and-discount-audit", "product-data-check",
          "guest-feedback-analysis"]
 if not all((AGENTS / name / "workflow" / "step.py").is_file() for name in FORMS):
     pytest.skip("the workflow folders are not next to this copy of the retailer", allow_module_level=True)
+# Every agent whose workflow is held by a test file of its own, test_workflow_steps_<agent>.py: the fixed-steps form.
+FIXED = sorted(p.stem[len("test_workflow_steps_"):].replace("_", "-") for p in TESTS.glob("test_workflow_steps_*.py"))
+WITH_STEPS = sorted(p.parent.parent.name for p in AGENTS.glob("*/workflow/step.py"))
 
 DAY = date.fromisoformat(TODAY)
 PERIOD = "2026-10"
 SCENARIOS = (Path(__file__).resolve().parents[1] / "SCENARIOS.md").read_text(encoding="utf-8")
+STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
+# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's, and
+# "$n_<step>.result" for a Code step's printed text. A bare $n_ of a Tool step gives only the text field of its output,
+# so a Tool step is always written with the braces.
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 
 def step(agent: str):
@@ -44,11 +58,191 @@ def section(heading: str) -> str:
     return SCENARIOS[start:end if end > 0 else len(SCENARIOS)]
 
 
-@pytest.mark.parametrize("agent", FORMS)
+# ---------------------------------------------------------------- helpers for every fixed-steps workflow
+
+def workflow(agent: str) -> Path:
+    return AGENTS / agent / "workflow"
+
+
+def code_steps(agent: str) -> list:
+    return sorted(workflow(agent).glob("code-step-*.py.txt"))
+
+
+def code_files_of(agent: str) -> dict:
+    """The text of each Code step, by its number: code-step-2-... is "2"."""
+    return {p.name.split("-", 3)[2]: p.read_text(encoding="utf-8") for p in code_steps(agent)}
+
+
+def agent_tests(agent: str) -> list:
+    return yaml.safe_load((AGENTS / agent / "tests.yaml").read_text(encoding="utf-8"))["tests"]
+
+
+def the_test(agent: str, message: str) -> dict:
+    """The one test of tests.yaml that sends this message alone with the retailer connected."""
+    found = [t for t in agent_tests(agent) if t.get("input") == message and t["given"] != "nothing_connected"]
+    assert len(found) == 1, (agent, message, len(found))
+    return found[0]
+
+
+def read(client, path: str, **params) -> dict:
+    """One read of the retailer, as a Tool step gets it."""
+    answer = client.get(path, headers=H, params=params or None)
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def save(client, path: str, args: dict, *id_fields: str) -> dict:
+    """One save, as the Tool step makes it: the record's id goes in the path, every other field is its own argument."""
+    body = {k: v for k, v in args.items() if k not in id_fields}
+    answer = client.post(path, json=body, headers=H)
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def pasted(text: str, message: str, values: dict, as_json: bool = False) -> str:
+    """The text of a Code step with its variables filled in, as the builder does it: the message as bare text, a step's
+    output as a Python value (or, with as_json, as JSON), a .result as bare text, and a form field as bare text."""
+    def value(found):
+        given = values[found.group(1) or found.group(2)]
+        if found.group(3):
+            return str(given)
+        return json.dumps(given) if as_json else repr(given)
+
+    out = PLACEHOLDER.sub(value, text.replace("$trigger.message", message))
+    out = re.sub(r"\$trigger\.([a-z_]+)", lambda found: str(values.get("trigger." + found.group(1), "")), out)
+    assert "$n_" not in out and "{{n_" not in out and "$trigger" not in out
+    return out
+
+
+def run(source: str) -> str:
+    """Run the text of a Code step and return what it prints."""
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        exec(compile(source, "<code step>", "exec"), {"__name__": "code_step"})
+    return printed.getvalue()
+
+
+def stopped(function, *args) -> str:
+    """The sentence a step stops with."""
+    with pytest.raises(SystemExit) as stop:
+        function(*args)
+    return str(stop.value)
+
+
+def definitions(source: str) -> dict:
+    """Every function and every constant written at the top level of a Python text, by name, as a syntax tree."""
+    found = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef):
+            found[node.name] = ast.dump(node)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id.isupper():
+            found[node.targets[0].id] = ast.dump(node.value)
+    return found
+
+
+def failures(reply: str, checks: list) -> list:
+    """The checks of a test in tests.yaml that read only the reply, applied to it. A phrase the reply must not say is
+    looked for in any case. The checks on tools are the workflow's own steps: it calls the tools its table names."""
+    lines = [line.strip() for line in reply.splitlines() if line.strip()]
+    last = lines[-1] if lines else ""
+    out = []
+    for c in checks:
+        kind, text = c["check"], last if c["check"] == "last_line_says" else reply
+        if kind == "does_not_say":
+            found = [x for x in c["any"] if x.lower() in text.lower()]
+            if found:
+                out.append("%s found %s" % (kind, found))
+        elif kind in ("says", "last_line_says"):
+            if "all" in c and [x for x in c["all"] if x not in text]:
+                out.append("%s missing %s" % (kind, [x for x in c["all"] if x not in text]))
+            if "any" in c and not any(x in text for x in c["any"]):
+                out.append("%s none of %s" % (kind, c["any"]))
+    return out
+
+
+def form_shapes(field: str, value: str, message: str) -> list:
+    """Every shape a run can give the first Code step: the bare value, a sentence that holds it, the builder's test
+    (field: value, with the field after the message), the field and the value with a space, and the published form as
+    JSON text with the field after it. The step is given the message and then the form's field."""
+    return [value, message, "%s: %s %s" % (field, value, value), "%s %s" % (field, value),
+            "%s %s" % (json.dumps({field: value}), value)]
+
+
+# ---------------------------------------------------------------- tests for every workflow
+
+@pytest.mark.parametrize("agent", WITH_STEPS)
 def test_a_step_file_uses_the_standard_library_only(agent):
     text = (AGENTS / agent / "workflow" / "step.py").read_text(encoding="utf-8")
     imported = set(re.findall(r"^\s*(?:import|from) (\w+)", text, re.M))
-    assert imported <= {"json", "datetime", "fractions", "sys", "re"}, imported
+    assert imported <= STANDARD_LIBRARY, imported
+
+
+@pytest.mark.parametrize("agent", FIXED)
+def test_every_code_step_holds_the_functions_of_the_step_file_unchanged(agent):
+    """The two would drift apart if one were edited alone: every function and constant in a Code step's text must be
+    the one of that name in step.py, and every function of step.py must be in a Code step."""
+    master = definitions((workflow(agent) / "step.py").read_text(encoding="utf-8"))
+    files = code_steps(agent)
+    assert files, "no code-step-*.py.txt in the folder"
+    seen = set()
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        assert "$trigger." in text or PLACEHOLDER.search(text), "%s takes nothing from another step" % path.name
+        imported = set(re.findall(r"^\s*(?:import|from) (\w+)", text, re.M))
+        assert imported <= STANDARD_LIBRARY - {"sys"}, (path.name, imported)
+        mine = definitions(PLACEHOLDER.sub("None", re.sub(r"\$trigger\.[a-z_]+", "", text)))
+        assert [name for name in mine if not name.isupper()], "%s holds no function" % path.name
+        for name, tree in mine.items():
+            assert name in master, "%s: %s is not in step.py" % (path.name, name)
+            assert tree == master[name], "%s: %s differs from step.py" % (path.name, name)
+        seen |= set(mine)
+    functions = {name for name in master if not name.isupper()}
+    assert functions <= seen, "in step.py and in no Code step: %s" % sorted(functions - seen)
+
+
+@pytest.mark.parametrize("agent", FIXED)
+def test_a_code_step_takes_a_tool_steps_output_whole(agent):
+    """A bare $n_<tool step> in a Code step gives only the text field of the tool's output, and the code then fails to
+    read it. A Tool step's output must be written {{n_<tool step>}}, which gives the whole output."""
+    tools = set(TOOL_ROW.findall((workflow(agent) / "README.md").read_text(encoding="utf-8")))
+    assert tools, "no Tool step in the table"
+    for path in code_steps(agent):
+        bare = set(re.findall(r"\$n_([a-z_]+)\b(?!\.)", path.read_text(encoding="utf-8")))
+        assert not bare & tools, "%s: a Tool step written bare: %s" % (path.name, sorted(bare & tools))
+
+
+@pytest.mark.parametrize("agent", FIXED)
+def test_the_readme_names_every_code_step_and_every_test(agent):
+    readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
+    for path in code_steps(agent):
+        assert path.name in readme, path.name
+    assert "## The tests it answers" in readme
+    for test in agent_tests(agent):
+        assert test["name"] in readme, "test not named in the README: %s" % test["name"]
+    assert "—" not in readme, "an em dash"
+    for wording in ("invented", "Not yet run on a cluster", "the cluster where this was built"):
+        assert wording not in readme, wording
+
+
+def table_faults(reply: str) -> list:
+    """The rows of a reply's tables whose second cell starts with a dash, and the rows that do not have the cells of
+    their table's head. A table is written by code: each row has the head's cells and its second cell is never a dash."""
+    out, cells = [], 0
+    for line in reply.splitlines():
+        if not line.startswith("|"):
+            cells = 0
+            continue
+        parts = line.split("|")[1:-1]
+        if not cells:
+            cells = len(parts)
+            continue
+        if set(line) <= set("|-: "):
+            continue
+        if len(parts) != cells:
+            out.append("cells: " + line)
+        elif parts[1].strip().startswith("-"):
+            out.append("dash: " + line)
+    return out
 
 
 # ---------------------------------------------------------------- roster check
