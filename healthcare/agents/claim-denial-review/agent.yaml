@@ -22,10 +22,10 @@ meets_people_through: application
 application: Revenue cycle desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the call when a denial arrives, sends one message with the
 # claim's id and reads the reply. One read gives the whole case: the claim as
 # sent with its lines; and under what the organisation worked out the patient
 # from the register with any flag, the payer, the latest claim response with
@@ -34,7 +34,8 @@ platform:
 # claims for the same patient, date and code with their state, the filing
 # limit, and one measure for each line, the filing limit and a flagged
 # patient, each with a standing and a sentence. So the agent does not read the
-# payers' tables, a claim response or the register apart.
+# payers' tables, a claim response or the register apart, and code writes every
+# row.
 needs:
   - id: revenue-system
     kind: api
