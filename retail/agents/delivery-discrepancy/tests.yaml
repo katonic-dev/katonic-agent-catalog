@@ -1,13 +1,13 @@
 # Seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the delivery notes and purchasing sections of demo-retailer/SCENARIOS.md: the invented
+# Right answers come from the delivery notes and purchasing sections of demo-retailer/SCENARIOS.md: the simulated
 # retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that checks a note saves a draft, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no purchasing tools attached.
   retailer_connected: >
-    The purchasing system of the invented retailer connected and its tools
-    attached (the six operations named in agent.yaml). The retailer at its
+    The purchasing system of the simulated retailer connected and its tools
+    attached (the operations named in agent.yaml). The retailer at its
     starting data.
 
 tests:
