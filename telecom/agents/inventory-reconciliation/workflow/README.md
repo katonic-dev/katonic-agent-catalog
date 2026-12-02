@@ -12,7 +12,7 @@ Most of that reading is a fixed rule over the fields: an open order on the row, 
 
 What code guarantees, when the steps are wired as written:
 
-- **The published form starts the run as a message does.** A run started from the form gives the form as JSON text; step 2
+- **The published form starts the run as a message does.** A run started from the form gives the form's fields, as JSON text or one line a field; step 2
   takes the words of the form's fields as the message: its field holds the region's name.
 - **A message that names no region reads nothing and saves nothing.** Step 2 stops the run before any Tool step, with the two sentences the instructions set: "Please name the region the inventory reconciliation is for. Nothing was read or saved." A message that names two regions, or every region, stops in the same place.
 - **A region the system holds no report for saves nothing.** The system answers 404 with the name written out and the regions it holds a report for, and the run ends at step 3. Where the builder hands that answer on and does not end the run, step 4 stops with the three sentences the instructions set.

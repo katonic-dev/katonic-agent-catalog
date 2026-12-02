@@ -84,15 +84,23 @@ def _day_of(words):
 
 
 def form_words(message):
-    """The words of the form's fields where the run was started from the published form, which gives the form as JSON
-    text such as {"region": "Tallowby"}. None for any other message."""
+    """The words of the form's fields where the run was started from the form and not from a typed message. The
+    published form gives its fields as JSON text, such as {"region": "Tallowby"}; the builder's test gives one line a
+    field, such as region: Tallowby. None for any other message."""
+    text = str(message or "").strip()
     try:
-        form = json.loads(message)
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(form, dict):
-        return None
-    return " ".join(" ".join(str(value).split()) for value in form.values() if value is not None).strip()
+        form = json.loads(text)
+    except ValueError:
+        form = None
+    if isinstance(form, dict):
+        values = list(form.values())
+    else:
+        lines = [line for line in text.splitlines() if line.strip()]
+        fields = [re.fullmatch(r"\s*[a-z][a-z0-9_]*:(.*)", line) for line in lines]
+        if not lines or not all(fields):
+            return None
+        values = [field.group(1) for field in fields]
+    return " ".join(" ".join(str(value).split()) for value in values if value is not None).strip()
 
 
 def find_account(message):
