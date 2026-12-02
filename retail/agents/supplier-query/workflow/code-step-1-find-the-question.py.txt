@@ -1,0 +1,30 @@
+# Supplier Query, Code step 1: the one supplier question the message names. The same text as find_question in step.py.
+import json
+import re
+
+QUESTION_ID = r"\bSQ-\d{4}-\d{2}\b"
+NOTHING = "No reply was drafted and nothing was saved."
+NOT_MINE = r"\b(send|sent|tell|told|promise\w*|reverse\w*|reversal|agree\w*|confirm\w*|guarantee\w*|approve|pay)\b"
+CANNOT = ("Cannot send a reply, or promise a payment date, an approval, the reversal of a deduction or a delivery slot. A "
+          "person in supply chain or finance sends every reply and decides when an invoice is approved and paid.")
+
+
+def find_question(message):
+    """The one supplier question the message names. The id is taken by its pattern from anywhere in the text, so the
+    bare id, a sentence, the builder's test form, the published form as JSON and the arrival's message are all read
+    alike. Words in double quotes, such as the subject the arrival quotes, are not read for a request. A message that
+    asks to send a reply or to promise something stops with the set sentences, and so does a message that names no
+    question or two."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, re.sub(QUESTION_ID + r'|"[^"]*"', " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(QUESTION_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("The message must name one supplier question by its number, such as SQ-2611-01. It names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    return named[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.question'''
+print(find_question(message), end="")
