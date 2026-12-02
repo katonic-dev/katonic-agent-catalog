@@ -1,0 +1,41 @@
+# Returns Processing, Code step 1: the one return request the message names, with its order. The same text as find_request in step.py.
+import json
+import re
+
+REQUEST_ID = r"\bRR-\d{4}-\d{2}\b"
+NOTHING = "No assessment was written and nothing was saved."
+NOT_MINE = (r"\b(approve|approved|approving|refuse|refused|refusing|pay|paid|paying|issue|issued|exception|goodwill|"
+            r"send|sent|cancel|cancelled)\b")
+CANNOT = ("Cannot approve or refuse a return, pay a refund or make an exception. A person in the care team approves or "
+          "refuses, and anything outside the policy is for the Customer Care Team Leader.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def find_request(message, requests):
+    """The one return request the message names, with its order, as JSON text: {"request_id": ..., "order_number": ...}.
+    The id is taken by its pattern from anywhere in the text, so the bare id, a sentence, the builder's test form, the
+    published form as JSON and the message of a new request's arrival are all read alike. A message that asks to approve,
+    refuse or pay stops with the set sentences, and so does a message that names no request, two requests, or a request
+    the orders system does not list."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, re.sub(REQUEST_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(REQUEST_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("The message must name one return request by its number, such as RR-2611-01. It names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    rows = [r for r in (_loaded(requests) or {}).get("items") or [] if r.get("request_id") == named[0]]
+    if not rows:
+        raise SystemExit("The orders system holds no return request %s. %s" % (named[0], NOTHING))
+    return json.dumps({"request_id": named[0], "order_number": rows[0]["order_number"]})
+
+
+true, false, null = True, False, None
+requests = {{n_list_return_requests}}
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.request'''
+print(find_request(message, requests), end="")

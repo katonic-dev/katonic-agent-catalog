@@ -15,7 +15,8 @@ started_by: A new return request arriving in the orders system. A person can als
 meets_people_through: application
 application: Customer care desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps check the request against the
+# policy's conditions, save the assessment and write the reply in the shape instructions.md sets. There is no model step.
 platform:
   kind: chat
   tier: reasoning
@@ -31,19 +32,8 @@ needs:
       - get_order
       - get_returns_policy
       - save_return_assessment
-  - id: customer-care
-    kind: api
-    required: true
-    label: The company's customer care system, to see how the team decided similar returns before
-    operations:
-      - search_past_cases
-  - id: returns-policy
-    kind: knowledge_source
-    required: true
-    label: A knowledge source that holds the company's Returns Policy
-    met_by: [SharePoint, Confluence, Google Drive, Notion, File Upload]
 
-demo_retailer_systems: [care, orders]
+demo_retailer_systems: [orders]
 
 stops_for_a_person:
   - A person in the care team approves or refuses every return. The agent has no operation that does either.
