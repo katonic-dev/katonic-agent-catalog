@@ -1,0 +1,31 @@
+# Discharge Readiness Review, Code step 1: the one admission id the message names. The same text as find_encounter in step.py.
+import re
+
+ENCOUNTER = r"(?i)\bENC-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_encounter(message):
+    """The one admission id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (encounter_id: ENC-7101 or encounter_id ENC-7101), in the form as JSON ({"encounter_id": "ENC-7101"}), or with the
+    field again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for encounter_id in re.findall(ENCOUNTER, str(message or "")):
+        encounter_id = encounter_id.upper()
+        if encounter_id not in found:
+            found.append(encounter_id)
+    if not found:
+        raise SystemExit("The message names no admission. Give the admission's id, for example ENC-7101. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one admission, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_encounter(message), end="")
