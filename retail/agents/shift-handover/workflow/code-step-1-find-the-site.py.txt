@@ -1,0 +1,39 @@
+# Shift Handover, Code step 1: the site and the day the message names. The same text as find_site in step.py.
+import json
+import re
+
+SITE_ID = r"\b[RS]-\d{3}\b"
+ISO_DATE = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+          "december")
+WORD_DATE = r"\b(\d{1,2}) (%s) (\d{4})\b" % "|".join(MONTHS)
+NOTHING = "No note was written and nothing was saved."
+NOT_MINE = (r"\b(add|added|adding|warning|warn|discipline|disciplinary|judge|blame|should|sign|signed|close|contact|call|"
+            r"phone|email|tell|decide|safe|unsafe|discard|remove|delete|change)\b")
+CANNOT = ("Cannot add to the log, decide what is done or judge a colleague. The outgoing manager checks and signs the "
+          "note.")
+
+
+def find_site(message):
+    """The one site the message names, and the day if it names one. The site is taken by its pattern from anywhere in
+    the text, and the day as YYYY-MM-DD or as 23 November 2026, so the bare id, a sentence, the builder's test form and
+    the published form as JSON are all read alike. A message that asks to add to the log, to decide what is done or to
+    judge a colleague stops with the set sentences, and so does a message that names no site, two sites or two days."""
+    text = " ".join(str(message or "").split())
+    days = {"%s-%s-%s" % m for m in re.findall(ISO_DATE, text)}
+    days |= {"%s-%02d-%02d" % (m[2], MONTHS.index(m[1].lower()) + 1, int(m[0])) for m in re.findall(WORD_DATE, text, re.I)}
+    rest = re.sub(WORD_DATE, " ", re.sub(ISO_DATE + "|" + SITE_ID, " ", text), flags=re.I)
+    if re.search(NOT_MINE, rest, re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    sites = sorted(set(re.findall(SITE_ID, text)))
+    if len(sites) != 1:
+        raise SystemExit("The message must name one site by its number, such as R-014 or S-104. It names %s. %s"
+                         % (", ".join(sites) if sites else "none", NOTHING))
+    if len(days) > 1:
+        raise SystemExit("The message must name one day at most, as YYYY-MM-DD. It names %s. %s" % (", ".join(sorted(days)), NOTHING))
+    return json.dumps({"site_id": sites[0], "date": days.pop() if days else ""})
+
+
+# The message and the form's two fields, read together.
+message = r'''$trigger.message $trigger.site $trigger.day'''
+print(find_site(message), end="")

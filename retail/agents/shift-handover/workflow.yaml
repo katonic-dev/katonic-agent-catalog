@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a clock starts it for each site at the end of the trading day and staff can start
+# it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step
+# reads the site's latest shift log, one model step marks each entry finished or still open with the words that show
+# it, Code steps check that answer against the log, write every line of the note from the log's own words, save it as
+# a draft and write the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Shift Handover
+agent: shift-handover
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run drafts the handover note of one site from its latest shift log, saves it as a draft on the log and returns it for the outgoing manager to check and sign.
+trigger:
+  kind: clock
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the simulated retailer also raises shift-end when a log arrives (POST /admin/simulate/shift-end); its message names the site and the day
+  schedule:
+    in_words: Every day at 23:30, after the last site has closed, one schedule for each site. A schedule carries fixed values, so each carries its site in the form's field and leaves the day empty, and the run reads the latest log of that site, the day just ended. Staff starting it by hand give the site, and may give the day of that log.
+    cron: "30 23 * * *"
+form:
+  - {id: site, label: Site, kind: text, required: true, example: R-014}
+  - {id: day, label: Day of the log, kind: date, required: false, example: 2026-11-23}
+message: "Write the handover note for {{site}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. The outgoing manager checks and signs the note
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (R-014, R-031 for 2026-11-23, R-058, S-104). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the log holds the note the result says was saved, with the same lists, and its entries are what they were. The last Code step writes the reply only when the saved note is the one that was built.
+  - Started with R-022. The run ends at the step that reads the log, with the system's own words, and nothing is saved.
+  - Started with R-014 and the day 2026-11-20. The run ends at the step that checks the read, with the sentence that the latest log of R-014 is for 2026-11-23, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the site, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose fields arrive as JSON text. The run finds the site as it does from a typed message.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
