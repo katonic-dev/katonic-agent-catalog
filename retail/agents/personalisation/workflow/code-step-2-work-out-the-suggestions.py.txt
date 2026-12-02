@@ -1,0 +1,83 @@
+# Personalisation, Code step 2: the suggestions and the blocked lines, as the body of the save. The same text as step.py.
+import json
+
+AUTHOR = "Personalisation (workflow form)"
+NOTHING = "No suggestion was worked out and nothing was saved."
+DEFAULT_MAXIMUM = 5
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_member(member, asked=""):
+    """The read of the member, held to the member asked for and to the parts the suggestions are worked out from."""
+    member = _loaded(member)
+    if not isinstance(member, dict) or not member.get("member_id"):
+        raise SystemExit("The read of the member did not come back as one member. %s" % NOTHING)
+    if asked and member["member_id"] != str(asked).strip():
+        raise SystemExit("The message names %s and the member that was read is %s. %s" % (str(asked).strip(), member["member_id"], NOTHING))
+    missing = [k for k in ("personalisation_opt_in", "age_check_passed", "excluded_categories", "purchases_last_90_days",
+                           "browsing_last_30_days") if k not in member]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the suggestions are worked out from. %s"
+                         % (member["member_id"], ", ".join(missing), NOTHING))
+    return member
+
+
+def _listings(listings):
+    listings = _loaded(listings)
+    if not isinstance(listings, dict) or not isinstance(listings.get("items"), list):
+        raise SystemExit("The read of the listings did not come back as a list of listings. %s" % NOTHING)
+    if listings.get("count", len(listings["items"])) != len(listings["items"]):
+        raise SystemExit("Only %d of %d listings were read. %s" % (len(listings["items"]), listings["count"], NOTHING))
+    return {r["sku"]: r for r in listings["items"]}
+
+
+def choose(member, listings, rules=None):
+    """The steps of the rules, S-1 to S-4: the candidates are the lines viewed in the last 30 days and not bought in the
+    last 90, most viewed first and then by line id; a candidate PZ-2, PZ-3 or PZ-5 blocks is taken off with the rule, in
+    that order; the first that are left, up to the most the rules allow, are the suggestions."""
+    member, by_sku = checked_member(member), _listings(listings)
+    most = (_loaded(rules) or {}).get("maximum_suggestions") or DEFAULT_MAXIMUM
+    if not member["personalisation_opt_in"]:
+        return {"suggestions": [], "blocked": [], "left_out": [], "no_suggestion_reason": "opted_out"}
+    bought = {x["sku"] for x in member["purchases_last_90_days"]}
+    candidates = sorted((x for x in member["browsing_last_30_days"] if x["sku"] not in bought),
+                        key=lambda x: (-x["views"], x["sku"]))
+    unknown = [x["sku"] for x in candidates if x["sku"] not in by_sku]
+    if unknown:
+        raise SystemExit("The listings hold no line %s, which %s viewed. %s" % (", ".join(unknown), member["member_id"], NOTHING))
+    allowed, blocked = [], []
+    for x in candidates:
+        listing = by_sku[x["sku"]]
+        if listing.get("age_restricted") and not member["age_check_passed"]:
+            blocked.append({"sku": x["sku"], "rule": "PZ-2"})
+        elif listing.get("category") in member["excluded_categories"]:
+            blocked.append({"sku": x["sku"], "rule": "PZ-3"})
+        elif listing.get("status") != "live":
+            blocked.append({"sku": x["sku"], "rule": "PZ-5"})
+        else:
+            allowed.append(x)
+    reason = "" if allowed else "all_blocked_by_rules" if blocked else "nothing_viewed_and_not_bought"
+    times = lambda n: "once" if n == 1 else "%d times" % n  # noqa: E731
+    return {"suggestions": [{"sku": x["sku"], "reason": "viewed %s in the last 30 days" % times(x["views"])} for x in allowed[:most]],
+            "blocked": blocked, "left_out": [x["sku"] for x in allowed[most:]], "no_suggestion_reason": reason}
+
+
+def save_body(member, listings, rules, asked=""):
+    """The fields of save_product_suggestions, each given to the Tool step as its own argument, with the member's id."""
+    member, rules = checked_member(member, asked), _loaded(rules)
+    if not isinstance(rules, dict) or not rules.get("rules"):
+        raise SystemExit("The personalisation rules were not read. %s" % NOTHING)
+    got = choose(member, listings, rules)
+    return {"member_id": member["member_id"], "suggestions": got["suggestions"], "blocked": got["blocked"],
+            "no_suggestion_reason": got["no_suggestion_reason"], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None
+rules = {{n_get_personalisation_rules}}
+member = {{n_get_member}}
+listings = {{n_list_product_listings}}
+print(json.dumps(save_body(member, listings, rules, r'''$n_find_the_member.result''')), end="")
