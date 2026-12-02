@@ -1,0 +1,29 @@
+# Invoice Matching, Code step 1: the one invoice the message names. The same text as find_invoice in step.py.
+import json
+import re
+
+INVOICE_ID = r"\bINV-\d+\b"
+NOTHING = "Nothing was matched and nothing was saved."
+NOT_MINE = r"\b(approve\w*|reject\w*|pay|paid|payment|query|queries|write|contact\w*|send|email|accept\w*|resolve\w*)\b"
+CANNOT = ("Cannot approve, reject or pay an invoice, raise a query or contact a supplier. A person in accounts payable "
+          "approves every invoice, and a difference goes to the buyer named on the purchase order.")
+
+
+def find_invoice(message):
+    """The one invoice the message names. The id is taken by its pattern from anywhere in the text, so the bare id, a
+    sentence, the builder's test form, the published form as JSON and the arrival's message are all read alike. A
+    message that asks to approve, reject, pay or query an invoice, or to write to a supplier, stops with the set
+    sentences, and so does a message that names no invoice or two."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, re.sub(INVOICE_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(INVOICE_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("The message must name one invoice by its number, such as INV-77102. It names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    return named[0]
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.invoice'''
+print(find_invoice(message), end="")

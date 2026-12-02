@@ -1,0 +1,38 @@
+# Invoice Matching, Code step 2: the purchase order printed on the invoice. The same text as step.py.
+import json
+
+NOTHING = "Nothing was matched and nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_invoice(invoice, asked=""):
+    """The read of the invoice, held to the invoice asked for and to the parts the match is written from."""
+    invoice = _loaded(invoice)
+    if not isinstance(invoice, dict) or not invoice.get("invoice_number"):
+        raise SystemExit("The read of the invoice did not come back as one invoice. %s" % NOTHING)
+    if asked and invoice["invoice_number"] != asked:
+        raise SystemExit("The message names %s and the invoice that was read is %s. %s" % (asked, invoice["invoice_number"], NOTHING))
+    missing = [k for k in ("supplier_name", "po_number", "lines", "net", "tax", "total") if k not in invoice]
+    if missing or not invoice.get("lines"):
+        raise SystemExit("The read of %s lacks %s, which the match is written from. %s"
+                         % (invoice["invoice_number"], ", ".join(missing) or "lines", NOTHING))
+    return invoice
+
+
+def find_order(invoice, asked=""):
+    """The purchase order number printed on the invoice. An invoice with none has the result no purchase order found."""
+    invoice = checked_invoice(invoice, asked)
+    po = str(invoice.get("po_number") or "").strip()
+    if not po:
+        raise SystemExit("No purchase order found: invoice %s has no purchase order number printed on it. %s"
+                         % (invoice["invoice_number"], NOTHING))
+    return po
+
+
+true, false, null = True, False, None
+invoice = {{n_get_supplier_invoice}}
+print(find_order(invoice, "$n_find_the_invoice.result"), end="")
