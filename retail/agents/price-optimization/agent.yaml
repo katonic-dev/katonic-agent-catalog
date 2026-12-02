@@ -16,7 +16,9 @@ started_by: "A clock, once a week. A person can also ask for the whole price fil
 meets_people_through: application
 application: Pricing and replenishment desk
 
-# Built as a chat agent from instructions.md, which is what the tests are written for.
+# Built as the workflow of fixed steps in workflow/: Tool steps read, Code steps work out every line under the
+# method and the rules, save the recommendations and write the reply in the shape instructions.md sets. There is
+# no model step. Days of cover are worked out in code, so the stock system's replenishment rules are not read.
 platform:
   kind: chat
   tier: reasoning
@@ -34,10 +36,9 @@ needs:
   - id: stock
     kind: api
     required: true
-    label: "The company's stock system, to read stock on hand and recent sales, and the rules that say how days of cover are worked out"
+    label: "The company's stock system, to read stock on hand and recent sales, for the days of cover of each line"
     operations:
       - list_stock_levels
-      - get_replenishment_rules
 
 demo_retailer_systems: [pricing, stock]
 

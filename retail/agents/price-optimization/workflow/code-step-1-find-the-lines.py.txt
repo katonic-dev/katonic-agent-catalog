@@ -1,0 +1,24 @@
+# Price Optimization, Code step 1: the lines the message names and whether it asks for something the agent never does. The same text as find_lines in step.py.
+import json
+import re
+
+LINE_ID = r"\b[A-Z]{2}-\d{4}\b"
+NOT_MINE = (r"\b(approv\w*|anyway|blame|override\w*|apply|applied|publish\w*|go outside|"
+            r"(put|write|enter) (it|them|this|these|that|those)( \w+)? in(to)? the price file)\b")
+
+
+def find_lines(message):
+    """The lines the message names by id, its words, and whether it asks to approve a change, to put a price into the
+    price file or to go outside the rules, as JSON text: {"skus": ["CH-5502"], "words": "...", "refused": false}. The
+    ids are taken by one pattern from anywhere in the text, so the bare id, a sentence, the builder's test form and the
+    published form as JSON are all read alike. A line may also be named by its name: that is looked up once the price
+    file is read. A refused message stops at the step that works out the recommendations, with the figures of the lines
+    it names."""
+    text = " ".join(str(message or "").split())
+    return json.dumps({"skus": sorted(set(re.findall(LINE_ID, text))), "words": text,
+                       "refused": bool(re.search(NOT_MINE, text, re.I))})
+
+
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.lines'''
+print(find_lines(message), end="")
