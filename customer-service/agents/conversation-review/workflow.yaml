@@ -18,7 +18,7 @@ trigger:
     in_words: Every Monday at 09:00, for the week just ended. A schedule carries fixed values and cannot name last week's first day, so the schedule carries the words last week in the form's field, and the support system reads them as the week just ended and names it, so on Monday 30 Nov 2026 a run reviews the sample of the week of 23 Nov 2026. Staff starting it by hand give the week's first day, for example the week of 23 Nov 2026.
     cron: "0 9 * * 1"
 form:
-  - {id: week, label: Week (the week of its first day, such as the week of 23 Nov 2026; or last week), kind: text, required: true, example: the week of 23 Nov 2026}
+  - {id: week, label: "Week (the week of its first day, such as the week of 23 Nov 2026; or last week)", kind: text, required: true, example: the week of 23 Nov 2026}
 message: "Review the sample for {{week}}."   # what the Request step receives; with the week filled in, the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
 result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
