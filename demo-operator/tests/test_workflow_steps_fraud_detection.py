@@ -282,5 +282,9 @@ def test_fd_the_published_form_starts_the_run_as_the_message_does():
     assert "must name one account" in stopped(s.find_account, json.dumps({"account_id": "ACC-1101 ACC-1103"}))
     assert s.form_words(WORDS) is None
     assert s.find_account("account_id: ACC-1103") == "ACC-1103"
-    assert s.find_account("account_id: ACC-1103\naccount_id: ACC-1103") == "ACC-1103"
+    assert s.find_account("account_id: ACC-1103 ACC-1103") == "ACC-1103"
+    assert s.find_account(json.dumps({"account_id": "ACC-1104"}) + " ACC-1104") == "ACC-1104"
+    whole = "the whole night's list"
+    assert s.find_account(json.dumps({"account_id": whole}) + " " + whole) == s.find_account(WHOLE)
+    assert "does not ask for the fraud referrals" in stopped(s.find_account, json.dumps({"account_id": "a refund"}) + " a refund")
     assert s.find_account("account_id: ") == s.find_account(WHOLE)
