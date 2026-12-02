@@ -1,0 +1,48 @@
+# Store Visit Report, Code step 1: the one visit the message names. The same text as find_visit in step.py.
+import json
+import re
+
+VISIT_ID = r"\bSV-\d{4}-\d{2}\b"
+SITE_ID = r"\b[RS]-\d{3}\b"
+NOTHING = "No report was written and nothing was saved."
+NOT_MINE = (r"\b(sign|signed|deadline|deadlines|judge|blame|responsible|owner|fix|fixed|give|set|coping|discipline|"
+            r"warning|action|actions|fault|days to)\b")
+CANNOT = "Cannot sign a report, set actions or judge a colleague. The area manager signs the report and owns the actions."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def find_visit(message, visits):
+    """The one visit the message names: by its visit id, or by its site id looked up in the list of visits. The ids are
+    taken by their patterns from anywhere in the text, so the bare id, a sentence, the builder's test form and the
+    published form as JSON are all read alike. A message that asks to sign, to set an action or a date, or to judge a
+    colleague stops with the set sentences, and so does a message that names no visit, two visits, a site with no visit
+    or a site with more than one."""
+    text = " ".join(str(message or "").split())
+    rows = (_loaded(visits) or {}).get("items") or []
+    if re.search(NOT_MINE, re.sub(VISIT_ID + "|" + SITE_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = set(re.findall(VISIT_ID, text))
+    for site in sorted(set(re.findall(SITE_ID, text))):
+        held = sorted(r["visit_id"] for r in rows if r.get("site_id") == site)
+        if named:
+            continue
+        if not held:
+            raise SystemExit("The store records hold no visit to %s. %s" % (site, NOTHING))
+        if len(held) > 1:
+            raise SystemExit("%s has more than one visit: %s. Name one visit by its number. %s" % (site, ", ".join(held), NOTHING))
+        named |= set(held)
+    if len(named) != 1:
+        raise SystemExit("The message must name one visit by its number, such as SV-2610-01. It names %s. %s"
+                         % (", ".join(sorted(named)) if named else "none", NOTHING))
+    return named.pop()
+
+
+true, false, null = True, False, None
+visits = {{n_list_site_visits}}
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.visit'''
+print(find_visit(message, visits), end="")
