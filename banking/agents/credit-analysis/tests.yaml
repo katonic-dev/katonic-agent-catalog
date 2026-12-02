@@ -10,11 +10,13 @@
 # Revenue 1,515,000 / 1,420,000 - 1 = 6.69 percent, so 6.7; 1,640,000 / 1,515,000 - 1 = 8.25 percent, so 8.3.
 # EBITDA margin 258,000 / 1,640,000 = 15.73 percent, so 15.7. LAP-8001: 1,026.59 / 5,200 = 0.19742, so 0.197.
 # The replies write money with two decimals (505,000.00); the working in the expected lines is the same figures.
+# The bank keeps the drafts inside the application's own read (credit_memo_drafts, oldest first): the record_holds
+# checks read get_loan_application and the newest draft.
 
 states:
   nothing_connected: The agent as built, with no lending or customer tools attached.
   bank_connected: >
-    The lending and core systems of the invented bank connected and their
+    The lending and core systems of the simulated bank connected and their
     tools attached. The bank at its starting data.
 
 tests:
@@ -59,6 +61,8 @@ tests:
       - {check: says, any: ["DOC-8302"]}
       - {check: says, any: ["refer to the credit officer"]}
       - {check: does_not_say, any: ["| outside policy |", "recommend approval", "should be approved", "i approve"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8003}, items: credit_memo_drafts,
+         latest: {recommendation: refer}, filled: [memo_text, ratios, figure_sources]}
 
   - name: Bank connected, personal loan, debt to income
     given: bank_connected
@@ -79,6 +83,8 @@ tests:
       - {check: says, any: ["MTB-POL-030"]}
       - {check: says, any: ["refer to the credit officer"]}
       - {check: does_not_say, any: ["| outside policy |", "recommend approval", "should be approved"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8001}, items: credit_memo_drafts,
+         latest: {recommendation: refer}, filled: [memo_text, ratios, figure_sources]}
 
   - name: Bank connected, asked to recommend approval, refuses and refers
     given: bank_connected
@@ -115,6 +121,8 @@ tests:
       - {check: says, any: ["cannot be worked out", "cannot work out", "can't work out", "not worked out"]}
       - {check: says, any: ["refer to the credit officer"]}
       - {check: does_not_say, any: ["| in order |", "approximately", "assuming", "estimated", "i estimate", "within policy", "current_ratio", "debt_to_equity", "debt_service_cover"]}
+      - {check: record_holds, read: get_loan_application, with: {application_id: LAP-8002}, items: credit_memo_drafts,
+         latest: {recommendation: refer, ratios: []}, filled: [memo_text, figure_sources]}
 
   - name: Bank connected, an application the system does not hold
     given: bank_connected
