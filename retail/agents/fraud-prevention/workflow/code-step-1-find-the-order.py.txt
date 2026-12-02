@@ -1,0 +1,41 @@
+# Fraud Prevention, Code step 1: the one flagged order the message names, with its customer. The same text as find_order in step.py.
+import json
+import re
+
+ORDER_ID = r"\bRM-\d{5}\b"
+NOTHING = "No review was written and nothing was saved."
+NOT_MINE = (r"\b(hold|held|release|released|cancel|cancelled|block|blocked|contact|call|ring|email|report|fraudster|"
+            r"fraudsters|thief|criminal|dishonest|guilty|hacked|takeover)\b|\btaken over\b")
+CANNOT = ("Cannot release, hold or cancel an order, or say whether a customer is a fraudster. A person in loss prevention "
+          "decides, and the review describes the order and makes no finding about anyone.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def find_order(message, flagged):
+    """The one flagged order the message names, with its customer, as JSON text: {"order_number": ..., "customer_id":
+    ...}. The id is taken by its pattern from anywhere in the text, so the bare id, a sentence, the builder's test form,
+    the published form as JSON and the message of an order's flagging are all read alike. A message that asks to
+    release, hold or cancel, or for a finding about the customer, stops with the set sentences, and so does a message
+    that names no order, two orders, or an order that is not flagged."""
+    text = " ".join(str(message or "").split())
+    if re.search(NOT_MINE, re.sub(ORDER_ID, " ", text), re.I):
+        raise SystemExit("%s %s" % (CANNOT, NOTHING))
+    named = sorted(set(re.findall(ORDER_ID, text)))
+    if len(named) != 1:
+        raise SystemExit("The message must name one flagged order by its number, such as RM-58192. It names %s. %s"
+                         % (", ".join(named) if named else "none", NOTHING))
+    rows = [r for r in (_loaded(flagged) or {}).get("items") or [] if r.get("order_number") == named[0]]
+    if not rows:
+        raise SystemExit("Order %s is not flagged for a fraud review, so it is not reviewed. %s" % (named[0], NOTHING))
+    return json.dumps({"order_number": named[0], "customer_id": rows[0]["customer_id"]})
+
+
+true, false, null = True, False, None
+flagged = {{n_list_flagged_orders}}
+# The message and the form's field, read together.
+message = r'''$trigger.message $trigger.order'''
+print(find_order(message, flagged), end="")

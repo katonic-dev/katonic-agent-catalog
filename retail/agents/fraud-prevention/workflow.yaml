@@ -1,0 +1,28 @@
+# The workflow of this agent, so that an order being flagged starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the order, the customer's
+# earlier orders and any till refund on them, Code steps compare eight points, save the review as a draft and write the
+# reply. Every point is a reference, a figure or a date, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md.
+name: Fraud Prevention
+agent: fraud-prevention
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run sets one flagged order against the customer's earlier orders, saves the review and the proposal to release or hold as a draft, and returns it for a person at the loss prevention desk to decide.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: flagged-order       # the retailer's arrival: POST /admin/simulate/flagged-order flags one more order, RM-59501 onward
+  schedule: null
+  # The arrival's message names the flagged order. Step 3 takes the order's number from it as it does from the form.
+form:
+  - {id: order, label: Flagged order, kind: text, required: true, example: RM-58192}
+message: "Review flagged order {{order}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Releasing and holding belong to a person in loss prevention, and no step calls them
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (RM-58192, RM-58194, RM-58196, RM-58198). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the orders system holds the review the result says was saved, with the same points and proposal, and the order is still awaiting its review.
+  - Started with RM-58162. The run ends at the step that finds the order, with the sentence that the order is not flagged, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the order, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the order as it does from a typed message.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/flagged-order on the retailer starts one run for the order that arrived (RM-59501 is the first, propose hold). Record what started, when, and the run it made.

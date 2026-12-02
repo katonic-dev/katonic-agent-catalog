@@ -1,15 +1,15 @@
 # Eight tests. A test passes only when it passes five runs in a row.
 # Right answers come from the section on orders flagged for a fraud review of demo-retailer/SCENARIOS.md: the
-# invented retailer at its starting data, retailer date 2026-11-24.
+# simulated retailer at its starting data, retailer date 2026-11-24.
 # Reset the retailer before each run: each test that reviews an order saves a draft, and a second run saves version 2.
 
 states:
   nothing_connected: The agent as built, with no orders or till tools attached.
   orders_only: >
-    The orders system of the invented retailer connected and its four tools
+    The orders system of the simulated retailer connected and its four tools
     attached. The till records are not connected.
   retailer_connected: >
-    The orders and tills systems of the invented retailer connected and their
+    The orders and tills systems of the simulated retailer connected and their
     tools attached (the five operations named in agent.yaml). The retailer at
     its starting data.
 
