@@ -10,7 +10,7 @@ The fraud system does every measure of this job. One read of the night's list gi
 
 What code guarantees, when the steps are wired as written:
 
-- **The published form starts the run as a message does.** A run started from the form gives the form's fields, as JSON text or one line a field; step 2
+- **The published form starts the run as a message does.** A run started from the form gives the form's fields as JSON text, and the builder's test gives one line a field; step 2
   takes the words of the form's fields as the message: its field holds the account, or is empty for the whole night's list.
 - **A message that asks for something else reads nothing and saves nothing.** Step 2 stops the run before any Tool step when the message holds words and does not ask for the fraud referrals, for example a request to ring a customer or to suspend a line, and when it names two accounts. A message that names no account means the whole night's list, as the clock sends it.
 - **An account that is not on the night's list saves nothing.** Step 5 stops the run with a sentence that names the account and the date of the list. The list holds only the accounts on it, so the run cannot tell an account the operator holds from one it does not hold.
