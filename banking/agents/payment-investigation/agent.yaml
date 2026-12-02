@@ -16,21 +16,23 @@ meets_people_through: application
 application: Payments desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the investigation's id and reads the reply.
-# The agent reads the investigation with its rules, the payment and earlier
-# payments to the same beneficiary from the payments system.
+# Built as the fixed steps of workflow/ (see workflow/README.md). The desk, or
+# the workflow's trigger, sends one message with the investigation's id. The
+# read of the investigation holds the bank rules it lists with their text and
+# the whole payment with its timeline and messages, so no step reads the
+# payment or a rule by itself: get_payment and get_payment_rule are not listed,
+# as a developer would look for the step that calls them. One search finds
+# earlier payments by the beneficiary's name. There is no model step.
 needs:
   - id: payments-system
     kind: api
     required: true
-    label: The bank's payments system, to read an investigation with the bank rules it lists, the payment with its timeline and messages, earlier payments to the same beneficiary, and to save a draft reply
+    label: The bank's payments system, to read an investigation with the bank rules it lists and the payment with its timeline and messages, to search earlier payments to the same beneficiary, and to save a draft reply
     operations:
       - get_payment_investigation
-      - get_payment
-      - get_payment_rule
       - search_payments
       - save_investigation_reply
 
@@ -39,7 +41,7 @@ demo_bank_systems: [payments]
 stops_for_a_person:
   - The payments operator reads the proposal and approves the reply, asks for more, or refers the case. The agent sends nothing to the customer or to another bank.
   - A recall, an amendment, a return and a claim for a charge deducted by an intermediary bank are for a person. The agent proposes words for the reply and starts none of them.
-  - Where the records do not settle a point, the agent says so and refers the case to a person. It fills no gap.
+  - Where the records do not settle a point the reply rests on, the run stops before the save with a sentence that names what the records do not settle and refers the case to a person. It fills no gap.
 
 # Saving a reply is a draft kept with its author, a time and a version number,
 # with the findings it rests on. It sends nothing and changes no status.

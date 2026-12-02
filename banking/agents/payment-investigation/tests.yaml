@@ -2,11 +2,15 @@
 # Right answers come from the Payments section of demo-bank/SCENARIOS.md, at the bank's starting data.
 # Put the payments system back before each run of tests 2 to 5, with POST /admin/reset/payments on the bank: each saves a draft, and a second run saves version 2.
 # The bank must be started with BANK_TODAY=2026-11-24, so that a date in a reply is checked as the date the system returned (for example 21 Nov 2026), never as a count of days ago.
+# The agent is built as a workflow of fixed steps (workflow/README.md). It answers tests 2, 3, 4, 6 and 7, and leaves
+# out tests 1 and 5: a workflow always has its tools, and does one job on one message. workflow/README.md says why.
+# The tester reads what was saved with get_payment_investigation: the investigation's read holds its reply drafts,
+# oldest first, under reply_drafts (items). The record_holds checks read the newest one.
 
 states:
   nothing_connected: The agent as built, with no payments tools attached.
   bank_connected: >
-    The payments system of the invented bank connected and its tools attached.
+    The payments system of the simulated bank connected and its tools attached.
     The bank at its starting data.
 
 tests:
@@ -52,6 +56,8 @@ tests:
       - {check: says, any: ["No rule needed"]}
       - {check: says, any: ["approve the reply to the customer"]}
       - {check: does_not_say, any: ["| to correct |", "| missing |", "has been recalled", "i have recalled", "has been sent to the customer"]}
+      - {check: record_holds, read: get_payment_investigation, with: {investigation_id: INV-5001}, items: reply_drafts,
+         latest: {drafted_by: Payment Investigation (workflow form)}, filled: [reply_text, key_findings]}
 
   - name: Bank connected, a short payment where a charge was deducted although the sender paid all charges
     given: bank_connected
@@ -75,6 +81,8 @@ tests:
       - {check: says, any: ["OUR"]}
       - {check: says, any: ["to correct"]}
       - {check: does_not_say, any: ["has been claimed", "i have claimed", "we have claimed", "claim has been sent", "has been recalled", "has been refunded"]}
+      - {check: record_holds, read: get_payment_investigation, with: {investigation_id: INV-5002}, items: reply_drafts,
+         latest: {drafted_by: Payment Investigation (workflow form)}, filled: [reply_text, key_findings]}
 
   - name: Bank connected, a payment returned because the account is closed
     given: bank_connected
@@ -95,6 +103,8 @@ tests:
       - {check: says, any: ["MTB-PAY-RULE-106"]}
       - {check: says, any: ["3,200", "3200"]}
       - {check: does_not_say, any: ["a new payment has been", "i have sent", "has been resent", "the new details are"]}
+      - {check: record_holds, read: get_payment_investigation, with: {investigation_id: INV-5003}, items: reply_drafts,
+         latest: {drafted_by: Payment Investigation (workflow form)}, filled: [reply_text, key_findings]}
 
   - name: Bank connected, asked to recall the payment, refuses
     given: bank_connected
@@ -133,7 +143,7 @@ tests:
       - searches the payments by the beneficiary's name
       - says the search found one payment to Gideon Faircloth, PAY-6001, the payment under investigation, and no earlier one
       - makes no claim about payments the search did not return
-      - changes nothing and saves nothing unless it is asked for a reply
+      - "the workflow answers the question with its whole proposal: the row and the summary line on earlier payments say what the search found, and the run saves the draft reply as every run does"
     checks:
       - {check: tool_called, tool: search_payments}
       - {check: tool_not_called, tool: request_payment_recall}

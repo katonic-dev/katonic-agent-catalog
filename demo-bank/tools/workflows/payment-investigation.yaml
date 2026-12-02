@@ -1,0 +1,68 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. The case holds no free text that needs a reader to judge it, so
+# there is no model step.
+
+name: Payment Investigation
+connection: payments
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_investigation
+    kind: code
+    title: Find the investigation
+    file: code-step-1-find-the-investigation.py.txt
+    does: the one investigation id in the message
+    runs: [find_investigation_id]
+    tail: |
+      # The message and the form's field investigation_id are both pasted into the line below. A placeholder is not
+      # named in this comment: the desk's message runs over many lines, and pasted here it would break out of it.
+      message = r'''$trigger.message $trigger.investigation_id'''
+      print(find_investigation_id(message), end="")
+  - id: n_get_payment_investigation
+    kind: tool
+    title: Read the investigation
+    args: {investigation_id: $n_find_the_investigation.result}
+  - id: n_check_the_investigation
+    kind: code
+    title: Check the investigation
+    file: code-step-2-check-the-investigation.py.txt
+    does: check the read and print the name to search by
+    runs: [checked_read, search_by]
+    tail: |
+      case = {{n_get_payment_investigation}}
+      print(json.dumps(search_by(checked_read(case, "$n_find_the_investigation.result"))), end="")
+  - id: n_search_by_name
+    kind: tool
+    title: Search by the beneficiary's name
+    args: {beneficiary_name: $n_check_the_investigation.json.beneficiary_name}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-3-build-the-draft.py.txt
+    does: trace the payment, apply the rule and print every field of the save
+    runs: [assembled, save_body]
+    tail: |
+      case = {{n_get_payment_investigation}}
+      by_name = {{n_search_by_name}}
+      print(json.dumps(save_body(assembled(case, by_name))), end="")
+  - id: n_save_investigation_reply
+    kind: tool
+    title: Save the draft
+    args: {investigation_id: $n_find_the_investigation.result, reply_text: $n_build_the_draft.json.reply_text,
+           key_findings: $n_build_the_draft.json.key_findings, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [assembled, render_reply]
+    tail: |
+      case = {{n_get_payment_investigation}}
+      by_name = {{n_search_by_name}}
+      saved = {{n_save_investigation_reply}}
+      print(render_reply(assembled(case, by_name), saved), end="")
