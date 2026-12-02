@@ -1,0 +1,46 @@
+# Licence Renewal and Lapse Check, Code step 1: the month the message names, or none for the month of the day of the check. The same text as find_month in step.py.
+import re
+
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+MONTH_WORDS = r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b"
+MONTH_NUMBERS = r"\b(\d{4})-(0[1-9]|1[0-2])\b"
+LICENCE_ID = r"\bLIC-\d{4}\b"
+FRAME = r"\b(?:check\s+the\s+licences\s+due\s+for\s+renewal\s+in|month)\b"
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def find_month(message):
+    """The month the message names, in every shape the platform sends it: a typed sentence, the bare month, the
+    builder's test line of the form ("month: December 2026", the value given twice or once), "month December 2026", or
+    the published form as JSON ({"month": "December 2026"}). A month is a month and year in words or 2026-12. No month and
+    no other word, as in the clock's message "Check the licences due for renewal in .", is the month of the day of the
+    check, given as "". Words that are not a month, two different months, or a licence id stop the run."""
+    text = str(message or "")
+    if re.search(LICENCE_ID, text, re.I):
+        raise SystemExit("The message names a licence by its id. This workflow prepares the renewal list of a month, written "
+                         "as a month and year, for example March 2027; the renewal of one licence is read by itself. Nothing "
+                         "was read or saved.")
+    found = []
+    for name, year in re.findall(MONTH_WORDS, text, re.I):
+        found.append("%s %s" % (name.capitalize(), year))
+    for year, number in re.findall(MONTH_NUMBERS, text):
+        found.append("%s %s" % (MONTH_NAMES[int(number) - 1], year))
+    found = sorted(set(found))
+    if len(found) > 1:
+        raise SystemExit("The message must name one month, and it names %s. Nothing was read or saved." % ", ".join(found))
+    rest = re.sub(MONTH_WORDS, " ", re.sub(MONTH_NUMBERS, " ", text), flags=re.I)
+    rest = re.sub(FRAME, " ", rest, flags=re.I)
+    if not found and re.search(r"[A-Za-z0-9]", rest):
+        raise SystemExit("The system reads a month written as a month and year, for example March 2027, and the message "
+                         "gives %s. Nothing was read or saved." % _plain(re.sub(r"[{}\[\]\":]", " ", rest)).strip(" ."))
+    return found[0] if found else ""
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.month: read both.
+message = r'''$trigger.message $trigger.month'''
+print(find_month(message), end="")

@@ -1,0 +1,107 @@
+# Licence Renewal and Lapse Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Licence Renewal and Lapse Check (workflow form)"
+NOTHING = "Nothing was saved."
+EVERY = "for the licensing officer, every licence has an action"
+SETTLE = "for the licensing officer, a record to settle first"
+ACTIONS = ("the licence has lapsed, for the licensing officer", "records disagree", "ask for the money owed",
+           "ask for the outstanding conditions", "book an inspection", "send a late reminder, in the grace period",
+           "send a renewal reminder", "renewal in hand")
+READ_KEYS = ("month", "day_of_the_check", "items", "records_to_settle_first", "sentence")
+WORKED_KEYS = ("business_name", "holder_name", "registry_owner", "holder_and_owner_match", "expires_written_out",
+               "grace_period_last_day_written_out", "lapsed", "lapsed_from_written_out", "late_fee_usd", "action_worked_out",
+               "what_the_records_show")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def checked_read(listing, asked_for=""):
+    """The read of the month's renewal list, held to the month asked for and to the parts the list is written from. A
+    month with no licence on its list stops with the system's sentence."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not listing.get("month"):
+        raise SystemExit("The read of the renewal list did not come back as the list of one month. %s" % NOTHING)
+    if asked_for and listing["month"] != asked_for:
+        raise SystemExit("The message names %s and the list that was read is of %s. %s" % (asked_for, listing["month"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in listing]
+    missing += sorted({k for item in listing.get("items") or [] for k in WORKED_KEYS if k not in (item.get("added_by_the_authority") or {})})
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the list is written from. %s" % (listing["month"], ", ".join(missing), NOTHING))
+    if not listing["items"]:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NOTHING))
+    odd = [i["id"] for i in listing["items"] if i["added_by_the_authority"]["action_worked_out"] not in ACTIONS]
+    if odd:
+        raise SystemExit("The read of %s gives an action the list does not know for %s. %s" % (listing["month"], ", ".join(odd), NOTHING))
+    return listing
+
+
+def renewal_rows(listing):
+    """One row for each licence, in the system's order, from the licence as issued and what the system worked out."""
+    rows = []
+    for item in listing["items"]:
+        w = item["added_by_the_authority"]
+        shows = _sentence(w["what_the_records_show"])
+        if w["late_fee_usd"]:
+            shows += " A renewal now bears the late fee of USD %s." % w["late_fee_usd"]
+        rows.append({"licence": item["id"],
+                     "holder_and_kind": _cell("%s %s; %s %s; %s" % (item["holder_resident_id"], w["holder_name"], item["business_id"],
+                                                                    w["business_name"], item["kind"])),
+                     "expires": _cell(w["expires_written_out"]), "last_day_of_grace": _cell(w["grace_period_last_day_written_out"]),
+                     "what_the_records_show": _cell(shows), "proposed_action": w["action_worked_out"]})
+    return rows
+
+
+def proposal(listing):
+    """A record to settle first where any licence's action is records disagree; otherwise every licence has an action."""
+    return SETTLE if any(i["added_by_the_authority"]["action_worked_out"] == "records disagree" for i in listing["items"]) else EVERY
+
+
+def summary_lines(listing):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    lines = ["%s, checked on %s. %s" % (listing["month"], listing["day_of_the_check"], _sentence(listing["sentence"]))]
+    shows = []
+    for item in listing["items"]:
+        w = item["added_by_the_authority"]
+        if w["action_worked_out"] == "records disagree":
+            shows.append("%s to settle first: the licence names %s %s and the registry names the owner %s %s; neither is chosen." % (
+                item["id"], item["holder_resident_id"], w["holder_name"], w["registry_owner"].get("id", ""), w["registry_owner"].get("name", "")))
+        elif w["lapsed"]:
+            shows.append("%s has lapsed from %s." % (item["id"], w["lapsed_from_written_out"]))
+    lines.append(" ".join(shows) or "Every licence has an action.")
+    settle = [i["id"] for i in listing["items"] if i["added_by_the_authority"]["action_worked_out"] == "records disagree"]
+    lines.append("The licensing officer decides each action, sends the reminders and records any lapse%s." % (
+        ", and settles the record of %s first" % " and ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(listing):
+    """The arguments of save_renewal_list, each field of the body by itself: the month the system read, the rows, the
+    proposal, the summary and the author."""
+    listing = _loaded(listing)
+    return {"month": listing["month"], "rows": renewal_rows(listing), "proposal": proposal(listing),
+            "summary": "\n".join(summary_lines(listing)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_licences_for_renewal}}
+print(json.dumps(save_body(checked_read(listing, "$n_find_the_month.result"))), end="")
