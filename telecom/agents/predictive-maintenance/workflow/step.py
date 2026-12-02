@@ -72,9 +72,43 @@ def _date(iso):
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
+def form_words(message):
+    """The words of the form's field where the run was started from the form and not from a typed message. The step is
+    given the message with the form's field after it. The published form gives its fields as JSON text, such as
+    {"region": "Tallowby"} Tallowby; the builder's test gives one line a field, such as region: Tallowby Tallowby.
+    Words given twice count once. None for a typed message."""
+    text = " ".join(str(message or "").split())
+    values = None
+    if text.startswith("{"):
+        try:
+            form, end = json.JSONDecoder().raw_decode(text)
+        except ValueError:
+            form = None
+        if isinstance(form, dict):
+            values = list(form.values()) + [text[end:]]
+    else:
+        line = re.fullmatch(r"[a-z][a-z0-9_]*:(.*)", text)
+        if line:
+            said = line.group(1).split()
+            half = len(said) // 2
+            values = [" ".join(said[:half] if half and said[:half] == said[half:] else said)]
+    if values is None:
+        return None
+    words = []
+    for value in values:
+        value = " ".join(str("" if value is None else value).split())
+        if value and value not in words:
+            words.append(value)
+    return " ".join(words)
+
+
 def find_region(message):
     """The region the message names after "maintenance proposal for", or all regions. No region stops the run with the two
     sentences the instructions set. The system says whether it holds the name."""
+    words = form_words(message)
+    if words is not None:
+        # The form's field holds the region alone: it is read as "maintenance proposal for <the field>".
+        message = words if re.search(ASKED_FOR, words, re.I) or not words else "maintenance proposal for %s" % words
     found = re.search(ASKED_FOR, " ".join(str(message or "").split()), re.I)
     if not found or not found.group(1).strip():
         raise SystemExit("Please name the region the maintenance proposal is for, or all regions. %s" % NOTHING_READ)
