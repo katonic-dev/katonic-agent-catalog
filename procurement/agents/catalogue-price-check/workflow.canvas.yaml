@@ -1,0 +1,173 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2460
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: vendor_id
+      type: text
+      label: Vendor, for example VEN-000
+      required: true
+    - id: month
+      type: text
+      label: Month (last month for the month before; leave empty for the current month), for example March 2027
+      required: false
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_vendor
+  title: Find the vendor
+  kind: code
+  config:
+    language: python
+    code: "# Catalogue Price Check, Code step 1: the one vendor id in the message. The same text as step.py, cut to what this step needs.\nimport re\n\nVENDOR_ID = r\"\\bVEN-\\d{3}\\b\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_vendor_id(message):\n    \"\"\"The one vendor id the message names. No id, or two different ids, stops the run.\"\"\"\n    found = sorted(set(re.findall(VENDOR_ID, message or \"\")))\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one vendor by its id, for example VEN-525. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\nmessage = r'''$trigger.message'''\nprint(find_vendor_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_month
+  title: Find the month
+  kind: code
+  config:
+    language: python
+    code: "# Catalogue Price Check, Code step 2: the month the message names after the vendor, empty for the current month. The same text as step.py, cut to what this step needs.\nimport re\n\nAFTER_THE_VENDOR = r\"\\bVEN-\\d{3}\\b\\s+for\\s*(.*?)\\s*\\.?\\s*$\"\nPERIOD_WORDS = r\"^[A-Za-z0-9 -]*$\"\nNOTHING = \"Nothing was checked or saved.\"\n\n\ndef find_month(message):\n    \"\"\"The month the message names after \"for\", as written, for the system to read. Nothing there gives an empty value,\n    which the system reads as the current month; \"last month\", as a schedule sends it, the system reads as the month\n    before. A message without \"for\" after the vendor, or with other signs than letters, digits, spaces and hyphens\n    there, stops the run.\"\"\"\n    found = re.search(AFTER_THE_VENDOR, message or \"\")\n    if not found or not re.match(PERIOD_WORDS, found.group(1)):\n        raise SystemExit(\"The message must name one vendor and then a month, for example \\\"Check catalogue prices for \"\n                         \"VEN-525 for November 2026.\\\", or end in \\\"for last month.\\\" for the month before or \\\"for .\\\" for the \"\n                         \"current month. %s\" % NOTHING)\n    return found.group(1)\n\n\nmessage = r'''$trigger.message'''\nprint(find_month(message), end=\"\")\n"
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_catalogue_price_check
+  title: Read the lines
+  kind: tool
+  config:
+    args: '{"vendor_id": "$n_find_the_vendor.result", "month": "$n_find_the_month.result"}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_catalogue_price_check (procurement connection)
+  badge: null
+- id: n_check_the_read
+  title: Check the read
+  kind: code
+  config:
+    language: python
+    code: "# Catalogue Price Check, Code step 3: hold the system's rows to the lines that were read, and build the body of the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Catalogue Price Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"within tolerance\", \"over tolerance\", \"expired\", \"not in catalogue\", \"control point\", \"disagree\", \"rules silent\")\nORDER = (((\"rules silent\",), \"for the buyer, the rules do not cover it\"), ((\"disagree\",), \"for the buyer, the records disagree\"),\n         ((\"control point\",), \"for the buyer, a control point first\"),\n         ((\"over tolerance\",), \"for the buyer, a price query for the supplier\"),\n         ((\"expired\", \"not in catalogue\"), \"for the buyer, price lines to renew or add\"))\nOTHERWISE = \"for the buyer, prices as contracted\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nCONTROL_WORDS = (\"names the record\",)\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef expected_items(read, got):\n    \"\"\"The rows the check must have, in the rules' order, from the facts the system gives beside the rows: one row for\n    each line checked, in the system's order, each followed by a row for each price line created after that line's\n    date; then the month's overcharge last.\"\"\"\n    added = read[\"added_by_the_company\"]\n    controls = added.get(\"control_points\") or []\n    want = []\n    for x in added.get(\"lines_checked\") or []:\n        want.append(x.get(\"label\"))\n        want += [\"Control point, %s\" % c.get(\"price_line_id\") for c in controls if c.get(\"line\") == x.get(\"label\")]\n    return want + [\"Overcharge in the month\"]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the lines that were read. Returns the rows, in the order expected_items gives. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not isinstance(read.get(\"vendor\"), dict) or not read[\"vendor\"].get(\"id\") \\\n            or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The vendor's lines were not read. %s\" % NOTHING)\n    vid, added = read[\"vendor\"][\"id\"], read[\"added_by_the_company\"]\n    if asked_for and vid != asked_for:\n        raise SystemExit(\"The message names %s and the vendor that was read is %s. %s\" % (asked_for, vid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (vid, NOTHING))\n    faults = []\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if got != expected_items(read, got):\n        faults.append(\"the rows are not one for each line checked and each control point in the rules' order, then the \"\n                      \"month's overcharge\")\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and not any(w in str(row.get(\"sentence\")) for w in CONTROL_WORDS):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's price check of %s does not hang together: %s. %s\" % (vid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, the control points, who decides.\"\"\"\n    added, vendor = read[\"added_by_the_company\"], read[\"vendor\"]\n    invoices = \"; \".join(\"%s on %s\" % (i.get(\"id\"), i.get(\"po_id\") or \"no purchase order\") for i in read.get(\"invoices\") or []) or \"none\"\n    orders = \"; \".join(p.get(\"id\") for p in read.get(\"purchase_orders\") or []) or \"none\"\n    covered = \" \".join(_plain(x.get(\"sentence\")) for x in added.get(\"orders_covered_by_invoices\") or [])\n    out = [\"Catalogue price check of %s (%s) for %s. Invoices dated in the month: %s. Purchase orders approved in the month: \"\n           \"%s.%s\" % (vendor.get(\"name\"), vendor.get(\"id\"), read.get(\"month\"), invoices, orders, (\" \" + covered) if covered else \"\"),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The buyer decides on any price query to the supplier and any price line to renew or add%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_catalogue_price_check: the month the system read, one row for each row the system gives, with\n    its line, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"month\": read.get(\"month\") or \"\",\n            \"rows\": [{\"line\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_catalogue_price_check}}\nprint(json.dumps(save_body(read, \"$n_find_the_vendor.result\")), end=\"\")\n"
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_catalogue_price_check
+  title: Save the check
+  kind: tool
+  config:
+    args: '{"vendor_id": "$n_find_the_vendor.result", "month": "$n_check_the_read.json.month", "rows": "$n_check_the_read.json.rows", "proposal": "$n_check_the_read.json.proposal", "summary": "$n_check_the_read.json.summary", "drafted_by": "$n_check_the_read.json.drafted_by"}'
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: save_catalogue_price_check (procurement connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Catalogue Price Check, Code step 4: write the reply from the read and the system's answer to the save. The same text as step.py, cut to what this step needs.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Catalogue Price Check (workflow form)\"\nNOTHING = \"Nothing was checked or saved.\"\nMARKS = (\"within tolerance\", \"over tolerance\", \"expired\", \"not in catalogue\", \"control point\", \"disagree\", \"rules silent\")\nORDER = (((\"rules silent\",), \"for the buyer, the rules do not cover it\"), ((\"disagree\",), \"for the buyer, the records disagree\"),\n         ((\"control point\",), \"for the buyer, a control point first\"),\n         ((\"over tolerance\",), \"for the buyer, a price query for the supplier\"),\n         ((\"expired\", \"not in catalogue\"), \"for the buyer, price lines to renew or add\"))\nOTHERWISE = \"for the buyer, prices as contracted\"\nSETTLE = (\"disagree\", \"rules silent\")   # marks a person settles before deciding\nCONTROL_WORDS = (\"names the record\",)\nHEADING = \"Draft catalogue price check. For the buyer. Not issued.\"\nCOLUMNS = \"| # | Line | What the records show | Rule | Mark |\"\nRULE_LINE = \"|---|---|---|---|---|\"\nWAITS = \"Saved: not yet. The draft waits for an administrator's approval.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output\n    comes as {\"content\": [{\"type\": \"text\", \"text\": \"<the JSON answer>\"}]}: the text is the value.\"\"\"\n    if isinstance(value, str):\n        value = json.loads(value)\n    content = value.get(\"content\") if isinstance(value, dict) and set(value) <= {\"content\", \"isError\", \"structuredContent\"} else None\n    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get(\"type\") == \"text\" for c in content):\n        text = \"\".join(c.get(\"text\", \"\") for c in content)\n        try:\n            return json.loads(text)\n        except ValueError:\n            return {\"error\": text}\n    return value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef proposal_of(marks):\n    \"\"\"The proposal the rules give for these marks: the first group in ORDER that is among them.\"\"\"\n    for group, proposal in ORDER:\n        if any(m in marks for m in group):\n            return proposal\n    return OTHERWISE\n\n\ndef expected_items(read, got):\n    \"\"\"The rows the check must have, in the rules' order, from the facts the system gives beside the rows: one row for\n    each line checked, in the system's order, each followed by a row for each price line created after that line's\n    date; then the month's overcharge last.\"\"\"\n    added = read[\"added_by_the_company\"]\n    controls = added.get(\"control_points\") or []\n    want = []\n    for x in added.get(\"lines_checked\") or []:\n        want.append(x.get(\"label\"))\n        want += [\"Control point, %s\" % c.get(\"price_line_id\") for c in controls if c.get(\"line\") == x.get(\"label\")]\n    return want + [\"Overcharge in the month\"]\n\n\ndef checked_rows(read, asked_for=\"\"):\n    \"\"\"Hold the system's rows to the lines that were read. Returns the rows, in the order expected_items gives. Any fault\n    stops the run before anything is saved. No figure is worked out here and no row is judged again: the code only\n    checks that the read hangs together.\"\"\"\n    read = _loaded(read)\n    if not isinstance(read, dict) or not isinstance(read.get(\"vendor\"), dict) or not read[\"vendor\"].get(\"id\") \\\n            or not isinstance(read.get(\"added_by_the_company\"), dict):\n        raise SystemExit(\"The vendor's lines were not read. %s\" % NOTHING)\n    vid, added = read[\"vendor\"][\"id\"], read[\"added_by_the_company\"]\n    if asked_for and vid != asked_for:\n        raise SystemExit(\"The message names %s and the vendor that was read is %s. %s\" % (asked_for, vid, NOTHING))\n    rows = added.get(\"rule_measures\")\n    if not isinstance(rows, list) or not rows:\n        raise SystemExit(\"The system gave no rows for %s. %s\" % (vid, NOTHING))\n    faults = []\n    got = [r.get(\"item\") if isinstance(r, dict) else None for r in rows]\n    if got != expected_items(read, got):\n        faults.append(\"the rows are not one for each line checked and each control point in the rules' order, then the \"\n                      \"month's overcharge\")\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        name = _plain(row.get(\"item\")) or \"(no name)\"\n        if row.get(\"standing\") not in MARKS:\n            faults.append('the row %s has the standing \"%s\", which is not a mark' % (name, row.get(\"standing\")))\n        if not _plain(row.get(\"sentence\")) or not _plain(row.get(\"rule\")):\n            faults.append(\"the row %s has no sentence or no rule\" % name)\n        if name.startswith(\"-\"):\n            faults.append(\"a row has no name\")\n        if row.get(\"standing\") == \"control point\" and not any(w in str(row.get(\"sentence\")) for w in CONTROL_WORDS):\n            faults.append(\"the control point row %s does not say that it names the records only\" % name)\n    marks = [r.get(\"standing\") for r in rows if isinstance(r, dict)]\n    if added.get(\"proposal_the_rules_give\") != proposal_of(marks):\n        faults.append('the proposal \"%s\" is not the one the marks give, \"%s\"' % (added.get(\"proposal_the_rules_give\"), proposal_of(marks)))\n    if faults:\n        raise SystemExit(\"The system's price check of %s does not hang together: %s. %s\" % (vid, \"; \".join(faults), NOTHING))\n    return rows\n\n\ndef summary_lines(read, rows):\n    \"\"\"The lines of the summary above the Saved line: the case, the rows by mark, the control points, who decides.\"\"\"\n    added, vendor = read[\"added_by_the_company\"], read[\"vendor\"]\n    invoices = \"; \".join(\"%s on %s\" % (i.get(\"id\"), i.get(\"po_id\") or \"no purchase order\") for i in read.get(\"invoices\") or []) or \"none\"\n    orders = \"; \".join(p.get(\"id\") for p in read.get(\"purchase_orders\") or []) or \"none\"\n    covered = \" \".join(_plain(x.get(\"sentence\")) for x in added.get(\"orders_covered_by_invoices\") or [])\n    out = [\"Catalogue price check of %s (%s) for %s. Invoices dated in the month: %s. Purchase orders approved in the month: \"\n           \"%s.%s\" % (vendor.get(\"name\"), vendor.get(\"id\"), read.get(\"month\"), invoices, orders, (\" \" + covered) if covered else \"\"),\n           \"The rows by mark: %s\" % _plain(added.get(\"standings_sentence\"))]\n    control = [r[\"item\"] for r in rows if r[\"standing\"] == \"control point\"]\n    if control:\n        out.append(\"Control point: %s. Each row names the records that hold it, and no person is accused.\" % \"; \".join(control))\n    settle = [r[\"item\"] for r in rows if r[\"standing\"] in SETTLE]\n    out.append(\"The buyer decides on any price query to the supplier and any price line to renew or add%s.\"\n               % ((\", after settling: \" + \"; \".join(settle)) if settle else \"\"))\n    return [_plain(x) for x in out]\n\n\ndef save_body(read, asked_for=\"\"):\n    \"\"\"The body of save_catalogue_price_check: the month the system read, one row for each row the system gives, with\n    its line, sentence, rule and mark as given, the system's proposal and the summary.\"\"\"\n    read = _loaded(read)\n    rows = checked_rows(read, asked_for)\n    return {\"month\": read.get(\"month\") or \"\",\n            \"rows\": [{\"line\": _plain(r[\"item\"]), \"what_the_records_show\": _plain(r[\"sentence\"]), \"rule\": _plain(r[\"rule\"]),\n                      \"mark\": r[\"standing\"]} for r in rows],\n            \"proposal\": read[\"added_by_the_company\"][\"proposal_the_rules_give\"],\n            \"summary\": \" \".join(summary_lines(read, rows)), \"drafted_by\": AUTHOR}\n\n\ndef saved_line(read, saved, body):\n    \"\"\"The Saved line. A save the platform holds for an administrator's approval is said to wait. A save that was applied\n    must hold the rows and the proposal that were sent, or no reply is written.\"\"\"\n    cid = read.get(\"id\")\n    if isinstance(saved, dict) and saved.get(\"applied\") is True and isinstance(saved.get(\"draft\"), dict) and saved[\"draft\"].get(\"version\"):\n        draft = saved[\"draft\"]\n        if draft.get(\"rows\") != body[\"rows\"] or draft.get(\"proposal\") != body[\"proposal\"] or saved.get(\"check_id\") != cid:\n            raise SystemExit(\"The saved draft for %s, version %s, does not hold the rows and the proposal that were checked. \"\n                             \"No reply was written. Read the price checks saved for the vendor before relying on any of them.\"\n                             % (read[\"vendor\"][\"id\"], draft[\"version\"]))\n        return (\"Saved: version %s of the catalogue price check is saved as a draft. No price was changed and nothing was sent.\"\n                % draft[\"version\"])\n    if \"approval\" in json.dumps(saved).lower():\n        return WAITS\n    raise SystemExit(\"The procurement system did not say that the price check of %s was saved. No reply was written.\"\n                     % read[\"vendor\"][\"id\"])\n\n\ndef render_reply(read, saved):\n    \"\"\"The reply in the chat form's shape. Every figure and sentence is the system's, from the read of the lines.\"\"\"\n    read, saved = _loaded(read), _loaded(saved)\n    body = save_body(read)\n    rows = checked_rows(read)\n    out = [\"Summary\"] + summary_lines(read, rows) + [saved_line(read, saved, body), \"\", HEADING, \"\", COLUMNS, RULE_LINE]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, _plain(r[\"item\"]), _plain(r[\"sentence\"]), _plain(r[\"rule\"\
+      ]), r[\"standing\"])\n            for n, r in enumerate(rows, start=1)]\n    out += [\"\", \"Proposal: \" + body[\"proposal\"]]\n    return \"\\n\".join(out)\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nread = {{n_get_catalogue_price_check}}\nsaved = {{n_save_catalogue_price_check}}\nprint(render_reply(read, saved), end=\"\")\n"
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_vendor
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_vendor
+  target: n_find_the_month
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_find_the_month
+  target: n_get_catalogue_price_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_catalogue_price_check
+  target: n_check_the_read
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_check_the_read
+  target: n_save_catalogue_price_check
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_save_catalogue_price_check
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
