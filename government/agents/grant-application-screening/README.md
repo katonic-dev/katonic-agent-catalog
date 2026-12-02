@@ -6,7 +6,7 @@ Screens a grant application to the authority's community fund against the fund c
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A clock each working day at 07:00, once for each application of a round that closed the working day before, or a member of the grants team |
-| How people meet it | A grant application: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
+| How people meet it | A grant application: the Grants and procurement desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's grants system: the application with its round, the applicant from the registry with its legal form and owners, the grant reports and money owed, the interest declarations and the system's measure of each criterion, in one read |
 | Changes | Saves a draft screening. The draft awards nothing and leaves the application, its status and the amount awarded as they were |
 
@@ -28,48 +28,36 @@ Screens a grant application to the authority's community fund against the fund c
 - Change the application or its status, write to the applicant, or arrange who sits on the panel.
 - Work out a percentage, a shortfall, a sum, a day count or a date of its own, or mark a criterion by its own reading.
 - Choose between the application form and the project plan where they disagree, or place a legal form on a list the round does not name.
-- Guarantee the same words on every run. The screening is a draft for the grants panel secretary. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's grants system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The screening's read already gives the round, the applicant from the registry, the reports, the money owed, the declarations and the criteria's measures, so the agent reads none of them apart. The clock's run lists the applications; the agent does not.
-- The Grants and procurement desk, which sends the application's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's grants system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The screening's read already gives the round, the applicant from the registry, the reports, the money owed, the declarations and the criteria's measures, so the workflow reads none of them apart. The clock's run lists the applications; the agent does not.
+- A tool approval policy that auto-approves `save_grant_screening`, which only writes a draft.
+- The Grants and procurement desk, which sends the application's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_grant_screening` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft grant screening. For the grants panel secretary. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with the two amount rows first, one row for each of GC-1 to GC-8 and GC-9 as one row or one row for each declared staff member, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Grant Application Screening (automation)".
-- **The form.** One field, "Grant application": the application's id.
-- **What a run does.** One work step hands the agent the message "Screen grant application" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A clock, each working day at 07:00. The grants system's list of applications, read with closed on set to "working day before", gives the submitted applications of the rounds that closed that day, and the clock starts one run for each with the application's id. A withdrawn application is not listed. On the invented authority on 30 Nov 2026 that day is Friday 27 Nov 2026, round `GRD-84` closed then, and the runs are `GAP-8101` to `GAP-8105`. On a day after which no round closed the list is empty and nothing starts. Whether the platform's schedule can start one run for each listed application is to be checked on a cluster.
+- **Where staff start it.** In Work Room, Automations, as "Grant Application Screening". One field, "Grant application": the application's id.
+- **What else starts it.** A clock, each working day at 07:00. The grants system's list of applications, read with closed on set to "working day before", gives the submitted applications of the rounds that closed that day, and the clock starts one run for each with the application's id. A withdrawn application is not listed. On the simulated authority on 30 Nov 2026 that day is Friday 27 Nov 2026, round `GRD-84` closed then, and the runs are `GAP-8101` to `GAP-8105`. On a day after which no round closed the list is empty and nothing starts. Check that the platform's schedule can start one run for each listed application.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one real start by the clock.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft grant screening. For the grants panel secretary. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Criterion cell gives the criterion's id and title) with the two amount rows first, one row for each of GC-1 to GC-8 and GC-9 as one row or one row for each declared staff member, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **An application the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `GAP-8101`: a community garden from a registered charity. Match funding exactly 20.0% of the cost meets the minimum; a report received 5 days late is not overdue. Every criterion met. `STF-413` Corvin Ashby, a trustee, sits on the panel: keep off the panel, in a row of his own. Proposal: every criterion met.
 - `GAP-8102`: a play street from a residents' association. Match funding 19.6%, USD 80.00 short; a report 40 days overdue. `STF-424` declared an interest and is not on the panel: recorded. Proposal: a criterion not met.
 - `GAP-8103`: a repair cafe whose budget lines add up to USD 21,500.00, USD 500.00 short of the cost. A fee due on the day of the screening is not past its due date. Proposal: back to the applicant, the budget does not add up.
 - `GAP-8104`: allotments, with USD 25,000.00 applied for, equal to the cap, which meets it. The application form ends inside the window; the project plan attached ends 60 days after it. Proposal: the records disagree.
 - `GAP-8105`: a school parents' association, a legal form on neither of the round's lists: GC-1 rules silent. Proposal: the criteria do not cover it, for the grants manager.
-- `GAP-8199`: the system holds no such application. Two sentences, and nothing is saved.
+- `GAP-8199`: the system holds no such application. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 
