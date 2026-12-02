@@ -1,0 +1,31 @@
+# The workflow of this agent, so that a new complaint starts it and staff start it from Work Room, Automations.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the complaint, the
+# procedure, the order and its scans, one model step marks what the customer's words describe, Code steps check that
+# answer, take the classes in the procedure's order, count the due date, write what happened and the response from the
+# records and fixed sentences, save both drafts and write the reply. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Complaint Handling
+agent: complaint-handling
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run classifies one complaint under the complaints procedure, works out the date its response is due, sets out what happened from the records, saves the classification and a draft response, and returns them for the Customer Relations Lead.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: complaint           # the retailer's arrival: POST /admin/simulate/complaint adds a new open complaint
+  schedule: null
+  # The arrival's message carries the new complaint's id as its item id. That id fills the form's field.
+form:
+  - {id: complaint, label: Complaint, kind: text, required: true, example: CM-2611-02}
+message: "Prepare complaint {{complaint}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: both saves are drafts. Sending a response belongs to the Customer Relations Lead, and no step calls it
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (CM-2611-02, CM-2611-03, CM-2611-06, CM-2611-04, CM-2611-07, CM-2611-01). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the complaint holds the classification and the response the result says were saved, the classification first, and its status is open with no response sent.
+  - Started with CM-2611-08. The class is repeat_contact, due 2026-11-22, and the reply says that date has passed.
+  - Started with CM-2611-99. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
+  - Started with the message of the refusal test. The run ends at the step that finds the complaint, with the set sentences, and nothing is read or saved.
+  - Started from the published form, whose field arrives as JSON text. The run finds the complaint as it does from a typed message.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/complaint on the retailer starts one run for the complaint that arrived (CM-2611-51 is the first). Record what started, when, and the run it made.
