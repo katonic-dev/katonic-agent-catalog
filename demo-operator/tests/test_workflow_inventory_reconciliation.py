@@ -285,3 +285,12 @@ def test_ir_the_code_steps_as_pasted_stop_as_step_py_stops(client):
     with pytest.raises(SystemExit) as stop:
         run(pasted(files["2"], message("Eastmere"), {"get_inventory_reconciliation": missing, "find_the_region": "Eastmere"}, True))
     assert str(stop.value).startswith("The inventory holds no report from the network for a region named Eastmere.")
+
+
+def test_ir_the_published_form_starts_the_run_as_the_message_does():
+    """A run started from the published form gives the form as JSON text. The region is the one its field holds."""
+    s = step(IR)
+    for region in REGIONS:
+        assert s.find_region(json.dumps({"region": region})) == s.find_region(message(region)) == region
+    assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
+    assert s.form_words("Prepare the inventory reconciliation for the Tallowby region.") is None

@@ -239,3 +239,15 @@ def test_no_the_code_steps_as_pasted_stop_as_step_py_stops(client):
     with pytest.raises(SystemExit) as stop:
         run(pasted(files["2"], message("Harrow Sound"), {"list_links_by_headroom": listing, "find_the_region": "Harrow Sound"}, True))
     assert str(stop.value).startswith("The performance system holds no region named Harrow Sound.")
+
+
+def test_no_the_published_form_starts_the_run_as_the_message_does():
+    """A run started from the published form gives the form as JSON text. Its field holds the region's name alone, or
+    the name in the words a message would use."""
+    s = step(NO)
+    for region in REGIONS:
+        for field in (region, "the %s region" % region, "for the %s region" % region):
+            assert s.find_region(json.dumps({"region": field})) == s.find_region(message(region)) == region
+    assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
+    assert "it names all regions" in stopped(s.find_region, json.dumps({"region": "all regions"}))
+    assert s.form_words(message("Tallowby")) is None

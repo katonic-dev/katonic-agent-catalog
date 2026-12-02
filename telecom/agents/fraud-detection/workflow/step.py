@@ -83,9 +83,24 @@ def _day_of(words):
     return "%s-%02d-%02d" % (year, MONTHS.index(month) + 1, int(day))
 
 
+def form_words(message):
+    """The words of the form's fields where the run was started from the published form, which gives the form as JSON
+    text such as {"region": "Tallowby"}. None for any other message."""
+    try:
+        form = json.loads(message)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(form, dict):
+        return None
+    return " ".join(" ".join(str(value).split()) for value in form.values() if value is not None).strip()
+
+
 def find_account(message):
     """The one account the message names by its id, or the whole night's list when it names none. A message that asks for
     something other than the fraud referrals, or that names two accounts, stops the run before any read."""
+    words = form_words(message)
+    if words is not None:
+        message = words
     text = " ".join(str(message or "").split())
     found = []
     for account in re.findall(ACCOUNT_ID, text, re.I):

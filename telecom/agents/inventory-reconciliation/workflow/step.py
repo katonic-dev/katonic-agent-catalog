@@ -84,10 +84,25 @@ def _row_number(row_id):
     return int(found.group(0)) if found else 0
 
 
+def form_words(message):
+    """The words of the form's fields where the run was started from the published form, which gives the form as JSON
+    text such as {"region": "Tallowby"}. None for any other message."""
+    try:
+        form = json.loads(message)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(form, dict):
+        return None
+    return " ".join(" ".join(str(value).split()) for value in form.values() if value is not None).strip()
+
+
 def find_region(message):
     """The one region the message names, in the words "for the <name> region", or a message that is only a region's
     name, as the form's field gives it. No name stops the run with the two sentences the instructions set, and two
     different names stop it too. The system says whether it holds the name."""
+    words = form_words(message)
+    if words is not None:
+        message = words
     found = []
     for name in re.findall(REGION_NAMED, message or "", re.I):
         name = " ".join(name.split())
