@@ -22,10 +22,10 @@ meets_people_through: application
 application: Freight and fleet desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk, or the workflow that wraps the agent, sends one message with the
+# The desk, or the workflow's trigger, sends one message with the
 # dispute's id and reads the reply. One read gives the whole case: the dispute
 # with the customer's account and the facts it disputes; the shipment with its
 # count on the transport document, its appointment and its events; the

@@ -1,8 +1,11 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations, and a customer's
-# dispute of a delivery can start it. It is written by hand in the plain form of docs/agent-folder-format.md. It is not
-# a canvas export.
-name: Proof of Delivery Dispute Review (automation)
-wraps: proof-of-delivery-dispute-review
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a proof of delivery dispute that is raised
+# can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads
+# the proof of delivery dispute's review, Code steps write every row from the freight system's fields and sentences and save the draft.
+# The system already gives every standing and sentence, so there is no model step. Written by hand in the plain form
+# of docs/agent-folder-format.md. It is not a canvas export.
+name: Proof of Delivery Dispute Review
+agent: proof-of-delivery-dispute-review
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run reviews one customer's dispute of a delivery against the delivery rules PD-1 to PD-8, saves the review as a draft and returns it for the customer service team leader at the freight and fleet desk.
 trigger:
   kind: webhook
@@ -12,23 +15,14 @@ trigger:
   # The arrival's message carries the new dispute's id as its item id. That id fills the form's field.
 form:
   - {id: dispute_id, label: Proof of delivery dispute, kind: text, required: true, example: POD-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: proof-of-delivery-dispute-review
-    tier: reasoning
-    message: "Review proof of delivery dispute {{dispute_id}}."
-  # No approval step and no tool step. Nothing in a run settles a dispute, gives a credit, writes to the customer or
-  # judges a signature: the customer service team leader settles disputes, and no operation of the operator does any
-  # of these.
-result: work                 # the workflow's result is the work step's text
+message: "Review proof of delivery dispute {{dispute_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each right-answer test of tests.yaml that sends one message (POD-7301 to POD-7305). A run passes when its result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (POD-7301 to POD-7305). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a dispute, and the dispute is as it was. The draft of POD-7305 holds the row for signed by an authorised person marked rules silent and the row for the customer's statement about the signature marked recorded.
-  - Started once with POD-7399. The result is the two sentences of the test, and nothing is saved.
-  - The work step's tier is reasoning, set on the step itself. The workflow's own tier does not set it.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
-  - The workflow has one step. It has no approval step and no step that calls a tool.
+  - Started once with POD-7399. The run ends at the step that reads the dispute, with the system's own words, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/pod-dispute on the operator starts one run for the dispute that arrived (POD-7370 and up). Record what started, when, and the run it made.
   - Disputes arrive from three templates in turn. POD-7370, Pellbrook Toy Wholesale's on SHP-7180, 37 cartons against 40, ends with a disputed fact no; the second, Ravensettle Stationers' on time and signature, ends with every disputed fact yes; the third, Mardlewick Kitchenware's with damage on the consignee's note, ends with a disputed fact no. Those are the right answers for those disputes, not faults of the run.
   - Record how the result reached the freight and fleet desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the row marked recorded shows as a mark of its own.
