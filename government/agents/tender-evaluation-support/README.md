@@ -6,7 +6,7 @@ For a tender whose evaluators' marks are in, sets out lot by lot each bid's weig
 |---|---|
 | Type and form | Workflow, API agent |
 | What starts it | A call from the procurement system when the last evaluator's marks are in, or a person starting it by hand |
-| How people meet it | A tender evaluation: the Grants and procurement desk. Staff can also start it from Work Room, Automations |
+| How people meet it | A tender evaluation: the Grants and procurement desk. Staff can also start it from Work Room, Automations with the form |
 | Reads from | The authority's procurement system: the tender with its lots and award criteria, each bid with its documents, validity, time of receipt and the evaluators' marks, and the system's scores, ranks and findings, in one read |
 | Changes | Saves a draft evaluation summary. The draft awards nothing, excludes no bid and leaves every bid pending |
 
@@ -28,48 +28,36 @@ For a tender whose evaluators' marks are in, sets out lot by lot each bid's weig
 - Work out a mean, a score, a rank, a percentage or a spread of its own, or score a bid the system did not score.
 - Choose between a bid's form of tender and its pricing schedule where they disagree.
 - Check interest declarations: that is Supplier Due Diligence's work.
-- Guarantee the same words on every run. The summary is a draft for the evaluation committee chair. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The authority's procurement system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The evaluation's read already gives every bid with its marks and the system's scores and findings, so the agent reads neither the evaluation rules nor a bid apart.
-- The Grants and procurement desk, which sends the tender's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- No model: the workflow has no model step.
+- The authority's procurement system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The evaluation's read already gives every bid with its marks and the system's scores and findings, so the workflow reads neither the evaluation rules nor a bid apart.
+- A tool approval policy that auto-approves `save_evaluation_summary`, which only writes a draft.
+- The Grants and procurement desk, which sends the tender's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-[BUILD-ON-A-CLUSTER.md](../../BUILD-ON-A-CLUSTER.md) gives the steps for the whole pack. For this agent:
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the two tools above and no others.
-3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_evaluation_summary` in Studio, Tool approval policies.
-4. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft evaluation summary. For the evaluation committee chair. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each finding of each lot, and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
-
-## The workflow that wraps it
-
-The agent is built as two things: the chat agent above, which is what the tests try, and a workflow that wraps it, described in [`workflow.yaml`](workflow.yaml).
-
-- **Where staff start it.** In Work Room, Automations, as "Tender Evaluation Support (automation)".
-- **The form.** One field, "Tender": the tender's id.
-- **What a run does.** One work step hands the agent the message "Prepare the evaluation summary of tender" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the agent's reply, word for word.
-- **What else starts it.** A call from the procurement system when the last evaluator's marks for a tender are in, with the tender's id. On the invented authority, `POST /admin/simulate/evaluation-marks-in` makes that call for the demo, naming `TND-9101` to `TND-9105` in turn. It keeps the call as a record of its own and adds or changes no tender, bid or mark.
+- **Where staff start it.** In Work Room, Automations, as "Tender Evaluation Support". One field, "Tender": the tender's id.
+- **What else starts it.** A call from the procurement system when the last evaluator's marks for a tender are in, with the tender's id. On the simulated authority, `POST /admin/simulate/evaluation-marks-in` makes that call for the demo, naming `TND-9101` to `TND-9105` in turn. It keeps the call as a record of its own and adds or changes no tender, bid or mark.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-
-To check it on your cluster: one run from Automations for each right-answer test, the draft the authority holds after each, and one start by the call.
+- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft evaluation summary. For the evaluation committee chair. Not issued.", a six-column table (the first column is # and the sixth is called Mark) with one row for each finding of each lot, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
+- **A tender the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `TND-9101`: highways resurfacing and drainage, two lots. A bid 4 minutes late is not scored; a bid at the closing time exactly is on time. `BID-9204` ranks first on the carriageway lot at 71.33 and is 21.31% below the mean: abnormally low. A spread of 4 is flagged; a spread of exactly 3 is not. On the gully cleaning lot the buyer fixed the price, so three bids at USD 96,000.00 are not identical prices; one form of tender is not signed. Proposal: flags to settle in moderation.
 - `TND-9102`: cleaning of city buildings. `BID-9210` is exactly 15.00% below the second lowest, which is not flagged. Proposal: the ranking as worked out, no flag.
 - `TND-9103`: kerb and footway repairs. `BID-9213`'s form of tender says USD 286,400.00 and its pricing schedule USD 268,400.00: rank 3 by one, rank 1 by the other. Proposal: the records disagree.
 - `TND-9104`: footbridge repainting, with a variant bid where the tender is silent: rules silent, not scored. Proposal: the rules do not cover it, for the procurement manager.
 - `TND-9105`: library kiosks, with one evaluator's mark missing. The lot's ranking cannot be told. Proposal: back to the evaluators.
-- `TND-9199`: the system holds no such tender. Two sentences, and nothing is saved.
+- `TND-9199`: the system holds no such tender. The run ends at its read step with the system's own words, and nothing is saved.
 
-Everyone and everything in the invented authority is invented.
+Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 

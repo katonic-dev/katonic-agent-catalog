@@ -1,0 +1,20 @@
+# Tender Evaluation Support, Code step 1: the one tender id in the message. The same text as find_tender_id in step.py.
+import re
+
+TENDER_ID = r"\bTND-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_tender_id(message):
+    """The one tender id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(TENDER_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one tender by its id, for example TND-9101. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.tender_id: read both.
+message = r'''$trigger.message $trigger.tender_id'''
+print(find_tender_id(message), end="")
