@@ -16,10 +16,17 @@ meets_people_through: application
 application: Complaints desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the complaint's id and reads the reply.
+# Built as a workflow of fixed steps (workflow/README.md): a run takes the
+# complaint's id from one message or the form, reads the complaint, the customer
+# record and the complaints procedure, has one model step tie the customer's own
+# sentences to the records and name a reason the procedure gives where the words
+# state one, and has code mark every record, work out the outcome, the redress,
+# the severity and the priority, and write every row, the response, the log
+# entry and the proposal before it saves the two drafts. The customer record is
+# read on its own connection.
 needs:
   - id: complaints-system
     kind: api
