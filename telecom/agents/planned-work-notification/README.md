@@ -10,6 +10,17 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 | Reads from | The operator's change system: the planned work of a change with who is to be told, each notice term and the last day to send, and the notice templates |
 | Changes | Saves the notices as a draft. The draft sends nothing. In the workflow, recording the notices as sent waits for the service manager's approval |
 
+<!-- screens:start -->
+## What it looks like
+
+One run against the simulated operator, on `CHG-9001`.
+
+| [![Planned Work Notification: started from Automations in the Work Room, with one id](docs/images/start.jpg)](docs/images/start.jpg) | [![Planned Work Notification: the fixed steps, ending at the approval](docs/images/steps.jpg)](docs/images/steps.jpg) | [![Planned Work Notification: the run waits for a person. Whoever started it cannot approve it](docs/images/approval.jpg)](docs/images/approval.jpg) |
+|---|---|---|
+| Started from Automations in the Work Room, with one id | The fixed steps, ending at the approval | The run waits for a person. Whoever started it cannot approve it |
+
+<!-- screens:end -->
+
 ## What it does
 
 - Reads the planned work of the change. One read gives every party a notice is owed to: each business customer with its service, its contract and the contract's notice term, and the home and mobile customers of each region.

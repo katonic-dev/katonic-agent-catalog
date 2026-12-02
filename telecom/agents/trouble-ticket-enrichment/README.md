@@ -10,6 +10,17 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 | Reads from | The operator's assurance system: the trouble ticket with its whole case in one read |
 | Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were |
 
+<!-- screens:start -->
+## What it looks like
+
+One run against the simulated operator, on `TT-6002`.
+
+| [![Trouble Ticket Enrichment: started from Automations in the Work Room, with one id](docs/images/start.jpg)](docs/images/start.jpg) | [![Trouble Ticket Enrichment: the result, written from the records](docs/images/result.jpg)](docs/images/result.jpg) | [![Trouble Ticket Enrichment: the fixed steps of the run](docs/images/steps.jpg)](docs/images/steps.jpg) |
+|---|---|---|
+| Started from Automations in the Work Room, with one id | The result, written from the records | The fixed steps of the run |
+
+<!-- screens:end -->
+
 ## What it does
 
 - Reads the ticket, every time. One read gives the whole case: the ticket, the equipment and service it names, every alarm of the network in the window around the ticket, the changes on the same equipment, what depends on it, the other open tickets and the similar past tickets.
