@@ -1,0 +1,20 @@
+# Onboarding Readiness, Code step 1: the one onboarding case id the message names, or an empty text where it names none. The same text as find_case_id in step.py.
+import re
+
+CASE_ID = r"\bONB-\d{4}\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def find_case_id(message):
+    """The one onboarding case id the message names, or an empty text where it names none, as the clock's run does
+    ("Check onboarding readiness for ."). It is taken by one pattern from anywhere in the message, so the bare id, a
+    sentence that holds it, "case_id: ONB-5401" and the form as JSON all give it. Two different ids stop the run."""
+    found = sorted(set(re.findall(CASE_ID, message or "")))
+    if len(found) > 1:
+        raise SystemExit("The message must name one onboarding case at most, and it names %s. %s" % (", ".join(found), NOTHING))
+    return found[0] if found else ""
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.case_id: read both.
+message = r'''$trigger.message $trigger.case_id'''
+print(find_case_id(message), end="")
